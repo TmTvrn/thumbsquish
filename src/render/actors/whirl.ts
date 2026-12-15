@@ -45,8 +45,8 @@ function radial(k: number): FillGradient {
   return g;
 }
 
-const R_OUT = 25;
-const R_IN = 11.5;
+const R_OUT = 27.5;
+const R_IN = 13.6;
 
 export class WhirlArt implements FishArt {
   readonly root = new Container();
@@ -64,18 +64,19 @@ export class WhirlArt implements FishArt {
     this.spinC.addChild(this.body.g);
     this.sheen = new Sprite(glowTexture());
     this.sheen.anchor.set(0.5);
-    this.sheen.width = 20;
-    this.sheen.height = 12;
-    this.sheen.position.set(-5, -9);
+    this.sheen.width = 24;
+    this.sheen.height = 14;
+    this.sheen.position.set(-6, -11);
     this.sheen.alpha = 0.4;
-    this.blush.ellipse(-9.5, 3.5, 3.2, 1.9).fill({ color: C.blush, alpha: 0.35 }).ellipse(9.5, 3.5, 3.2, 1.9).fill({ color: C.blush, alpha: 0.35 });
-    const mk = () => new Eye({ r: 5.6, ink: C.ink, lid: C.lid, brow: 7, browColor: C.ink, iris: 0x46708f, irisK: 0.7, lash: true });
+    this.blush.ellipse(-11.5, 4, 3.8, 2.2).fill({ color: C.blush, alpha: 0.38 }).ellipse(11.5, 4, 3.8, 2.2).fill({ color: C.blush, alpha: 0.38 });
+    const mk = () => new Eye({ r: 6.8, ink: C.ink, lid: C.lid, brow: 8.5, browColor: C.ink, iris: 0x46708f, irisK: 0.7, lash: true });
     this.eyes = [mk(), mk()];
-    this.eyes[0].root.position.set(-5.6, -3.5);
-    this.eyes[1].root.position.set(5.6, -3.5);
+    this.eyes[0].root.position.set(-6.9, -4);
+    this.eyes[1].root.position.set(6.9, -4);
     this.eyes[0].root.scale.x = -1;
     this.mouth = new Dyn(new Graphics());
-    this.mouth.g.position.set(0, 5);
+    this.mouth.g.position.set(0, 6.5);
+    this.mouth.g.scale.set(1.2);
     this.face.addChild(this.blush, this.eyes[0].root, this.eyes[1].root, this.mouth.g);
     this.root.addChild(this.spinC, this.sheen, this.face);
   }
@@ -93,19 +94,19 @@ export class WhirlArt implements FishArt {
       pts.push(Math.cos(a + spread + bend) * ro, Math.sin(a + spread + bend) * ro);
     }
     smoothClosed(g, pts);
-    g.fill(radial(q(pale, 8))).stroke({ width: 3, color: mix(C.ink, 0x6a3a48, pale * 0.4), join: 'round' });
+    g.fill(radial(q(pale, 8))).stroke({ width: 3.3, color: mix(C.ink, 0x6a3a48, pale * 0.4), join: 'round' });
     const bump = mix(C.bump, 0xffffff, pale * 0.5);
     for (let i = 0; i < 5; i++) {
       const a = (TAU * i) / 5 - Math.PI / 2 + curl * 0.2;
       const ca = Math.cos(a), sa = Math.sin(a);
-      g.circle(ca * 12.5 - sa * 2, sa * 12.5 + ca * 2, 1.7).fill({ color: bump, alpha: 0.85 });
-      g.circle(ca * 16.5 + sa * 1.6, sa * 16.5 - ca * 1.6, 1.4).fill({ color: bump, alpha: 0.8 });
-      g.circle(ca * 20 * (1 - curl * 0.2), sa * 20 * (1 - curl * 0.2), 1.1).fill({ color: bump, alpha: 0.7 });
+      g.circle(ca * 14.5 - sa * 2.4, sa * 14.5 + ca * 2.4, 2).fill({ color: bump, alpha: 0.85 });
+      g.circle(ca * 18.5 + sa * 1.9, sa * 18.5 - ca * 1.9, 1.6).fill({ color: bump, alpha: 0.8 });
+      g.circle(ca * 22.5 * (1 - curl * 0.2), sa * 22.5 * (1 - curl * 0.2), 1.3).fill({ color: bump, alpha: 0.7 });
       if (curl > 0.25) {
         // Curled-up tip shows its darker underside.
         const ro = R_OUT * (1 - curl * 0.2) - 2.5;
         const ta = a + curl * 0.12;
-        g.ellipse(Math.cos(ta) * ro, Math.sin(ta) * ro, 3.4 * curl, 3.4 * curl).fill({ color: mix(C.shade, 0x9a2b4c, 0.5), alpha: 0.8 });
+        g.ellipse(Math.cos(ta) * ro, Math.sin(ta) * ro, 3.8 * curl, 3.8 * curl).fill({ color: mix(C.shade, 0x9a2b4c, 0.5), alpha: 0.8 });
       }
     }
   }
@@ -118,10 +119,10 @@ export class WhirlArt implements FishArt {
     // Breathing / panting heave.
     const heave = 1 + Math.sin(p.t * (p.pant > 0 ? 14 : 3)) * (0.018 + p.pant * 0.075);
     this.spinC.scale.set(heave);
-    this.face.position.set(p.lookX * 2.2, p.lookY * 1.6 + (p.pant > 0 ? Math.sin(p.t * 14) * 1.1 * p.pant : 0));
+    this.face.position.set(p.lookX * 2.4, p.lookY * 1.8 + (p.pant > 0 ? Math.sin(p.t * 14) * 1.2 * p.pant : 0));
     const lt = p.lidTop + p.rest * 0.35, lb = p.lidBot;
-    this.eyes[0].set(p.eye, -p.lookX, p.lookY, lt, lb, p.angry * 0.5 - p.worry * 0.45, p.worry * 2, p.t);
-    this.eyes[1].set(p.eye, p.lookX, p.lookY, lt, lb, p.angry * 0.5 - p.worry * 0.45, p.worry * 2, p.t);
+    this.eyes[0].set(p.eye, -p.lookX, p.lookY, lt, lb, p.angry * 0.5 - p.worry * 0.45, p.worry * 2, p.t, p.rage);
+    this.eyes[1].set(p.eye, p.lookX, p.lookY, lt, lb, p.angry * 0.5 - p.worry * 0.45, p.worry * 2, p.t, p.rage);
     // Mouth shapes.
     const pantOpen = p.pant > 0 ? 0.55 + 0.45 * Math.abs(Math.sin(p.t * 14)) : 0;
     const mode = p.pant > 0 ? 3 : p.angry > 0.5 ? 2 : p.worry > 0.5 ? 4 : p.mouth > 0.3 ? 1 : 0;

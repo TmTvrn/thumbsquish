@@ -5,6 +5,9 @@
  *
  * Static geometry is drawn once; per frame only transforms change, except
  * the lids, which redraw when their quantised value changes.
+ *
+ * Rage (hurry berserk): a glowing red iris and bloodshot veins fade in over
+ * the normal eye, so a berserk fish glares red without tinting its body.
  */
 
 import { Container, Graphics } from 'pixi.js';
@@ -31,7 +34,10 @@ export interface EyeOptions {
 export class Eye {
   readonly root = new Container();
   private readonly sclera = new Graphics();
-  private readonly pupil = new Graphics();
+  private readonly veins = new Graphics();
+  private readonly pupil = new Container();
+  private readonly iris = new Graphics();
+  private readonly rageIris = new Graphics();
   private readonly spiral = new Graphics();
   private readonly cross = new Graphics();
   private readonly lids: Dyn;
@@ -52,13 +58,32 @@ export class Eye {
       ]));
     const ir = r * (o.irisK ?? 0.56);
     const iris = o.iris ?? 0x15202b;
-    this.pupil.circle(0, 0, ir).fill(iris);
-    if (o.iris !== undefined) this.pupil.circle(0, 0, ir * 0.55).fill(0x0b0f16);
-    this.pupil
-      .circle(-ir * 0.38, -ir * 0.42, Math.max(0.9, ir * 0.36))
-      .fill({ color: 0xffffff, alpha: 0.95 })
-      .circle(ir * 0.42, ir * 0.38, Math.max(0.5, ir * 0.17))
-      .fill({ color: 0xffffff, alpha: 0.75 });
+    const catchLights = (g: Graphics) =>
+      g
+        .circle(-ir * 0.38, -ir * 0.42, Math.max(0.9, ir * 0.36))
+        .fill({ color: 0xffffff, alpha: 0.95 })
+        .circle(ir * 0.42, ir * 0.38, Math.max(0.5, ir * 0.17))
+        .fill({ color: 0xffffff, alpha: 0.75 });
+    this.iris.circle(0, 0, ir).fill(iris);
+    if (o.iris !== undefined) this.iris.circle(0, 0, ir * 0.55).fill(0x0b0f16);
+    catchLights(this.iris);
+    // Rage: hot red iris with a slit pupil.
+    this.rageIris.circle(0, 0, ir * 1.08).fill(grad([
+      [0, 0xffb02e],
+      [0.45, 0xff2a1f],
+      [1, 0xa1000c],
+    ]));
+    this.rageIris.ellipse(0, 0, ir * 0.22, ir * 0.62).fill(0x1a0000);
+    catchLights(this.rageIris);
+    this.rageIris.alpha = 0;
+    this.pupil.addChild(this.iris, this.rageIris);
+    // Bloodshot veins creeping in from the rim.
+    for (const a of [0.5, 2.2, 3.6, 5.2]) {
+      const c = Math.cos(a), s = Math.sin(a);
+      this.veins.moveTo(c * r * 0.95, s * r * 0.95).lineTo(c * r * 0.62 - s * r * 0.12, s * r * 0.62 + c * r * 0.12).lineTo(c * r * 0.45, s * r * 0.45);
+    }
+    this.veins.stroke({ width: Math.max(0.9, r * 0.13), color: 0xe0152b, cap: 'round', join: 'round' });
+    this.veins.alpha = 0;
     // Dizzy spiral.
     const sp = this.spiral;
     for (let i = 0; i <= 26; i++) {
@@ -86,17 +111,22 @@ export class Eye {
         .stroke({ width: Math.max(2, r * 0.42), color: o.browColor ?? ink, cap: 'round' });
       this.brow.y = -r - 2.2;
     }
-    this.root.addChild(this.sclera, this.pupil, this.spiral, this.cross, this.lids.g, this.brow);
+    this.root.addChild(this.sclera, this.veins, this.pupil, this.spiral, this.cross, this.lids.g, this.brow);
   }
 
   /**
    * look: -1..1 vector (eye-local), lidTop/lidBot 0 open → 1 shut,
    * brow: angle in radians (+ = angry, inner end down), browY offset.
    */
-  set(mode: EyeMode, lookX: number, lookY: number, lidTop: number, lidBot: number, brow = 0, browLift = 0, t = 0): void {
+  set(mode: EyeMode, lookX: number, lookY: number, lidTop: number, lidBot: number, brow = 0, browLift = 0, t = 0, rage = 0): void {
     const r = this.r;
     const showPupil = mode === 'normal' || mode === 'wide';
     this.pupil.visible = showPupil;
+    const rg = showPupil ? rage : 0;
+    this.rageIris.alpha = rg;
+    this.iris.alpha = 1 - rg * 0.9;
+    this.veins.alpha = rg * 0.85;
+    this.veins.visible = rg > 0.02 && mode !== 'x';
     this.spiral.visible = mode === 'spiral';
     this.cross.visible = mode === 'x';
     this.sclera.visible = mode !== 'x';

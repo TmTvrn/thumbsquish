@@ -28,7 +28,7 @@
  */
 
 import { Container, FillGradient, Graphics, GraphicsContext, Sprite } from 'pixi.js';
-import { PALETTE, PLAYER_TRAP_TIME } from '../../sim/constants';
+import { FIELD_H, FIELD_W, PALETTE, PLAYER_TRAP_TIME } from '../../sim/constants';
 import type { PlayerState, Vec2 } from '../../sim/types';
 import { Dyn, Squash, clamp01, damp, destroyTree, easeOutBack, glowTexture, grad, hash01, hsv, lerp, mix, smooth, softTexture, sparkTexture } from './paint';
 import { Shell } from './shell';
@@ -198,6 +198,10 @@ export class ClawdView {
   private lastState = '';
   private wiggle = 0;
   private lastWriggle = 99;
+  /** Room (px) from the drawn body centre to the nearest arena edge, and the nudge that keeps him inside. */
+  private room = 99;
+  private nudgeX = 0;
+  private nudgeY = 0;
 
   constructor(readonly id: number) {
     const c = contexts();
@@ -465,6 +469,43 @@ export class ClawdView {
       }
     }
 
+    // Keep every pixel inside the arena frame (edge cells, shoves, the
+    // death hop, the trap shell): nudge the drawn body, never the cell.
+    {
+      const k = scale;
+      const pvy = this.squashC.pivot.y;
+      const cy = rigY + oy;
+      let l: number, r: number, top: number, bot: number;
+      if (trapped) {
+        const c = -3 + Math.sin(t * 3) * 2;
+        l = r = 31;
+        top = -c + 31;
+        bot = c + 31;
+      } else if (Math.abs(rot) > 0.25) {
+        const R = 36 * k * Math.max(Math.abs(sx), Math.abs(sy));
+        const mid = cy + (-18 - pvy) * sy * k;
+        l = R - ox;
+        r = R + ox;
+        top = R - mid;
+        bot = R + mid;
+      } else {
+        l = 34 * k * Math.abs(sx) - ox;
+        r = 34 * k * Math.abs(sx) + ox;
+        top = -(cy + (-40 - pvy) * sy * k);
+        bot = cy + (3 - pvy) * sy * k;
+      }
+      const E = 3;
+      let dx = 0, dy = 0;
+      if (pos.x - l < E) dx = E - (pos.x - l);
+      else if (pos.x + r > FIELD_W - E) dx = FIELD_W - E - (pos.x + r);
+      if (pos.y - top < E) dy = E - (pos.y - top);
+      else if (pos.y + bot > FIELD_H - E) dy = FIELD_H - E - (pos.y + bot);
+      ox += dx;
+      oy += dy;
+      this.nudgeX = dx;
+      this.nudgeY = dy;
+      this.room = Math.min(pos.x + ox, pos.y + rigY + oy - 20 * k, FIELD_W - pos.x - ox, FIELD_H - pos.y - rigY - oy + 20 * k);
+    }
     this.root.position.set(pos.x, pos.y);
     this.root.zIndex = (Number.isNaN(bubbleY) ? pos.y : Math.max(pos.y, bubbleY + 3)) + 1;
     this.squashC.position.set(ox, rigY + oy);
@@ -480,8 +521,8 @@ export class ClawdView {
     if (invuln) {
       const fade = Math.min(1, p.invuln / 0.4);
       this.shield.alpha = (0.55 + 0.2 * Math.sin(t * 11)) * fade;
-      this.shield.width = 104 * scale;
-      this.shield.height = 84 * scale;
+      this.shield.width = Math.min(104 * scale, this.room * 2 + 30);
+      this.shield.height = Math.min(84 * scale, this.room * 2 + 30);
       this.shield.position.set(ox, rigY + oy - 22 * scale);
     }
     this.squashC.alpha = alpha;
@@ -489,8 +530,8 @@ export class ClawdView {
     this.glow.visible = alpha > 0.05 && !trapped;
     if (this.glow.visible) {
       this.glow.alpha = (0.14 + 0.3 * dark) * alpha;
-      this.glow.width = 84 * scale * sx;
-      this.glow.height = 62 * scale * sy;
+      this.glow.width = Math.min(84 * scale * sx, this.room * 2 + 30);
+      this.glow.height = Math.min(62 * scale * sy, this.room * 2 + 30);
       this.glow.position.set(ox, rigY + oy - 20 * scale);
     }
     this.edge.alpha = blinkOn ? 1 : 0.15 + 0.55 * dark;
@@ -642,7 +683,7 @@ export class ClawdView {
     if (sweatOn) {
       const u = (t * 1.6) % 1;
       const sideX = lx >= 0 ? -1 : 1;
-      this.sweat.position.set(sideX * (25 + u * 4) * scale, GROUND - 40 + u * 10 + rigY - GROUND);
+      this.sweat.position.set(this.nudgeX + sideX * (25 + u * 4) * scale * Math.min(1, Math.max(0.5, (this.room - 6) / 30)), this.nudgeY + GROUND - 40 + u * 10 + rigY - GROUND);
       this.sweat.alpha = Math.min(1, (1 - u) * 2);
       this.sweat.scale.set(0.9 * scale);
     }
@@ -661,8 +702,8 @@ export class ClawdView {
       this.aura.visible = true;
       this.aura.tint = hsv(hue + 0.15, 0.7, 1);
       this.aura.alpha = (0.5 + 0.15 * Math.sin(t * 9)) * flicker;
-      this.aura.width = this.aura.height = 96 + Math.sin(t * 6) * 6;
-      this.aura.position.set(0, -4);
+      this.aura.width = this.aura.height = Math.min(96 + Math.sin(t * 6) * 6, this.room * 2 + 30);
+      this.aura.position.set(this.nudgeX, -4 + this.nudgeY);
     } else {
       this.outline.tint = C.outline;
       this.aura.visible = false;
@@ -674,7 +715,8 @@ export class ClawdView {
       if (!inv) continue;
       const ph = (t * 0.8 + i / 4) % 1;
       const a = i * 1.9 + t * 1.3;
-      s.position.set(Math.cos(a) * 30, -6 + Math.sin(a) * 22);
+      const orbit = Math.min(1, Math.max(0.4, (this.room - 4) / 30));
+      s.position.set(this.nudgeX + Math.cos(a) * 30 * orbit, this.nudgeY - 6 + Math.sin(a) * 22 * orbit);
       const k = Math.sin(ph * Math.PI);
       s.scale.set(0.12 + 0.2 * k);
       s.alpha = k * flicker;
@@ -686,7 +728,7 @@ export class ClawdView {
     if (trapped) {
       const sh = this.ensureShell();
       sh.back.visible = sh.front.visible = true;
-      sh.back.position.set(0, -3 + Math.sin(t * 3) * 2);
+      sh.back.position.set(this.nudgeX, -3 + Math.sin(t * 3) * 2 + this.nudgeY);
       sh.front.position.copyFrom(sh.back.position);
       sh.update(t, clamp01(p.trapped / PLAYER_TRAP_TIME), 0, this.wiggle);
     } else if (this.shell) {

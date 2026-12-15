@@ -12,7 +12,7 @@
  * upper-left, glossy eyes with two catch-lights.
  */
 
-import { Container, FillGradient, Graphics, GraphicsContext, Texture } from 'pixi.js';
+import { Container, FillGradient, Graphics, GraphicsContext, Sprite, Texture } from 'pixi.js';
 
 /** Anything with the Graphics path API (Graphics or a shared GraphicsContext). */
 export type Path = Graphics | GraphicsContext;
@@ -190,6 +190,18 @@ export function smoothClosed<T extends Path>(g: T, pts: number[]): T {
   return g;
 }
 
+/**
+ * Open polyline through a flat point array via moveTo/lineTo. Use this (not
+ * poly()) with reused buffers: Graphics.poly keeps a reference to the array
+ * and builds lazily, so refilling the buffer would corrupt earlier shapes.
+ */
+export function polyline<T extends Path>(g: T, pts: ArrayLike<number>, n = pts.length): T {
+  if (n < 4) return g;
+  g.moveTo(pts[0], pts[1]);
+  for (let i = 2; i + 1 < n; i += 2) g.lineTo(pts[i], pts[i + 1]);
+  return g;
+}
+
 /** Highlight arc along the top-left edge of an ellipse (rim/specular). */
 export function arcStroke(g: Path, cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, width: number, color: number, alpha: number): void {
   const n = 12;
@@ -249,6 +261,49 @@ export class Squash {
   }
   reset(): void {
     this.x = this.y = this.vx = this.vy = 0;
+  }
+}
+
+/**
+ * Pool of centred sprites in one container: begin() hides them all, get()
+ * hands out the next one (grown only when more are needed than ever before),
+ * so per-frame effects never allocate.
+ */
+export class SpritePool {
+  private readonly items: Sprite[] = [];
+  private used = 0;
+  constructor(
+    readonly parent: Container,
+    private readonly tex: () => Texture,
+    private readonly blend: 'add' | 'normal' = 'add',
+  ) {}
+  begin(): void {
+    for (let i = 0; i < this.used; i++) this.items[i].visible = false;
+    this.used = 0;
+  }
+  get(x: number, y: number, w: number, h: number, tint: number, alpha: number, rot = 0): Sprite {
+    let s = this.items[this.used];
+    if (!s) {
+      s = new Sprite(this.tex());
+      s.anchor.set(0.5);
+      s.blendMode = this.blend;
+      this.items.push(s);
+      this.parent.addChild(s);
+    }
+    this.used++;
+    s.visible = true;
+    s.position.set(x, y);
+    s.width = w;
+    s.height = h;
+    s.rotation = rot;
+    s.tint = tint;
+    s.alpha = alpha;
+    return s;
+  }
+  clear(): void {
+    for (const s of this.items) s.destroy();
+    this.items.length = 0;
+    this.used = 0;
   }
 }
 

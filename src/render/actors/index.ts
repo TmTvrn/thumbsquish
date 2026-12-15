@@ -8,8 +8,9 @@
  * sort just in front of the bubble they are stuck to), decals (own contact
  * shadows). The aim line lives in entities at a very low zIndex so it sits
  * on the floor under every bubble and character; the enemy tells that touch
- * a bubble (nibble marks, launch chevrons) live in entities at a very high
- * zIndex so a bubble never hides them.
+ * a bubble (target highlight + crosshair, nibble marks, lane chevrons and
+ * the impact marker, with their additive glows) live in entities at a very
+ * high zIndex so a bubble never hides them.
  *
  * Readability on every floor: `dark` (0 sunlit shallows → 1 abyss) from the
  * biome drives each character's separation from the seabed: dark drop
@@ -31,12 +32,12 @@
 
 import { Container, Graphics } from 'pixi.js';
 import { lerpPos } from '../../sim/grid';
-import { ATTACH_OFFSET, ATTACH_SPACING } from '../../sim/constants';
+import { ATTACH_OFFSET, ATTACH_SPACING, CELL, H, W } from '../../sim/constants';
 import type { BiomeId, EnemyState, GameState, PlayerState, Vec2 } from '../../sim/types';
 import type { RenderContext, RenderModule } from '../context';
 import { ClawdView } from './clawd';
 import { FishView, type FishFrame } from './fish';
-import { damp, lerp } from './paint';
+import { SpritePool, damp, glowTexture, lerp, softTexture } from './paint';
 
 /** How dark each biome's floor is (drives rim glow vs drop shadow). */
 const DARK: Record<BiomeId, number> = { shallows: 0, reef: 0.55, wreck: 0.75, abyss: 1 };
@@ -47,12 +48,26 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
   const entities = ctx.layers.entities;
   const shadows = new Container({ label: 'actors-shadows' });
   ctx.layers.decals.addChild(shadows);
+  // Floor-level tells (Spitz aim lane): glow under the dashes, both under
+  // every bubble and character.
+  const aimGlowC = new Container({ label: 'actors-aim-glow' });
+  aimGlowC.zIndex = -100001;
+  entities.addChild(aimGlowC);
+  const aimHalos = new SpritePool(aimGlowC, softTexture, 'normal');
+  const aimGlows = new SpritePool(aimGlowC, glowTexture);
   const aim = new Graphics({ label: 'actors-aim' });
   aim.zIndex = -100000;
   entities.addChild(aim);
+  // Wind-up tells on the target bubble and its lane: above every entity.
+  const tellGlowC = new Container({ label: 'actors-tell-glow' });
+  tellGlowC.zIndex = 999999;
+  entities.addChild(tellGlowC);
+  const tellHalos = new SpritePool(tellGlowC, softTexture, 'normal');
+  const tellGlows = new SpritePool(tellGlowC, glowTexture);
   const tells = new Graphics({ label: 'actors-tells' });
   tells.zIndex = 1000000;
   entities.addChild(tells);
+  let grid: readonly number[] = [];
   /** Squished fish whose bubble stopped: pancakes peeling off. */
   const remnants: FishView[] = [];
 
@@ -60,7 +75,7 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
   const bubbleY = new Map<number, number>();
   const bubbleX = new Map<number, number>();
   const seen = new Set<number>();
-  const frame: FishFrame = { dt: 0, pos: at, player: { x: 0, y: 0 }, bubbleY: NaN, stack: 0, dark: 0 };
+  const frame: FishFrame = { dt: 0, pos: at, player: { x: 0, y: 0 }, bubbleY: NaN, stack: 0, dark: 0, low: false };
   let dark = -1;
 
   function clear(): void {
@@ -138,8 +153,21 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       frame.stack = Math.max(0, Math.round((dist - ATTACH_OFFSET) / ATTACH_SPACING));
     }
     v.update(e, frame);
-    if (e.state === 'charge' && e.aim) v.drawAim(aim, e, at, ctx.time.world);
-    else if (e.state === 'windup' && e.windup) v.drawTell(tells, e, at);
+    if (e.state === 'charge' && e.aim) v.drawAim(aim, aimGlows, aimHalos, e, at, ctx.time.world);
+    else if (e.state === 'windup' && e.windup) v.drawTell(tells, tellGlows, tellHalos, e, at, e.windup.push ? laneCells(at, e.windup.dir) : 0);
+  }
+
+  /** Free cells past the bubble a fish is about to push (where it will slide). */
+  function laneCells(pos: Vec2, d: Vec2): number {
+    let x = Math.floor(pos.x / CELL) + d.x * 2;
+    let y = Math.floor(pos.y / CELL) + d.y * 2;
+    let n = 0;
+    while (x >= 0 && y >= 0 && x < W && y < H && !grid[y * W + x] && n < 16) {
+      n++;
+      x += d.x;
+      y += d.y;
+    }
+    return n;
   }
 
   return {
@@ -162,8 +190,14 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       const d = DARK[state.biome] ?? 0.5;
       dark = dark < 0 ? d : lerp(dark, d, damp(3, _dt));
       frame.dark = dark;
+      frame.low = ctx.getApp().quality === 'low';
       aim.clear();
       tells.clear();
+      aimHalos.begin();
+      aimGlows.begin();
+      tellHalos.begin();
+      tellGlows.begin();
+      grid = state.grid;
       lerpPos(state.player, alpha, frame.player);
       updatePlayer(state.player, dt, alpha);
       for (const p of state.extraPlayers) updatePlayer(p, dt, alpha);
@@ -196,6 +230,12 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       clear();
       aim.destroy();
       tells.destroy();
+      aimHalos.clear();
+      aimGlows.clear();
+      tellHalos.clear();
+      tellGlows.clear();
+      aimGlowC.destroy();
+      tellGlowC.destroy();
       shadows.destroy();
     },
   };

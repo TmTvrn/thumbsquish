@@ -44,6 +44,12 @@ export interface FishPose {
   headTurn: number;
   /** 0..1 squished flat against a bubble (fins fold down). */
   flat: number;
+  /** 0..1 hurry berserk: red glaring eyes (never a body tint). */
+  rage: number;
+  /** 0..1 wind-up / charge tell intensity (art may add its own flourish). */
+  tell: number;
+  /** Low quality setting: art may skip its finest passes. */
+  low: boolean;
   /**
    * Minimum seconds between full body re-tessellations for art that rebuilds
    * its body procedurally (Voltz). 0 = every frame; calm states use 1/30;
