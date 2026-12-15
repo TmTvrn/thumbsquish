@@ -63,6 +63,7 @@ import { bindGamepads } from './gamepad';
 import { InputMixer, type InputSource } from './inputmix';
 import { bindKeyboard, type MetaKey } from './keyboard';
 import { parseParams } from './params';
+import { createQaBridge, type QaBridge } from './qa';
 import { QUALITY_DPR_CAP, QualityGovernor } from './quality';
 import { loadSave, writeSave } from './save';
 import { createTouchControls, type TouchControls } from './touch';
@@ -97,6 +98,8 @@ export interface DebugHooks {
   dismissCard(): void;
   /** Gallery only: emit the sample event(s) for one SimEvent type right now. */
   sample(type: SimEventType): void;
+  /** ?qa=1 only: deterministic capture bridge (freeze, fixed-dt step, telemetry). */
+  qa?: QaBridge;
 }
 
 declare global {
@@ -696,6 +699,31 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
       flushEvents();
     },
   };
+  if (params.qa) {
+    hooks.qa = createQaBridge({
+      frame,
+      render: () => scene.app.render(),
+      startTicker: () => scene.app.ticker.start(),
+      stopTicker: () => scene.app.ticker.stop(),
+      getState: () => source.state,
+      getApp: () => appView,
+      deadModules: () => modules.filter((m) => m.dead).map((m) => m.name),
+      countDisplayObjects: () => {
+        let n = 0;
+        const walk = (c: { children?: readonly unknown[] }) => {
+          n++;
+          for (const ch of c.children ?? []) walk(ch as { children?: readonly unknown[] });
+        };
+        walk(scene.app.stage);
+        return n;
+      },
+      canvasSize: () => ({ width: scene.app.canvas.width, height: scene.app.canvas.height }),
+      events: eventLog,
+      eventCounts,
+      now: () => time.now,
+      frameNo: () => time.frame,
+    });
+  }
   window.__game = hooks;
 
   // ---------------------------------------------------------------- start

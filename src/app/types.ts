@@ -61,6 +61,8 @@ export interface UrlParams {
   cards: boolean;
   /** ?quality=high|medium|low — pin the render quality (default: adaptive, starting high). */
   quality: QualityLevel | null;
+  /** ?qa=1 — expose window.__game.qa, the deterministic capture bridge (src/app/qa.ts). */
+  qa: boolean;
 }
 
 export type AppEvent =

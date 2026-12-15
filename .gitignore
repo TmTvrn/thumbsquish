@@ -13,3 +13,7 @@ bubble-trouble-codebase.txt
 
 # OS
 .DS_Store
+
+# Gauntlet: full-size PNG captures stay local (rounds keep WebP copies)
+gauntlet/latest/
+gauntlet/**/*.png

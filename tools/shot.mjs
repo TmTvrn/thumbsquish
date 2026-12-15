@@ -32,6 +32,8 @@
  *   --headed           show the browser window
  *   --gl=metal|swiftshader  ANGLE backend (default metal on macOS: ~60 fps; swiftshader is ~6 fps)
  *
+ * Env: CHROMIUM_PATH=/path/to/chrome launches that browser instead of Playwright's own.
+ *
  * Timing: t=0 is when window.__game.ready is true AND the loading screen
  * (#boot) has faded out, so even --at=0 shows the game. Times are on the
  * GAME clock (window.__game.now: real seconds summed per rendered frame), so
@@ -146,7 +148,11 @@ try {
   // Real GPU (ANGLE/Metal) on macOS renders at 60 fps headless; SwiftShader manages ~6 fps.
   const gl = String(args.gl ?? (process.platform === 'darwin' ? 'metal' : 'swiftshader'));
   const glArgs = gl === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [`--use-angle=${gl}`, '--enable-gpu'];
+  // CHROMIUM_PATH: use an already installed Chromium when the pinned Playwright's own
+  // browser revision is not downloaded (e.g. CI images with a preinstalled browser).
+  const executablePath = process.env.CHROMIUM_PATH || undefined;
   const browser = await chromium.launch({
+    executablePath,
     headless: !args.headed,
     args: [...glArgs, '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
   });

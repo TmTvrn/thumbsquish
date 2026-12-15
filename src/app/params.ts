@@ -37,5 +37,6 @@ export function parseParams(search: string = location.search): UrlParams {
     touch: touch === null ? null : bool(touch),
     cards: q.has('cards') ? bool(q.get('cards')) : true,
     quality: quality(q.get('quality')),
+    qa: bool(q.get('qa')),
   };
 }
