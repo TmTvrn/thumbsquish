@@ -4,43 +4,35 @@ An adversarial review loop. Each round, parallel builders change only the files 
 
 ## Scores
 
-| Dimension | Round 1 | Round 2 | Round 3 |
-|---|---|---|---|
-| Silhouette and colour readability (/20) | 14 | 15 | not scored |
-| Telegraph clarity and fairness (/15) | 10 | 11 | not scored |
-| Juice, VFX and kinetic energy (/20) | 13 | 15 | not scored |
-| World and UI cohesion, HUD (/15) | 11 | 11 | not scored |
-| Pacing, escalation and climax (/15) | 9 | 10 | not scored |
-| Technical stability and polish (/15) | 13 | 13 | not scored |
-| **Total** | **70 FAIL** | **75 FAIL** | **not scored** |
-| Console / page errors | 0 / 0 | 0 / 0 | 0 / 0 |
+| Dimension | R1 | R2 | R3 | R4 | R5 | R6 |
+|---|---|---|---|---|---|---|
+| Readability (/20) | 14 | 15 | 16 | 17 | 16 | 17 |
+| Telegraphs (/15) | 10 | 11 | 12 | 12 | 13 | 13 |
+| Juice (/20) | 13 | 15 | 17 | 17 | 17 | 17 |
+| UI / HUD (/15) | 11 | 11 | 11 | 12 | 12 | 13 |
+| Pacing and climax (/15) | 9 | 10 | 12 | 12 | 12 | 12 |
+| Stability (/15) | 13 | 13 | 14 | 14 | 13 | 14 |
+| **Total** | **70** | **75** | **82** | **84** | **83** | **86 PASS** |
 
-Round 3 was built, gated and captured (`round-3/`, 13 shots, 0 errors, warnings, failed requests or dead modules). The session was wrapped up before its critic finished, so **round 3 has no score yet**. Verdicts: [round 1](round-1/VERDICT.md), [round 2](round-2/VERDICT.md).
+Every round had 0 console errors and 0 page errors. Each verdict is in `round-N/VERDICT.md`, next to that round's captures (WebP) and `telemetry.json`.
 
-## What each round changed
+**Round 6 passed the bar:** 86 ≥ 85, every dimension ≥ 80 %, and 0 errors. It cleared by one point. Successive critics also differed by a point or two on similar builds (R4 84, R5 83), so read 86 as "at the bar", not comfortably above it.
 
-- **Round 1 (baseline):** the game as it was, plus the QA bridge and capture harness.
-- **Round 2:**
-  - single-slot opaque callouts and scaled celebrations;
-  - fire blasts, crisp chain popups, splats and a red fuse footprint;
-  - a living abyss and finale stage with floors tuned for contrast;
-  - a saturated hero (the respawn blink no longer fades him), outlined fish and bolder tells.
-- **Round 3:**
-  - Final-blow slow motion and a camera punch on every round clear.
-  - An "ABYSS CONQUERED!" climax when round 8 is cleared; a KA-BOOM callout and white-hot flash on big blasts; HURRY says the fish go berserk.
-  - An exact HUD score and a cascading tally.
-  - Fish about twice as tall; Voltz drawn as the coiled eel from its card; berserk fish keep their colour; bold wind-up tells.
-  - Floor art for each biome.
-  - One shared round-clear layout pick (`src/render/ui/clearlayout.ts`).
+## Open items
 
-## Open items for the next round
+These are the remaining defects the round 6 critic listed ([round-6/VERDICT.md](round-6/VERDICT.md)):
 
-1. **Judge round 3 first.** Its fixes target round 2's top 5 defects (peaks under-scaled, weak tells, small fish, HUD overlaps and mismatches, drab mid-game biomes), but no critic has confirmed them.
-2. The finale banner is taller than an ordinary clear's, so it can cover Clawd when he stands at the exact arena centre (2 of 165 cells; pinned in `tests/clearlayout.test.ts`).
-3. The new floor art is baked once per biome change. It costs 8–47 ms on software GL and could drop a frame at a round change on slow machines.
-4. An EXTRA air bubble was seen crossing the bottom arena frame (bubbles/fx).
-5. Scenario 10 shows whichever enemy tell fires first (in practice a Spitz pop wind-up). A dedicated Voltz-push or Spitz-charge shot would show the other tells.
-6. The main bundle grew from 745 kB to 851 kB (gzip 247 kB to 285 kB).
+- **The finale tally looks thin in scenario 12.** That run starts at round 8, so it honestly shows one round cleared and nothing banked yet at 0.35 s.
+- **The squish flash washes the hero out** at the finale kill.
+- **A warm band sits inside the abyss board frame.**
+- **Wreck bubbles have low contrast**, and the hatching egg is faint.
+- **The second-visit biome looks don't register.** The critic still reads rounds 4 and 5 as repeats of rounds 1 and 2, despite the lighting variants added in round 6.
+
+Also:
+
+- **The finale banner never covers Clawd's centre;** `tests/clearlayout.test.ts` pins this.
+- **Floor art is baked on each biome change.** It costs up to about 50 ms on software GL.
+- **The main bundle grew** from 745 kB to about 850 kB (gzip about 285 kB).
 
 ## Running it
 
