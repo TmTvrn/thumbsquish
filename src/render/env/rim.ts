@@ -23,6 +23,8 @@ const MAX_DISP = 30;
  */
 const SIDE_OUT = 8;
 const SIDES: WallSide[] = ['top', 'right', 'bottom', 'left'];
+const CHASERS = 64;
+const PERIMETER = 2 * (FIELD_W + FIELD_H);
 
 interface Edge {
   len: number;
@@ -34,6 +36,13 @@ export interface RimColors {
   band: number;
   light: number;
   dark: number;
+  /** Additive halo strength (0..1): deep biomes glow. */
+  glow: number;
+  /** Finale trim (0..1): bioluminescent lights circling the rim, breathing halo. */
+  finale: number;
+  /** Finale accent colours (the circling lights blend between them). */
+  accent: number;
+  accent2: number;
 }
 
 export interface Rim {
@@ -41,7 +50,7 @@ export interface Rim {
   thump(side: WallSide, at: Vec2, strength?: number): void;
   /** Glow pulse (0..1+) e.g. on captures. */
   flash(amount: number): void;
-  update(dt: number, t: number, colors: RimColors, hurry: number): void;
+  update(dt: number, t: number, colors: RimColors, hurry: number, lowQuality?: boolean): void;
   reset(): void;
 }
 
@@ -51,8 +60,31 @@ export function createRim(): Rim {
   const band = new Graphics();
   const glow = new Graphics();
   glow.blendMode = 'add';
+  // Wide soft halo (white, tinted per frame) for the deep biomes and the finale.
+  const halo = new Graphics();
+  halo.blendMode = 'add';
   const corners = new Container();
-  root.addChild(shadow, band, glow, corners);
+  // Finale trim: soft lights circling the rim (pooled, positioned per frame).
+  const chaseRoot = new Container({ label: 'env.rim.chase' });
+  chaseRoot.visible = false;
+  const chasers: Sprite[] = [];
+  const cores: Sprite[] = [];
+  for (let i = 0; i < CHASERS; i++) {
+    const c = new Sprite(softDot());
+    c.anchor.set(0.5);
+    c.blendMode = 'add';
+    chasers.push(c);
+    chaseRoot.addChild(c);
+  }
+  // Bright beads riding inside the tube (drawn over the halos).
+  for (let i = 0; i < CHASERS; i++) {
+    const c = new Sprite(softDot());
+    c.anchor.set(0.5);
+    c.blendMode = 'add';
+    cores.push(c);
+    chaseRoot.addChild(c);
+  }
+  root.addChild(halo, shadow, band, glow, chaseRoot, corners);
 
   const edges: Edge[] = [0, 1, 2, 3].map((e) => {
     const len = e % 2 === 0 ? FIELD_W : FIELD_H;
@@ -92,6 +124,28 @@ export function createRim(): Rim {
 
   const pts: number[] = [];
   const tmp = { x: 0, y: 0 };
+
+  /** A point at arc length `s` (0..PERIMETER, clockwise from the top-left corner) on the wobbling rim. */
+  function along(sArc: number, offset: number, out: { x: number; y: number }): void {
+    let s0 = ((sArc % PERIMETER) + PERIMETER) % PERIMETER;
+    let e = 0;
+    while (s0 > edges[e].len && e < 3) {
+      s0 -= edges[e].len;
+      e++;
+    }
+    const f = s0 / SPACING;
+    const i = Math.min(edges[e].d.length - 2, Math.floor(f));
+    const k = f - i;
+    let d = edges[e].d[i] * (1 - k) + edges[e].d[i + 1] * k;
+    if ((e === 1 || e === 3) && d > 0) d = SIDE_OUT * Math.tanh(d / SIDE_OUT);
+    d += offset;
+    switch (e) {
+      case 0: out.x = s0; out.y = -d; break;
+      case 1: out.x = FIELD_W + d; out.y = s0; break;
+      case 2: out.x = FIELD_W - s0; out.y = FIELD_H + d; break;
+      default: out.x = -d; out.y = FIELD_H - s0; break;
+    }
+  }
 
   function buildPath(offset: number): number[] {
     pts.length = 0;
@@ -142,7 +196,7 @@ export function createRim(): Rim {
     flash(amount) {
       flashAmt = Math.max(flashAmt, amount);
     },
-    update(dt, t, colors, hurry) {
+    update(dt, t, colors, hurry, lowQuality = false) {
       // Fixed small substeps keep the stiff springs stable at any frame rate.
       if (dt > 0 && !quiet) {
         const steps = Math.min(8, Math.max(1, Math.ceil(dt / (1 / 120))));
@@ -172,12 +226,55 @@ export function createRim(): Rim {
       }
       flashAmt = Math.max(0, flashAmt - dt * 1.6);
 
+      const fin = colors.finale;
       const pulse = 0.5 + 0.5 * Math.sin(t * 1.5);
+      // Finale heartbeat: a double pulse every 1.6 s.
+      const hb = (t % 1.6) / 1.6;
+      const beat = Math.exp(-Math.pow((hb - 0.08) / 0.05, 2)) + 0.6 * Math.exp(-Math.pow((hb - 0.28) / 0.06, 2));
       const hurryPulse = hurry * (0.5 + 0.5 * Math.sin(t * 6));
-      const glowA = Math.min(1, 0.5 + 0.22 * pulse + flashAmt * 0.6 + hurryPulse * 0.3);
-      const bandColor = hurry > 0 ? mixColor(colors.band, 0xff6a5a, hurryPulse * 0.75) : colors.band;
+      const glowA = Math.min(1, 0.5 + 0.22 * pulse + flashAmt * 0.6 + hurryPulse * 0.3 + colors.glow * 0.25 + fin * beat * 0.3);
+      let bandColor = hurry > 0 ? mixColor(colors.band, 0xff6a5a, hurryPulse * 0.75) : colors.band;
+      const lightColor = bandColor;
+      // Finale: the tube darkens so the circling lights inside it stand out.
+      if (fin > 0.001) bandColor = mixColor(bandColor, 0x0a2a40, fin * 0.3);
       glow.alpha = glowA * 0.75;
-      for (const o of orbs) o.alpha = 0.25 + glowA * 0.35;
+      for (const o of orbs) o.alpha = 0.25 + glowA * 0.35 + fin * (0.3 + 0.4 * beat);
+      // Halo: deep biomes breathe; the finale beats and shifts toward the accent.
+      const haloA = colors.glow * (0.55 + 0.25 * pulse) + fin * (0.35 + 0.65 * beat) + flashAmt * 0.4 + hurryPulse * 0.25;
+      halo.visible = haloA > 0.01;
+      halo.alpha = Math.min(1, haloA);
+      halo.tint = fin > 0.001 ? mixColor(lightColor, colors.accent, fin * (0.35 + 0.35 * Math.sin(t * 0.7))) : lightColor;
+
+      // Circling bioluminescent trim (finale): lights run clockwise, fading in and out.
+      chaseRoot.visible = fin > 0.01;
+      if (chaseRoot.visible) {
+        const n = lowQuality ? CHASERS / 2 : CHASERS;
+        const head = t * 120;
+        for (let i = 0; i < CHASERS; i++) {
+          const c = chasers[i];
+          const core = cores[i];
+          if (i >= n) {
+            c.visible = core.visible = false;
+            continue;
+          }
+          c.visible = core.visible = true;
+          const u = i / n;
+          along(head + u * PERIMETER, 3.5, tmp);
+          c.position.set(tmp.x, tmp.y);
+          core.position.set(tmp.x, tmp.y);
+          // Bright packets: four trains of beads with dim gaps between them.
+          const g = 0.5 + 0.5 * Math.sin(u * Math.PI * 2 * 4 - t * 0.8);
+          const g2 = g * g;
+          const col = mixColor(colors.accent2, colors.accent, 0.5 + 0.5 * Math.sin(u * Math.PI * 4 + t * 0.5));
+          c.width = c.height = 18 + 34 * g2 + 16 * beat;
+          c.tint = col;
+          c.alpha = fin * Math.min(1, (0.25 + 0.75 * g2) * (0.75 + 0.5 * beat));
+          core.width = core.height = 10 + 10 * g2 + 5 * beat;
+          core.tint = mixColor(col, 0xffffff, 0.5);
+          core.alpha = fin * Math.min(1, 0.45 + 0.75 * g2 + 0.3 * beat);
+        }
+      }
+
       const key = `${bandColor}|${colors.light}|${colors.dark}`;
       if (quiet && key === lastKey) return;
       lastKey = key;
@@ -201,6 +298,13 @@ export function createRim(): Rim {
       glow.clear();
       strokeLoop(glow, 3, 18, bandColor, 0.1);
       strokeLoop(glow, 1.2, 2.2, colors.light, 0.55);
+      // Wide halo (white; tinted per frame), mostly outside the field and a
+      // short soft spill onto the floor's sunken edge.
+      halo.clear();
+      strokeLoop(halo, 14, 26, 0xffffff, 0.1);
+      strokeLoop(halo, 8, 14, 0xffffff, 0.18);
+      strokeLoop(halo, -5, 12, 0xffffff, 0.1);
+      strokeLoop(halo, -12, 12, 0xffffff, 0.05);
 
       // Corner beads.
       cornerG.clear();
@@ -218,7 +322,7 @@ export function createRim(): Rim {
         cornerG.circle(x + ox + 0.8, y + oy + 1, 5).fill({ color: mixColor(bandColor, colors.dark, 0.25), alpha: 0.6 });
         cornerG.circle(x + ox - 2.2, y + oy - 2.4, 2.6).fill({ color: colors.light, alpha: 0.95 });
         orbs[i].position.set(x + ox, y + oy);
-        orbs[i].tint = bandColor;
+        orbs[i].tint = fin > 0.001 ? mixColor(lightColor, colors.accent, 0.5 * fin) : lightColor;
       }
     },
     reset() {
@@ -229,6 +333,7 @@ export function createRim(): Rim {
       quiet = true;
       lastKey = '';
       flashAmt = 0;
+      chaseRoot.visible = false;
     },
   };
 }

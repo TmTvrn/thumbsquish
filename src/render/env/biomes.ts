@@ -2,9 +2,9 @@
  * src/render/env/biomes.ts — the look of each biome (colours, light, decor
  * layout). Owner: environment agent.
  *
- * Readability rule: floors stay mid-dark and low contrast so translucent
- * bubbles, fish and Clawd always read on top; light effects are additive and
- * faint over the field.
+ * Readability rule: floors stay low contrast and out of the entities'
+ * luminance band (see LOOKS) so translucent bubbles, fish and Clawd always
+ * read on top; light effects are additive and faint over the field.
  */
 
 import type { BiomeId } from '../../sim/types';
@@ -30,123 +30,250 @@ export interface BiomeLook {
   floorCrest?: number;
   /** Strength of the duotone (0..1). */
   floorCrestMix?: number;
+  /** Floor brightness multiplier at the very rim (sunken edge), 1 = none. */
+  floorEdge: number;
+  /** Radial floor vignette (0..1): deeper water, darker corners. */
+  floorVignette: number;
   /** Tile size of the seabed texture in arena px. */
   floorTile: number;
   /** Procedural floor style when no texture: 0 sand ripples, 1 rubble, 2 silt+planks, 3 rock+specks. */
   floorStyle: number;
   caustic: number;
   causticStrength: number;
+  /**
+   * Bioluminescent pools drifting over the floor (additive, under every
+   * entity): two colours and a strength. 0 in sunlit water.
+   */
+  glowA: number;
+  glowB: number;
+  glowStrength: number;
   rays: number;
   rayStrength: number;
+  /**
+   * God rays are drawn in `post` (above the actors). Over the arena they are
+   * scaled by this so the light never washes out or desaturates an actor.
+   */
+  rayInside: number;
+  /** Background motes: two colours (alternating), alpha and how many are lit. */
   mote: number;
+  mote2: number;
   moteAlpha: number;
+  moteCount: number;
+  /** Plankton / silt drifting over the floor (under entities): count, alpha, size (px). */
+  plankton: number;
+  planktonAlpha: number;
+  planktonSize: number;
   /** Arena rim band, highlight and outer shadow colours. */
   rim: number;
   rimLight: number;
   rimDark: number;
+  /** Additive halo around the rim (0..1). */
+  rimGlow: number;
+  /** Glow beyond the arena (background corona, 0..1) and its colour. */
+  corona: number;
+  coronaColor: number;
   /** Multiply tint and dimming for the vista art. */
   vistaTint: number;
+  /** Background vignette strength (0..1): the deeper, the darker the edges. */
+  vignette: number;
   /** Depth fog colour for background decor. */
   fog: number;
   /** Tint for decor props (multiplied). */
   decorTint: number;
 }
 
+/**
+ * Readability ladder (measured on screen at cell corners): every entity
+ * (Clawd #d9774f, fish #4f9a8f #8a63d2 #6f8fae #ff6b8f, bubbles) has a
+ * luminance of 0.48–0.61, so no floor sits in that band.
+ *   shallows  warm sunlit sand (≈0.66), hue far from the teal fish
+ *   reef      deep blue rubble (≈0.24), muted pebbles
+ *   wreck     dark slate-indigo silt (≈0.14), desaturated so violet Voltz pops
+ *   abyss     near-black (≈0.07); bioluminescent pools lift it to ≈0.2 at most
+ * The dive escalates: warm sun → cool blue → violet murk → living darkness.
+ */
 export const LOOKS: Record<BiomeId, BiomeLook> = {
   shallows: {
-    waterTop: 0x3cb4cf,
-    waterBottom: 0x0b4a63,
-    floorTop: 0x469c9a,
-    floorBottom: 0x2a7180,
-    floorDetail: 0.28,
-    floorChroma: 0.3,
-    floorTexMix: 0.2,
-    floorCrest: 0xae956a,
-    floorCrestMix: 0.6,
+    waterTop: 0x46bfd6,
+    waterBottom: 0x0d5670,
+    floorTop: 0xc0b08a,
+    floorBottom: 0xab9a76,
+    floorDetail: 0.32,
+    floorChroma: 0.1,
+    floorTexMix: 0.16,
+    floorCrest: 0xd4c49c,
+    floorCrestMix: 0.45,
+    floorEdge: 0.84,
+    floorVignette: 0.04,
     floorTile: 420,
     floorStyle: 0,
-    caustic: 0xc4fbff,
-    causticStrength: 0.32,
-    rays: 0xd2f6ff,
-    rayStrength: 0.14,
-    mote: 0xe8fdff,
-    moteAlpha: 0.55,
+    caustic: 0xfff6d8,
+    causticStrength: 0.2,
+    glowA: 0x000000,
+    glowB: 0x000000,
+    glowStrength: 0,
+    rays: 0xfff2cc,
+    rayStrength: 0.2,
+    rayInside: 0.32,
+    mote: 0xfffbea,
+    mote2: 0xe8fdff,
+    moteAlpha: 0.45,
+    moteCount: 38,
+    plankton: 10,
+    planktonAlpha: 0.28,
+    planktonSize: 3,
     rim: 0x47c3d3,
     rimLight: 0xd8fdff,
     rimDark: 0x06303d,
+    rimGlow: 0.2,
+    corona: 0,
+    coronaColor: 0xfff2cc,
     vistaTint: 0xffffff,
+    vignette: 0.1,
     fog: 0x2a8fa8,
     decorTint: 0xffffff,
   },
   reef: {
     waterTop: 0x2d8fc4,
     waterBottom: 0x0a2e55,
-    floorTop: 0x2b7097,
-    floorBottom: 0x1a4a78,
-    floorDetail: 0.28,
-    floorChroma: 0.2,
-    floorTexMix: 0.18,
+    floorTop: 0x235a80,
+    floorBottom: 0x163c62,
+    floorDetail: 0.26,
+    floorChroma: 0.1,
+    floorTexMix: 0.12,
+    floorEdge: 0.7,
+    floorVignette: 0.12,
     floorTile: 400,
     floorStyle: 1,
     caustic: 0xb8ecff,
-    causticStrength: 0.16,
+    causticStrength: 0.15,
+    glowA: 0x000000,
+    glowB: 0x000000,
+    glowStrength: 0,
     rays: 0xc4e8ff,
-    rayStrength: 0.11,
+    rayStrength: 0.13,
+    rayInside: 0.3,
     mote: 0xdff2ff,
+    mote2: 0xffd6ea,
     moteAlpha: 0.5,
+    moteCount: 56,
+    plankton: 18,
+    planktonAlpha: 0.3,
+    planktonSize: 3,
     rim: 0x5eb4ea,
     rimLight: 0xdff4ff,
     rimDark: 0x061d3a,
+    rimGlow: 0.28,
+    corona: 0,
+    coronaColor: 0x9fd8ff,
     vistaTint: 0xffffff,
+    vignette: 0.18,
     fog: 0x24609a,
     decorTint: 0xffffff,
   },
   wreck: {
-    waterTop: 0x5a4f9e,
-    waterBottom: 0x120f2e,
-    floorTop: 0x3c3a72,
-    floorBottom: 0x24224c,
-    floorDetail: 0.42,
-    floorChroma: 0.35,
-    floorTexMix: 0.2,
+    waterTop: 0x4f4794,
+    waterBottom: 0x0f0c28,
+    floorTop: 0x2c2c48,
+    floorBottom: 0x1b1a30,
+    floorDetail: 0.4,
+    floorChroma: 0.22,
+    floorTexMix: 0.12,
+    floorEdge: 0.6,
+    floorVignette: 0.3,
     floorTile: 440,
     floorStyle: 2,
     caustic: 0xcfc0ff,
-    causticStrength: 0.11,
+    causticStrength: 0.08,
+    glowA: 0x3fd9b0,
+    glowB: 0x8c6cff,
+    glowStrength: 0.08,
     rays: 0xc0b0ff,
-    rayStrength: 0.07,
+    rayStrength: 0.08,
+    rayInside: 0.28,
     mote: 0xe2d9ff,
-    moteAlpha: 0.45,
+    mote2: 0x9ff5d8,
+    moteAlpha: 0.5,
+    moteCount: 70,
+    plankton: 34,
+    planktonAlpha: 0.32,
+    planktonSize: 3.5,
     rim: 0x9583dc,
     rimLight: 0xeee8ff,
     rimDark: 0x0e0a26,
-    vistaTint: 0xf2eeff,
+    rimGlow: 0.4,
+    corona: 0.12,
+    coronaColor: 0x8c6cff,
+    vistaTint: 0xe6e0ff,
+    vignette: 0.3,
     fog: 0x3a3170,
     decorTint: 0xd8d2f2,
   },
   abyss: {
-    waterTop: 0x165a62,
-    waterBottom: 0x020c14,
-    floorTop: 0x18444f,
-    floorBottom: 0x0c2531,
-    floorDetail: 0.5,
-    floorChroma: 0.4,
-    floorTexMix: 0.15,
+    waterTop: 0x0f3b4a,
+    waterBottom: 0x01060c,
+    floorTop: 0x0f1c2e,
+    floorBottom: 0x080d1a,
+    floorDetail: 0.3,
+    floorChroma: 0.18,
+    floorTexMix: 0.1,
+    floorEdge: 0.5,
+    floorVignette: 0.45,
     floorTile: 460,
     floorStyle: 3,
     caustic: 0x6af6e4,
-    causticStrength: 0.06,
+    causticStrength: 0.05,
+    glowA: 0x2fe8d8,
+    glowB: 0x8a5cff,
+    glowStrength: 0.4,
     rays: 0x7fe9e0,
-    rayStrength: 0.035,
+    rayStrength: 0.05,
+    rayInside: 0.25,
     mote: 0x8ffff0,
-    moteAlpha: 0.7,
-    rim: 0x35c6b8,
-    rimLight: 0xb6fff6,
-    rimDark: 0x02121a,
-    vistaTint: 0xffffff,
-    fog: 0x0d3440,
+    mote2: 0xc6a2ff,
+    moteAlpha: 0.85,
+    moteCount: 96,
+    plankton: 46,
+    planktonAlpha: 0.85,
+    planktonSize: 11,
+    rim: 0x2fc7c0,
+    rimLight: 0xc8fff8,
+    rimDark: 0x010a12,
+    rimGlow: 0.75,
+    corona: 0.4,
+    coronaColor: 0x2fe8d8,
+    vistaTint: 0xd8f0f4,
+    vignette: 0.48,
+    fog: 0x0a2a36,
     decorTint: 0xbfdfe6,
   },
+};
+
+/**
+ * Finale (the last round of a lap, "Abyssal Finale") layers this over the
+ * abyss look: a richer accent, a circling bioluminescent trim on the rim,
+ * sweeping beams, a sonar ripple across the floor and an aurora corona
+ * beyond the arena. Everything stays under the actors or very faint over them.
+ */
+export const FINALE = {
+  /** Accent (magenta-violet) and its partner (cyan) for the trim, beams, corona. */
+  accent: 0xd65cff,
+  accent2: 0x45f4ff,
+  /** Floor pools: second colour shifts to the accent, and grows a little. */
+  glowB: 0xb04dff,
+  glowBoost: 0.04,
+  /** Sweeping beams in post (stage-wide, scaled by rayInside over the arena). */
+  beam: 0.3,
+  /** The same beams where they land on the floor (under the actors). */
+  floorBeam: 0.11,
+  beamColor: 0x8ff6ff,
+  /** Sonar ripple across the floor (additive, under entities). */
+  ripple: 0.09,
+  /** Corona beyond the arena. */
+  corona: 1,
+  rimGlow: 1,
+  moteCount: 120,
+  plankton: 70,
 };
 
 /**

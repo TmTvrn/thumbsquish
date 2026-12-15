@@ -100,6 +100,8 @@ export function createSeabedBake(renderer: Renderer, look: BiomeLook, useShader:
           uSeed: { value: seed, type: 'f32' },
           uCrest: { value: new Float32Array(rgb01(look.floorCrest ?? look.floorTop)), type: 'vec3<f32>' },
           uCrestMix: { value: look.floorCrestMix ?? 0, type: 'f32' },
+          uEdge: { value: look.floorEdge, type: 'f32' },
+          uVignette: { value: look.floorVignette, type: 'f32' },
         },
         { uTex: Texture.WHITE },
       )
