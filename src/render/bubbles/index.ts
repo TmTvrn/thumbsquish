@@ -1239,16 +1239,49 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
   }
 
   // Clawd's push / pop target hint.
+  const PUSH_NONE = { cell: { x: -1, y: -1 }, bubbleId: 0, action: 'none' };
+  const hintGhost = { cell: { x: 0, y: 0 }, bubbleId: 0, action: 'push' };
+  const hintPos: Vec2 = { x: 0, y: 0 };
   let hintKey = '';
   let hintT = 0;
   function updateHint(state: Readonly<GameState>, now: number, dt: number): void {
     hint.clear();
     const pl = state.player;
-    const t = pl.target;
-    const show = state.phase === 'play' && pl.state === 'alive' && !pl.moving && t.action !== 'none' && t.action !== 'thump' && t.bubbleId > 0;
-    if (!show) {
+    let t: { cell: { x: number; y: number }; bubbleId: number; action: string } = pl.target;
+    if (state.phase !== 'play' || pl.state !== 'alive') {
       hintKey = '';
       return;
+    }
+    // Swimming (the sim's hint only reads once he stops): the bubble right in
+    // front of where he is now, if a push would send it sliding. A softer
+    // "ghost" of the hint (lane + landing marker only), so a facing bubble is
+    // always read without the full ring popping on and off as he swims past.
+    let ghost = false;
+    if (pl.moving || t.action === 'none' || t.action === 'thump' || t.bubbleId <= 0) {
+      t = PUSH_NONE;
+      const p = lerpPos(pl, ctx.time.alpha, hintPos);
+      // The cell whose centre he is nearest (the one he is swimming into): the bubble beyond it is next.
+      const ccx = Math.round(p.x / CELL - 0.5);
+      const ccy = Math.round(p.y / CELL - 0.5);
+      const tx = ccx + pl.facing.x;
+      const ty = ccy + pl.facing.y;
+      const nx = tx + pl.facing.x;
+      const ny = ty + pl.facing.y;
+      if ((pl.facing.x !== 0 || pl.facing.y !== 0) && tx >= 0 && ty >= 0 && tx < W && ty < H && nx >= 0 && ny >= 0 && nx < W && ny < H && state.grid[ny * W + nx] === 0) {
+        const id = state.grid[ty * W + tx];
+        const b = id > 0 ? state.bubbles.find((q) => q.id === id) : undefined;
+        if (b && !b.moving) {
+          hintGhost.cell.x = tx;
+          hintGhost.cell.y = ty;
+          hintGhost.bubbleId = b.id;
+          t = hintGhost;
+          ghost = true;
+        }
+      }
+      if (!ghost) {
+        hintKey = '';
+        return;
+      }
     }
     const key = `${t.cell.x},${t.cell.y},${t.action},${pl.facing.x},${pl.facing.y}`;
     if (key !== hintKey) {
@@ -1256,7 +1289,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
       hintT = 0;
     }
     hintT += dt;
-    const fade = Math.min(1, hintT * 6);
+    const fade = Math.min(1, hintT * 6) * (ghost ? 0.85 : 1);
     const cx = (t.cell.x + 0.5) * CELL;
     const cy = (t.cell.y + 0.5) * CELL;
     const beat = 0.5 + 0.5 * Math.sin(now * 5);
@@ -1305,7 +1338,17 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
         const sy = L.dx * side;
         const col = li === 0 ? 0xf2fdff : bounceCol;
         const start = li === 0 ? CELL * 0.75 : CELL * 0.25;
-        if (li === 0) {
+        if (li === 0 && steps > 0) {
+          // A thin, steady lane line under the chevrons (from the bubble's
+          // nose to the landing cell's centre), so the lane reads at a glance.
+          const l0 = R + 4;
+          const l1 = steps * CELL;
+          hint.moveTo(lcx + L.dx * l0, lcy + L.dy * l0).lineTo(lcx + L.dx * l1, lcy + L.dy * l1);
+          hint.stroke({ width: 5, color: INK, alpha: 0.14 * fade, cap: 'round' });
+          hint.moveTo(lcx + L.dx * l0, lcy + L.dy * l0).lineTo(lcx + L.dx * l1, lcy + L.dy * l1);
+          hint.stroke({ width: 2, color: col, alpha: 0.38 * fade, cap: 'round' });
+        }
+        if (li === 0 && !ghost) {
           // Chevrons march along the lane towards the landing cell.
           for (let i = 0; i < steps; i++) {
             const k = (i * CELL + off) / (steps * CELL);
@@ -1355,15 +1398,20 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
         const hs = 23 + beat * 1.5;
         const cl = 9;
         const lc = legs.length > 1 ? bounceCol : 0xf2fdff;
-        for (const [w, c, a] of [[5, INK, 0.35 * fade], [2.5, lc, (0.5 + 0.25 * beat) * fade]] as const) {
+        // A faint ghost of the bubble's footprint where it will come to rest.
+        hint.circle(px, py, R - 3).fill({ color: lc, alpha: 0.12 * fade });
+        hint.circle(px, py, R - 3).stroke({ width: 2, color: lc, alpha: 0.32 * fade });
+        for (const [w, c, a] of [[5, INK, 0.35 * fade], [2.5, lc, (0.6 + 0.25 * beat) * fade]] as const) {
           for (const [bx, by] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
             hint.moveTo(px + bx * hs, py + by * (hs - cl)).lineTo(px + bx * hs, py + by * hs).lineTo(px + bx * (hs - cl), py + by * hs);
           }
           hint.stroke({ width: w, color: c, alpha: a, cap: 'round', join: 'round' });
         }
       }
-      hint.circle(cx, cy, R + 5).stroke({ width: 5, color: INK, alpha: 0.3 * fade });
-      hint.circle(cx, cy, R + 5).stroke({ width: 2.5, color: 0xf2fdff, alpha: (0.55 + 0.2 * beat) * fade });
+      if (!ghost) {
+        hint.circle(cx, cy, R + 5).stroke({ width: 5, color: INK, alpha: 0.3 * fade });
+        hint.circle(cx, cy, R + 5).stroke({ width: 2.5, color: 0xf2fdff, alpha: (0.55 + 0.2 * beat) * fade });
+      }
     } else {
       const col = t.action === 'pop' ? 0xf2fdff : t.action === 'light' ? 0xffb347 : t.action === 'crack' ? 0xfff0c8 : 0xa9bcc6;
       const strong = t.action !== 'clunk';

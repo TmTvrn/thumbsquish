@@ -206,7 +206,12 @@ const INK = 0x0d1b26;
  * fx/index.ts). Everything grows with the chain step. `dark` (abyss / wreck
  * floors) adds a big pool of light so it reads from across the arena.
  */
-export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: number, dark = false, amount = 1): void {
+/**
+ * `finale`: the Abyssal Finale's heavier kill: the POW sits well behind the
+ * bubble's travel and every ring starts outside the bubble (thin and faint
+ * where it sweeps the flattened fish), so the catch itself stays readable.
+ */
+export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: number, dark = false, amount = 1, finale = false): void {
   const k = Math.max(1, Math.min(6, chain));
   const s = (1 + 0.17 * (k - 1)) * (dark ? 1.3 : 1);
   const x = pos.x;
@@ -220,8 +225,9 @@ export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: 
   const rot = rand(0, TAU);
   const powLife = 0.1 + 0.012 * k;
   const powS = 0.6 + 0.05 * k;
-  const px = x - dir.x * 10;
-  const py = y - dir.y * 10;
+  const back = finale ? 38 : 10;
+  const px = x - dir.x * back;
+  const py = y - dir.y * back;
   p.emit({ frame: 'pow', x: px, y: py, life: powLife, s0: 0.4, s1: powS * 1.14, ease: 'out', rot, color: INK, alpha: 0.85, fade: 'end' });
   p.emit({ frame: 'pow', x: px, y: py, life: powLife, s0: 0.4, s1: powS, ease: 'out', rot, color: hot, alpha: 1, fade: 'end' });
   // Splash: blobs of ink and fish colour spray out sideways off the bubble's nose and forwards.
@@ -251,7 +257,8 @@ export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: 
   sparks(p, x, y, Math.round((6 + k * 2) * amount), 0xfff2c0, [260, 520 * s], { size: 0.6, offset: 14 });
   // A soft coloured ring (fx/index.ts adds the crisp ink-edged one). Thin on
   // dark floors, where additive light would wash out the fish it sweeps over.
-  ring(p, x, y, 10, (48 + k * 10) * s * 1.35, color, 0.5, { delay: 0.04, thick: !dark, alpha: 0.5 });
+  if (finale) ring(p, px, py, 40, (48 + k * 10) * s * 1.5, color, 0.45, { delay: 0.04, alpha: 0.35 });
+  else ring(p, x, y, 10, (48 + k * 10) * s * 1.35, color, 0.5, { delay: 0.04, thick: !dark, alpha: 0.5 });
   // A small, quick hot spot behind the catch (a big white flare here would wash the fish out).
   flare(p, px, py, 12 + k * 3, 0xfff0d0, 0.09, 0.75, 22 + k * 4);
   stars(p, x, y, Math.round((3 + k) * amount), hot, 14, { speed: 150 * s, size: 0.55 });
@@ -260,8 +267,8 @@ export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: 
     // middle stays dark and the flattened fish keeps its colours (fx/index.ts
     // adds a wide crisp ring and a tinted screen flash).
     // (The first races out past the flattened fish before it reads; the second follows later.)
-    ring(p, x, y, 60, 170 + k * 16, lighten(color, 0.45), 0.34, { alpha: 0.95 });
-    ring(p, x, y, 50, 240 + k * 22, lighten(color, 0.65), 0.55, { alpha: 0.6, delay: 0.1 });
+    ring(p, x, y, finale ? 70 : 60, 170 + k * 16, lighten(color, 0.45), 0.34, { alpha: finale ? 0.55 : 0.95 });
+    ring(p, x, y, finale ? 70 : 50, 240 + k * 22, lighten(color, 0.65), 0.55, { alpha: finale ? 0.4 : 0.6, delay: 0.1 });
     // A faint pool of light, set back behind the catch (the fish rides away from it).
     flare(p, x - dir.x * 30, y - dir.y * 30, 50 + k * 6, lighten(color, 0.4), 0.4, 0.16, 130 + k * 14);
   }

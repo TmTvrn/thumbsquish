@@ -83,6 +83,8 @@ interface Popup {
   box: Box;
   /** Real seconds left of a quick fade-out (round clear hush), or -1. */
   out: number;
+  /** Scale on top of the pop-in (the finale's squish popups are bigger). */
+  boost: number;
 }
 
 interface Box {
@@ -280,6 +282,18 @@ function vignetteTexture(): Texture {
   }, 2);
 }
 
+/** Edge glow for the arena frame (white, premultiplied; tinted per use): clear in the middle, heavy at the rim. */
+function rimTexture(): Texture {
+  return pixelTexture(150, 110, (x, y, acc) => {
+    const px = Math.abs(x) / 75;
+    const py = Math.abs(y) / 55;
+    // Rounded-rect distance so the glow hugs all four sides evenly.
+    const d = Math.max(px, py) * 0.6 + Math.hypot(px, py) * 0.4;
+    const v = smoothstep(0.55, 1.02, d);
+    acc[0] = acc[1] = acc[2] = acc[3] = v;
+  }, 2);
+}
+
 function whiteTexture(): Texture {
   return pixelTexture(8, 8, (_x, _y, acc) => {
     acc[0] = acc[1] = acc[2] = acc[3] = 1;
@@ -358,7 +372,21 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   const linesMask = new Graphics({ label: 'fx.speedLinesMask' }).rect(FIELD_X, FIELD_Y, FIELD_W, FIELD_H).fill({ color: 0xffffff });
   lines.mask = linesMask;
   lines.visible = false;
-  postRoot.addChild(vignette, clipMask, linesMask, lines, flash);
+  /**
+   * The Abyssal Finale's kill pulse: a dark crimson rim that throbs in from
+   * the arena frame on every finale kill (the middle stays clear, so the
+   * flattened fish still reads), so the round's kills land heavier.
+   */
+  const rimPulse = new Sprite(rimTexture());
+  rimPulse.label = 'fx.finalePulse';
+  rimPulse.position.set(FIELD_X, FIELD_Y);
+  rimPulse.width = FIELD_W;
+  rimPulse.height = FIELD_H;
+  rimPulse.tint = 0x6a0f3a;
+  rimPulse.alpha = 0;
+  rimPulse.visible = false;
+  let rimA = 0;
+  postRoot.addChild(vignette, rimPulse, clipMask, linesMask, lines, flash);
   let flashA = 0;
   let flashColor = 0xffffff;
   /** The flash covers the whole screen (a big blast's white-hot frame) or just the arena frame (the rest). */
@@ -688,6 +716,53 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     }
   }
 
+  /** Recent squishes (arena px, real time): a chain's punch keeps all of them in view. */
+  const squishes: Array<{ x: number; y: number; dx: number; dy: number; t: number }> = [];
+  function noteSquish(p: Vec2, d: Dir): void {
+    if (squishes.length >= 12) squishes.shift();
+    squishes.push({ x: p.x, y: p.y, dx: d.x, dy: d.y, t: ctx.time.now });
+  }
+
+  /**
+   * Where a chain's punch zooms toward (arena px): the chain's centre, pushed
+   * out toward the arena edge when the chain runs near one, so every splat,
+   * ring and popup of the chain (and the bubble still carrying the last fish)
+   * stays inside the arena window after a zoom of `peak`. Zooming about a
+   * point ON the edge keeps that edge fixed, so nothing near it is cut off.
+   */
+  function chainFocus(peak: number, at: Vec2): Vec2 {
+    let x0 = at.x;
+    let x1 = at.x;
+    let y0 = at.y;
+    let y1 = at.y;
+    let sx = 0;
+    let sy = 0;
+    let n = 0;
+    for (const q of squishes) {
+      if (ctx.time.now - q.t > 1.2) continue;
+      // The squish, the popup above it and where the bubble carries the fish.
+      x0 = Math.min(x0, q.x - 52, q.x + q.dx * 60 - 30);
+      x1 = Math.max(x1, q.x + 52, q.x + q.dx * 60 + 30);
+      y0 = Math.min(y0, q.y - 84, q.y + q.dy * 60 - 30);
+      y1 = Math.max(y1, q.y + 34, q.y + q.dy * 60 + 30);
+      sx += q.x;
+      sy += q.y;
+      n++;
+    }
+    if (n === 0) return at;
+    const m = 10;
+    const axis = (a: number, b: number, c: number, size: number) => {
+      a = Math.max(0, a);
+      b = Math.min(size, b);
+      // Screen pos of q after the zoom (about f): q + peak * (q - f).
+      const lo = b - (size - m - b) / peak;
+      const hi = a + (a - m) / peak;
+      const f = lo <= hi ? Math.max(lo, Math.min(hi, c)) : (lo + hi) / 2;
+      return Math.max(0, Math.min(size, f));
+    };
+    return { x: axis(x0, x1, sx / n, FIELD_W), y: axis(y0, y1, sy / n, FIELD_H) };
+  }
+
   /** Radial speed lines converging on `pos` (arena px) while the current punch holds. */
   function speedLines(pos: Vec2, color: number, inner: number): void {
     linesOn = true;
@@ -797,7 +872,8 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   // ------------------------------------------------------------ popups
 
   const ARENA_CX = VIEW_W / 2 - FIELD_X; // screen centre in arena px
-  const MARGIN = 6;
+  /** Popups keep this far inside the arena frame (arena px). */
+  const MARGIN = 16;
   function boxOf(x: number, y: number, w: number, h: number): Box {
     return { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 };
   }
@@ -816,7 +892,12 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   let finaleHush = false;
   function hushPopups(band: Box): void {
     hushBand = { x0: band.x0 - 30, y0: band.y0 - 24, x1: band.x1 + 30, y1: band.y1 + 24 };
-    for (const p of popups) if (p.out < 0) p.out = HUSH_FADE;
+    // Only what would sit under the headline fades; the rest of the chain's
+    // popups (the climax's 200 / 400 / 800) play out at full strength. The
+    // finale's quiet clear hushes them all.
+    // ui holds its band back while the chain's callout reads, so a regular
+    // clear lets them hold a beat before fading.
+    for (const p of popups) if (p.out < 0 && (finaleHush || hits(hushBand, p.box))) p.out = HUSH_FADE + (finaleHush ? 0 : 0.35);
   }
 
   function popup(e: SimEventOf<'points'>): void {
@@ -824,6 +905,9 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     if (hushBand && hits(hushBand, { x0: e.pos.x - 70, y0: e.pos.y - 90, x1: e.pos.x + 70, y1: e.pos.y + 24 })) return;
     const big = e.points >= 1000;
     const tier = big ? 6 : Math.max(0, Math.min(5, e.chain));
+    // The Abyssal Finale's squish popups: bigger, and lifted clear of the rings over the catch.
+    const fin = e.chain >= 1 && state().round % ROUND_COUNT === 0;
+    const boost = fin ? 1.4 : 1;
     const text = textPool.pop() ?? new Text({ text: '', anchor: 0.5 });
     text.style = style(tier);
     text.text = e.points.toLocaleString('en-US');
@@ -832,20 +916,32 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     text.scale.set(1);
     text.rotation = 0;
     // Layout box: the glyphs (the text's bounds include generous line height).
-    const w = text.width - 4;
-    const h = TIERS[tier].size * 0.95 + 6;
+    const w = (text.width - 4) * boost;
+    const h = (TIERS[tier].size * 0.95 + 6) * boost;
     // Just above the action, floating up and drifting a little away from the
     // middle of the screen (where banners and callouts live). ui keeps its
     // callouts clear of the band from 88 px above pos to 14 px below it, ±60 px
     // across, so the whole flight stays inside that band.
     const ox = e.pos.x;
-    const oy = e.pos.y - 4;
+    const oy = e.pos.y - (fin ? 62 : 4);
     const away = ox >= ARENA_CX ? 1 : -1;
     const dx = away * 14;
     const dy = -28;
     // Stack: the first spot whose whole flight is clear of every live popup's
     // (in place, then stepping up like a staircase, then sideways).
     const live = popups.filter((p) => p.t < p.life * 0.9);
+    // Resting bubbles (cheap boxes a little inside the glass): a popup would rather not sit on one.
+    const st = state();
+    const rest: Box[] = [];
+    // (Squish chains keep their staircase over the lane: only lone awards are nudged.)
+    if (e.chain === 0) for (const b of st.bubbles) {
+      if (b.moving) continue;
+      if (Math.abs(b.pos.x - ox) > 150 || Math.abs(b.pos.y - oy) > 170) continue;
+      rest.push({ x0: b.pos.x - 20, y0: b.pos.y - 20, x1: b.pos.x + 20, y1: b.pos.y + 20 });
+    }
+    // ...nor on Clawd's face.
+    if (e.chain === 0 && st.player.state === 'alive') rest.push({ x0: st.player.pos.x - 24, y0: st.player.pos.y - 22, x1: st.player.pos.x + 24, y1: st.player.pos.y + 18 });
+    let clearOfPopups: { x: number; y: number; box: Box } | null = null;
     const step = h * 0.9;
     const side = Math.min(w * 0.8, 60);
     const cands: Array<[number, number]> = [[0, 0], [0, -step], [away * side, 0], [away * side, -step], [-away * side, 0], [0, -step * 2], [-away * side, -step], [0, step], [0, -step * 3]];
@@ -853,7 +949,8 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     let py = oy;
     let box: Box | null = null;
     let first: { x: number; y: number; box: Box } | null = null;
-    for (const [cx, cy] of cands) {
+    for (let ci = 0; ci < cands.length; ci++) {
+      const [cx, cy] = cands[ci];
       // Keep the whole flight inside the arena.
       let x = ox + cx;
       let y = oy + cy;
@@ -864,11 +961,23 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       const b = flight(x, y, dx, dy, w + 6, h);
       if (!first) first = { x, y, box: b };
       if (live.every((p) => !hits(p.box, b))) {
-        px = x;
-        py = y;
-        box = b;
-        break;
+        if (!clearOfPopups) clearOfPopups = { x, y, box: b };
+        // Only the first few spots may move it off a bubble (it stays by its catch).
+        const settle = { x0: b.x0, y0: b.y0 + (b.y1 - b.y0) * 0.5, x1: b.x1, y1: b.y1 };
+        if (rest.every((r) => !hits(r, settle))) {
+          px = x;
+          py = y;
+          box = b;
+          break;
+        }
       }
+      // Nudging off a bubble may only take it a step from its catch.
+      if (clearOfPopups && ci >= 2) break;
+    }
+    if (!box && clearOfPopups) {
+      px = clearOfPopups.x;
+      py = clearOfPopups.y;
+      box = clearOfPopups.box;
     }
     if (!box) {
       px = first!.x;
@@ -877,7 +986,7 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     }
     text.alpha = 0;
     popupRoot.addChild(text);
-    popups.push({ text, t: 0, life: big ? 1.5 : 0.95 + Math.min(e.chain, 5) * 0.08, x: px, y: py, dx, dy, w, h, spin: rand(-1, 1), box, out: -1 });
+    popups.push({ text, t: 0, life: (big ? 1.5 : 0.95 + Math.min(e.chain, 5) * 0.08) * (fin ? 1.15 : 1), x: px, y: py, dx, dy, w, h, spin: rand(-1, 1), box, out: -1, boost });
     if (big) E.stars(fx, px, py, 8, 0xfff0b0, 34, { speed: 90, size: 0.55 });
     else if (e.chain >= 3) E.stars(fx, px, py, 2 + e.chain, TIERS[tier].bottom, w * 0.4, { speed: 70, size: 0.45 });
   }
@@ -915,8 +1024,11 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     const low = quality() === 'low';
     const amt = amount();
     // Camera: in through the slow motion (0.28 s, finale 0.55 s), then back.
-    punch(finale ? 0.12 : 0.1, at, finale ? 0.62 : 0.36, finale ? 0.75 : 0.55, 2.2);
+    // (Toward a focus that keeps the whole closing chain, its splats and popups in the window.)
+    const peak = finale ? 0.12 : 0.1;
+    punch(peak, recent ? chainFocus(peak, at) : at, finale ? 0.62 : 0.36, finale ? 0.75 : 0.55, 2.2);
     trauma = Math.min(1, trauma + (finale ? 0.25 : 0.12));
+    if (finale) finaleHush = true;
     computeSpots(finale);
     if (finale) {
       // The finale stays clean: ui owns the headline over a dimmed board, so fx
@@ -1057,25 +1169,38 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     const dark = isDark(s.biome);
     const finale = s.round % ROUND_COUNT === 0;
     const k = Math.max(1, Math.min(6, e.chain));
-    E.squish(fx, e.pos, e.dir, col, e.chain, dark, amount());
-    // Crisp ink-edged ring, bigger each chain step.
-    const rr = (52 + k * 12) * (dark ? 1.3 : 1);
-    vring(e.pos.x, e.pos.y, 14, rr, 0.38, 5 + k, k >= 3 ? 0xffe7a0 : 0xf4fdff);
-    if (dark) {
-      // Read from across a dark arena: a wide light ring and a brief tinted flash.
-      vring(e.pos.x, e.pos.y, 24, 160 + k * 22, 0.55, 6, E.lighten(col, 0.55), { delay: 0.03, ink: 0.35, alpha: 0.9 });
-      flashOn(E.lighten(col, 0.6), 0.13 + 0.03 * k);
-    }
+    E.squish(fx, e.pos, e.dir, col, e.chain, dark, amount(), finale);
+    noteSquish(e.pos, e.dir);
     if (finale) {
-      // The finale's squishes land harder: a second, wider ring in gold and a stronger tinted flash
-      // (all around the fish, never on it: the flattened fish must read on the bubble).
-      vring(e.pos.x, e.pos.y, 34, 240 + k * 30, 0.62, 8, GOLD, { delay: 0.07, ink: 0.45, alpha: 0.95 });
-      vring(e.pos.x, e.pos.y, 40, 320 + k * 30, 0.75, 4, 0xffffff, { delay: 0.12, ink: 0.3, alpha: 0.7 });
-      flashOn(E.lighten(col, 0.5), 0.22 + 0.03 * k);
+      // The finale's squishes land heavier WITHOUT covering the catch: thin
+      // rings centred behind the bubble's travel that start outside the
+      // bubble and race outward (faint by the time they cross the flattened
+      // fish), a dark crimson rim pulse in from the frame, a short shake and
+      // only a light tinted flash (a full-arena wash would hide the fish).
+      const bx = e.pos.x - e.dir.x * 30;
+      const by = e.pos.y - e.dir.y * 30;
+      vring(bx, by, 58, 190 + k * 24, 0.42, 4, k >= 3 ? 0xffe7a0 : 0xf4fdff, { ink: 0.3, alpha: 0.75 });
+      vring(bx, by, 70, 280 + k * 30, 0.6, 3, GOLD, { delay: 0.06, ink: 0.25, alpha: 0.6 });
+      vring(bx, by, 80, 360 + k * 30, 0.75, 2, E.lighten(col, 0.55), { delay: 0.12, ink: 0, alpha: 0.45 });
+      flashOn(E.lighten(col, 0.5), 0.08 + 0.02 * k);
+      rimA = Math.min(0.85, Math.max(rimA, 0.6 + 0.06 * k));
+      trauma = Math.min(1, trauma + 0.14);
+    } else {
+      // Crisp ink-edged ring, bigger each chain step.
+      const rr = (52 + k * 12) * (dark ? 1.3 : 1);
+      vring(e.pos.x, e.pos.y, 14, rr, 0.38, 5 + k, k >= 3 ? 0xffe7a0 : 0xf4fdff);
+      if (dark) {
+        // Read from across a dark arena: a wide light ring and a brief tinted flash.
+        vring(e.pos.x, e.pos.y, 24, 160 + k * 22, 0.55, 6, E.lighten(col, 0.55), { delay: 0.03, ink: 0.35, alpha: 0.9 });
+        flashOn(E.lighten(col, 0.6), 0.13 + 0.03 * k);
+      }
     }
     smearDecal(e.pos, e.dir, col, e.chain);
     // Chain of three or more: a short zoom punch on the catch.
-    if (e.chain >= 3) punch(0.055 + 0.012 * Math.min(3, k - 3), e.pos, 0.14, 0.34, 0.6);
+    if (e.chain >= 3) {
+      const peak = 0.055 + 0.012 * Math.min(3, k - 3);
+      punch(peak, chainFocus(peak, e.pos), 0.14, 0.34, 0.6);
+    }
   });
   on('splat', (e) => {
     if (e.kind !== 'clawd') noteKill(e.pos);
@@ -1267,6 +1392,8 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     trauma = 0;
     kickX = kickY = kickVX = kickVY = 0;
     flashA = 0;
+    rimA = 0;
+    squishes.length = 0;
   }
 
   // ---------------------------------------------------------------- update
@@ -1486,13 +1613,24 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
         tmpA.set(p.x + p.dx * m, p.y + p.dy * m);
         ctx.layers.fx.toGlobal(tmpA, tmpB);
         popupRoot.toLocal(tmpB, undefined, tmpA);
-        p.text.position.set(tmpA.x, tmpA.y);
-        p.text.scale.set(sc * world.scale.x * contentZ);
+        // Whatever the camera does (a punch near the frame), the popup stays inside the arena window.
+        const zs = world.scale.x * contentZ * p.boost;
+        const hw = (p.w / p.boost) * zs * 0.5 + 6;
+        const hh = (p.h / p.boost) * zs * 0.5 + 6;
+        p.text.position.set(
+          Math.max(FIELD_X + hw, Math.min(FIELD_X + FIELD_W - hw, tmpA.x)),
+          Math.max(FIELD_Y + hh, Math.min(FIELD_Y + FIELD_H - hh, tmpA.y)),
+        );
+        p.text.scale.set(sc * zs);
         p.text.rotation = Math.sin(p.t * 9) * 0.035 * (1 - k) + p.spin * 0.02;
-        p.text.alpha = Math.min(1, p.t * 30) * (1 - smoothstep(0.72, 1, k)) * (p.out >= 0 ? p.out / HUSH_FADE : 1);
+        p.text.alpha = Math.min(1, p.t * 30) * (1 - smoothstep(0.72, 1, k)) * (p.out >= 0 ? Math.min(1, p.out / HUSH_FADE) : 1);
       }
 
       // Flash. A big blast's first frames burn white-hot, then warm to fire.
+      // The finale's crimson rim pulse: slams in, then ebbs over ~0.7 s.
+      rimA = Math.max(0, rimA - camDt * 1.3);
+      rimPulse.visible = rimA > 0.004;
+      rimPulse.alpha = rimA;
       flashA = Math.max(0, flashA - camDt * (1.2 + flashA * 3));
       flash.alpha = flashA;
       if (hotT > 0) {
