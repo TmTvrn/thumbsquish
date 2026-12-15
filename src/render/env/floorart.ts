@@ -123,6 +123,7 @@ export async function buildFloorArt(assets: AssetStore, biome: BiomeId, round: n
     // Art is decoration: a failure leaves the plain floor, never a dead module.
     console.warn('[env] floor art failed', err);
   }
+  muteArt(g, canvas.width, canvas.height, MUTE[biome]);
 
   const tex = Texture.from(canvas);
   const gtex = glowCanvas ? Texture.from(glowCanvas) : null;
@@ -135,6 +136,61 @@ export async function buildFloorArt(assets: AssetStore, biome: BiomeId, round: n
       gtex?.destroy(true);
     },
   };
+}
+
+/**
+ * Background mute, applied to the finished art layer: chroma is scaled by
+ * `sat` around each pixel's luma, the result is pulled toward the biome's
+ * water tint by `tint` (same luma, so the luminance window is unaffected in
+ * kind) and darkened by `dim`. The finish pass only clamps luminance (hue and
+ * chroma survive it), so without this the reef's orange / pink coral is as
+ * saturated as lit dynamite and Whirl. Floor art must always read as
+ * background: clearly lower chroma than any bubble or fish.
+ */
+interface Mute {
+  sat: number;
+  tint: number;
+  rgb: [number, number, number];
+  dim: number;
+}
+const MUTE: Record<BiomeId, Mute | null> = {
+  // Pale shells / pebbles: already low in chroma, trimmed a little (pinks).
+  shallows: { sat: 0.7, tint: 0, rgb: [0, 0, 0], dim: 1 },
+  // Orange / pink coral: the loud one. Greyed, cooled toward the reef water, dimmed.
+  reef: { sat: 0.45, tint: 0.26, rgb: [70, 120, 150], dim: 0.86 },
+  // Weathered wood and rusted iron: already muted browns.
+  wreck: null,
+  // Cyan lichen / fissures: their glow lives in the emissive map, the art is dark.
+  abyss: null,
+};
+
+function muteArt(g: G2, w: number, h: number, m: Mute | null): void {
+  if (!m) return;
+  let im: ImageData;
+  try {
+    im = g.getImageData(0, 0, w, h);
+  } catch {
+    return; // tainted / unsupported: leave the art as painted
+  }
+  const d = im.data;
+  const [tr, tg, tb] = m.rgb;
+  const tl = 0.299 * tr + 0.587 * tg + 0.114 * tb || 1;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const r = d[i];
+    const gg = d[i + 1];
+    const b = d[i + 2];
+    const l = 0.299 * r + 0.587 * gg + 0.114 * b;
+    // Desaturate around luma, then blend toward the tint scaled to this luma.
+    const k = l / tl;
+    const mr = l + (r - l) * m.sat;
+    const mg = l + (gg - l) * m.sat;
+    const mb = l + (b - l) * m.sat;
+    d[i] = (mr + (tr * k - mr) * m.tint) * m.dim;
+    d[i + 1] = (mg + (tg * k - mg) * m.tint) * m.dim;
+    d[i + 2] = (mb + (tb * k - mb) * m.tint) * m.dim;
+  }
+  g.putImageData(im, 0, 0);
 }
 
 function seedOf(biome: BiomeId, round: number): number {
