@@ -114,6 +114,9 @@ export const CARD_AUTO_DISMISS_BOT = 2.0;
 export const CARD_MIN_TIME = 0.35;
 export const DEATH_TIME = 1.7; // from death to respawn / game over
 export const CLEAR_TIME = 4.6; // round clear → next round
+/** Hit-stop (slow motion) on the kill that clears a round, and on clearing the finale (last round of a lap). */
+export const CLEAR_HITSTOP = 0.28;
+export const FINALE_HITSTOP = 0.55;
 export const CLEAR_POP_START = 0.7; // remaining bubbles start popping
 /** Clear-pop ripple: bubble pops at CLEAR_POP_START + distance_px / CLEAR_POP_SPREAD (from Clawd). */
 export const CLEAR_POP_SPREAD = 900;

@@ -351,7 +351,7 @@ export class Gallery implements SimSource {
       bonusLow: (s) => [{ type: 'bonusLow', bonus: Math.min(999, s.bonus) }],
       hurryStart: () => [
         { type: 'hurryStart' },
-        { type: 'callout', text: 'HURRY UP!', sub: 'no more eggs will hatch', tone: 'danger', color: 0xff5a47, duration: 1.6 },
+        { type: 'callout', text: 'HURRY UP!', sub: 'the fish go berserk!', tone: 'danger', color: 0xff5a47, duration: 1.6 },
       ],
       roundIntro: (s) => [{ type: 'roundIntro', round: s.round, name: s.roundName, biome: s.biome }],
       roundGo: (s) => [{ type: 'roundGo', round: s.round }],

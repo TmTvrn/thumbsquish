@@ -134,6 +134,9 @@ import {
   WHIRL_REST_SPEED,
   WHIRL_REST_TIME,
   jewelBonus,
+  CLEAR_HITSTOP,
+  FINALE_HITSTOP,
+  ROUND_COUNT,
 } from './constants';
 import { EventQueue, type CalloutTone, type KillCause, type PickupBy, type PopCause, type SimEvent, type TrapPopReason, type WallSide } from './events';
 import { bfs, dialField, UNREACHABLE } from './field';
@@ -1024,7 +1027,7 @@ export class Game implements SimSource {
     s.hurry = true;
     this.hatchRetries = [];
     this.emit({ type: 'hurryStart' });
-    this.callout('HURRY UP!', 'no more eggs will hatch', 'danger', COLOR.danger, 1.6);
+    this.callout('HURRY UP!', 'the fish go berserk!', 'danger', COLOR.danger, 1.6);
     this.emit({ type: 'shake', amount: 0.5 });
     for (const b of s.bubbles.slice()) {
       if (b.egg && !b.egg.hatching && this.bubbleById.has(b.id)) {
@@ -2179,7 +2182,8 @@ export class Game implements SimSource {
     this.emit({ type: 'explode', bubbleId: b.id, pos, cell: { ...c }, radius: r, cells });
     this.emit({ type: 'shake', amount: r === 1 ? 0.85 : 1.3 });
     this.emit({ type: 'hitstop', seconds: 0.06 });
-    this.emit(r === 1 ? { type: 'flash', color: 0xffb366, alpha: 0.25 } : { type: 'flash', color: 0xff6a3d, alpha: 0.3 });
+    // Big dynamite: a white-hot flash frame (fx warms it into the fireball).
+    this.emit(r === 1 ? { type: 'flash', color: 0xffb366, alpha: 0.25 } : { type: 'flash', color: 0xfff1dc, alpha: 0.45 });
     let chain = 0;
     let lastPos = pos;
     for (const e of s.enemies.slice()) {
@@ -2211,6 +2215,8 @@ export class Game implements SimSource {
     if (chain >= 2) {
       const text = BLAST_CALLOUTS[Math.min(chain, 4)];
       this.callout(text, `${chain} fish in one blast`, 'great', COLOR.gold, 1.3, lastPos);
+    } else if (r === 2) {
+      this.callout('KA-BOOM!', chain === 1 ? 'caught in the blast' : 'big dynamite', 'great', COLOR.mult, 1.1, pos);
     }
     if (chain >= 3) this.bumpMult(chain - 2);
     this.fieldT = 0;
@@ -2351,7 +2357,16 @@ export class Game implements SimSource {
     this.tallyT = 0;
     this.tallyStarted = false;
     this.emit({ type: 'roundClear', round: s.round, bonus: s.bonus, mult: s.mult });
-    this.emit({ type: 'shake', amount: 0.3 });
+    // Final blow: the kill that empties the board gets a beat of slow motion (the app
+    // renders hit-stop at 0.15x) and a kick. Clearing the last round of a lap (the
+    // Abyssal Finale) is the climax: longer slow-mo, a gold flash and its own callout.
+    const finale = s.round % ROUND_COUNT === 0;
+    this.emit({ type: 'hitstop', seconds: finale ? FINALE_HITSTOP : CLEAR_HITSTOP });
+    this.emit({ type: 'shake', amount: finale ? 0.8 : 0.45 });
+    if (finale) {
+      this.emit({ type: 'flash', color: COLOR.gold, alpha: 0.35 });
+      this.callout('ABYSS CONQUERED!', s.lap > 0 ? `lap ${s.lap + 1} cleared · the dive goes on` : 'all 8 rounds cleared · the dive goes on', 'great', COLOR.gold, 2.6);
+    }
   }
 
   // ================================================================ projectiles

@@ -237,6 +237,18 @@ const SCENARIOS = [
       return { waitedS: t };
     },
   },
+  {
+    id: '12',
+    name: 'finale_clear',
+    what: 'Round 8 (Abyssal Finale) in a real game with the bot as the player: 0.35 s after the last fish goes down and the finale is cleared (the climax beat).',
+    query: 'round=8&autoplay=1&seed=3&cards=0',
+    async run(page) {
+      await realGame(page);
+      const t = await until(page, `(g) => g.state.round === 8 && g.state.phase === 'clear'`, 240, 30);
+      await step(page, 0.35);
+      return { waitedS: t };
+    },
+  },
 ];
 
 /** Bot-driven scenarios play a REAL game (lives, best score), not the attract demo. */
