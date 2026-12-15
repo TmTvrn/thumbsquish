@@ -213,11 +213,17 @@ export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: 
   const y = pos.y;
   const side = { x: -dir.y, y: dir.x };
   const hot = k >= 4 ? 0xffb0e8 : k >= 3 ? 0xffd27a : k >= 2 ? 0xfff0a0 : 0xffffff;
-  // POW: ink silhouette under a bright starburst, gone in a blink.
+  // POW: ink silhouette under a bright starburst, gone in a blink. It stays
+  // small and sits a little behind the catch point (the bubble carries the
+  // flattened fish forwards), so the squished fish reads right after the hit;
+  // the size of the moment lives in the rings, the splash and the flash.
   const rot = rand(0, TAU);
-  const powLife = 0.17 + 0.02 * k;
-  p.emit({ frame: 'pow', x, y, life: powLife, s0: 0.55 * s, s1: (1.05 + 0.1 * k) * s * 1.12, ease: 'out', rot, color: INK, alpha: 0.85, fade: 'end' });
-  p.emit({ frame: 'pow', x, y, life: powLife, s0: 0.55 * s, s1: (1.05 + 0.1 * k) * s, ease: 'out', rot, color: hot, alpha: 1, fade: 'end' });
+  const powLife = 0.1 + 0.012 * k;
+  const powS = 0.6 + 0.05 * k;
+  const px = x - dir.x * 10;
+  const py = y - dir.y * 10;
+  p.emit({ frame: 'pow', x: px, y: py, life: powLife, s0: 0.4, s1: powS * 1.14, ease: 'out', rot, color: INK, alpha: 0.85, fade: 'end' });
+  p.emit({ frame: 'pow', x: px, y: py, life: powLife, s0: 0.4, s1: powS, ease: 'out', rot, color: hot, alpha: 1, fade: 'end' });
   // Splash: blobs of ink and fish colour spray out sideways off the bubble's nose and forwards.
   const nBlob = Math.round((10 + k * 4) * amount * (dark ? 1.3 : 1));
   for (let i = 0; i < nBlob; i++) {
@@ -242,15 +248,22 @@ export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: 
       life: rand(0.3, 0.5), s0: rand(0.5, 0.85) * s, s1: 0.12, align: true, stretch: 0.002, color: 0xeefcff, alpha: 0.95, fade: 'fade',
     });
   }
-  sparks(p, x, y, Math.round((6 + k * 2) * amount), 0xfff2c0, [260, 520 * s], { size: 0.6 });
-  // A soft coloured ring (fx/index.ts adds the crisp ink-edged one, see squishRing()).
-  ring(p, x, y, 10, (48 + k * 10) * s * 1.35, color, 0.5, { delay: 0.04, thick: true, alpha: 0.5 });
-  flare(p, x, y, (22 + k * 5) * s, 0xfff0d0, 0.16, 0.85);
+  sparks(p, x, y, Math.round((6 + k * 2) * amount), 0xfff2c0, [260, 520 * s], { size: 0.6, offset: 14 });
+  // A soft coloured ring (fx/index.ts adds the crisp ink-edged one). Thin on
+  // dark floors, where additive light would wash out the fish it sweeps over.
+  ring(p, x, y, 10, (48 + k * 10) * s * 1.35, color, 0.5, { delay: 0.04, thick: !dark, alpha: 0.5 });
+  // A small, quick hot spot behind the catch (a big white flare here would wash the fish out).
+  flare(p, px, py, 12 + k * 3, 0xfff0d0, 0.09, 0.75, 22 + k * 4);
   stars(p, x, y, Math.round((3 + k) * amount), hot, 14, { speed: 150 * s, size: 0.55 });
   if (dark) {
-    // A pool of light: visible from anywhere in a dark arena (fx/index.ts adds a wide crisp ring).
-    flare(p, x, y, 70 + k * 10, lighten(color, 0.5), 0.4, 0.95, 170 + k * 18);
-    flare(p, x, y, 26 + k * 4, 0xffffff, 0.12, 0.9, 50 + k * 6);
+    // Light that reads from anywhere in a dark arena, shaped as rings so the
+    // middle stays dark and the flattened fish keeps its colours (fx/index.ts
+    // adds a wide crisp ring and a tinted screen flash).
+    // (The first races out past the flattened fish before it reads; the second follows later.)
+    ring(p, x, y, 60, 170 + k * 16, lighten(color, 0.45), 0.34, { alpha: 0.95 });
+    ring(p, x, y, 50, 240 + k * 22, lighten(color, 0.65), 0.55, { alpha: 0.6, delay: 0.1 });
+    // A faint pool of light, set back behind the catch (the fish rides away from it).
+    flare(p, x - dir.x * 30, y - dir.y * 30, 50 + k * 6, lighten(color, 0.4), 0.4, 0.16, 130 + k * 14);
   }
 }
 
@@ -416,18 +429,19 @@ export function explosion(p: Particles, pos: Vec2, radius: 1 | 2, cells: Readonl
  * as well as in the abyss), thin additive streaks, a small flash and a late
  * white crackle. fx/index.ts adds the crisp coloured ring.
  */
-export function firework(p: Particles, x: number, y: number, color: number, size = 1, amount = 1, rise = 110): void {
-  const climb = 0.32;
-  // Trail: embers left along the path (emitted now, each appears when the shell passes).
-  const nTrail = Math.max(4, Math.round(10 * amount));
-  for (let i = 0; i < nTrail; i++) {
-    const k = i / nTrail;
-    p.emit({
-      frame: 'dot', x: x + rand(-2, 2), y: y + rise * (1 - k), vx: rand(-12, 12), vy: rand(10, 40), drag: 2,
-      life: rand(0.3, 0.5), delay: climb * k, s0: rand(0.3, 0.45), s1: 0.05, color: lighten(color, 0.3), fade: 'fade',
-    });
+export function firework(p: Particles, x: number, y: number, color: number, size = 1, amount = 1, rise = 110, climb = 0.32): void {
+  if (climb > 0.06) {
+    // Trail: embers left along the path (emitted now, each appears when the shell passes).
+    const nTrail = Math.max(4, Math.round(10 * amount));
+    for (let i = 0; i < nTrail; i++) {
+      const k = i / nTrail;
+      p.emit({
+        frame: 'dot', x: x + rand(-2, 2), y: y + rise * (1 - k), vx: rand(-12, 12), vy: rand(10, 40), drag: 2,
+        life: rand(0.3, 0.5), delay: climb * k, s0: rand(0.3, 0.45), s1: 0.05, color: lighten(color, 0.3), fade: 'fade',
+      });
+    }
+    p.emit({ frame: 'star', x, y: y + rise, vy: -rise / climb, life: climb, s0: 0.6, s1: 0.8, color: lighten(color, 0.6), fade: 'end', add: true });
   }
-  p.emit({ frame: 'star', x, y: y + rise, vy: -rise / climb, life: climb, s0: 0.6, s1: 0.8, color: lighten(color, 0.6), fade: 'end', add: true });
   // Burst.
   const d = climb;
   flare(p, x, y, 18 * size, lighten(color, 0.5), 0.16, 0.7, 46 * size, d);
@@ -471,6 +485,49 @@ export function firework(p: Particles, x: number, y: number, color: number, size
       s0: rand(0.4, 0.65), s1: 0.05, rot: rand(0, 1), color: 0xffffff, fade: 'flash', add: true,
     });
   }
+}
+
+/**
+ * The blow that clears the round: a star burst and long light streaks fanning
+ * out from the last kill, with a hollow core (a ring of light, not a blob) so
+ * the kill itself stays visible. `big` is the Abyssal Finale. Emitted into the
+ * real-time celebration pool, so it plays at full speed over the slow motion.
+ */
+export function finalBlow(p: Particles, x: number, y: number, color: number, big: boolean, amount = 1): void {
+  const q = (n: number) => Math.max(2, Math.round(n * amount));
+  const s = big ? 1.35 : 1;
+  // Long streaks first (they reach furthest), then stars.
+  const nStreak = q(big ? 34 : 22);
+  for (let i = 0; i < nStreak; i++) {
+    const a = (TAU * i) / nStreak + rand(-0.08, 0.08);
+    const v = rand(700, 1250) * s;
+    p.emit({
+      frame: 'spark', x: x + Math.cos(a) * 26, y: y + Math.sin(a) * 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.2,
+      life: rand(0.35, 0.6), s0: rand(0.8, 1.15), s1: 0.15, align: true, stretch: 0.0026, color: i % 3 ? color : 0xffffff, fade: 'fade', add: true,
+    });
+  }
+  const nStar = q(big ? 30 : 18);
+  for (let i = 0; i < nStar; i++) {
+    const a = rand(0, TAU);
+    const v = rand(220, 520) * s;
+    p.emit({
+      frame: 'star', x: x + Math.cos(a) * 20, y: y + Math.sin(a) * 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 60, drag: 2.6,
+      life: rand(0.7, 1.2), s0: rand(0.8, 1.3) * s, s1: 0.1, rot: rand(0, 0.6), vr: rand(-3, 3), color: i % 2 ? color : lighten(color, 0.55), fade: 'late', add: true,
+    });
+  }
+  for (let i = 0, n = q(big ? 26 : 14); i < n; i++) {
+    const a = rand(0, TAU);
+    const v = rand(120, 360) * s;
+    p.emit({
+      frame: 'square', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, ay: 120, drag: 2.2, life: rand(1.0, 1.6),
+      s0: rand(0.9, 1.3), s1: 0.5, rot: rand(0, TAU), vr: rand(-10, 10), color: i % 2 ? color : 0xffffff, fade: 'late',
+    });
+  }
+  // Light: a hollow halo (ring) plus a short, small core.
+  ring(p, x, y, 40, 190 * s, color, 0.5, { thick: true, alpha: 0.45 });
+  ring(p, x, y, 40, 260 * s, 0xffffff, 0.7, { delay: 0.05, alpha: 0.6 });
+  flare(p, x, y, 16 * s, 0xffffff, 0.08, 0.55, 36 * s);
+  flare(p, x, y, 110 * s, color, 0.7, 0.14, 260 * s);
 }
 
 /** Push a colour towards full saturation (same hue), for shapes that must hold colour on bright floors. */
