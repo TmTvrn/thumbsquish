@@ -10,10 +10,12 @@
  *   background  water gradient (fills the letterbox), vista art, depth
  *               vignette, corona / aurora beyond the arena, distant fish,
  *               decor props (behind the arena and panel glass), rising motes
- *   seabed      baked floor per biome (RenderTexture), hurry tint, springy rim
+ *   seabed      baked floor per round (RenderTexture: base floor + the biome's
+ *               painted floor art, see floorart.ts), hurry tint, springy rim
  *               (with a halo and, in the finale, circling bioluminescent trim)
- *   caustics    animated caustic light + bioluminescent pools + finale sonar
- *               ripple (one low-res RenderTexture, additive) and drifting
+ *   caustics    animated caustic light + bioluminescent pools + breathing
+ *               floor lichen + hull light shafts + finale sonar ripple (one
+ *               low-res RenderTexture, additive), vent plumes and drifting
  *               plankton
  *   post        god rays / finale sweeping beams (screen space, low-res
  *               RenderTexture, additive)
@@ -24,9 +26,11 @@
  * post, and over the arena it is scaled down (`rayInside`) so it never washes
  * out or desaturates an actor.
  *
- * Escalation: shallows (warm sun) → reef (cool blue) → wreck (violet murk,
- * faint phosphorescence) → abyss (darkness lit by bioluminescence). The last
- * round of a lap (Abyssal Finale) adds the FINALE layer on top.
+ * Escalation: shallows (warm sun on sand, shells, kelp shadows) → reef (coral
+ * gardens, rippled sand, dappled light) → wreck (deck planks, rusted plates,
+ * portholes, light shafts through the hull, murk) → abyss (dark rock, vents,
+ * breathing lichen and bioluminescent pools). The last round of a lap
+ * (Abyssal Finale) adds the FINALE layer on top.
  *
  * Biome change (state.biome): the new biome's vista and floor fade in over
  * the old ones (TRANSITION seconds), decor crossfades, and every colour /
@@ -44,6 +48,7 @@ import type { BiomeId, GameState } from '../../sim/types';
 import type { RenderContext, RenderModule } from '../context';
 import { DECOR_NAMES, FINALE, LOOKS, type BiomeLook } from './biomes';
 import { createDecorSet, decorTexture, type DecorSet } from './decor';
+import { buildFloorArt, type FloorArt } from './floorart';
 import { createRim } from './rim';
 import { createSeabedBake, type SeabedBake } from './seabed';
 import { FRAG, makeQuadMesh, quadGeometry } from './shaders';
@@ -59,15 +64,17 @@ interface Slot {
   vista: Sprite;
   seabed: SeabedBake;
   decor: DecorSet | null;
+  art: FloorArt | null;
   dead: boolean;
 }
 
 const COLOR_KEYS = [
   'caustic', 'rays', 'mote', 'mote2', 'rim', 'rimLight', 'rimDark', 'waterTop', 'waterBottom', 'fog', 'glowA', 'glowB', 'coronaColor',
+  'glowEdge', 'shaftColor',
 ] as const;
 const NUM_KEYS = [
   'causticStrength', 'rayStrength', 'rayInside', 'moteAlpha', 'moteCount', 'plankton', 'planktonAlpha', 'planktonSize',
-  'glowStrength', 'rimGlow', 'corona', 'vignette',
+  'glowStrength', 'rimGlow', 'corona', 'vignette', 'glowCentre', 'shaft',
 ] as const;
 
 type Look = Pick<BiomeLook, (typeof COLOR_KEYS)[number] | (typeof NUM_KEYS)[number]>;
@@ -97,6 +104,9 @@ function blendLook(out: Look, a: Look, b: Look, k: number): void {
 
 const MOTES = 120;
 const PLANKTON = 90;
+/** Vent plume puffs (abyss floor): per vent, and in all. */
+const PUFFS_PER_VENT = 6;
+const PUFFS = 24;
 
 /** The last round of each lap is the finale. */
 function isFinale(round: number): boolean {
@@ -175,9 +185,14 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
         uRipple: { value: 0, type: 'f32' },
         uBeam: { value: 0, type: 'f32' },
         uBeamA: { value: new Float32Array(rgb01(FINALE.beamColor)), type: 'vec3<f32>' },
-        uBeamB: { value: new Float32Array(rgb01(FINALE.accent)), type: 'vec3<f32>' },
+        uBeamB: { value: new Float32Array(rgb01(FINALE.floorBeamB)), type: 'vec3<f32>' },
         uOrigin: { value: new Float32Array([FIELD_X, FIELD_Y]), type: 'vec2<f32>' },
-      })
+        uGlowEdge: { value: new Float32Array([0, 0, 0]), type: 'vec3<f32>' },
+        uGlowCentre: { value: 1, type: 'f32' },
+        uGlowMapK: { value: 0, type: 'f32' },
+        uShaft: { value: 0, type: 'f32' },
+        uShaftCol: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' },
+      }, { uGlowMap: Texture.WHITE })
     : null;
   const raysMesh = useShader
     ? makeQuadMesh(FRAG.rays, { x: 0, y: 0, w: VIEW_W, h: VIEW_H }, {
@@ -203,6 +218,9 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
     : null;
   const coronaU = coronaMesh ? (coronaMesh.shader!.resources as any).envUniforms.uniforms : null;
   const causticU = causticMesh ? (causticMesh.shader!.resources as any).envUniforms.uniforms : null;
+  const causticRes = causticMesh ? (causticMesh.shader!.resources as any) : null;
+  /** Emissive map currently bound to the caustics pass (floor art of the visible biome). */
+  let glowMapTex: Texture | null = null;
   const raysU = raysMesh ? (raysMesh.shader!.resources as any).envUniforms.uniforms : null;
 
   // ------------------------------------------------------------ state
@@ -230,20 +248,24 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
     vista.anchor.set(0.5);
     vista.tint = lk.vistaTint;
     const seabed = createSeabedBake(renderer, lk, useShader);
-    const slot: Slot = { biome, k: 0, ready: false, vista, seabed, decor: null, dead: false };
+    const slot: Slot = { biome, k: 0, ready: false, vista, seabed, decor: null, art: null, dead: false };
     const res = floorResolution();
-    seabed.bake(null, res); // procedural right away; the texture replaces it below
-    const [vtex, stex, decor] = await Promise.all([
+    seabed.bake(null, res); // procedural right away; the texture and floor art replace it below
+    // The floor art is laid out per round, so the two rounds of a biome differ.
+    const [vtex, stex, decor, art] = await Promise.all([
       vistaTexture(ctx.assets, biome),
       ctx.assets.get(`seabed_${biome}`),
       createDecorSet(ctx.assets, biome, lk),
+      buildFloorArt(ctx.assets, biome, ctx.getState().round),
     ]);
     if (slot.dead) {
       decor.destroy();
+      art?.destroy();
       return slot;
     }
     vista.texture = vtex;
-    if (stex) seabed.bake(stex, floorResolution());
+    slot.art = art;
+    if (stex || art) seabed.bake(stex, floorResolution(), art?.tex);
     slot.decor = decor;
     slot.ready = true;
     layoutDirty = true;
@@ -261,6 +283,12 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
     slot.vista.destroy();
     slot.seabed.destroy();
     slot.decor?.destroy();
+    if (slot.art && causticRes && glowMapTex === slot.art.glow) {
+      causticRes.uGlowMap = Texture.WHITE.source;
+      glowMapTex = null;
+    }
+    slot.art?.destroy();
+    slot.art = null;
   }
 
   async function setBiome(biome: BiomeId, instant: boolean): Promise<void> {
@@ -322,6 +350,17 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
     s.blendMode = 'add';
     snowLayer.addChild(s);
     snow.push({ s, x: rng() * FIELD_W, y: rng() * FIELD_H, speed: 3 + rng() * 7, ph: rng() * 6.28, size: 0.6 + rng() * 0.8, tw: 0.5 + rng() * 1.4 });
+  }
+
+  // Plumes of warm mineral water from the abyss vents (caustics layer, additive).
+  const puffs: Array<{ s: Sprite; ph: number; life: number; drift: number }> = [];
+  for (let i = 0; i < PUFFS; i++) {
+    const s = new Sprite(softDot());
+    s.anchor.set(0.5);
+    s.blendMode = 'add';
+    s.visible = false;
+    snowLayer.addChild(s);
+    puffs.push({ s, ph: (i % PUFFS_PER_VENT) / PUFFS_PER_VENT, life: 2.4 + rng() * 0.8, drift: (rng() - 0.5) * 14 });
   }
 
   const school: Array<{ s: Sprite; ox: number; oy: number; ph: number }> = [];
@@ -394,7 +433,7 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
       for (const s of slots) {
         if (!s.ready) continue;
         const tex = ctx.assets.texture(`seabed_${s.biome}`);
-        s.seabed.bake(tex, res);
+        s.seabed.bake(tex, res, s.art?.tex);
       }
     }
 
@@ -498,7 +537,25 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
       // needs no re-render.
       const glow = look.glowStrength + fin * FINALE.glowBoost;
       const coronaS = lerp(look.corona, FINALE.corona, fin);
-      const fxKey = `${t}|${look.caustic}|${look.rays}|${look.causticStrength}|${look.rayStrength}|${hurryAmt}|${glow}|${fin}|${coronaS}|${causticRT?.uid}|${raysRT?.uid}|${coronaRT?.uid}`;
+      // The floor art's emissive map: from whichever slot shows most (the new
+      // floor fades in over the old one).
+      const topA = top ? top.seabed.sprite.alpha : 1;
+      let mapSlot: Slot | null = null;
+      let mapV = 0;
+      for (const s of slots) {
+        const v = s === top ? topA : 1 - topA;
+        if (s.art?.glow && v > mapV) {
+          mapSlot = s;
+          mapV = v;
+        }
+      }
+      const mapTex = mapSlot?.art?.glow ?? null;
+      if (causticRes && mapTex !== glowMapTex) {
+        causticRes.uGlowMap = (mapTex ?? Texture.WHITE).source;
+        glowMapTex = mapTex;
+      }
+      const lichenK = mapSlot ? LOOKS[mapSlot.biome].lichen * mapV * (1 + FINALE.lichenBoost * fin) : 0;
+      const fxKey = `${t}|${look.caustic}|${look.rays}|${look.causticStrength}|${look.rayStrength}|${hurryAmt}|${glow}|${fin}|${coronaS}|${lichenK}|${look.shaft}|${glowMapTex?.uid}|${causticRT?.uid}|${raysRT?.uid}|${coronaRT?.uid}`;
       const fxDirty = fxKey !== lastFxKey;
       lastFxKey = fxKey;
       if (fxDirty && causticMesh && causticRT) {
@@ -508,7 +565,12 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
         causticU.uHurry = hurryAmt * 0.6;
         setRgb(causticU.uGlowA as Float32Array, look.glowA);
         setRgb(causticU.uGlowB as Float32Array, fin > 0 ? lerpColor(look.glowB, FINALE.glowB, fin) : look.glowB);
+        setRgb(causticU.uGlowEdge as Float32Array, fin > 0 ? lerpColor(look.glowEdge, FINALE.glowEdge, fin) : look.glowEdge);
+        causticU.uGlowCentre = lerp(look.glowCentre, FINALE.glowCentre, fin);
         causticU.uGlow = glow;
+        causticU.uGlowMapK = lichenK;
+        causticU.uShaft = look.shaft;
+        setRgb(causticU.uShaftCol as Float32Array, look.shaftColor);
         causticU.uRipple = FINALE.ripple * fin;
         causticU.uBeam = FINALE.floorBeam * fin;
         renderer.render({ container: causticMesh, target: causticRT, clear: true, clearColor: [0, 0, 0, 0] });
@@ -572,6 +634,25 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
         const edge = Math.min(m.y, FIELD_H - m.y, m.x, FIELD_W - m.x) / 40;
         m.s.alpha = on * look.planktonAlpha * Math.min(1, edge) * (0.25 + 0.75 * tw);
       }
+
+      // Vent plumes: soft puffs rising from each vent mouth of the visible floors.
+      let pi = 0;
+      for (const s of slots) {
+        const vis = s === top ? topA : 1 - topA;
+        if (!s.art || vis < 0.01) continue;
+        for (const vent of s.art.vents) {
+          for (let k = 0; k < PUFFS_PER_VENT && pi < puffs.length; k++, pi++) {
+            const pf = puffs[pi];
+            const u = (t / pf.life + pf.ph + vent.x * 0.0137) % 1;
+            pf.s.visible = !low || k % 2 === 0;
+            pf.s.position.set(vent.x + Math.sin(t * 1.7 + pf.ph * 9) * (2 + u * 5) + pf.drift * u, vent.y - u * 54);
+            pf.s.width = pf.s.height = 6 + u * 22;
+            pf.s.tint = 0x9ffff0;
+            pf.s.alpha = vis * 0.22 * Math.min(1, u * 5) * (1 - u) * (1 - u);
+          }
+        }
+      }
+      for (; pi < puffs.length; pi++) puffs[pi].s.visible = false;
 
       // A distant school of fish drifting across the background.
       schoolX += schoolDir * 34 * wdt;

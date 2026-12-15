@@ -84,9 +84,10 @@ vec2 beams(vec2 sp, float t) {
 `;
 
 /**
- * Seabed bake: base gradient + normalised texture detail (or a procedural
- * pattern), low-frequency mottling, sunlit top, sunken edges and faint cell
- * corner dimples. Rendered once per biome into a RenderTexture.
+ * Seabed bake, base pass: gradient + normalised texture detail (or a
+ * procedural pattern) and low-frequency mottling. The biome's floor art is
+ * painted over it, then FINISH_FRAG lights and clamps the whole. Rendered
+ * once per biome (per round) into a RenderTexture.
  */
 const SEABED_FRAG = /* glsl */ `
 precision highp float;
@@ -108,8 +109,6 @@ uniform float uStyle;
 uniform float uSeed;
 uniform vec3 uCrest;
 uniform float uCrestMix;
-uniform float uEdge;
-uniform float uVignette;
 ${NOISE}
 
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -180,11 +179,56 @@ void main() {
   // Low-frequency mottling keeps big areas from looking flat.
   float m = fbm(w * 0.0045 + uSeed * 1.7);
   col *= 0.9 + 0.2 * m;
+  // (Light, vignette, the luminance window and the sunken edge are applied
+  // in the finish pass, after the biome's floor art is painted on top.)
+  finalColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
+
+/**
+ * Seabed finish pass: samples the bake (base floor + the biome's painted
+ * floor art), lights it (sun from above, radial vignette), soft-clips its
+ * luminance into the biome's window, then sinks the edge and dimples the cell
+ * corners. The window (uClamp = lo, loKnee, hiKnee, hi) keeps every pixel of
+ * the floor art out of the actors' luminance band, however colourful it is.
+ */
+const FINISH_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vUV;
+in vec2 vPos;
+out vec4 finalColor;
+uniform sampler2D uSrc;
+uniform vec2 uField;
+uniform float uEdge;
+uniform float uVignette;
+uniform vec4 uClamp;
+uniform float uSeed;
+${NOISE}
+
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+void main() {
+  vec2 w = vPos;
+  vec2 fp = w / uField;
+  vec3 col = texture(uSrc, vUV).rgb;
   // Sunlight from above: the top of the floor is a touch brighter.
   col *= 1.0 + 0.12 * (1.0 - smoothstep(0.0, 0.55, fp.y));
   // Deeper water: darker toward the corners (radial vignette).
   vec2 vq = (fp - 0.5) * vec2(1.0, uField.y / uField.x) * 2.0;
   col *= 1.0 - uVignette * smoothstep(0.25, 1.05, length(vq));
+  // Luminance window: highlights roll off toward hi above hiKnee, shadows
+  // toward lo below loKnee (exponential knees, hue kept).
+  float l = luma(col);
+  float t = l;
+  if (l > uClamp.z) {
+    float r = max(uClamp.w - uClamp.z, 0.001);
+    t = uClamp.z + r * (1.0 - exp(-(l - uClamp.z) / r));
+  }
+  if (l < uClamp.y) {
+    float r = max(uClamp.y - uClamp.x, 0.001);
+    t = uClamp.y - r * (1.0 - exp(-(uClamp.y - l) / r));
+  }
+  col = l > 0.004 ? col * (t / l) : vec3(t);
   // Sunken edge: darken toward the rim.
   vec2 d = min(w, uField - w);
   float edge = min(d.x, d.y);
@@ -223,6 +267,12 @@ uniform float uBeam;
 uniform vec3 uBeamA;
 uniform vec3 uBeamB;
 uniform vec2 uOrigin;
+uniform vec3 uGlowEdge;
+uniform float uGlowCentre;
+uniform sampler2D uGlowMap;
+uniform float uGlowMapK;
+uniform float uShaft;
+uniform vec3 uShaftCol;
 ${NOISE}
 ${BEAMS}
 float caustic(vec2 uv, float t) {
@@ -264,8 +314,37 @@ void main() {
     float breathe = 0.85 + 0.15 * sin(uTime * 0.85 + a * 7.0);
     // The caustic pattern shimmers inside the pools (living light).
     float shimmer = 0.7 + 0.6 * min(c, 1.0);
-    vec3 pools = (uGlowA * pa + uGlowB * pb * 0.8) * shimmer * breathe;
+    // Where the actors play (the middle) the pools are dimmer and keep to
+    // their own hues; the second colour turns to uGlowEdge toward the rim, so
+    // e.g. violet light never sits under a violet fish in mid-board.
+    vec2 cq = (w / uField - 0.5) * vec2(1.0, uField.y / uField.x) * 2.0;
+    float rimK = smoothstep(0.7, 1.15, length(cq));
+    vec3 gb = mix(uGlowB, uGlowEdge, rimK);
+    vec3 pools = (uGlowA * pa + gb * pb * 0.8) * shimmer * breathe * mix(uGlowCentre, 1.0, rimK);
     col += pools * uGlow * mix(0.5, 1.0, edge);
+  }
+  if (uGlowMapK > 0.0005) {
+    // The floor art's emissive map (lichen rings, vent mouths, fissures,
+    // portholes) breathes, each patch on its own phase: living light.
+    vec3 gm = texture(uGlowMap, w / uField).rgb;
+    float ph = noise(w / 64.0 + 3.7) * 6.2832;
+    float br = 0.55 + 0.45 * sin(uTime * 1.15 + ph);
+    col += gm * br * uGlowMapK * edge;
+  }
+  if (uShaft > 0.0005) {
+    // Light through gaps in the hull: slanted shafts that sway a little and
+    // pulse, with dust drifting along them.
+    float x = w.x + w.y * 0.42 + sin(uTime * 0.13) * 16.0;
+    float id = floor(x / 170.0);
+    float f = fract(x / 170.0);
+    float on = step(0.28, hash(vec2(id, 4.1)));
+    float cx = 0.5 + (hash(vec2(id, 9.7)) - 0.5) * 0.36;
+    float wd = 0.06 + 0.07 * hash(vec2(id, 2.3));
+    float band = exp(-pow((f - cx) / wd, 2.0)) + 0.35 * exp(-pow((f - cx) / (wd * 2.6), 2.0));
+    float pulse = 0.6 + 0.4 * sin(uTime * (0.4 + 0.5 * hash(vec2(id, 1.3))) + id * 2.1);
+    float dust = 0.6 + 0.4 * noise(vec2(x * 0.05, w.y * 0.02 - uTime * 0.35));
+    float fadeY = mix(1.0, 0.45, w.y / uField.y);
+    col += uShaftCol * band * on * pulse * dust * fadeY * uShaft * edge;
   }
   if (uRipple > 0.0005) {
     // Finale sonar: a ring of light sweeps out from the centre every 5 s.
@@ -415,4 +494,4 @@ export function makeQuadMesh(
   return new Mesh({ geometry: quadGeometry(rect.x, rect.y, rect.w, rect.h), shader });
 }
 
-export const FRAG = { seabed: SEABED_FRAG, caustic: CAUSTIC_FRAG, rays: RAYS_FRAG, corona: CORONA_FRAG };
+export const FRAG = { seabed: SEABED_FRAG, finish: FINISH_FRAG, caustic: CAUSTIC_FRAG, rays: RAYS_FRAG, corona: CORONA_FRAG };

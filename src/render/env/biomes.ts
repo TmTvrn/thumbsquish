@@ -38,6 +38,15 @@ export interface BiomeLook {
   floorTile: number;
   /** Procedural floor style when no texture: 0 sand ripples, 1 rubble, 2 silt+planks, 3 rock+specks. */
   floorStyle: number;
+  /** Opacity of the painted floor art (floorart.ts) over the base floor. */
+  floorArt: number;
+  /**
+   * Luminance window the finished floor (base + art) is soft-clipped into:
+   * [lo, loKnee, hiKnee, hi]. Below loKnee values roll off toward lo, above
+   * hiKnee toward hi (hue kept). This is what keeps colourful floor art out
+   * of the actors' band (0.48–0.61) and lower contrast than them.
+   */
+  floorClamp: [number, number, number, number];
   caustic: number;
   causticStrength: number;
   /**
@@ -47,6 +56,17 @@ export interface BiomeLook {
   glowA: number;
   glowB: number;
   glowStrength: number;
+  /**
+   * Pools toward the arena edges: glowB turns to this colour, and in the
+   * middle (where the actors play) pools are scaled by glowCentre.
+   */
+  glowEdge: number;
+  glowCentre: number;
+  /** Emissive floor art (lichen, vent mouths, portholes) breathing in the caustics pass (0..1). */
+  lichen: number;
+  /** Light shafts through the hull, landing on the floor (additive, under entities). */
+  shaft: number;
+  shaftColor: number;
   rays: number;
   rayStrength: number;
   /**
@@ -85,12 +105,20 @@ export interface BiomeLook {
 /**
  * Readability ladder (measured on screen at cell corners): every entity
  * (Clawd #d9774f, fish #4f9a8f #8a63d2 #6f8fae #ff6b8f, bubbles) has a
- * luminance of 0.48–0.61, so no floor sits in that band.
- *   shallows  warm sunlit sand (≈0.66), hue far from the teal fish
- *   reef      deep blue rubble (≈0.24), muted pebbles
- *   wreck     dark slate-indigo silt (≈0.14), desaturated so violet Voltz pops
- *   abyss     near-black (≈0.07); bioluminescent pools lift it to ≈0.2 at most
- * The dive escalates: warm sun → cool blue → violet murk → living darkness.
+ * luminance of 0.48–0.61, so no floor sits in that band. Each floor is base
+ * + painted floor art (floorart.ts), soft-clipped into its `floorClamp`
+ * window, so the art reads by hue and shape, never by brightness:
+ *   shallows  warm sunlit sand (≈0.66, kept ≥ 0.615): shells, sand dollars,
+ *             crab tracks, seagrass, cool kelp shadows
+ *   reef      blue rubble (≈0.27, kept ≤ 0.43): coral gardens in coral /
+ *             amber / green, rippled sand patches, dappled light
+ *   wreck     slate silt (≈0.12) under broken deck planks, rusted plates,
+ *             portholes, rope and chain (≈0.19 overall, kept ≤ 0.33); light
+ *             shafts through the hull; violet Voltz pops on the brown wood
+ *   abyss     near-black rock (≈0.07–0.13, kept ≤ 0.27): fissures, vents,
+ *             breathing lichen; pools teal / ultramarine mid-board, violet
+ *             only toward the rim
+ * The dive escalates: warm sun → reef colour → wreck murk → living darkness.
  */
 export const LOOKS: Record<BiomeId, BiomeLook> = {
   shallows: {
@@ -107,11 +135,18 @@ export const LOOKS: Record<BiomeId, BiomeLook> = {
     floorVignette: 0.04,
     floorTile: 420,
     floorStyle: 0,
+    floorArt: 1,
+    floorClamp: [0.615, 0.655, 0.95, 1],
     caustic: 0xfff6d8,
     causticStrength: 0.2,
     glowA: 0x000000,
     glowB: 0x000000,
     glowStrength: 0,
+    glowEdge: 0x000000,
+    glowCentre: 1,
+    lichen: 0,
+    shaft: 0,
+    shaftColor: 0xfff2cc,
     rays: 0xfff2cc,
     rayStrength: 0.2,
     rayInside: 0.32,
@@ -145,11 +180,18 @@ export const LOOKS: Record<BiomeId, BiomeLook> = {
     floorVignette: 0.12,
     floorTile: 400,
     floorStyle: 1,
-    caustic: 0xb8ecff,
-    causticStrength: 0.15,
+    floorArt: 1,
+    floorClamp: [0, 0, 0.3, 0.43],
+    caustic: 0xc8f2ff,
+    causticStrength: 0.2,
     glowA: 0x000000,
     glowB: 0x000000,
     glowStrength: 0,
+    glowEdge: 0x000000,
+    glowCentre: 1,
+    lichen: 0,
+    shaft: 0,
+    shaftColor: 0xc4e8ff,
     rays: 0xc4e8ff,
     rayStrength: 0.13,
     rayInside: 0.3,
@@ -174,20 +216,27 @@ export const LOOKS: Record<BiomeId, BiomeLook> = {
   wreck: {
     waterTop: 0x4f4794,
     waterBottom: 0x0f0c28,
-    floorTop: 0x2c2c48,
-    floorBottom: 0x1b1a30,
+    floorTop: 0x29303f,
+    floorBottom: 0x191d2a,
     floorDetail: 0.4,
-    floorChroma: 0.22,
-    floorTexMix: 0.12,
+    floorChroma: 0.1,
+    floorTexMix: 0.06,
     floorEdge: 0.6,
     floorVignette: 0.3,
     floorTile: 440,
     floorStyle: 2,
+    floorArt: 1,
+    floorClamp: [0, 0, 0.21, 0.33],
     caustic: 0xcfc0ff,
-    causticStrength: 0.08,
+    causticStrength: 0.06,
     glowA: 0x3fd9b0,
     glowB: 0x8c6cff,
-    glowStrength: 0.08,
+    glowStrength: 0.05,
+    glowEdge: 0x8c6cff,
+    glowCentre: 0.5,
+    lichen: 0.55,
+    shaft: 0.3,
+    shaftColor: 0xcdeeff,
     rays: 0xc0b0ff,
     rayStrength: 0.08,
     rayInside: 0.28,
@@ -221,11 +270,18 @@ export const LOOKS: Record<BiomeId, BiomeLook> = {
     floorVignette: 0.45,
     floorTile: 460,
     floorStyle: 3,
+    floorArt: 1,
+    floorClamp: [0, 0, 0.15, 0.27],
     caustic: 0x6af6e4,
     causticStrength: 0.05,
     glowA: 0x2fe8d8,
-    glowB: 0x8a5cff,
+    glowB: 0x2f6bff,
     glowStrength: 0.4,
+    glowEdge: 0x8a5cff,
+    glowCentre: 0.7,
+    lichen: 1,
+    shaft: 0,
+    shaftColor: 0x7fe9e0,
     rays: 0x7fe9e0,
     rayStrength: 0.05,
     rayInside: 0.25,
@@ -259,14 +315,24 @@ export const FINALE = {
   /** Accent (magenta-violet) and its partner (cyan) for the trim, beams, corona. */
   accent: 0xd65cff,
   accent2: 0x45f4ff,
-  /** Floor pools: second colour shifts to the accent, and grows a little. */
-  glowB: 0xb04dff,
-  glowBoost: 0.04,
+  /**
+   * Floor pools: deep teal / ultramarine where the actors play (the violet
+   * Voltz and pink Whirl must never stand on their own colour), the violet
+   * accent only toward the rim; a little stronger overall.
+   */
+  glowB: 0x2a5cff,
+  glowEdge: 0xb04dff,
+  glowCentre: 0.7,
+  glowBoost: 0.1,
+  /** Breathing floor lichen gets brighter. */
+  lichenBoost: 0.35,
   /** Sweeping beams in post (stage-wide, scaled by rayInside over the arena). */
   beam: 0.3,
   /** The same beams where they land on the floor (under the actors). */
   floorBeam: 0.11,
   beamColor: 0x8ff6ff,
+  /** Second beam's colour on the floor: blue, not the violet accent (fish colour). */
+  floorBeamB: 0x4f8cff,
   /** Sonar ripple across the floor (additive, under entities). */
   ripple: 0.09,
   /** Corona beyond the arena. */
