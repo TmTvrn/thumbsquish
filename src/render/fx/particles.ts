@@ -30,7 +30,9 @@ export type FrameName =
   | 'square'
   | 'puff'
   | 'puff2'
-  | 'puff3';
+  | 'puff3'
+  | 'tile'
+  | 'pow';
 
 interface FrameDef {
   x: number;
@@ -200,6 +202,40 @@ const FRAMES: Record<FrameName, FrameDef> = {
   puff: { x: 202, y: 72, w: 48, h: 48, draw: (g) => celPuff(g, [[0, 0, 21.5]]) },
   puff2: { x: 0, y: 128, w: 48, h: 48, draw: (g) => celPuff(g, [[-6, -4, 14], [7, -6, 12.5], [4, 7, 14], [-8, 8, 10]]) },
   puff3: { x: 48, y: 128, w: 48, h: 48, draw: (g) => celPuff(g, [[-4, -8, 12.5], [8, -1, 14], [-7, 5, 13.5], [5, 11, 10]]) },
+  // One grid cell (56 px square inside 64): a translucent fill with a bright
+  // rim, for blast footprints. Scale 1 = 56 px across.
+  tile: {
+    x: 96, y: 128, w: 64, h: 64,
+    draw: (g) => {
+      g.fillStyle = 'rgba(255,255,255,0.62)';
+      g.beginPath();
+      g.roundRect(-28, -28, 56, 56, 10);
+      g.fill();
+      g.strokeStyle = '#fff';
+      g.lineWidth = 3.4;
+      g.beginPath();
+      g.roundRect(-26.3, -26.3, 52.6, 52.6, 8.5);
+      g.stroke();
+    },
+  },
+  // Comic impact starburst (squish "pow"), 12 uneven points.
+  pow: {
+    x: 0, y: 192, w: 64, h: 64,
+    draw: (g) => {
+      const radii = [30, 17, 26, 16, 31, 18, 24, 16, 29, 17, 27, 15, 30, 18, 25, 16];
+      g.fillStyle = '#fff';
+      g.beginPath();
+      for (let i = 0; i < radii.length; i++) {
+        const a = (i / radii.length) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.cos(a) * radii[i];
+        const y = Math.sin(a) * radii[i];
+        if (i === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.closePath();
+      g.fill();
+    },
+  },
 };
 
 /** A union of circles, filled light with a darker cel-shaded crescent on the lower right of each lump. */
@@ -235,7 +271,7 @@ let atlasCache: Record<FrameName, Texture> | null = null;
 export function particleFrames(): Record<FrameName, Texture> {
   if (atlasCache) return atlasCache;
   const W = 256;
-  const H = 192;
+  const H = 256;
   const canvas = document.createElement('canvas');
   canvas.width = W * ATLAS_RES;
   canvas.height = H * ATLAS_RES;

@@ -57,6 +57,15 @@ const POP_OUT = 0.09;
  */
 const LENS_TINT: Record<BiomeId, number> = { shallows: 0xbfd5df, reef: 0xd3e3ea, wreck: 0xdbe8ee, abyss: 0xe8f2f6 };
 
+/** Dynamite / danger colours: the fire family (small = orange, big = red). Never a bounce colour. */
+const DYN_HOT = { dyn: 0xffcf70, bigdyn: 0xffb040 } as const;
+const DYN_GLOW = { dyn: 0xff6a2a, bigdyn: 0xff3a14 } as const;
+const DANGER = { dyn: 0xff6a1e, bigdyn: 0xff2a14 } as const;
+const DANGER_HOT = 0xffc23a;
+/** Warm halo behind egg bubbles (stronger on the dark floors). */
+const EGG_HALO = 0xffb45a;
+const EGG_HALO_ALPHA: Record<BiomeId, number> = { shallows: 0.22, reef: 0.26, wreck: 0.55, abyss: 0.6 };
+
 /** Pip colours (blue / purple bubbles). */
 const PIP_TINT: Partial<Record<BubbleKind, number>> = { blue: 0x8fe0ff, purple: 0xff9cf4 };
 /** Pip positions (bubble-local px) for 1, 2 and 3 bounces. */
@@ -65,6 +74,14 @@ const PIP_LAYOUT: Array<Array<[number, number]>> = [
   [[-7, 6], [7, -6]],
   [[0, -9], [-9, 6], [9, 6]],
 ];
+
+function mixColor(a: number, b: number, k: number): number {
+  const t = Math.max(0, Math.min(1, k));
+  const r = ((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t);
+  const g = ((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t);
+  const bl = (a & 255) + (((b & 255) - (a & 255)) * t);
+  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl);
+}
 
 function elastic(x: number): number {
   if (x >= 1) return 1;
@@ -111,6 +128,7 @@ interface BubbleSprite {
   fishSil: Sprite | null;
   fishCol: Sprite | null;
   crack: Sprite | null;
+  eggHalo: Sprite | null;
   // animation
   spring: Spring;
   flashA: number;
@@ -193,6 +211,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
   // ---------------------------------------------------------------- bubble sprites
   const sprites = new Map<number, BubbleSprite>();
   const pool: BubbleSprite[] = [];
+  let biome: BiomeId = ctx.getState().biome ?? 'shallows';
   const dying: BubbleSprite[] = [];
   const popping = new Set<number>();
   const pendingInflate = new Set<number>();
@@ -224,7 +243,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
     return {
       id: 0, kind: null, root, body, lens, glass, inner, contents, filmA, filmB, gloss, flash, glint, shadow,
       pips: [], sockets: [], pipLost: [], stick: null, wick: null, fuseRing: null, fuseSpark: null, fuseGlow: null, gem: null, lockRing: null,
-      fishSil: null, fishCol: null, crack: null,
+      fishSil: null, fishCol: null, crack: null, eggHalo: null,
       spring: { sx: 0, sy: 0, vx: 0, vy: 0 }, flashA: 0, spawnT: 1, wasHidden: false, bounces: 0, locked: false, joined: false,
       pulse: 0, lockT: 0, glintT: 0, glintNext: 2, phase: 0, x: 0, y: 0, sx: 1, sy: 1, wasLit: false, popOut: 0,
     };
@@ -239,7 +258,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
     s.pips = [];
     s.sockets = [];
     s.pipLost = [];
-    s.stick = s.wick = s.fuseRing = s.fuseSpark = s.fuseGlow = s.gem = s.lockRing = s.fishSil = s.fishCol = s.crack = null;
+    s.stick = s.wick = s.fuseRing = s.fuseSpark = s.fuseGlow = s.gem = s.lockRing = s.fishSil = s.fishCol = s.crack = s.eggHalo = null;
   }
 
   function buildContents(s: BubbleSprite, b: BubbleState): void {
@@ -270,7 +289,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
       case 'dyn':
       case 'bigdyn': {
         s.fuseGlow = mk(tex.glow, 0);
-        s.fuseGlow.tint = b.kind === 'dyn' ? 0xff6a3a : 0xc86bff;
+        s.fuseGlow.tint = DYN_GLOW[b.kind];
         s.fuseGlow.scale.set(1.1);
         s.stick = mk(b.kind === 'dyn' ? tex.dyn : tex.bigdyn);
         s.wick = new Graphics();
@@ -287,6 +306,11 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
         break;
       }
       case 'egg': {
+        // A warm glow around the shell: eggs never pass for plain bubbles, even on the dark floors.
+        s.eggHalo = mk(tex.glow, EGG_HALO_ALPHA[biome]);
+        s.eggHalo.tint = EGG_HALO;
+        s.eggHalo.scale.set(1.35);
+        c.addChild(s.eggHalo);
         if (b.egg) {
           s.fishSil = mk(tex.fishSil[b.egg.type]);
           s.fishCol = mk(tex.fish[b.egg.type]);
@@ -710,27 +734,36 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
     const lit = b.fuse >= 0;
     const prog = lit && b.fuseTotal > 0 ? Math.max(0, Math.min(1, 1 - b.fuse / b.fuseTotal)) : 0;
     const big = b.kind === 'bigdyn';
-    const hot = big ? 0xf0b8ff : 0xffcf70;
+    const kind = big ? 'bigdyn' : 'dyn';
+    const hot = DYN_HOT[kind];
     if (lit) {
       const tip = drawWick(s, b, Math.max(0.05, 1 - prog), true);
       const fl = 0.75 + Math.random() * 0.5;
       s.fuseSpark!.position.set(tip.x, tip.y);
       s.fuseSpark!.alpha = 1;
       s.fuseSpark!.tint = hot;
-      s.fuseSpark!.scale.set(0.42 * fl);
+      s.fuseSpark!.scale.set((1.15 + 0.5 * prog) * fl);
       s.fuseSpark!.rotation = now * 9;
       // Heartbeat glow that speeds up towards detonation.
       const freq = 2.5 + prog * prog * 11;
       const beat = 0.5 + 0.5 * Math.sin(now * freq * TAU);
       s.fuseGlow!.alpha = 0.35 + 0.5 * beat * (0.4 + 0.6 * prog);
-      s.inner.tint = big ? PALETTE.superDanger : PALETTE.danger;
+      s.inner.tint = DANGER[kind];
       s.inner.alpha = 0.25 + 0.45 * beat * prog;
       if (prog > 0.8) s.flashA = Math.max(s.flashA, beat * 0.35 * (prog - 0.8) * 5);
-      // Fuse sparks by rate, from the wick tip in arena space.
-      const n = fx.rate(`fuse${b.id}`, wdt, 38);
+      // Fuse sparks by rate (faster as it burns down), from the wick tip in arena space.
+      const n = fx.rate(`fuse${b.id}`, wdt, 50 + 40 * prog);
       const wx = s.x + jx + tip.x * s.sx;
       const wy = s.y + jy + tip.y * s.sy;
-      for (let i = 0; i < n; i++) fuseSpark(fx, wx, wy, hot);
+      for (let i = 0; i < n; i++) fuseSpark(fx, wx, wy, i % 3 === 0 ? 0xffffff : hot);
+      // A flickering hot light at the tip and wisps of smoke.
+      if (fx.rate(`fuseL${b.id}`, wdt, 18) > 0) flare(fx, wx, wy, 16 + 8 * Math.random(), hot, 0.1, 1, 26);
+      if (fx.rate(`fuseS${b.id}`, wdt, 5) > 0) {
+        fx.emit({
+          frame: 'smoke', x: wx, y: wy - 2, vx: rand(-10, 10), vy: rand(-40, -25), ay: -20, drag: 1.5, life: rand(0.45, 0.7),
+          s0: 0.12, s1: 0.32, rot: rand(0, TAU), vr: rand(-1, 1), color: 0x5a5650, alpha: 0.5, fade: 'fade',
+        });
+      }
       drawFuseRing(s, prog, big);
       s.wasLit = true;
     } else if (s.wasLit) {
@@ -754,7 +787,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
     const r = R + 4.5;
     const a0 = -Math.PI / 2;
     const a1 = a0 + left * TAU;
-    const col = big ? 0xd88bff : prog > 0.66 ? 0xff5a47 : prog > 0.33 ? 0xffa142 : 0xffe04f;
+    const col = prog > 0.66 ? 0xff4a2a : prog > 0.33 ? 0xffa142 : 0xffe04f;
     g.circle(0, 0, r).stroke({ width: 4.5, color: PALETTE.ink, alpha: 0.35 });
     if (left > 0.002) {
       // moveTo first: an arc on an empty path would otherwise start with a line from the origin.
@@ -805,6 +838,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
     const egg = b.egg;
     if (!egg || !s.fishCol || !s.fishSil) return;
     const vis = eggVisibility(egg);
+    if (s.eggHalo) s.eggHalo.alpha = EGG_HALO_ALPHA[biome] * (0.85 + 0.15 * Math.sin(now * 1.6 + b.phase * 7));
     const curl = 0.92 + 0.04 * Math.sin(now * 2 + b.phase * 6);
     const rot = 0.25 * Math.sin(now * 1.3 + b.phase * 5);
     for (const f of [s.fishSil, s.fishCol]) {
@@ -1081,8 +1115,23 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
 
   // Danger floor: the footprint sits on whole cells (the blast always resolves
   // on the grid). While lit dynamite slides it hops cell to cell with a short
-  // ease, so it never shows cells that cannot be hit.
-  const dangerAt = new Map<number, { x: number; y: number }>();
+  // ease, so it never shows cells that cannot be hit. It reads as DANGER: red /
+  // orange tiles throbbing outwards from the bomb (faster and hotter as the
+  // fuse burns down), a marching caution-tape edge and white corner brackets.
+  // It lies under the bubbles and fish, so they always show on top.
+  const dangerAt = new Map<number, { x: number; y: number; ph: number }>();
+  const TAPE = 11;
+  function tape(i: number): TilingSprite {
+    let st = stripePool[i];
+    if (!st) {
+      st = new TilingSprite({ texture: tex.stripes, width: 10, height: 10 });
+      st.tileScale.set(0.9);
+      stripePool.push(st);
+      stripeRoot.addChild(st);
+    }
+    st.visible = true;
+    return st;
+  }
   function updateDanger(state: Readonly<GameState>, now: number, dt: number): void {
     const g = dangerG;
     g.clear();
@@ -1101,7 +1150,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
       const gy = (Math.max(0, Math.min(H - 1, Math.floor(by / CELL))) + 0.5) * CELL;
       let at = dangerAt.get(b.id);
       if (!at) {
-        at = { x: gx, y: gy };
+        at = { x: gx, y: gy, ph: 0 };
         dangerAt.set(b.id, at);
       }
       at.x += (gx - at.x) * ease;
@@ -1112,9 +1161,11 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
       const cy = at.y;
       const r = b.blastRadius;
       const prog = b.fuseTotal > 0 ? Math.max(0, Math.min(1, 1 - b.fuse / b.fuseTotal)) : 1;
-      const col = r === 2 ? PALETTE.superDanger : PALETTE.danger;
-      const freq = 1.5 + prog * prog * 9;
-      const beat = 0.5 + 0.5 * Math.sin(now * freq * TAU);
+      const col = r >= 2 ? DANGER.bigdyn : DANGER.dyn;
+      // The throb quickens as the fuse runs out (phase accumulated, so no chirp).
+      const freq = 1.4 + prog * prog * 9;
+      at.ph += ctx.time.worldDt * freq * TAU;
+      const beat = 0.5 + 0.5 * Math.sin(at.ph);
       const half = (r + 0.5) * CELL;
       const x0 = Math.max(0, cx - half);
       const y0 = Math.max(0, cy - half);
@@ -1123,43 +1174,66 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
       // Grow in when lit: tiles swell from 70% and fade in over the first moments.
       const intro = Math.min(1, (b.fuseTotal - b.fuse) / 0.35);
       const grow = 0.7 + 0.3 * (1 - (1 - intro) ** 3);
-      // Cell tiles.
+      const hotK = 0.35 + 0.65 * prog;
+      // Dark floors swallow a translucent red: lay it on thicker there.
+      const darkK = biome === 'abyss' || biome === 'wreck' ? 1.5 : 1;
+      // Cell tiles: each throbs a beat behind the ring inside it (a wave rolling out from the bomb).
       for (let j = -r; j <= r; j++) {
         for (let i = -r; i <= r; i++) {
           const tx = cx + i * CELL;
           const ty = cy + j * CELL;
           if (tx < 0 || ty < 0 || tx > FIELD_W || ty > FIELD_H) continue;
-          const hs = (CELL / 2 - 3) * grow;
           const ring = Math.max(Math.abs(i), Math.abs(j));
-          if (ring === 0) continue; // under the bubble itself
-          const a = (0.14 + 0.16 * prog + 0.1 * beat) * intro;
-          g.roundRect(tx - hs, ty - hs, hs * 2, hs * 2, 9).fill({ color: col, alpha: a });
-          g.roundRect(tx - hs, ty - hs, hs * 2, hs * 2, 9).stroke({ width: 1.5, color: col, alpha: (0.25 + 0.3 * beat * prog) * intro });
+          const tb = 0.5 + 0.5 * Math.sin(at.ph - ring * 1.2);
+          const hs = (CELL / 2 - 2.5) * grow * (1 + 0.025 * tb * prog);
+          const a = Math.min(0.9, (0.36 + 0.12 * prog + (0.1 + 0.2 * prog) * tb) * darkK) * intro;
+          const fill = mixColor(col, DANGER_HOT, tb * hotK * 0.6);
+          g.roundRect(tx - hs, ty - hs, hs * 2, hs * 2, 8).fill({ color: fill, alpha: ring === 0 ? a * 0.6 : a });
+          // Dark heat seams between the tiles, and a hot rim that flashes as the wave passes.
+          g.roundRect(tx - hs, ty - hs, hs * 2, hs * 2, 8).stroke({ width: 2, color: 0x8a1206, alpha: 0.45 * intro });
+          g.roundRect(tx - hs + 2.5, ty - hs + 2.5, hs * 2 - 5, hs * 2 - 5, 6).stroke({ width: 2, color: 0xffe2a0, alpha: (0.12 + 0.6 * tb * hotK) * intro });
         }
       }
-      // Bright pulsing border around the whole footprint, with corner brackets.
-      const bw = 2.5 + beat * 1.5 * prog;
-      g.roundRect(x0 + 1.5, y0 + 1.5, x1 - x0 - 3, y1 - y0 - 3, 12).stroke({ width: bw, color: col, alpha: (0.5 + 0.4 * beat) * intro });
-      const cl = 14;
+      // Caution-tape edge: a dark band with marching yellow stripes around the whole footprint.
+      const inset = 2;
+      const bx0 = x0 + inset;
+      const by0 = y0 + inset;
+      const bx1 = x1 - inset;
+      const by1 = y1 - inset;
+      const ink = PALETTE.ink;
+      g.rect(bx0, by0, bx1 - bx0, TAPE).rect(bx0, by1 - TAPE, bx1 - bx0, TAPE)
+        .rect(bx0, by0 + TAPE, TAPE, by1 - by0 - TAPE * 2).rect(bx1 - TAPE, by0 + TAPE, TAPE, by1 - by0 - TAPE * 2)
+        .fill({ color: ink, alpha: 0.62 * intro });
+      const tapeA = (0.75 + 0.25 * beat) * intro;
+      const tapeCol = mixColor(DANGER_HOT, 0xffffff, 0.25 * beat * prog);
+      const edges: Array<[number, number, number, number]> = [
+        [bx0, by0, bx1 - bx0, TAPE],
+        [bx0, by1 - TAPE, bx1 - bx0, TAPE],
+        [bx0, by0 + TAPE, TAPE, by1 - by0 - TAPE * 2],
+        [bx1 - TAPE, by0 + TAPE, TAPE, by1 - by0 - TAPE * 2],
+      ];
+      const march = now * (16 + 30 * prog);
+      for (const [ex, ey, ew, eh] of edges) {
+        const st = tape(si++);
+        st.position.set(ex, ey);
+        st.width = Math.max(0, ew);
+        st.height = Math.max(0, eh);
+        st.tilePosition.set(march, 0);
+        st.tint = tapeCol;
+        st.alpha = tapeA;
+      }
+      // Outer glow line just outside the tape, pulsing with the beat.
+      g.roundRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, 6).stroke({ width: 2.5 + 2.5 * beat * hotK, color: col, alpha: (0.45 + 0.45 * beat) * intro });
+      // White corner brackets.
+      const cl = 18;
       for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]] as const) {
-        g.moveTo(x + sx * 3, y + sy * (3 + cl)).lineTo(x + sx * 3, y + sy * 3).lineTo(x + sx * (3 + cl), y + sy * 3);
+        g.moveTo(x + sx * 2, y + sy * (2 + cl)).lineTo(x + sx * 2, y + sy * 2).lineTo(x + sx * (2 + cl), y + sy * 2);
       }
-      g.stroke({ width: 3.5, color: 0xffffff, alpha: (0.35 + 0.5 * beat * prog) * intro, cap: 'round', join: 'round' });
-      // Marching hazard stripes.
-      let st = stripePool[si];
-      if (!st) {
-        st = new TilingSprite({ texture: tex.stripes, width: 10, height: 10 });
-        stripePool.push(st);
-        stripeRoot.addChild(st);
+      g.stroke({ width: 6.5, color: ink, alpha: 0.5 * intro, cap: 'round', join: 'round' });
+      for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]] as const) {
+        g.moveTo(x + sx * 2, y + sy * (2 + cl)).lineTo(x + sx * 2, y + sy * 2).lineTo(x + sx * (2 + cl), y + sy * 2);
       }
-      si++;
-      st.visible = true;
-      st.position.set(x0 + 4, y0 + 4);
-      st.width = Math.max(0, x1 - x0 - 8);
-      st.height = Math.max(0, y1 - y0 - 8);
-      st.tilePosition.set(now * 18, 0);
-      st.tint = col;
-      st.alpha = (0.06 + 0.1 * prog) * (0.7 + 0.3 * beat);
+      g.stroke({ width: 3.5, color: 0xffffff, alpha: (0.55 + 0.45 * beat) * intro, cap: 'round', join: 'round' });
     }
     for (let i = si; i < stripePool.length; i++) stripePool[i].visible = false;
   }
@@ -1341,6 +1415,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
       const wdt = ctx.time.worldDt;
       const now = ctx.time.world;
       lensTint = LENS_TINT[state.biome] ?? 0xffffff;
+      biome = state.biome ?? 'shallows';
 
       // Danger floor first: it is part of the refraction snapshot.
       updateDanger(state, now, dt);
@@ -1366,6 +1441,8 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
         sprites.delete(id);
         fx.forget(id);
         fx.forget(`fuse${id}`);
+        fx.forget(`fuseL${id}`);
+        fx.forget(`fuseS${id}`);
         fx.forget(`egg${id}`);
         if (popping.has(id) && s.root.visible) {
           s.popOut = POP_OUT;

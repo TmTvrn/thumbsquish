@@ -5,9 +5,12 @@
  * ctx.world), hit flash, vignette and bloom.
  *
  * Owner: bubbles+fx agent (src/render/fx/ and src/render/bubbles/).
- * Layers: fx (particles from particles.ts, popups), decals (splats, scorch),
- * post (vignette, flash); transform and filters on ctx.world are this
- * module's exclusive right (shake, punch zoom, shockwave filter).
+ * Layers: fx (particles from particles.ts, crisp vector rings, celebration
+ * fireworks), decals (splats, squish smears, fish bones, scorch), post
+ * (vignette, flash, and the score popups: they sit outside the camera group
+ * so the shockwave filter never warps their glyphs, but follow the camera's
+ * shake and zoom); transform and filters on ctx.world are this module's
+ * exclusive right (shake, punch zoom, shockwave filter).
  *
  * Bloom: additive particles, flares and the premultiplied "light" baked into
  * the bubble gloss/glow textures act as bloom on the bright highlights. It
@@ -17,10 +20,10 @@
  * World-space number popups come from 'points' only; 'callout' text is ui's.
  */
 
-import { BlurFilter, Container, Rectangle, RenderTexture, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
-import { CELL, ENEMY_INFO, EXTRA_COLORS, FIELD_H, FIELD_W, PALETTE, VIEW_H, VIEW_W } from '../../sim/constants';
+import { BlurFilter, Container, FillGradient, Graphics, Point, Rectangle, RenderTexture, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
+import { CELL, ENEMY_INFO, EXTRA_COLORS, FIELD_H, FIELD_W, FIELD_X, PALETTE, VIEW_H, VIEW_W } from '../../sim/constants';
 import type { SimEventOf } from '../../sim/events';
-import type { BubbleKind, EnemyKind, GameState, PrizeKind, Vec2 } from '../../sim/types';
+import type { BiomeId, BubbleKind, Dir, EnemyKind, GameState, PrizeKind, Vec2 } from '../../sim/types';
 import { canvasTexture, pixelTexture, prng, setBakeRenderer, smoothstep } from '../bubbles/raster';
 import type { RenderContext, RenderModule } from '../context';
 import * as E from './effects';
@@ -32,7 +35,7 @@ const KIND_COLOR: Record<BubbleKind, number> = {
   blue: 0x8cc2ff,
   purple: 0xf0a8ff,
   dyn: 0xffb59a,
-  bigdyn: 0xe2a8ff,
+  bigdyn: 0xffa070,
   jewel: PALETTE.jewel,
   egg: 0xfff3d6,
 };
@@ -53,19 +56,62 @@ interface Popup {
   text: Text;
   t: number;
   life: number;
+  /** Spawn centre (arena px) and the drift over the popup's life. */
   x: number;
   y: number;
-  scale: number;
+  dx: number;
+  dy: number;
+  /** Size at scale 1 (layout box, px). */
+  w: number;
+  h: number;
   spin: number;
+  /** The box its whole flight covers (arena px), for stacking. */
+  box: Box;
+}
+
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 interface Decal {
-  sp: Sprite;
+  root: Container;
+  sprites: Sprite[];
   t: number;
   life: number;
+  /** Fully visible until `hold` seconds, then fades out by `life`. */
+  hold: number;
   alpha: number;
   grow: number;
-  s: number;
+  sx: number;
+  sy: number;
+}
+
+/** Crisp vector ring (ink edge under a bright stroke): shock fronts and big rings stay sharp at any radius. */
+interface VRing {
+  g: Graphics;
+  x: number;
+  y: number;
+  t: number;
+  delay: number;
+  life: number;
+  r0: number;
+  r1: number;
+  width: number;
+  color: number;
+  ink: number;
+  alpha: number;
+}
+
+/** A queued celebration firework (world time). */
+interface Show {
+  t: number;
+  x: number;
+  y: number;
+  color: number;
+  size: number;
 }
 
 interface Wave {
@@ -122,6 +168,65 @@ function splatTextures(): Texture[] {
   return out;
 }
 
+/** Cartoon fish skeleton left on a splat (white bones, ink outline). */
+function boneTexture(): Texture {
+  return canvasTexture(64, 32, (g) => {
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    const draw = (w: number, col: string) => {
+      g.strokeStyle = col;
+      g.fillStyle = col;
+      g.lineWidth = w;
+      // Spine.
+      g.beginPath();
+      g.moveTo(-16, 0);
+      g.lineTo(13, 0);
+      g.stroke();
+      // Ribs.
+      for (let i = 0; i < 4; i++) {
+        const x = -9 + i * 6;
+        const h = 7.5 - Math.abs(i - 1.2) * 1.2;
+        g.beginPath();
+        g.moveTo(x + 2, -h);
+        g.quadraticCurveTo(x - 1, 0, x + 2, h);
+        g.stroke();
+      }
+      // Tail fin.
+      g.beginPath();
+      g.moveTo(-16, 0);
+      g.lineTo(-24, -7);
+      g.moveTo(-16, 0);
+      g.lineTo(-24, 7);
+      g.stroke();
+      // Head.
+      g.beginPath();
+      g.moveTo(13, -8);
+      g.quadraticCurveTo(27, -6, 27, 0);
+      g.quadraticCurveTo(27, 6, 13, 8);
+      g.closePath();
+      g.stroke();
+    };
+    draw(5.4, 'rgba(13,27,38,0.95)');
+    draw(2.4, '#fbf6ea');
+    // Head fill and a dizzy X eye.
+    g.fillStyle = '#fbf6ea';
+    g.beginPath();
+    g.moveTo(14, -6.6);
+    g.quadraticCurveTo(25.6, -5, 25.6, 0);
+    g.quadraticCurveTo(25.6, 5, 14, 6.6);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(13,27,38,0.95)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(17.5, -3.5);
+    g.lineTo(21, 0);
+    g.moveTo(21, -3.5);
+    g.lineTo(17.5, 0);
+    g.stroke();
+  }, 2);
+}
+
 function scorchTexture(): Texture {
   return pixelTexture(96, 96, (x, y, acc) => {
     const r = Math.hypot(x, y) / 46;
@@ -161,8 +266,6 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   setBakeRenderer(ctx.app.renderer);
   const fx = getParticles(ctx);
   const root = new Container({ label: 'fx.root' });
-  const popupRoot = new Container({ label: 'fx.popups' });
-  root.addChild(popupRoot);
   ctx.layers.fx.addChild(root);
 
   // Bloom: the additive particles are re-rendered into a quarter-resolution
@@ -187,7 +290,18 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   ctx.layers.decals.addChildAt(decalRoot, 0);
   const splatTex = splatTextures();
   const scorchTex = scorchTexture();
+  const boneTex = boneTexture();
   const decals: Decal[] = [];
+  const decalPool: Decal[] = [];
+
+  // Crisp vector rings, above the particles.
+  const ringRoot = new Container({ label: 'fx.rings' });
+  root.addChild(ringRoot);
+  const rings: VRing[] = [];
+  const ringPool: Graphics[] = [];
+
+  // Celebration fireworks queued by round clear / tally.
+  const shows: Show[] = [];
 
   // Post: vignette + flash.
   const postRoot = new Container({ label: 'fx.post' });
@@ -199,6 +313,14 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   postRoot.addChild(vignette, flash);
   let flashA = 0;
   let flashColor = 0xffffff;
+  /** Set by 'explode' so the sim's flash in the same step burns warm (fire), whatever its colour. */
+  let blastFlash = false;
+
+  // Score popups: in `post` (on top of god rays and the flash), outside the
+  // camera group so the shockwave filter never warps them; placed from arena
+  // coords through the camera every frame, so they still shake and zoom.
+  const popupRoot = new Container({ label: 'fx.popups' });
+  ctx.layers.post.addChild(popupRoot);
 
   function layoutPost(): void {
     const v = ctx.view.visible;
@@ -232,82 +354,256 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
 
   // Popups.
   const popups: Popup[] = [];
+  const tmpA = new Point();
+  const tmpB = new Point();
   const textPool: Text[] = [];
   const styles = new Map<string, TextStyle>();
-  function style(size: number, gold: boolean, big: boolean): TextStyle {
-    const key = `${size}|${gold}|${big}`;
-    let s = styles.get(key);
-    if (!s) {
-      s = new TextStyle({
+  /**
+   * Popup look by tier: plain kills are white, chain steps climb through
+   * gold, orange and coral to hot pink, and big awards are rich gold. Bold
+   * Fredoka, a heavy ink outline and a drop shadow so they read on any floor.
+   */
+  const TIERS: Array<{ size: number; top: number; bottom: number }> = [
+    { size: 26, top: 0xffffff, bottom: 0xd8f4ff }, // 0: no chain (eggs, frozen fish, prizes)
+    { size: 28, top: 0xffffff, bottom: 0xfff0c0 }, // chain 1
+    { size: 33, top: 0xfff7c8, bottom: 0xffc93a }, // chain 2
+    { size: 38, top: 0xffe7a8, bottom: 0xff9a2a }, // chain 3
+    { size: 43, top: 0xffd2b8, bottom: 0xff5a3a }, // chain 4
+    { size: 48, top: 0xffd6f4, bottom: 0xff3fae }, // chain 5+
+    { size: 46, top: 0xfffbe0, bottom: 0xf5b21c }, // big award (≥ 1000)
+  ];
+  function style(tier: number): TextStyle {
+    const key = String(tier);
+    let st = styles.get(key);
+    if (!st) {
+      const t = TIERS[tier];
+      st = new TextStyle({
         fontFamily: 'Fredoka',
         fontWeight: '700',
-        fontSize: size,
-        fill: big ? 0xfff0a8 : gold ? PALETTE.gold : 0xffffff,
-        stroke: { color: PALETTE.ink, width: Math.round(size * 0.24), join: 'round' },
-        dropShadow: { color: 0x000000, alpha: 0.35, blur: 2, distance: 2, angle: Math.PI / 2 },
-        letterSpacing: 0.5,
+        fontSize: t.size,
+        fill: new FillGradient({
+          type: 'linear',
+          start: { x: 0, y: 0 },
+          end: { x: 0, y: 1 },
+          colorStops: [
+            { offset: 0.2, color: hexCss(t.top) },
+            { offset: 0.85, color: hexCss(t.bottom) },
+          ],
+          textureSpace: 'local',
+        }),
+        stroke: { color: PALETTE.ink, width: Math.round(t.size * 0.2 + 2), join: 'round' },
+        dropShadow: { color: 0x000000, alpha: 0.4, blur: 2, distance: 3, angle: Math.PI / 2 },
+        letterSpacing: 1,
+        padding: 4,
       });
-      styles.set(key, s);
+      styles.set(key, st);
     }
-    return s;
+    return st;
   }
+  // Pop-in overshoot is drawn from a texture rendered this much sharper, so it never goes soft.
+  const POPUP_RES = 1.3;
 
   ctx.appEvents.on('resize', () => {
     layoutPost();
-    for (const p of popups) p.text.resolution = ctx.view.textResolution;
+    for (const p of popups) p.text.resolution = ctx.view.textResolution * POPUP_RES;
   });
 
   // ---------------------------------------------------------------- helpers
 
-  function addDecal(tex: Texture, x: number, y: number, color: number, scale: number, life: number, alpha: number): void {
-    if (decals.length >= 48) {
+  const quality = () => ctx.getApp().quality;
+  const amount = () => (quality() === 'low' ? 0.5 : 1);
+  const isDark = (b: BiomeId) => b === 'abyss' || b === 'wreck';
+
+  /**
+   * A floor decal: one or more stacked sprites in a container that splashes
+   * in, holds, then fades. Containers are pooled.
+   */
+  function addDecal(layers: Array<{ tex: Texture; color: number; scale?: number; x?: number; y?: number; rot?: number }>, x: number, y: number, rot: number, sx: number, sy: number, life: number, hold: number, alpha: number): void {
+    if (decals.length >= 56) {
       const old = decals.shift()!;
-      old.sp.destroy();
+      freeDecal(old);
     }
-    const sp = new Sprite(tex);
-    sp.anchor.set(0.5);
-    sp.position.set(x, y);
-    sp.rotation = rand(0, TAU);
-    sp.tint = color;
-    sp.alpha = 0;
-    sp.scale.set(scale * 0.4);
-    decalRoot.addChild(sp);
-    decals.push({ sp, t: 0, life, alpha, grow: 0.12, s: scale });
+    const d = decalPool.pop() ?? { root: new Container({ label: 'fx.decal' }), sprites: [], t: 0, life: 1, hold: 0, alpha: 1, grow: 0.12, sx: 1, sy: 1 };
+    for (const l of layers) {
+      const sp = new Sprite(l.tex);
+      sp.anchor.set(0.5);
+      sp.tint = l.color;
+      sp.scale.set(l.scale ?? 1);
+      sp.position.set(l.x ?? 0, l.y ?? 0);
+      sp.rotation = l.rot ?? 0;
+      d.root.addChild(sp);
+      d.sprites.push(sp);
+    }
+    d.root.position.set(x, y);
+    d.root.rotation = rot;
+    d.root.alpha = 0;
+    d.root.scale.set(sx * 0.4, sy * 0.4);
+    d.t = 0;
+    d.life = life;
+    d.hold = hold;
+    d.alpha = alpha;
+    d.grow = 0.12;
+    d.sx = sx;
+    d.sy = sy;
+    decalRoot.addChild(d.root);
+    decals.push(d);
+  }
+  function freeDecal(d: Decal): void {
+    for (const sp of d.sprites) sp.destroy();
+    d.sprites.length = 0;
+    d.root.removeFromParent();
+    if (decalPool.length < 24) decalPool.push(d);
+    else d.root.destroy();
+  }
+
+  /** Splat on the floor where a fish burst: ink under fish colour, a light core, and its bones. */
+  function splatDecal(pos: Vec2, dir: Dir, color: number, bones: boolean, big: number): void {
+    const tex = splatTex[(Math.random() * splatTex.length) | 0];
+    const tex2 = splatTex[(Math.random() * splatTex.length) | 0];
+    const layers: Array<{ tex: Texture; color: number; scale?: number; x?: number; y?: number; rot?: number }> = [
+      { tex, color: PALETTE.ink, scale: 1.14 },
+      { tex, color: vivid(color) },
+      { tex: tex2, color: lightenHex(color, 0.35), scale: 0.42, x: -4, y: -3, rot: rand(0, TAU) },
+    ];
+    if (bones) layers.push({ tex: boneTex, color: 0xffffff, scale: 0.62, rot: rand(-0.5, 0.5) + (Math.random() < 0.5 ? Math.PI : 0) });
+    // Flattened against whatever stopped it: wide across the push, short along it.
+    const rot = Math.atan2(dir.y, dir.x);
+    addDecal(layers, pos.x, pos.y, rot, 0.78 * big, 1.3 * big, 7, 2.2, 0.95);
+  }
+
+  /** Short smear in the lane where a fish was caught (along the push). */
+  function smearDecal(pos: Vec2, dir: Dir, color: number, chain: number): void {
+    const tex = splatTex[(Math.random() * splatTex.length) | 0];
+    const k = Math.min(chain, 5);
+    const rot = Math.atan2(dir.y, dir.x);
+    addDecal(
+      [
+        { tex, color: PALETTE.ink, scale: 1.12 },
+        { tex, color: vivid(color) },
+      ],
+      pos.x, pos.y, rot, 1.05 + 0.08 * k, 0.6 + 0.05 * k, 4.5, 1.8, 0.85,
+    );
+  }
+
+  function vring(x: number, y: number, r0: number, r1: number, life: number, width: number, color: number, opts: { delay?: number; ink?: number; alpha?: number } = {}): void {
+    if (rings.length >= 24) {
+      const old = rings.shift()!;
+      old.g.clear();
+      old.g.removeFromParent();
+      ringPool.push(old.g);
+    }
+    const g = ringPool.pop() ?? new Graphics({ label: 'fx.ring' });
+    g.clear();
+    g.position.set(x, y);
+    ringRoot.addChild(g);
+    rings.push({ g, x, y, t: 0, delay: opts.delay ?? 0, life, r0, r1, width, color, ink: opts.ink ?? 0.55, alpha: opts.alpha ?? 1 });
   }
 
   function shockwave(pos: Vec2, radius: number, strength: number, life: number): void {
     // Pure decoration: skipped at 'low' quality (and on WebGPU, see above).
-    if (!shock || ctx.getApp().quality === 'low') return;
+    if (!shock || quality() === 'low') return;
     if (waves.length >= MAX_WAVES) waves.shift();
     waves.push({ x: pos.x, y: pos.y, t: 0, life, r1: radius, strength });
   }
 
+  // ------------------------------------------------------------ popups
+
+  const ARENA_CX = VIEW_W / 2 - FIELD_X; // screen centre in arena px
+  const MARGIN = 6;
+  function boxOf(x: number, y: number, w: number, h: number): Box {
+    return { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 };
+  }
+  function flight(x: number, y: number, dx: number, dy: number, w: number, h: number): Box {
+    const a = boxOf(x, y, w, h);
+    const b = boxOf(x + dx, y + dy, w, h);
+    return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+  }
+  const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
   function popup(e: SimEventOf<'points'>): void {
     const big = e.points >= 1000;
-    const gold = e.chain >= 2 || big;
-    const size = Math.round(Math.min(40, 21 + Math.min(e.chain, 5) * 3 + (big ? 7 : 0)));
+    const tier = big ? 6 : Math.max(0, Math.min(5, e.chain));
     const text = textPool.pop() ?? new Text({ text: '', anchor: 0.5 });
-    text.style = style(size, gold, big);
+    text.style = style(tier);
     text.text = e.points.toLocaleString('en-US');
-    text.resolution = ctx.view.textResolution;
+    text.resolution = ctx.view.textResolution * POPUP_RES;
     text.anchor.set(0.5);
     text.scale.set(1);
     text.rotation = 0;
-    // Keep inside the arena (measured: big numbers are wide, and they swell
-    // to 1.3× as they pop in) and nudge above recent popups at the same spot.
-    const half = (text.width * 1.3) / 2 + 6;
-    let x = half * 2 >= FIELD_W ? FIELD_W / 2 : Math.max(half, Math.min(FIELD_W - half, e.pos.x));
-    // Low enough that its 46 px rise never leaves the arena at the top.
-    let y = Math.max(56, Math.min(FIELD_H - 12, e.pos.y - 8));
-    for (const p of popups) {
-      if (p.t < 0.4 && Math.abs(p.x - x) < 50 && Math.abs(p.y - y) < 22) y = p.y - 24;
+    // Layout box: the glyphs (the text's bounds include generous line height).
+    const w = text.width - 4;
+    const h = TIERS[tier].size * 0.95 + 6;
+    // Just above the action, floating up and drifting a little away from the
+    // middle of the screen (where banners and callouts live). ui keeps its
+    // callouts clear of the band from 88 px above pos to 14 px below it, ±60 px
+    // across, so the whole flight stays inside that band.
+    const ox = e.pos.x;
+    const oy = e.pos.y - 4;
+    const away = ox >= ARENA_CX ? 1 : -1;
+    const dx = away * 14;
+    const dy = -28;
+    // Stack: the first spot whose whole flight is clear of every live popup's
+    // (in place, then stepping up like a staircase, then sideways).
+    const live = popups.filter((p) => p.t < p.life * 0.9);
+    const step = h * 0.9;
+    const side = Math.min(w * 0.8, 60);
+    const cands: Array<[number, number]> = [[0, 0], [0, -step], [away * side, 0], [away * side, -step], [-away * side, 0], [0, -step * 2], [-away * side, -step], [0, step], [0, -step * 3]];
+    let px = ox;
+    let py = oy;
+    let box: Box | null = null;
+    let first: { x: number; y: number; box: Box } | null = null;
+    for (const [cx, cy] of cands) {
+      // Keep the whole flight inside the arena.
+      let x = ox + cx;
+      let y = oy + cy;
+      const fx0 = Math.min(0, dx) - w / 2 - MARGIN;
+      const fx1 = Math.max(0, dx) + w / 2 + MARGIN;
+      x = Math.max(-fx0, Math.min(FIELD_W - fx1, x));
+      y = Math.max(h / 2 - dy + MARGIN, Math.min(FIELD_H - h / 2 - MARGIN, y));
+      const b = flight(x, y, dx, dy, w + 6, h);
+      if (!first) first = { x, y, box: b };
+      if (live.every((p) => !hits(p.box, b))) {
+        px = x;
+        py = y;
+        box = b;
+        break;
+      }
     }
-    x = Math.max(half, Math.min(FIELD_W - half, x + rand(-3, 3)));
-    text.position.set(x, y);
-    text.alpha = 1;
+    if (!box) {
+      px = first!.x;
+      py = first!.y;
+      box = first!.box;
+    }
+    text.alpha = 0;
     popupRoot.addChild(text);
-    popups.push({ text, t: 0, life: big ? 1.35 : 1.0, x, y, scale: 1, spin: rand(-1, 1) });
-    if (big) E.stars(fx, x, y, 6, 0xfff0b0, 30, { speed: 70, size: 0.5 });
+    popups.push({ text, t: 0, life: big ? 1.5 : 0.95 + Math.min(e.chain, 5) * 0.08, x: px, y: py, dx, dy, w, h, spin: rand(-1, 1), box });
+    if (big) E.stars(fx, px, py, 8, 0xfff0b0, 34, { speed: 90, size: 0.55 });
+    else if (e.chain >= 3) E.stars(fx, px, py, 2 + e.chain, TIERS[tier].bottom, w * 0.4, { speed: 70, size: 0.45 });
+  }
+
+  // ------------------------------------------------------------ celebrations
+
+  const SHOW_COLORS = [0x8cc2ff, 0xf0a8ff, 0x7dffc6, 0xffd166, 0xff8a6a, 0x9ff0ff];
+  /** Spots around the board (arena px): the sides and the top band, clear of ui's tally panel and banner. */
+  function showSpot(i: number): { x: number; y: number } {
+    switch (i % 4) {
+      case 0:
+        return { x: rand(80, 200), y: rand(90, 430) };
+      case 1:
+        return { x: rand(700, 820), y: rand(90, 430) };
+      case 2:
+        return { x: rand(220, 420), y: rand(70, 160) };
+      default:
+        return { x: rand(480, 680), y: rand(70, 160) };
+    }
+  }
+  function celebrate(n: number, size: number, start: number, gap: number): void {
+    const off = (Math.random() * 4) | 0;
+    for (let i = 0; i < n; i++) {
+      const at = showSpot(i + off);
+      shows.push({ t: start + i * gap + rand(-0.05, 0.05), x: at.x, y: at.y, color: SHOW_COLORS[(i + off) % SHOW_COLORS.length], size: size * rand(0.85, 1.15) });
+    }
+    if (shows.length > 40) shows.splice(0, shows.length - 40);
   }
 
   // ---------------------------------------------------------------- events
@@ -369,19 +665,26 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     E.airBubbles(fx, e.pos.x, e.pos.y, 4, 14);
   });
   on('fuseLit', (e) => {
-    E.flare(fx, e.pos.x - 4, e.pos.y - 18, 16, 0xffc070, 0.2, 1);
-    E.sparks(fx, e.pos.x - 4, e.pos.y - 18, 10, 0xffd890, [100, 260], { size: 0.35, gravity: 200 });
-    E.ring(fx, e.pos.x, e.pos.y, 22, 44, 0xff8a5a, 0.3, { alpha: 0.7 });
+    E.flare(fx, e.pos.x - 4, e.pos.y - 18, 22, 0xffc070, 0.24, 1);
+    E.sparks(fx, e.pos.x - 4, e.pos.y - 18, 14, 0xffd890, [120, 300], { size: 0.4, gravity: 200 });
+    vring(e.pos.x, e.pos.y, 24, 70, 0.35, 4, 0xff7a2a, { alpha: 0.9 });
   });
   on('explode', (e) => {
-    E.explosion(fx, e.pos, e.radius);
+    const big = e.radius === 2;
+    E.explosion(fx, e.pos, e.radius, e.cells, amount());
     const reach = CELL * (e.radius + 0.5);
-    addDecal(scorchTex, e.pos.x, e.pos.y, 0xffffff, (reach * 2) / 96 * 0.9, 5, 0.75);
-    shockwave(e.pos, reach * 2.6, e.radius === 2 ? 16 : 12, e.radius === 2 ? 0.75 : 0.6);
+    addDecal([{ tex: scorchTex, color: 0xffffff }], e.pos.x, e.pos.y, rand(0, TAU), (reach * 2) / 96 * 0.9, (reach * 2) / 96 * 0.9, 5, 2, 0.75);
+    // Crisp shock front: it sweeps past the footprint's corners (reach·√2) fast.
+    vring(e.pos.x, e.pos.y, reach * 0.55, reach * 1.6, 0.34, big ? 14 : 10, 0xffd27a, { ink: 0.6 });
+    shockwave(e.pos, reach * 2.6, big ? 16 : 12, big ? 0.75 : 0.6);
     const a = rand(0, TAU);
-    kickX += Math.cos(a) * (4 + e.radius * 2);
-    kickY += Math.sin(a) * (4 + e.radius * 2);
-    zoomV += e.radius === 2 ? 0.9 : 0.6;
+    kickX += Math.cos(a) * (5 + e.radius * 2.5);
+    kickY += Math.sin(a) * (5 + e.radius * 2.5);
+    zoomV += big ? 1.0 : 0.65;
+    blastFlash = true;
+    // The blast's own heat flash, in case the sim sends none.
+    flashColor = 0xffa040;
+    flashA = Math.max(flashA, big ? 0.32 : 0.24);
   });
   on('hatchWarn', (e) => {
     E.ring(fx, e.pos.x, e.pos.y, 24, 40, ENEMY_INFO[e.eggType].color, 0.35, { alpha: 0.6 });
@@ -393,13 +696,27 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     E.hatch(fx, e.pos, ENEMY_INFO[e.kind].color);
   });
   on('squish', (e) => {
-    E.squish(fx, e.pos, e.dir, fishColor(e.kind), e.chain);
-    if (e.chain >= 3) zoomV += 0.25;
+    const col = fishColor(e.kind);
+    const dark = isDark(state().biome);
+    const k = Math.max(1, Math.min(6, e.chain));
+    E.squish(fx, e.pos, e.dir, col, e.chain, dark, amount());
+    // Crisp ink-edged ring, bigger each chain step.
+    const rr = (52 + k * 12) * (dark ? 1.3 : 1);
+    vring(e.pos.x, e.pos.y, 14, rr, 0.38, 5 + k, k >= 3 ? 0xffe7a0 : 0xf4fdff);
+    if (dark) {
+      // Read from across a dark arena: a wide light ring and a brief tinted flash.
+      vring(e.pos.x, e.pos.y, 24, 160 + k * 22, 0.55, 6, E.lighten(col, 0.55), { delay: 0.03, ink: 0.35, alpha: 0.9 });
+      flashColor = E.lighten(col, 0.6);
+      flashA = Math.max(flashA, 0.13 + 0.03 * k);
+    }
+    smearDecal(e.pos, e.dir, col, e.chain);
+    if (e.chain >= 3) zoomV += 0.25 + 0.05 * (k - 3);
   });
   on('splat', (e) => {
     const col = fishColor(e.kind);
-    E.splat(fx, e.pos, e.dir, col);
-    addDecal(splatTex[(Math.random() * splatTex.length) | 0], e.pos.x, e.pos.y, darken(col, 0.2), rand(0.7, 0.95), 6.5, 0.6);
+    const dark = isDark(state().biome);
+    E.splat(fx, e.pos, e.dir, col, dark);
+    splatDecal(e.pos, e.dir, col, e.kind !== 'clawd', rand(0.95, 1.1));
   });
   on('enemyKilled', (e) => {
     const col = fishColor(e.kind);
@@ -523,8 +840,26 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     trauma = Math.min(1, trauma + e.amount * 0.6);
   });
   on('flash', (e) => {
-    flashColor = e.color;
+    // A blast flash always burns warm: fire, never a colour of the bubbles.
+    flashColor = blastFlash ? 0xffa040 : e.color;
     flashA = Math.max(flashA, Math.min(0.6, e.alpha));
+  });
+  on('roundClear', (e) => {
+    // Fireworks over the board that grow with the bonus (ui adds the banner and confetti on screen).
+    const n = 6 + Math.min(8, Math.floor(e.bonus / 800)) + Math.min(3, Math.max(0, e.mult - 1));
+    const size = 0.95 + Math.min(0.55, e.bonus / 10000);
+    celebrate(n, size, 0.15, Math.max(0.16, 3 / n));
+    const p = state().player.pos;
+    vring(p.x, p.y, 20, 140, 0.6, 6, 0xfff0a0, { alpha: 0.9 });
+    E.sparkle(fx, p.x, p.y, 0xfff2b0, 12, 30);
+  });
+  on('tallyDone', (e) => {
+    if (e.big) {
+      // The finale volley: several shells at once, then a second wave.
+      celebrate(5, 1.3, 0, 0.07);
+      celebrate(4, 1.1, 0.55, 0.12);
+      vring(FIELD_W / 2, FIELD_H / 2, 60, 520, 0.9, 10, 0xffd166, { alpha: 0.85 });
+    } else celebrate(2, 0.9, 0, 0.2);
   });
 
   ctx.appEvents.on('sourceReset', reset);
@@ -536,8 +871,16 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       textPool.push(p.text);
     }
     popups.length = 0;
-    for (const d of decals) d.sp.destroy();
+    for (const d of decals) freeDecal(d);
     decals.length = 0;
+    for (const r of rings) {
+      r.g.clear();
+      r.g.removeFromParent();
+      ringPool.push(r.g);
+    }
+    rings.length = 0;
+    shows.length = 0;
+    blastFlash = false;
     waves.length = 0;
     trauma = 0;
     kickX = kickY = kickVX = kickVY = 0;
@@ -562,41 +905,59 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       }
       bloom.visible = glowing;
 
-      // Popups: pop in with overshoot, float up, fade (world time: they freeze in a pause).
-      for (let i = popups.length - 1; i >= 0; i--) {
-        const p = popups[i];
-        p.t += wdt;
-        const k = p.t / p.life;
-        if (k >= 1) {
-          p.text.removeFromParent();
-          textPool.push(p.text);
-          popups.splice(i, 1);
+      blastFlash = false;
+
+      // Celebration fireworks (world time: they wait in a pause).
+      for (let i = shows.length - 1; i >= 0; i--) {
+        const sh = shows[i];
+        sh.t -= wdt;
+        if (sh.t > 0) continue;
+        shows.splice(i, 1);
+        E.firework(fx, sh.x, sh.y, sh.color, sh.size, amount());
+        vring(sh.x, sh.y, 12, 125 * sh.size, 0.6, 5, sh.color, { delay: 0.32, ink: 0.45 });
+        vring(sh.x, sh.y, 8, 80 * sh.size, 0.45, 3, 0xffffff, { delay: 0.36, ink: 0.3, alpha: 0.85 });
+      }
+
+      // Vector rings: fast ease-out growth, thinning and fading as they go.
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i];
+        r.t += wdt;
+        const g = r.g;
+        if (r.t < r.delay) {
+          g.visible = false;
           continue;
         }
-        let s: number;
-        if (k < 0.1) s = 0.35 + (1.3 - 0.35) * (k / 0.1);
-        else if (k < 0.2) s = 1.3 - 0.3 * ((k - 0.1) / 0.1);
-        else s = 1;
-        const rise = 46 * (1 - (1 - Math.min(1, k * 1.4)) ** 3);
-        p.text.position.set(p.x, p.y - rise);
-        p.text.scale.set(s);
-        p.text.rotation = Math.sin(p.t * 9) * 0.04 * (1 - k) + p.spin * 0.02;
-        p.text.alpha = 1 - smoothstep(0.7, 1, k);
+        const k = (r.t - r.delay) / r.life;
+        if (k >= 1) {
+          g.clear();
+          g.removeFromParent();
+          ringPool.push(g);
+          rings.splice(i, 1);
+          continue;
+        }
+        g.visible = true;
+        const e = 1 - (1 - k) ** 3;
+        const rad = r.r0 + (r.r1 - r.r0) * e;
+        const w = Math.max(1, r.width * (1 - 0.65 * k));
+        const a = r.alpha * (1 - k * k);
+        g.clear();
+        if (r.ink > 0) g.circle(0, 0, rad).stroke({ width: w + 5, color: PALETTE.ink, alpha: a * r.ink });
+        g.circle(0, 0, rad).stroke({ width: w, color: r.color, alpha: a });
       }
 
       // Decals: splash in, hold, fade.
       for (let i = decals.length - 1; i >= 0; i--) {
         const d = decals[i];
         d.t += wdt;
-        const k = d.t / d.life;
-        if (k >= 1) {
-          d.sp.destroy();
+        if (d.t >= d.life) {
+          freeDecal(d);
           decals.splice(i, 1);
           continue;
         }
         const g = Math.min(1, d.t / d.grow);
-        d.sp.scale.set(d.s * (0.4 + 0.6 * (1 - (1 - g) ** 3)));
-        d.sp.alpha = d.alpha * Math.min(1, d.t * 20) * (1 - smoothstep(0.7, 1, k));
+        const sw = 0.4 + 0.6 * (1 - (1 - g) ** 3);
+        d.root.scale.set(d.sx * sw, d.sy * sw);
+        d.root.alpha = d.alpha * Math.min(1, d.t * 20) * (1 - smoothstep(d.hold, d.life, d.t));
       }
 
       // Camera: trauma shake + spring kick + punch zoom (real dt so it settles in hit-stop too).
@@ -621,6 +982,32 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       world.rotation = rot;
       // A hair of zoom while shaking so the edges never show.
       world.scale.set(1 + Math.max(0, zoom) + 0.012 * s + Math.min(0.006, (Math.abs(kickX) + Math.abs(kickY)) * 0.001));
+
+      // Popups: pop in with overshoot, drift clear of the middle, fade (world
+      // time: they freeze in a pause). Placed through the camera transform.
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const p = popups[i];
+        p.t += wdt;
+        const k = p.t / p.life;
+        if (k >= 1) {
+          p.text.removeFromParent();
+          textPool.push(p.text);
+          popups.splice(i, 1);
+          continue;
+        }
+        let sc: number;
+        if (k < 0.08) sc = 0.45 + (1.25 - 0.45) * (k / 0.08);
+        else if (k < 0.18) sc = 1.25 - 0.25 * ((k - 0.08) / 0.1);
+        else sc = 1;
+        const m = 1 - (1 - Math.min(1, k * 1.3)) ** 3;
+        tmpA.set(p.x + p.dx * m, p.y + p.dy * m);
+        ctx.arena.toGlobal(tmpA, tmpB);
+        popupRoot.toLocal(tmpB, undefined, tmpA);
+        p.text.position.set(tmpA.x, tmpA.y);
+        p.text.scale.set(sc * world.scale.x);
+        p.text.rotation = Math.sin(p.t * 9) * 0.035 * (1 - k) + p.spin * 0.02;
+        p.text.alpha = Math.min(1, p.t * 30) * (1 - smoothstep(0.72, 1, k));
+      }
 
       // Flash.
       flashA = Math.max(0, flashA - dt * (1.2 + flashA * 3));
@@ -686,13 +1073,28 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       bloomB.destroy(true);
       decalRoot.destroy({ children: true });
       postRoot.destroy({ children: true });
+      popupRoot.destroy({ children: true });
+      for (const g of ringPool) g.destroy();
+      for (const d of decalPool) d.root.destroy();
+      for (const t of textPool) t.destroy();
     },
   };
 }
 
-function darken(hex: number, k: number): number {
-  const r = ((hex >> 16) & 255) * (1 - k);
-  const g = ((hex >> 8) & 255) * (1 - k);
-  const b = (hex & 255) * (1 - k);
-  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+function lightenHex(hex: number, k: number): number {
+  return E.lighten(hex, k);
+}
+
+/** A splat colour that stays saturated on every floor (boost chroma, keep it mid-bright). */
+function vivid(hex: number): number {
+  const r = (hex >> 16) & 255;
+  const g = (hex >> 8) & 255;
+  const b = hex & 255;
+  const m = (r + g + b) / 3;
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(m + (v - m) * 1.35)));
+  return (c(r) << 16) | (c(g) << 8) | c(b);
+}
+
+function hexCss(hex: number): string {
+  return `#${hex.toString(16).padStart(6, '0')}`;
 }

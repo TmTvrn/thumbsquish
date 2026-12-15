@@ -22,10 +22,12 @@ const GLASS_TINT: Record<GlassKind, { color: number; alpha: number; rim: number 
   white: { color: 0xd2f6ff, alpha: 0.2, rim: 0x0b3a4e },
   blue: { color: 0x3a8cff, alpha: 0.66, rim: 0x06217a },
   purple: { color: 0xc64cff, alpha: 0.66, rim: 0x4a0a6b },
-  dyn: { color: 0xffd9cc, alpha: 0.18, rim: 0x4a1d1a },
-  bigdyn: { color: 0xf0ccff, alpha: 0.22, rim: 0x3a1650 },
+  // Dynamite is the fire family (amber / crimson), never a bounce colour (blue / purple).
+  dyn: { color: 0xffa04a, alpha: 0.34, rim: 0x6e1a06 },
+  bigdyn: { color: 0xff3a1c, alpha: 0.46, rim: 0x560600 },
   jewel: { color: 0xb3ffe0, alpha: 0.22, rim: 0x053d2e },
-  egg: { color: 0xf6edd2, alpha: 0.3, rim: 0x3b3322 },
+  // Eggs: warm cream shell with an amber rim (speckled and rim-lit, see glassBody).
+  egg: { color: 0xffe0a6, alpha: 0.34, rim: 0x8a4c10 },
   trap: { color: 0xa8f4ff, alpha: 0.3, rim: 0x0d4c60 },
   air: { color: 0xe6fbff, alpha: 0.16, rim: 0x0d4c60 },
 };
@@ -111,8 +113,55 @@ function glassBody(kind: GlassKind): Texture {
     over(acc, rr, rg, rb, rim * (strong ? 0.95 : 0.92));
     const hair = Math.exp(-(((r - 0.893) / 0.012) ** 2));
     addLight(acc, 0.85, 0.97, 1.0, hair * 0.4);
+    if (kind === 'egg') {
+      // Speckled shell (brown flecks towards the rim, the fish stays visible in
+      // the middle) and a warm rim light so the egg reads on the darkest floors.
+      const n = speckle(x * 0.24 + 3.1, y * 0.24 - 1.7);
+      const fleck = smoothstep(0.8, 0.86, n) * smoothstep(0.38, 0.6, r) * (1 - smoothstep(0.84, 0.88, r));
+      over(acc, 0.48, 0.27, 0.08, fleck * 0.75);
+      const warm = Math.exp(-(((r - 0.955) / 0.03) ** 2)) + Math.exp(-(((r - 0.84) / 0.035) ** 2)) * 0.6;
+      addLight(acc, 1.0, 0.78, 0.4, warm * 0.55);
+    } else if (kind === 'dyn' || kind === 'bigdyn') {
+      // Hot rim light: the glass glows like an ember from inside.
+      const warm = Math.exp(-(((r - 0.955) / 0.03) ** 2)) + Math.exp(-(((r - 0.84) / 0.04) ** 2)) * 0.5;
+      addLight(acc, 1.0, 0.55, 0.22, warm * 0.5);
+      if (kind === 'bigdyn') {
+        // Caution band just inside the rim: yellow and black dashes.
+        const band = smoothstep(0.74, 0.76, r) * (1 - smoothstep(0.865, 0.885, r));
+        const seg = (((Math.atan2(py, px) + Math.PI) / (Math.PI * 2)) * 18) % 1;
+        const yellow = smoothstep(0.04, 0.1, seg) * (1 - smoothstep(0.46, 0.52, seg));
+        over(acc, 0.12, 0.05, 0.02, band * 0.85);
+        over(acc, 1.0, 0.8, 0.12, band * yellow);
+      }
+    }
     for (let i = 0; i < 4; i++) acc[i] *= mask;
   });
+}
+
+/** Cheap deterministic speckle noise in [0, 1) (egg flecks). */
+function speckle(x: number, y: number): number {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  let best = 9;
+  let val = 0;
+  for (let j = -1; j <= 1; j++) {
+    for (let i = -1; i <= 1; i++) {
+      const cx = xi + i;
+      const cy = yi + j;
+      const h = Math.sin(cx * 127.1 + cy * 311.7) * 43758.5453;
+      const h2 = Math.sin(cx * 269.5 + cy * 183.3) * 43758.5453;
+      const fx = cx + (h - Math.floor(h));
+      const fy = cy + (h2 - Math.floor(h2));
+      const d = Math.hypot(x - fx, y - fy);
+      if (d < best) {
+        best = d;
+        val = (h * 7.13) % 1;
+      }
+    }
+  }
+  // Round flecks of varied size: a fleck where the nearest seed is close.
+  const size = 0.18 + 0.2 * Math.abs(val);
+  return 1 - Math.min(1, best / size) * 0.2 - (best > size ? 0.5 : 0);
 }
 
 function glossTexture(): Texture {
@@ -375,9 +424,10 @@ function dynTexture(): Texture {
 function bigdynTexture(): Texture {
   return canvasTexture(BUBBLE_TEX, BUBBLE_TEX, (g) => {
     const [a, b, c] = BIGDYN_STICKS;
-    drawStick(g, a.cx, a.cy, a.rot, a.s, 0xd98cff, PALETTE.superDynamite, PALETTE.superDynamiteDark);
-    drawStick(g, b.cx, b.cy, b.rot, b.s, 0xd98cff, PALETTE.superDynamite, PALETTE.superDynamiteDark);
-    drawStick(g, c.cx, c.cy, c.rot, c.s, 0xeab0ff, 0xd77bff, 0x7b26bf);
+    // A bundle of red sticks (the same family as small dynamite, three times the bang).
+    drawStick(g, a.cx, a.cy, a.rot, a.s, 0xff8a70, 0xe8331f, 0x8e1208);
+    drawStick(g, b.cx, b.cy, b.rot, b.s, 0xff8a70, 0xe8331f, 0x8e1208);
+    drawStick(g, c.cx, c.cy, c.rot, c.s, 0xffa080, PALETTE.dynamite, PALETTE.dynamiteDark);
     // Gold strap.
     const grad = g.createLinearGradient(0, 3, 0, 8);
     grad.addColorStop(0, '#fff0a8');
