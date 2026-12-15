@@ -594,3 +594,31 @@ export function softDiscTexture(): Texture {
   discTex = Texture.from(c);
   return discTex;
 }
+
+let holeTex: Texture | null = null;
+/**
+ * The inverse of softDiscTexture: transparent in the middle, opaque white at
+ * the edge (a soft spotlight hole). Tint it and ring it with plain rects to
+ * dim a whole area except around one point.
+ */
+export function spotHoleTexture(): Texture {
+  if (holeTex) return holeTex;
+  const s = 256;
+  const c = document.createElement('canvas');
+  c.width = s;
+  c.height = s;
+  const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    // Clear core to ~45 % of the radius, then a smooth ramp to opaque.
+    const k = Math.min(1, Math.max(0, (t - 0.45) / 0.5));
+    const a = k * k * (3 - 2 * k);
+    r.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`);
+  }
+  g.fillStyle = r;
+  // Past the radius the last stop holds, so the corners are opaque too.
+  g.fillRect(0, 0, s, s);
+  holeTex = Texture.from(c);
+  return holeTex;
+}

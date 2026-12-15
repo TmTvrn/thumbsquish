@@ -171,7 +171,7 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   roundName.position.set(LCX, 337);
   hud.addChild(roundName);
 
-  lbl('ENEMIES LEFT', LCX, 382);
+  const enemiesLbl = lbl('ENEMIES LEFT', LCX, 382);
   const rowsRoot = new Container();
   hud.addChild(rowsRoot);
   const allClear = kit.make('ALL CLEAR!', { size: 18, fill: UI.good, strokeW: 4 });
@@ -308,7 +308,7 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   }
 
   // ------------------------------------------------------------ right readouts
-  lbl('BONUS', RCX, 58);
+  const bonusLbl = lbl('BONUS', RCX, 58);
   const bonus = kit.make('0', { size: 34, strokeW: 6 });
   bonus.position.set(RCX, 94);
   bonus.tint = UI.gold;
@@ -450,6 +450,14 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   const tip = kit.make(TIPS[0], { size: 13, weight: '500', fill: UI.foam, stroke: null, shadow: false, wrap: WW - 14, lineHeight: 16 });
   tip.position.set(RCX, 642);
   hud.addChild(tip);
+
+  // Game over: the live-play readouts (bonus, multiplier, enemy panel,
+  // power-ups, tip) are stale, so they fade back; SCORE, BEST, ROUND and
+  // LIVES stay lit. Reparented into one fader (positions are stage px).
+  const stale = new Container({ label: 'ui.staleReadouts' });
+  for (const o of [enemiesLbl, rowsRoot, allClear, bonusLbl, bonus, hurryTxt, bonusBar, multLbl, ring, multTxt, multBadge, powerRoot, powerHead, powerNone, tipHead, tip]) stale.addChild(o);
+  hud.addChild(stale);
+  let staleK = 1;
 
   hud.addChild(sparks.root);
 
@@ -774,8 +782,8 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
       const key = `${alive}|${eggs}`;
       if (row.shown !== n) {
         if (row.shown > n) {
+          // The row's pop is the feedback: no particles over the roster labels.
           row.pop.kick(8);
-          sparks.emit(LCX + row.icon.x, ry, { count: 6, color: [ENEMY_INFO[k].color, 0xffffff], shape: 'dot', speed: [40, 120], life: [0.3, 0.6], size: [0.3, 0.6] });
         }
         row.shown = n;
         setText(row.count, `×${n}`);
@@ -939,6 +947,9 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
     }
 
     drawPower(s, dt, app.mode !== 'over' && s.phase !== 'over');
+    staleK = app.mode === 'over' ? damp(staleK, 0.16, 6, dt) : 1;
+    stale.alpha = staleK;
+    stale.visible = staleK > 0.01;
 
     // Tips rotate every 9 s with a soft cross-fade.
     tipT += dt;

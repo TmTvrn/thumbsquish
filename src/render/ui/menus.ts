@@ -182,9 +182,10 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   // NEW BEST celebration layers: confetti and a gold sunburst live BEHIND the
   // title, panel and buttons; the only sparks in front fly sideways off the
   // ribbon's tails, where there is no text.
-  // Confetti stays inside the arena: it never flies over the side panels.
+  // Confetti stays inside the arena and above the buttons: it never flies
+  // over the side panels or the PLAY AGAIN / TITLE SCREEN row.
   const confetti = new Sparks();
-  const confettiMask = new Graphics().rect(ARENA.x, ARENA.y, ARENA.w, ARENA.h).fill({ color: 0xffffff });
+  const confettiMask = new Graphics().rect(ARENA.x, ARENA.y, ARENA.w, 528 - ARENA.y).fill({ color: 0xffffff });
   confetti.root.mask = confettiMask;
   root.addChild(confettiMask, confetti.root);
   const sunburst = new Container();
@@ -261,14 +262,23 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   panel.addChild(lbl, score, reached, bestRoot);
 
   // SPACE / Enter / pad Start continue to the title, so that is the primary
-  // (highlighted, pulsing) button; PLAY AGAIN is mouse / touch.
+  // (highlighted, pulsing) button; PLAY AGAIN shows R, the restart key.
   const toTitle = new Button(kit, { label: 'TITLE SCREEN', key: 'SPACE', w: 290, h: 60, primary: true, onTap: () => ctx.commands.quitToTitle() });
-  const again = new Button(kit, { label: 'PLAY AGAIN', w: 220, h: 54, color: 0x2b8fae, size: 21, onTap: () => ctx.commands.start() });
+  const again = new Button(kit, { label: 'PLAY AGAIN', key: 'R', w: 230, h: 54, color: 0x2b8fae, size: 21, onTap: () => ctx.commands.start() });
   toTitle.root.position.set(640 - 128, 568);
-  again.root.position.set(640 + 140, 568);
+  again.root.position.set(640 + 148, 568);
   root.addChild(again.root, toTitle.root);
   root.addChild(flair.root);
   const CONFETTI = [0xff5d73, 0xffa142, 0xffe04f, 0x5ee07a, 0x54b6ff, 0xd59bff, 0xffffff];
+  /** A burst of paper up and out of both NEW BEST ribbon tails (behind the panel). */
+  const puff = (n: number, k: number) => {
+    const y = panel.y + bestRoot.y + 4;
+    for (const sgn of [-1, 1]) {
+      const angle = sgn < 0 ? -Math.PI + 0.75 : -0.75;
+      confetti.emit(640 + sgn * 176, y, { count: n, color: CONFETTI, shape: 'confetti', speed: [260 * k, 560 * k], angle, spread: 0.9, life: [1.1, 1.7], size: [0.85, 1.35], gravity: 520, drag: 1.4 });
+      confetti.emit(640 + sgn * 176, y, { count: Math.max(1, Math.round(n / 5)), color: CONFETTI, shape: 'streamer', speed: [240 * k, 480 * k], angle, spread: 0.7, life: [1.2, 1.8], size: [0.9, 1.3], gravity: 460, drag: 1.3 });
+    }
+  };
 
   let wasOn = false;
   let time = 0;
@@ -334,33 +344,15 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
           for (const sgn of [-1, 1]) {
             flair.emit(640 + sgn * 182, panel.y + bestRoot.y + 4, { count: lowQ ? 8 : 18, color: [UI.gold, 0xffffff, 0xffa142], shape: 'star', speed: [200, 480], angle: sgn < 0 ? Math.PI : 0, spread: 0.8, life: [0.45, 0.9], size: [0.6, 1.3], drag: 2.6 });
           }
-          // Paper cannons from the arena's bottom corners, behind everything.
-          for (const sgn of [1, -1]) {
-            const x = sgn > 0 ? ARENA.x + 16 : ARENA.x + ARENA.w - 16;
-            const angle = sgn > 0 ? -1.05 : -Math.PI + 1.05;
-            confetti.emit(x, ARENA.y + ARENA.h + 6, { count: lowQ ? 24 : 64, color: CONFETTI, shape: 'confetti', speed: [700, 1080], angle, spread: 0.5, life: [2.4, 3.4], size: [0.9, 1.45], gravity: 620, drag: 1.1 });
-            confetti.emit(x, ARENA.y + ARENA.h + 6, { count: lowQ ? 5 : 14, color: CONFETTI, shape: 'streamer', speed: [640, 960], angle, spread: 0.4, life: [2.6, 3.4], size: [1.0, 1.4], gravity: 520, drag: 1.0 });
-          }
+          puff(lowQ ? 14 : 34, 1);
         }
-        // A steady confetti shower from the top while the screen is up (rate
-        // based); it starts as the score panel lands, so the ribbon arrives into it.
-        if (t > 0.9) {
-          confettiT += dt * (lowQ ? 14 : 36);
-          while (confettiT >= 1) {
-            confettiT -= 1;
-            const r = Math.random();
-            confetti.emit(ARENA.x + 10 + Math.random() * (ARENA.w - 20), ARENA.y - 12, {
-              count: 1,
-              color: CONFETTI,
-              shape: r < 0.18 ? 'streamer' : 'confetti',
-              speed: [120, 230],
-              angle: Math.PI / 2,
-              spread: 0.7,
-              life: [3.8, 5.0],
-              size: [0.85, 1.4],
-              gravity: 50,
-              drag: 0.35,
-            });
+        // Rate-based puffs off the ribbon tails while the screen is up: the
+        // paper stays around the NEW BEST ribbon (masked above the buttons).
+        if (bk > 0) {
+          confettiT += dt;
+          if (confettiT >= 1.1) {
+            confettiT -= 1.1;
+            puff(lowQ ? 5 : 12, 0.7);
           }
         }
         sunburst.rotation += dt * 0.2;
@@ -370,6 +362,7 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
       }
 
       toTitle.showKey(!app.touch);
+      again.showKey(!app.touch);
       const btk = clamp01((t - GAME_OVER_INPUT_DELAY) / 0.35);
       for (const [i, b] of [toTitle, again].entries()) {
         const k = clamp01(btk - i * 0.15);

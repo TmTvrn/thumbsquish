@@ -353,7 +353,8 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
         else if (mode === 'over' && modeT > GAME_OVER_INPUT_DELAY) enterTitle();
         return;
       case 'restart':
-        if (mode === 'pause') startPlay();
+        // R / pad X: restart from the pause menu, or PLAY AGAIN on the game-over screen.
+        if (mode === 'pause' || (mode === 'over' && modeT > GAME_OVER_INPUT_DELAY)) startPlay();
         return;
       case 'quit':
         if (mode === 'pause' && !gallery) enterTitle();
