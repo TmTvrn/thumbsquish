@@ -35,7 +35,7 @@ import { lerpPos } from '../../sim/grid';
 import type { BiomeId, GameState } from '../../sim/types';
 import type { RenderContext } from '../context';
 import { type Rect, createCallouts } from './callouts';
-import { CLEAR_BAND, FINALE_BAND, TALLY_BOX as SHARED_TALLY_BOX, TALLY_H, TALLY_W, pickClearLayout } from './clearlayout';
+import { CLEAR_BAND, FINALE_BAND, FINALE_TALLY_H, FINALE_TALLY_W, TALLY_H, TALLY_W, pickClearLayout } from './clearlayout';
 import { glass, mixHex, pill, softBandTexture, softDiscTexture, spotHoleTexture } from './draw';
 import { Sparks } from './sparks';
 import {
@@ -104,6 +104,8 @@ interface Banner {
   text: string;
   /** The screen band it covers (y0..y1; x defaults to the arena). */
   band: Band | null;
+  /** Row the banner glides to (dodging banners only). */
+  ty?: number;
 }
 
 /** Screen area a centre banner claims (x defaults to the full arena width). */
@@ -136,17 +138,14 @@ const toRect = (b: Band): Rect => ({ x0: b.x0 ?? ARENA.x, x1: b.x1 ?? ARENA.x + 
 // ---------------------------------------------------------------- round-clear geometry
 
 /** Tally panel size and line rows (panel-local y). */
-const PW = TALLY_W;
-const PH = TALLY_H;
-const ROW1 = -62;
-const ROW2 = -8;
-const RULE_Y = 26;
-const ROW3 = 62;
-const LBL_X = -PW / 2 + 30;
-const VAL_X = PW / 2 - 30;
+/**
+ * Live panel geometry: the ordinary card, or the wide, low gold FINALE panel
+ * (facts column on the left, the sum's rows in x0..x0+rw on the right; set
+ * by shapePanel when the tally opens).
+ */
+const P = { w: TALLY_W, h: TALLY_H, row1: -62, row2: -8, rule: 26, row3: 62, lbl: -TALLY_W / 2 + 30, val: TALLY_W / 2 - 30, x0: -TALLY_W / 2, rw: TALLY_W, rh: 48 };
 
 /** Band/tally extents and the layout pick live in clearlayout.ts (shared with fx). */
-const TALLY_BOX = SHARED_TALLY_BOX;
 
 /** Cascade beats (seconds after the tally opens; the finale adds FIN_DELAY). */
 const PANEL_IN = 0.42;
@@ -465,7 +464,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   function liveBands(): Band[] {
     const out: Band[] = [];
     for (const b of live) if (b.band && b.t < b.dur - b.out) out.push(b.band);
-    if (tallyOn && tallyOutT < 0) out.push({ y0: tally.y - TALLY_BOX.up, y1: tally.y + TALLY_BOX.down, x0: tally.x - PW / 2 - 14, x1: tally.x + PW / 2 + 14 });
+    if (tallyOn && tallyOutT < 0) out.push({ y0: tally.y - (P.h / 2 + 26), y1: tally.y + P.h / 2 + 2, x0: tally.x - P.w / 2 - 14, x1: tally.x + P.w / 2 + 14 });
     return out;
   }
 
@@ -563,26 +562,38 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
 
   const HURRY_SUB = 'the fish go berserk!';
 
+  /**
+   * HURRY rows (centre y): the upper third, the arena's top edge, its bottom
+   * edge. Clawd's box is under 90 px tall and the arena is 660, so the top-
+   * and bottom-edge bands can never both cover him: one row is always clear.
+   */
+  const HURRY_ROWS = [LINE_Y, ARENA.y + 92, ARENA.y + 536];
+
   function showHurry(sub: string): void {
-    // Mid-play: the ribbon takes the first of three rows that leaves Clawd in view.
-    const y = rowClearOfPlayer([LINE_Y, ARENA.y + 470, ARENA.y + 110], 76, true);
+    // Mid-play: the ribbon takes the first row that leaves Clawd fully in view,
+    // and glides to another one if he swims into it while it shows.
+    const y = rowClearOfPlayer(HURRY_ROWS, 76, true);
     const band = ribbonBand(y, 76, true);
     retireCentre(band);
     make('ribbon', 'HURRY UP!', { size: 76, color: UI.danger, top: 0xffe2dc, sub, dur: 1.9, tone: 'danger', shake: 1, band, y, dodge: true });
   }
 
-  /** First banner row (centre y) whose band does not cover Clawd (else the least covering). */
-  function rowClearOfPlayer(ys: number[], size: number, sub: boolean): number {
+  /** Clawd's drawn box (stage px, interpolated) overlap with a ribbon band, in px of height. */
+  function playerBandHit(b: Band): number {
     const s = ctx.getState();
+    if (s.player.state === 'dead') return 0;
     lerpPos(s.player, ctx.time.alpha, playerAt);
     const py = FIELD_Y + playerAt.y;
+    // Whole band, soft edges included, plus a little air around him.
+    return Math.max(0, Math.min(b.y1, py + 46) - Math.max(b.y0, py - 54));
+  }
+
+  /** First banner row (centre y) whose band does not cover Clawd (else the least covering). */
+  function rowClearOfPlayer(ys: number[], size: number, sub: boolean): number {
     let best = ys[0];
     let bestHit = Infinity;
     for (const y of ys) {
-      const b = ribbonBand(y, size, sub);
-      // The soft band's outer fifth barely darkens: only its core counts.
-      const pad = (b.y1 - b.y0) * 0.12;
-      const hit = Math.max(0, Math.min(b.y1 - pad, py + 40) - Math.max(b.y0 + pad, py - 46));
+      const hit = playerBandHit(ribbonBand(y, size, sub));
       if (hit < bestHit) {
         bestHit = hit;
         best = y;
@@ -795,9 +806,9 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   function doFinaleClear(round: number, bonus: number, mult: number): void {
     pendingClear = null;
     const L = clearLayout(true);
-    showFinaleClear(round, L.band, 'ABYSS CONQUERED!', 'all 8 rounds cleared · the dive goes on');
+    showFinaleClear(round, L.band, 'ABYSS CONQUERED!', 'all 8 rounds cleared · champion of the deep!');
     openTally(bonus, mult, L.tally, L.tx, true);
-    showBadge('FINALE BONUS', UI.gold);
+    showBadge('FINALE TALLY', UI.gold);
   }
 
   // ------------------------------------------------------------ tally panel
@@ -817,16 +828,32 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   tallyRays.visible = false;
   raysLayer.addChild(tallyRays);
   const rimGlow = new Graphics();
-  rimGlow.roundRect(-PW / 2 - 8, -PH / 2 - 8, PW + 16, PH + 16, 32).stroke({ width: 8, color: 0xffffff, alpha: 0.9 });
-  rimGlow.roundRect(-PW / 2 - 16, -PH / 2 - 16, PW + 32, PH + 32, 40).stroke({ width: 6, color: 0xffffff, alpha: 0.35 });
   rimGlow.alpha = 0;
   tally.addChild(rimGlow);
-  {
-    const g = new Graphics();
+  const panelBg = new Graphics();
+  tally.addChild(panelBg);
+  /** Which panel the graphics are drawn for (null: not drawn yet). */
+  let panelFinale: boolean | null = null;
+  /** Panel body: the ordinary teal card, or the gold FINALE panel (redrawn only when the kind changes). */
+  function drawPanel(finale: boolean): void {
+    const w = P.w;
+    const h = P.h;
+    rimGlow.clear();
+    rimGlow.roundRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16, 32).stroke({ width: 8, color: 0xffffff, alpha: 0.9 });
+    rimGlow.roundRect(-w / 2 - 16, -h / 2 - 16, w + 32, h + 32, 40).stroke({ width: 6, color: 0xffffff, alpha: 0.35 });
+    const g = panelBg.clear();
     // Opaque-ish backing so the board (and Clawd) don't ghost through the glass.
-    g.roundRect(-PW / 2, -PH / 2, PW, PH, 26).fill({ color: UI.inkDeep, alpha: 0.62 });
-    glass(g, -PW / 2, -PH / 2, PW, PH, { r: 26, seed: 5, top: 0x217d95, bottom: 0x062330 });
-    tally.addChild(g);
+    g.roundRect(-w / 2, -h / 2, w, h, 26).fill({ color: UI.inkDeep, alpha: finale ? 0.8 : 0.62 });
+    if (!finale) {
+      glass(g, -w / 2, -h / 2, w, h, { r: 26, seed: 5, top: 0x217d95, bottom: 0x062330 });
+      return;
+    }
+    // FINALE: warm amber glass inside a double gold frame, with corner studs.
+    glass(g, -w / 2, -h / 2, w, h, { r: 26, seed: 11, top: 0x7a4a12, bottom: 0x1a0d22, rim: UI.gold });
+    g.roundRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, 30).stroke({ width: 5, color: UI.gold, alpha: 1 });
+    g.roundRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, 32).stroke({ width: 1.5, color: UI.ink, alpha: 0.8 });
+    g.roundRect(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14, 20).stroke({ width: 1.5, color: 0xffe9a0, alpha: 0.55 });
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) star(g, sx * (w / 2 - 2), sy * (h / 2 - 2), 10, 0xfff1b8);
   }
 
   interface Row {
@@ -837,27 +864,30 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     /** Seconds since the line landed (-1 = not yet). */
     lt: number;
   }
+  function drawRowBg(bg: Graphics): void {
+    bg.clear().roundRect(P.x0 + 14, -P.rh / 2, P.rw - 28, P.rh, 15).fill({ color: 0xffffff });
+  }
   function makeRow(y: number, label: string, size: number, color: number): Row {
     const r = new Container();
     r.y = y;
     const bg = new Graphics();
-    bg.roundRect(-PW / 2 + 14, -24, PW - 28, 48, 15).fill({ color: 0xffffff });
+    drawRowBg(bg);
     bg.alpha = 0.05;
     const lab = kit.make(label, { size, weight: '700', fill: color, strokeW: 4, spacing: 1.5, anchor: [0, 0.5] });
-    lab.x = LBL_X;
+    lab.x = P.lbl;
     r.addChild(bg, lab);
     r.alpha = 0;
     tally.addChild(r);
     return { root: r, bg, label: lab, flash: 0, lt: -1 };
   }
-  const row1 = makeRow(ROW1, 'TIME BONUS', 17, 0xbfeaf3);
+  const row1 = makeRow(P.row1, 'TIME BONUS', 17, 0xbfeaf3);
   const r1Glow = new Sprite(softDiscTexture());
   r1Glow.anchor.set(0.5);
   r1Glow.tint = UI.gold;
-  r1Glow.position.set(VAL_X - 70, 0);
+  r1Glow.position.set(P.val - 70, 0);
   r1Glow.alpha = 0;
   const r1Val = kit.make('0', { size: 40, strokeW: 7, fill: vgrad([[0, 0xfff6cf], [0.55, UI.gold], [1, 0xf09a2a]]), anchor: [1, 0.55] });
-  r1Val.x = VAL_X;
+  r1Val.x = P.val;
   row1.root.addChild(r1Glow, r1Val);
 
   /**
@@ -866,24 +896,27 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
    * shown by these meters only: the bonus meter drains while the score meter
    * fills.
    */
-  const BAR_X = -PW / 2 + 30;
-  const BAR_W = PW - 60;
+  const meters: Array<{ track: Graphics; fill: Graphics; color: number }> = [];
+  function drawMeter(m: { track: Graphics; fill: Graphics; color: number }): void {
+    const bw = P.rw - 60;
+    m.track.clear().roundRect(P.lbl, 17, bw, 5, 2.5).fill({ color: 0x000a10, alpha: 0.55 });
+    m.fill.clear().roundRect(0, 0, bw, 5, 2.5).fill({ color: m.color });
+    m.fill.roundRect(2, 1, bw - 4, 1.5, 0.75).fill({ color: 0xffffff, alpha: 0.5 });
+    m.fill.position.set(P.lbl, 17);
+  }
   function rowMeter(r: Row, color: number): Graphics {
-    const track = new Graphics();
-    track.roundRect(BAR_X, 17, BAR_W, 5, 2.5).fill({ color: 0x000a10, alpha: 0.55 });
-    const fill = new Graphics();
-    fill.roundRect(0, 0, BAR_W, 5, 2.5).fill({ color });
-    fill.roundRect(2, 1, BAR_W - 4, 1.5, 0.75).fill({ color: 0xffffff, alpha: 0.5 });
-    fill.position.set(BAR_X, 17);
-    fill.scale.x = 0;
-    r.root.addChildAt(track, 1);
-    r.root.addChildAt(fill, 2);
-    return fill;
+    const m = { track: new Graphics(), fill: new Graphics(), color };
+    drawMeter(m);
+    m.fill.scale.x = 0;
+    r.root.addChildAt(m.track, 1);
+    r.root.addChildAt(m.fill, 2);
+    meters.push(m);
+    return m.fill;
   }
   const r1Meter = rowMeter(row1, UI.gold);
   let streamT = 0;
 
-  const row2 = makeRow(ROW2, 'MULTIPLIER', 17, 0xbfeaf3);
+  const row2 = makeRow(P.row2, 'MULTIPLIER', 17, 0xbfeaf3);
   const multChip = new Container();
   const chipHot = new Graphics();
   pill(chipHot, -46, -22, 92, 44, 0xff8a3a, 1, UI.ink);
@@ -891,7 +924,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   pill(chipCool, -46, -22, 92, 44, 0x3f7d95, 1, UI.ink);
   const tMult = kit.make('×1', { size: 32, strokeW: 6 });
   multChip.addChild(chipHot, chipCool, tMult);
-  multChip.x = VAL_X - 46;
+  multChip.x = P.val - 46;
   const chipRing = new Graphics();
   chipRing.circle(0, 0, 40).stroke({ width: 5, color: 0xffffff });
   chipRing.tint = 0xffa142;
@@ -900,27 +933,117 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   row2.root.addChild(chipRing, multChip);
 
   const rule = new Graphics();
-  rule.moveTo(-PW / 2 + 34, RULE_Y).lineTo(PW / 2 - 34, RULE_Y).stroke({ width: 2, color: UI.gold, alpha: 0.55 });
-  rule.poly([0, RULE_Y - 6, 6, RULE_Y, 0, RULE_Y + 6, -6, RULE_Y]).fill({ color: UI.gold }).stroke({ width: 1.5, color: UI.ink, alpha: 0.6 });
+  function drawRule(): void {
+    const mx = P.x0 + P.rw / 2;
+    rule.clear().moveTo(P.x0 + 34, 0).lineTo(P.x0 + P.rw - 34, 0).stroke({ width: 2, color: UI.gold, alpha: 0.55 });
+    rule.poly([mx, -6, mx + 6, 0, mx, 6, mx - 6, 0]).fill({ color: UI.gold }).stroke({ width: 1.5, color: UI.ink, alpha: 0.6 });
+    rule.y = P.rule;
+  }
+  drawRule();
   rule.alpha = 0;
   tally.addChild(rule);
 
-  const row3 = makeRow(ROW3, 'SCORE', 21, 0xffffff);
+  const row3 = makeRow(P.row3, 'SCORE', 21, 0xffffff);
   const r3Glow = new Sprite(softDiscTexture());
   r3Glow.anchor.set(0.5);
   r3Glow.tint = 0x7dffc6;
-  r3Glow.position.set(VAL_X - 90, 0);
+  r3Glow.position.set(P.val - 90, 0);
   r3Glow.alpha = 0;
   const r3Val = kit.make('+0', { size: 48, strokeW: 8, fill: vgrad([[0, 0xffffff], [0.5, 0xd8fff0], [1, 0x7dffc6]]), anchor: [1, 0.55] });
-  r3Val.x = VAL_X;
+  r3Val.x = P.val;
   const r3Gold = kit.make('+0', { size: 52, strokeW: 9, fill: vgrad([[0, 0xffffff], [0.45, 0xffe27a], [1, 0xffa01c]]), anchor: [1, 0.55] });
-  r3Gold.x = VAL_X;
+  r3Gold.x = P.val;
   r3Gold.visible = false;
   row3.root.addChild(r3Glow, r3Val, r3Gold);
   const r3Meter = rowMeter(row3, 0x7dffc6);
 
+  // The finale's facts column, left of the sum: ROUNDS CLEARED and the
+  // EXTRA letters collected (facts shown, not added into the score).
+  const strip = new Container();
+  strip.visible = false;
+  tally.addChild(strip);
+  /** Facts column (panel-local): x range and its two cells' centre y. */
+  const COL_X0 = -FINALE_TALLY_W / 2 + 14;
+  const COL_W = 248;
+  const COL_CX = COL_X0 + COL_W / 2;
+  const CELL1_Y = -40;
+  const CELL2_Y = 28;
+  const stripBg = new Graphics();
+  stripBg.roundRect(COL_X0 - 4, -66, COL_W + 8, 134, 16).fill({ color: 0xffffff });
+  stripBg.alpha = 0.05;
+  const stripCells = new Graphics();
+  stripCells.roundRect(COL_X0, CELL1_Y - 22, COL_W, 44, 14).fill({ color: 0x0a0306, alpha: 0.42 }).stroke({ width: 1.5, color: UI.gold, alpha: 0.6 });
+  stripCells.roundRect(COL_X0, CELL2_Y - 34, COL_W, 68, 14).fill({ color: 0x0a0306, alpha: 0.42 }).stroke({ width: 1.5, color: UI.gold, alpha: 0.6 });
+  const roundsLbl = kit.make('ROUNDS CLEARED', { size: 14, weight: '700', fill: 0xffe9a0, strokeW: 3, spacing: 1.2, anchor: [0, 0.5] });
+  roundsLbl.position.set(COL_X0 + 14, CELL1_Y);
+  const roundsVal = kit.make('8/8', { size: 24, strokeW: 5, fill: vgrad([[0, 0xfff6cf], [0.55, UI.gold], [1, 0xf09a2a]]), anchor: [1, 0.55] });
+  roundsVal.position.set(COL_X0 + COL_W - 14, CELL1_Y);
+  const extraLbl = kit.make('EXTRA LETTERS', { size: 14, weight: '700', fill: 0xffe9a0, strokeW: 3, spacing: 1.2, anchor: [0, 0.5] });
+  extraLbl.position.set(COL_X0 + 14, CELL2_Y - 16);
+  const extraVal = kit.make('0/5', { size: 20, strokeW: 5, fill: vgrad([[0, 0xfff6cf], [0.55, UI.gold], [1, 0xf09a2a]]), anchor: [1, 0.55] });
+  extraVal.position.set(COL_X0 + COL_W - 14, CELL2_Y - 16);
+  const discs = new Graphics();
+  const DISC_STEP = 34;
+  const DISC_Y = CELL2_Y + 14;
+  const discX = (i: number) => COL_CX + (i - 2) * DISC_STEP;
+  const letters = 'EXTRA'.split('').map((ch, i) => {
+    const t = kit.make(ch, { size: 14, weight: '700', fill: 0xffffff, stroke: null, shadow: false });
+    t.position.set(discX(i), DISC_Y + 1);
+    return t;
+  });
+  strip.addChild(stripBg, stripCells, roundsLbl, roundsVal, extraLbl, discs, ...letters, extraVal);
+  const stripRow: Row = { root: strip, bg: stripBg, label: roundsLbl, flash: 0, lt: -1 };
+  /** Fill the strip from the board: rounds cleared this lap and EXTRA letters held. */
+  function fillStrip(s: Readonly<GameState>): void {
+    const lap = Math.max(1, Math.ceil(s.round / ROUND_COUNT));
+    setText(roundsLbl, lap > 1 ? `LAP ${lap} CLEARED` : 'ROUNDS CLEARED');
+    setText(roundsVal, `${ROUND_COUNT}/${ROUND_COUNT}`);
+    let n = 0;
+    discs.clear();
+    s.extra.forEach((on, i) => {
+      if (on) n++;
+      const x = discX(i);
+      if (on) discs.circle(x, DISC_Y, 13).fill({ color: UI.gold }).stroke({ width: 2, color: UI.ink });
+      else discs.circle(x, DISC_Y, 13).fill({ color: 0x000000, alpha: 0.35 }).stroke({ width: 1.5, color: 0xffe9a0, alpha: 0.35 });
+      letters[i].tint = on ? UI.inkDeep : 0x9c8a70;
+    });
+    setText(extraVal, `${n}/5`);
+  }
+
+  /** Lay the panel out for the ordinary card or the finale panel. */
+  function shapePanel(finale: boolean): void {
+    if (finale) Object.assign(P, { w: FINALE_TALLY_W, h: FINALE_TALLY_H, row1: -46, row2: -3, rule: 23, row3: 52, x0: COL_X0 + COL_W + 6, rh: 40 });
+    else Object.assign(P, { w: TALLY_W, h: TALLY_H, row1: -62, row2: -8, rule: 26, row3: 62, x0: -TALLY_W / 2, rh: 48 });
+    P.rw = P.w / 2 - P.x0;
+    P.lbl = P.x0 + 30;
+    P.val = P.x0 + P.rw - 30;
+    if (panelFinale !== finale) {
+      panelFinale = finale;
+      drawPanel(finale);
+      for (const r of [row1, row2, row3]) drawRowBg(r.bg);
+      for (const m of meters) drawMeter(m);
+      drawRule();
+    }
+    row1.root.y = P.row1;
+    row2.root.y = P.row2;
+    row3.root.y = P.row3;
+    rule.y = P.rule;
+    for (const r of [row1, row2, row3]) r.label.x = P.lbl;
+    row1.label.tint = row2.label.tint = finale ? 0xffe2b0 : 0xffffff;
+    r1Glow.position.set(P.val - 70, 0);
+    r1Val.x = P.val;
+    multChip.x = chipRing.x = P.val - 46;
+    r3Glow.position.set(P.val - 90, 0);
+    r3Val.x = r3Gold.x = P.val;
+    badge.y = -P.h / 2 - 2;
+    // The finale's badge sits over the facts column (the sum's first row starts right under the top edge).
+    badge.x = finale ? COL_CX : 0;
+    strip.visible = finale;
+    strip.y = 0;
+  }
+
   const badge = new Container();
-  badge.y = -PH / 2 - 2;
+  badge.y = -P.h / 2 - 2;
   badge.visible = false;
   tally.addChild(badge);
   // Sparks that belong on top of the panel (they only fly outward, off the text).
@@ -934,11 +1057,13 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   let badgeOn = false;
   let badgePopped = false;
   let badgeColor: number = UI.gold;
+  let badgeW = 0;
   /** Stamp a callout on the tally's top edge (it lands once the panel is up). */
   function showBadge(text: string, color: number): void {
     badge.removeChildren().forEach((c) => c.destroy({ children: true }));
     const t = kit.make(text, { size: 24, strokeW: 5 });
     const w = t.width + 48;
+    badgeW = w;
     const g = new Graphics();
     pill(g, -w / 2, -21, w, 42, color === UI.gold || !color ? UI.gold : color, 1, UI.ink);
     badge.addChild(g, t);
@@ -971,6 +1096,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
 
   function openTally(bonus: number, mult: number, y: number, tx: number, finale: boolean): void {
     tallyOn = true;
+    shapePanel(finale);
+    if (finale) fillStrip(ctx.getState());
     tally.position.set(ARENA.cx + tx, y);
     tallyT = 0;
     cT = 0;
@@ -985,7 +1112,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     tallyTier = 0;
     countTick = 0;
     r1Bump.v = r3Bump.v = 0;
-    for (const r of [row1, row2, row3]) {
+    for (const r of [stripRow, row1, row2, row3]) {
       r.lt = -1;
       r.flash = 0;
       r.root.alpha = 0;
@@ -999,7 +1126,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     r1Meter.scale.x = 0;
     r3Meter.scale.x = 0;
     streamT = 0;
-    setText(row1.label, 'TIME BONUS');
+    setText(row1.label, finale ? 'FINALE BONUS' : 'TIME BONUS');
     badge.visible = false;
     badgeOn = false;
     tallyRays.visible = false;
@@ -1017,7 +1144,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   /** Stars that burst outward from the panel's left and right edges (never across its text). */
   function panelEdgeBurst(n: number, colors: number[], dy = 0): void {
     for (const sgn of [-1, 1]) {
-      tallySparks.emit(tally.x + sgn * (PW / 2 + 2), tally.y + dy, { count: n, color: colors, shape: 'star', speed: [160, 420], angle: sgn < 0 ? Math.PI : 0, spread: 1.6, life: [0.45, 0.9], size: [0.6, 1.3], drag: 2.4, radius: 24 });
+      tallySparks.emit(tally.x + sgn * (P.w / 2 + 16) * tally.scale.x, tally.y + dy * tally.scale.x, { count: n, color: colors, shape: 'star', speed: [160, 420], angle: sgn < 0 ? Math.PI : 0, spread: 1.4, life: [0.45, 0.9], size: [0.6, 1.3], drag: 2.4, radius: 12 });
     }
   }
 
@@ -1065,7 +1192,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     setText(r3Gold, `+${fmt(e.total)}`);
     setText(r3Val, `+${fmt(e.total)}`);
     panelBump.kick(2.5 + tallyTier * 1.5);
-    panelEdgeBurst(low() ? 6 : 12 + tallyTier * 8, [UI.gold, 0xffffff, 0x7dffc6], ROW3);
+    panelEdgeBurst(low() ? 6 : 12 + tallyTier * 8, [UI.gold, 0xffffff, 0x7dffc6], P.row3);
     if (tallyTier >= 1) {
       // The finale keeps the board clear of rays (its lockup is the show).
       tallyRays.visible = !finaleBanner;
@@ -1186,13 +1313,26 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       }
       animate(b, dt);
       if (b.dodge && b.band) {
-        // Clawd swam behind it: the dark band clears away from him, and the
-        // words ghost too if he is right under them. The hero stays readable.
+        // Clawd swam into its row: the whole ribbon glides to a row clear of
+        // him (one always is). The hero is never covered.
+        if (b.t < b.dur - b.out && dt > 0 && playerBandHit(b.band) > 0) {
+          const ny = rowClearOfPlayer(HURRY_ROWS, 76, true);
+          const nb = ribbonBand(ny, 76, true);
+          if (playerBandHit(nb) < playerBandHit(b.band)) {
+            b.band = nb;
+            b.ty = ny;
+            callouts.avoid(toRect(nb));
+          }
+        }
+        if (b.ty !== undefined) b.root.y = damp(b.root.y, b.ty, 16, dt);
+        // While it glides (or if he is right on it), the dark band clears away
+        // from him and the words ghost. The hero stays readable.
         lerpPos(s.player, ctx.time.alpha, playerAt);
         const px = FIELD_X + playerAt.x;
         const py = FIELD_Y + playerAt.y;
+        const by = b.root.y - (b.ty ?? b.root.y);
         const pad = (b.band.y1 - b.band.y0) * 0.12;
-        const inBand = py + 40 > b.band.y0 + pad && py - 46 < b.band.y1 - pad;
+        const inBand = py + 40 > b.band.y0 + by + pad && py - 46 < b.band.y1 + by - pad;
         let half = 0;
         for (const g of b.glyphs) half = Math.max(half, Math.abs(g.x));
         const underText = inBand && Math.abs(px - b.root.x) < half + 10;
@@ -1247,11 +1387,29 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
           const r = Math.random();
           if (r < 0.6) {
             const top = Math.random() < 0.5;
-            tallySparks.emit(ARENA.x + 70 + Math.random() * (ARENA.w - 140), top ? ruleY0 : ruleY1, { count: 1, color: finaleBanner ? [0xffffff, UI.gold, 0xffe9a0] : [0xffffff, 0x9fffd6, UI.gold], shape: 'star', speed: [10, 40], life: [0.4, 0.8], size: [0.6, 1.2], drag: 2 });
+            let tx = ARENA.x + 70 + Math.random() * (ARENA.w - 140);
+            let ty = top ? ruleY0 : ruleY1;
+            // Finale: twinkles ride the plaque's flourish line and the sub
+            // line, always beside the plaque and the sub pill, never on them.
+            const piece = finaleBanner ? (top ? finaleBanner.chip : finaleBanner.sub) : null;
+            if (piece) {
+              const bb = piece.getBounds();
+              ty = bb.y + bb.height / 2;
+              const l0 = ARENA.x + 60;
+              const l1 = bb.x - 34;
+              const r0 = bb.x + bb.width + 34;
+              const r1 = ARENA.x + ARENA.w - 60;
+              const lw = Math.max(0, l1 - l0);
+              const rw = Math.max(0, r1 - r0);
+              if (lw + rw <= 0) continue;
+              const u = Math.random() * (lw + rw);
+              tx = u < lw ? l0 + u : r0 + (u - lw);
+            }
+            tallySparks.emit(tx, ty, { count: 1, color: finaleBanner ? [0xffffff, UI.gold, 0xffe9a0] : [0xffffff, 0x9fffd6, UI.gold], shape: 'star', speed: [10, 40], life: [0.4, 0.8], size: [0.6, 1.2], drag: 2 });
           } else if (tallyOn && tally.scale.x > 0.5) {
             const sx = Math.random() < 0.5 ? -1 : 1;
             const sy = Math.random() < 0.5 ? -1 : 1;
-            tallySparks.emit(tally.x + sx * (PW / 2 - 8), tally.y + sy * (PH / 2 - 10), { count: 1, color: [UI.gold, 0xffffff], shape: 'star', speed: [40, 120], angle: Math.atan2(sy, sx), spread: 0.8, life: [0.4, 0.8], size: [0.6, 1.1], drag: 2 });
+            tallySparks.emit(tally.x + sx * (P.w / 2 - 8), tally.y + sy * (P.h / 2 - 10), { count: 1, color: [UI.gold, 0xffffff], shape: 'star', speed: [40, 120], angle: Math.atan2(sy, sx), spread: 0.8, life: [0.4, 0.8], size: [0.6, 1.1], drag: 2 });
           }
         }
       }
@@ -1324,8 +1482,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       }
     }
     // The bump never pushes the panel out of the arena (onto the side panels).
-    const fitX = Math.min(ARENA.x + ARENA.w - 4 - tally.x, tally.x - ARENA.x - 4) / (PW / 2 + 2);
-    const fitY = Math.min((ARENA.y + ARENA.h - 4 - tally.y) / (PH / 2 + 2), (tally.y - ARENA.y - 4) / (PH / 2 + 24));
+    const fitX = Math.min(ARENA.x + ARENA.w - 4 - tally.x, tally.x - ARENA.x - 4) / (P.w / 2 + 2);
+    const fitY = Math.min((ARENA.y + ARENA.h - 4 - tally.y) / (P.h / 2 + 2), (tally.y - ARENA.y - 4) / (P.h / 2 + 24));
     tally.scale.set(Math.min(sc * panelBump.step(dt), Math.max(1, Math.min(fitX, fitY))));
     tally.alpha = alpha;
 
@@ -1335,12 +1493,13 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     const l3 = cT - (d + R3_IN);
     if (rowAnim(row1, l1, dt)) {
       panelBump.kick(1.2);
-      panelEdgeBurst(low() ? 3 : 6, [UI.gold, 0xffffff], ROW1);
+      panelEdgeBurst(low() ? 3 : 6, [UI.gold, 0xffffff], P.row1);
     }
+    if (strip.visible && rowAnim(stripRow, l1 + 0.12, dt)) panelBump.kick(1);
     const r2In = rowAnim(row2, l2, dt);
     if (rowAnim(row3, l3, dt)) {
       panelBump.kick(1.5);
-      panelEdgeBurst(low() ? 3 : 7, [0x7dffc6, 0xffffff, UI.gold], ROW3);
+      panelEdgeBurst(low() ? 3 : 7, [0x7dffc6, 0xffffff, UI.gold], P.row3);
     }
     rule.alpha = clamp01((l3 + 0.08) / 0.15);
 
@@ -1360,7 +1519,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
         countTick = 0;
         r1Bump.v = 1;
         // The count throws sparks off the climbing number.
-        if (!low()) tallySparks.emit(tally.x + VAL_X - 50 + Math.random() * 40, tally.y + ROW1 - 18, { count: 1, color: [UI.gold, 0xffffff], shape: 'star', speed: [60, 160], angle: -Math.PI / 2, spread: 1.2, life: [0.3, 0.5], size: [0.5, 0.9], drag: 2 });
+        if (!low() && !panelFinale) tallySparks.emit(tally.x + P.val - 50 + Math.random() * 40, tally.y + P.row1 - 30, { count: 1, color: [UI.gold, 0xffffff], shape: 'star', speed: [60, 160], angle: -Math.PI / 2, spread: 1.2, life: [0.3, 0.5], size: [0.5, 0.9], drag: 2 });
       }
     }
     // While the sim transfers, a stream of gold runs down the panel's right
@@ -1369,7 +1528,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       streamT += dt * (low() ? 10 : 26);
       while (streamT >= 1) {
         streamT -= 1;
-        tallySparks.emit(tally.x + (VAL_X + 15) * tally.scale.x, tally.y + (ROW1 + 4) * tally.scale.x, { count: 1, color: [UI.gold, 0xffe9a0, 0xffffff], shape: 'star', speed: [240, 320], angle: Math.PI / 2, spread: 0.12, life: [0.22, 0.28], size: [0.4, 0.75], drag: 0.5 });
+        tallySparks.emit(tally.x + (P.val + 15) * tally.scale.x, tally.y + (P.row1 + 4) * tally.scale.x, { count: 1, color: [UI.gold, 0xffe9a0, 0xffffff], shape: 'star', speed: [240, 320], angle: Math.PI / 2, spread: 0.12, life: [0.22, 0.28], size: [0.4, 0.75], drag: 0.5 });
       }
     }
     r1Bump.v = Math.max(0, r1Bump.v - dt * 7);
@@ -1392,7 +1551,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       multChip.rotation = ck < 1 ? -0.35 * (1 - ck) - 0.06 : -0.06 + (hot ? Math.sin(time * 3) * 0.05 : 0);
       if (r2In && hot) {
         // The stamp lands next frame-ish; the burst rides the chip's edge.
-        tallySparks.emit(tally.x + VAL_X, tally.y + ROW2, { count: low() ? 8 : 18, color: [0xffa142, UI.gold, 0xffffff], shape: 'star', speed: [180, 420], angle: 0, spread: 2.2, life: [0.4, 0.8], size: [0.6, 1.2], drag: 2.6 });
+        tallySparks.emit(tally.x + P.val + 10, tally.y + P.row2, { count: low() ? 8 : 18, color: [0xffa142, UI.gold, 0xffffff], shape: 'star', speed: [180, 420], angle: 0, spread: 1.2, life: [0.4, 0.8], size: [0.6, 1.2], drag: 2.6 });
       }
       if (r2In) panelBump.kick(hot ? 2.5 : 1.2);
       const rk = clamp01((l2 - 0.12) / 0.35);
@@ -1419,7 +1578,10 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       const bt = cT - badgeAt;
       if (bt >= 0 && !badgePopped) {
         badgePopped = true;
-        tallySparks.emit(tally.x, tally.y - PH / 2 - 10, { count: 18, color: [badgeColor, 0xffffff], shape: 'star', speed: [140, 360], angle: -Math.PI / 2, spread: 2.4, life: [0.4, 0.9], size: [0.5, 1.2], drag: 2.6 });
+        // From the badge's two ends, outward (never across its word).
+        for (const sgn of [-1, 1]) {
+          tallySparks.emit(tally.x + (badge.x + sgn * (badgeW / 2 + 10)) * tally.scale.x, tally.y + badge.y * tally.scale.x, { count: 9, color: [badgeColor, 0xffffff], shape: 'star', speed: [140, 360], angle: -Math.PI / 2 + sgn * 1.0, spread: 0.8, life: [0.4, 0.9], size: [0.5, 1.2], drag: 2.6 });
+        }
       }
       badge.scale.set(bt <= 0 ? 0 : easeOutBack(clamp01(bt / 0.3), 2.6));
       badge.rotation = -0.03 + Math.sin(time * 4) * 0.02;
@@ -1429,7 +1591,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       tallyDoneT += dt;
       const dd = tallyDoneT;
       // The total stamps in gold over the climbing value.
-      const gold = tallyTier >= 1;
+      const gold = tallyTier >= 1 || !!panelFinale;
       r3Gold.visible = gold;
       r3Val.visible = !gold;
       const st = gold ? r3Gold : r3Val;
@@ -1448,8 +1610,10 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       rimGlow.tint = tallyTier >= 2 ? UI.gold : 0x7dffc6;
       rimGlow.alpha = (tallyTier >= 2 ? 0.55 + 0.35 * Math.sin(time * 9) : 0.4 * (1 - clamp01(dd / 0.8))) * clamp01(dd / 0.1);
     } else {
-      r3Gold.visible = false;
-      r3Val.visible = true;
+      // The finale panel counts its score in gold from the start.
+      r3Gold.visible = !!panelFinale;
+      r3Val.visible = !panelFinale;
+      if (panelFinale) setText(r3Gold, `+${fmt(v3)}`);
       r3Val.rotation = 0;
       row3.label.tint = 0xffffff;
       r3Glow.tint = 0x7dffc6;

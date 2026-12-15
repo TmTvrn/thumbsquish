@@ -393,6 +393,17 @@ export function createCallouts(ctx: RenderContext, kit: TextKit, opts: { bands: 
     if (!glide) v.root.position.set(bx, by);
   }
 
+  /** Does Clawd (interpolated, as drawn) overlap the callout's target box? */
+  function playerHits(v: View): boolean {
+    const s = ctx.getState();
+    if (s.player.state === 'dead') return false;
+    lerpPos(s.player, ctx.time.alpha, playerAt);
+    const px = FIELD_X + playerAt.x;
+    const py = FIELD_Y + playerAt.y;
+    const half = (v.w * v.k) / 2;
+    return px + 44 > v.tx - half && px - 44 < v.tx + half && py + 38 > v.ty - v.up * v.k && py - 48 < v.ty + v.down * v.k;
+  }
+
   function start(req: CalloutReq): void {
     const v = views.find((o) => !o.on) ?? views.reduce((a, b) => (a.t > b.t ? a : b));
     fill(v, req);
@@ -514,6 +525,8 @@ export function createCallouts(ctx: RenderContext, kit: TextKit, opts: { bands: 
         continue;
       }
       const leaving = v.t >= v.outAt;
+      // Clawd swam into a live callout: it glides out of his way (the hero stays readable).
+      if (!leaving && dt > 0 && playerHits(v)) place(v, true, { x: v.tx, y: v.ty });
       const o = leaving ? easeInCubic(clamp01((v.t - v.outAt) / Math.max(0.01, v.out))) : 0;
       // Punch: full size and fully opaque from the first frames.
       const pk = clamp01(v.pt / (v.impact ? 0.11 : 0.16));

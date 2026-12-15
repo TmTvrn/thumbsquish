@@ -24,6 +24,13 @@ export const TALLY_H = 204;
 export const CLEAR_BAND = { up: 62, down: 96 } as const;
 export const FINALE_BAND = { up: 128, down: 100 } as const;
 export const TALLY_BOX = { up: TALLY_H / 2 + 26, down: TALLY_H / 2 + 2 } as const;
+/**
+ * The finale's own tally panel: wide and low (a facts column beside the sum),
+ * so with the tall finale banner it always leaves a lane for Clawd.
+ */
+export const FINALE_TALLY_W = 700;
+export const FINALE_TALLY_H = 176;
+export const FINALE_TALLY_BOX = { up: FINALE_TALLY_H / 2 + 26, down: FINALE_TALLY_H / 2 + 2 } as const;
 
 /** Candidate layouts [band centre y, tally centre y] in arena px, in order of preference. */
 const CLEAR_LAYOUTS: ReadonlyArray<readonly [number, number]> = [
@@ -36,16 +43,16 @@ const CLEAR_LAYOUTS: ReadonlyArray<readonly [number, number]> = [
   [390, 136],
 ];
 const FINALE_LAYOUTS: ReadonlyArray<readonly [number, number]> = [
-  [140, 396],
-  [140, 540],
-  [530, 136],
-  [530, 270],
-  [310, 540],
-  [390, 136],
-  [270, 540],
+  [140, 358],
+  [128, 568],
+  [556, 116],
+  [556, 334],
+  [448, 116],
+  [228, 568],
 ];
-/** The tally may slide sideways to clear Clawd or a pickup. */
+/** The tally may slide sideways to clear Clawd or a pickup (the wide finale panel less far). */
 const TALLY_XS = [0, -190, 190] as const;
+const FINALE_TALLY_XS = [0, -90, 90] as const;
 
 export interface ClearLayout {
   /** Band centre y and tally centre y (arena px), tally x shift from the arena centre. */
@@ -81,9 +88,11 @@ export function pickClearLayout(finale: boolean, player: Vec2 | null, airs: read
     const band: Box = { x0: 40, x1: FIELD_W - 40, y0: by - B.up, y1: by + B.down };
     let bandHit = 0;
     for (const k of keep) bandHit += overlap(band, k.r) * k.w;
-    for (const tx of TALLY_XS) {
+    const W = finale ? FINALE_TALLY_W : TALLY_W;
+    const TB = finale ? FINALE_TALLY_BOX : TALLY_BOX;
+    for (const tx of finale ? FINALE_TALLY_XS : TALLY_XS) {
       const cx = FIELD_W / 2 + tx;
-      const tally: Box = { x0: cx - TALLY_W / 2 - 8, x1: cx + TALLY_W / 2 + 8, y0: ty - TALLY_BOX.up, y1: ty + TALLY_BOX.down };
+      const tally: Box = { x0: cx - W / 2 - 8, x1: cx + W / 2 + 8, y0: ty - TB.up, y1: ty + TB.down };
       let hit = bandHit;
       for (const k of keep) hit += overlap(tally, k.r) * k.w;
       const score = hit + i * 60 + (tx === 0 ? 0 : 400);

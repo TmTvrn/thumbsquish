@@ -31,8 +31,8 @@ describe('pickClearLayout', () => {
     expect(covered(false)).toEqual([]);
   });
 
-  it('the taller finale banner covers Clawd only dead centre (2 of 165 cells)', () => {
-    expect(covered(true)).toEqual(['450,210', '450,450']);
+  it('the finale (tall banner + wide, low tally) never covers Clawd, wherever he stands', () => {
+    expect(covered(true)).toEqual([]);
   });
 
   it('keeps clear of a pickup when it can', () => {
