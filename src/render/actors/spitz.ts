@@ -8,7 +8,7 @@
 
 import { Container, Graphics, GraphicsContext } from 'pixi.js';
 import { Eye } from './eye';
-import { arcStroke, bodyGrad, ellipsePts, grad, smoothClosed } from './paint';
+import { RIM_COLOR, RIM_W as RIM_BASE, arcStroke, bodyGrad, ellipsePts, grad, rimAlpha, smoothClosed } from './paint';
 import type { FishArt, FishPose } from './types';
 
 const C = {
@@ -22,10 +22,10 @@ const C = {
   lid: 0x7f9fbf,
   blush: 0xff9aa8,
   /** Light rim in the kind colour (separates the slate body from dark floors). */
-  rim: 0xc6e8ff,
+  rim: RIM_COLOR.spitz,
 };
-/** Rim stroke width: about 3 px of light shows outside the ink outline. */
-const RIM_W = 9.5;
+/** Rim stroke width: Spitz's slate body sits among grey bubbles, so its band is the widest (~4 px of light). */
+const RIM_W = RIM_BASE + 1.5;
 
 let ctxs: Record<string, GraphicsContext> | null = null;
 
@@ -181,8 +181,9 @@ export class SpitzArt implements FishArt {
     this.spit.visible = ch > 0.45;
     this.spit.scale.set(Math.min(1, (ch - 0.45) * 2.2));
     this.spit.position.set(25.5 + ch * 2, 3.5);
-    // Light rim: faint on sunlit sand, a bright kind-coloured outline on dark floors.
-    const rimA = (0.18 + 0.72 * p.dark) * (1 - p.flat * 0.6);
+    // Light rim: a near-solid pale-blue sticker band on every floor (the slate
+    // body would otherwise sink into grey bubbles and dark floors).
+    const rimA = rimAlpha(p.dark, p.flat, true);
     this.rim.visible = rimA > 0.03;
     if (this.rim.visible) {
       this.rim.alpha = rimA;

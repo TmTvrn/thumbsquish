@@ -85,6 +85,9 @@ interface Popup {
   out: number;
   /** Scale on top of the pop-in (the finale's squish popups are bigger). */
   boost: number;
+  /** Finale squish popups: a gold trim drawn behind the number, and a small "FINALE" tag above it. */
+  back: Text | null;
+  tag: Text | null;
 }
 
 interface Box {
@@ -282,14 +285,13 @@ function vignetteTexture(): Texture {
   }, 2);
 }
 
-/** Edge glow for the arena frame (white, premultiplied; tinted per use): clear in the middle, heavy at the rim. */
-function rimTexture(): Texture {
+/** A thin band hugging the arena frame (the finale's kill pulse: the board interior stays untouched). */
+function rimBandTexture(): Texture {
   return pixelTexture(150, 110, (x, y, acc) => {
     const px = Math.abs(x) / 75;
     const py = Math.abs(y) / 55;
-    // Rounded-rect distance so the glow hugs all four sides evenly.
-    const d = Math.max(px, py) * 0.6 + Math.hypot(px, py) * 0.4;
-    const v = smoothstep(0.55, 1.02, d);
+    const d = Math.max(px, py) * 0.75 + Math.hypot(px, py) * 0.25;
+    const v = smoothstep(0.86, 1.0, d);
     acc[0] = acc[1] = acc[2] = acc[3] = v;
   }, 2);
 }
@@ -373,20 +375,31 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   lines.mask = linesMask;
   lines.visible = false;
   /**
-   * The Abyssal Finale's kill pulse: a dark crimson rim that throbs in from
+   * The Abyssal Finale's kill pulse: a thin dark band that throbs in at
    * the arena frame on every finale kill (the middle stays clear, so the
    * flattened fish still reads), so the round's kills land heavier.
    */
-  const rimPulse = new Sprite(rimTexture());
+  const rimPulse = new Sprite(rimBandTexture());
   rimPulse.label = 'fx.finalePulse';
   rimPulse.position.set(FIELD_X, FIELD_Y);
   rimPulse.width = FIELD_W;
   rimPulse.height = FIELD_H;
-  rimPulse.tint = 0x6a0f3a;
+  rimPulse.tint = 0x0a0418;
   rimPulse.alpha = 0;
   rimPulse.visible = false;
   let rimA = 0;
-  postRoot.addChild(vignette, rimPulse, clipMask, linesMask, lines, flash);
+  /** ...and a hot gold edge light on top of it (additive), so the pulse reads as a celebration, not damage. */
+  const rimGold = new Sprite(rimPulse.texture);
+  rimGold.label = 'fx.finaleGold';
+  rimGold.position.set(FIELD_X, FIELD_Y);
+  rimGold.width = FIELD_W;
+  rimGold.height = FIELD_H;
+  rimGold.tint = 0xffc23a;
+  rimGold.blendMode = 'add';
+  rimGold.alpha = 0;
+  rimGold.visible = false;
+  let rimGA = 0;
+  postRoot.addChild(vignette, rimPulse, rimGold, clipMask, linesMask, lines, flash);
   let flashA = 0;
   let flashColor = 0xffffff;
   /** The flash covers the whole screen (a big blast's white-hot frame) or just the arena frame (the rest). */
@@ -566,12 +579,68 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     }
     return st;
   }
+  /** The finale's gold trim: the same number with a fat gold stroke and an ink shadow, drawn behind it. */
+  function trimStyle(tier: number): TextStyle {
+    const key = 'trim' + tier;
+    let st = styles.get(key);
+    if (!st) {
+      const t = TIERS[tier];
+      const ink = Math.round(t.size * 0.2 + 2);
+      st = new TextStyle({
+        fontFamily: 'Fredoka',
+        fontWeight: '700',
+        fontSize: t.size,
+        fill: GOLD,
+        stroke: { color: 0xffc23a, width: ink + 9, join: 'round' },
+        dropShadow: { color: 0x2a1400, alpha: 0.85, blur: 3, distance: 3, angle: Math.PI / 2 },
+        letterSpacing: 1,
+        padding: 10,
+      });
+      styles.set(key, st);
+    }
+    return st;
+  }
+  const tagStyle = new TextStyle({
+    fontFamily: 'Fredoka',
+    fontWeight: '700',
+    fontSize: 15,
+    fill: new FillGradient({
+      type: 'linear',
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+      colorStops: [
+        { offset: 0.2, color: '#fff6c8' },
+        { offset: 0.9, color: hexCss(0xffb21c) },
+      ],
+      textureSpace: 'local',
+    }),
+    stroke: { color: 0x2a1000, width: 5, join: 'round' },
+    dropShadow: { color: 0x000000, alpha: 0.45, blur: 2, distance: 2, angle: Math.PI / 2 },
+    letterSpacing: 3,
+    padding: 4,
+  });
+  function freePopup(p: Popup): void {
+    p.text.removeFromParent();
+    textPool.push(p.text);
+    if (p.back) {
+      p.back.removeFromParent();
+      textPool.push(p.back);
+    }
+    if (p.tag) {
+      p.tag.removeFromParent();
+      textPool.push(p.tag);
+    }
+  }
   // Pop-in overshoot is drawn from a texture rendered this much sharper, so it never goes soft.
   const POPUP_RES = 1.3;
 
   ctx.appEvents.on('resize', () => {
     layoutPost();
-    for (const p of popups) p.text.resolution = ctx.view.textResolution * POPUP_RES;
+    for (const p of popups) {
+      p.text.resolution = ctx.view.textResolution * POPUP_RES;
+      if (p.back) p.back.resolution = p.text.resolution;
+      if (p.tag) p.tag.resolution = p.text.resolution;
+    }
   });
 
   // ---------------------------------------------------------------- helpers
@@ -907,7 +976,7 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     const tier = big ? 6 : Math.max(0, Math.min(5, e.chain));
     // The Abyssal Finale's squish popups: bigger, and lifted clear of the rings over the catch.
     const fin = e.chain >= 1 && state().round % ROUND_COUNT === 0;
-    const boost = fin ? 1.4 : 1;
+    const boost = fin ? 1.55 : 1;
     const text = textPool.pop() ?? new Text({ text: '', anchor: 0.5 });
     text.style = style(tier);
     text.text = e.points.toLocaleString('en-US');
@@ -985,8 +1054,30 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       box = first!.box;
     }
     text.alpha = 0;
+    let back: Text | null = null;
+    let tag: Text | null = null;
+    if (fin) {
+      // Gold-trimmed number with a small FINALE tag riding on top.
+      back = textPool.pop() ?? new Text({ text: '', anchor: 0.5 });
+      back.style = trimStyle(tier);
+      back.text = text.text;
+      back.resolution = text.resolution;
+      back.anchor.set(0.5);
+      back.rotation = 0;
+      back.alpha = 0;
+      tag = textPool.pop() ?? new Text({ text: '', anchor: 0.5 });
+      tag.style = tagStyle;
+      tag.text = 'FINALE';
+      tag.resolution = text.resolution;
+      tag.anchor.set(0.5);
+      tag.rotation = 0;
+      tag.alpha = 0;
+      popupRoot.addChild(back);
+    }
     popupRoot.addChild(text);
-    popups.push({ text, t: 0, life: (big ? 1.5 : 0.95 + Math.min(e.chain, 5) * 0.08) * (fin ? 1.15 : 1), x: px, y: py, dx, dy, w, h, spin: rand(-1, 1), box, out: -1, boost });
+    if (tag) popupRoot.addChild(tag);
+    popups.push({ text, t: 0, life: (big ? 1.5 : 0.95 + Math.min(e.chain, 5) * 0.08) * (fin ? 1.15 : 1), x: px, y: py, dx, dy, w, h, spin: rand(-1, 1), box, out: -1, boost, back, tag });
+    if (fin) E.stars(fx, px, py, 5, GOLD, w * 0.45, { speed: 80, size: 0.55 });
     if (big) E.stars(fx, px, py, 8, 0xfff0b0, 34, { speed: 90, size: 0.55 });
     else if (e.chain >= 3) E.stars(fx, px, py, 2 + e.chain, TIERS[tier].bottom, w * 0.4, { speed: 70, size: 0.45 });
   }
@@ -1037,8 +1128,8 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       // arena's edges and corners, clear of the title and the hero.
       finaleHush = true;
       E.finalBlow(celeb, at.x, at.y, GOLD, false, amt * 0.8);
-      vring(at.x, at.y, 22, 250, 0.6, 9, GOLD, { real: true, ink: 0.45 });
-      vring(at.x, at.y, 16, 170, 0.5, 4, 0xfff4d0, { delay: 0.07, real: true, ink: 0.25, alpha: 0.85 });
+      vring(at.x, at.y, 22, 250, 0.6, 8, GOLD, { real: true, ink: 0.12 });
+      vring(at.x, at.y, 16, 170, 0.5, 4, 0xfff4d0, { delay: 0.07, real: true, ink: 0, alpha: 0.85 });
       flashOn(GOLD, 0.16);
       edgeSpots();
       celebrate(low ? 2 : 4, 1.0, 0.04, 0.08, 0.02, true);
@@ -1175,7 +1266,7 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       // The finale's squishes land heavier WITHOUT covering the catch: thin
       // rings centred behind the bubble's travel that start outside the
       // bubble and race outward (faint by the time they cross the flattened
-      // fish), a dark crimson rim pulse in from the frame, a short shake and
+      // fish), a dark + gold band pulse at the frame, a short shake and
       // only a light tinted flash (a full-arena wash would hide the fish).
       const bx = e.pos.x - e.dir.x * 30;
       const by = e.pos.y - e.dir.y * 30;
@@ -1183,8 +1274,11 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       vring(bx, by, 70, 280 + k * 30, 0.6, 3, GOLD, { delay: 0.06, ink: 0.25, alpha: 0.6 });
       vring(bx, by, 80, 360 + k * 30, 0.75, 2, E.lighten(col, 0.55), { delay: 0.12, ink: 0, alpha: 0.45 });
       flashOn(E.lighten(col, 0.5), 0.08 + 0.02 * k);
-      rimA = Math.min(0.85, Math.max(rimA, 0.6 + 0.06 * k));
-      trauma = Math.min(1, trauma + 0.14);
+      rimA = Math.min(0.88, Math.max(rimA, 0.72 + 0.04 * k));
+      rimGA = Math.min(0.75, Math.max(rimGA, 0.55 + 0.05 * k));
+      // A bright gold starburst ringing the catch (streaks start outside the pancake).
+      E.finaleBurst(fx, e.pos, e.dir, k, amount());
+      trauma = Math.min(1, trauma + 0.18);
     } else {
       // Crisp ink-edged ring, bigger each chain step.
       const rr = (52 + k * 12) * (dark ? 1.3 : 1);
@@ -1373,10 +1467,7 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     lastKill.t = -99;
     hushBand = null;
     finaleHush = false;
-    for (const p of popups) {
-      p.text.removeFromParent();
-      textPool.push(p.text);
-    }
+    for (const p of popups) freePopup(p);
     popups.length = 0;
     for (const d of decals) freeDecal(d);
     decals.length = 0;
@@ -1393,6 +1484,7 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     kickX = kickY = kickVX = kickVY = 0;
     flashA = 0;
     rimA = 0;
+    rimGA = 0;
     squishes.length = 0;
   }
 
@@ -1471,9 +1563,12 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
         const e = 1 - (1 - k) ** 3;
         const rad = r.r0 + (r.r1 - r.r0) * e;
         const w = Math.max(1, r.width * (1 - 0.65 * k));
-        const a = r.alpha * (1 - k * k);
+        // Through the finale's clear the closing chain's world rings fade fast and
+        // lose their ink edge (dark concentric rings read as murk behind the title).
+        const hush = finaleHush && !r.real;
+        const a = r.alpha * (1 - k * k) * (hush ? 0.3 : 1);
         g.clear();
-        if (r.ink > 0) g.circle(0, 0, rad).stroke({ width: w + 5, color: PALETTE.ink, alpha: a * r.ink });
+        if (r.ink > 0 && !hush) g.circle(0, 0, rad).stroke({ width: w + 5, color: PALETTE.ink, alpha: a * r.ink });
         g.circle(0, 0, rad).stroke({ width: w, color: r.color, alpha: a });
       }
 
@@ -1600,8 +1695,7 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
         const k = p.t / p.life;
         if (p.out >= 0) p.out -= ctx.time.paused ? 0 : dt;
         if (k >= 1 || (p.out !== -1 && p.out <= 0)) {
-          p.text.removeFromParent();
-          textPool.push(p.text);
+          freePopup(p);
           popups.splice(i, 1);
           continue;
         }
@@ -1624,13 +1718,31 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
         p.text.scale.set(sc * zs);
         p.text.rotation = Math.sin(p.t * 9) * 0.035 * (1 - k) + p.spin * 0.02;
         p.text.alpha = Math.min(1, p.t * 30) * (1 - smoothstep(0.72, 1, k)) * (p.out >= 0 ? Math.min(1, p.out / HUSH_FADE) : 1);
+        if (p.back) {
+          p.back.position.copyFrom(p.text.position);
+          p.back.scale.copyFrom(p.text.scale);
+          p.back.rotation = p.text.rotation;
+          p.back.alpha = p.text.alpha;
+        }
+        if (p.tag) {
+          // The tag sits on the number's top edge, a touch tilted the other way.
+          const up = (p.h / p.boost) * 0.5 * p.text.scale.y + 4 * zs;
+          const r = p.text.rotation;
+          p.tag.position.set(p.text.x + Math.sin(r) * up, p.text.y - Math.cos(r) * up);
+          p.tag.scale.set(Math.min(1.15, sc) * zs * 0.8);
+          p.tag.rotation = r - 0.04;
+          p.tag.alpha = p.text.alpha;
+        }
       }
 
       // Flash. A big blast's first frames burn white-hot, then warm to fire.
-      // The finale's crimson rim pulse: slams in, then ebbs over ~0.7 s.
+      // The finale's rim pulse (thin band at the frame): slams in, then ebbs over ~0.7 s.
       rimA = Math.max(0, rimA - camDt * 1.3);
       rimPulse.visible = rimA > 0.004;
       rimPulse.alpha = rimA;
+      rimGA = Math.max(0, rimGA - camDt * 1.6);
+      rimGold.visible = rimGA > 0.004;
+      rimGold.alpha = rimGA;
       flashA = Math.max(0, flashA - camDt * (1.2 + flashA * 3));
       flash.alpha = flashA;
       if (hotT > 0) {

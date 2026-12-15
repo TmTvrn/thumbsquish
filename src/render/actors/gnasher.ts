@@ -7,7 +7,7 @@
 
 import { Container, Graphics, GraphicsContext } from 'pixi.js';
 import { Eye } from './eye';
-import { arcStroke, bodyGrad, ellipsePts, grad, smoothClosed } from './paint';
+import { RIM_COLOR, RIM_W, arcStroke, bodyGrad, ellipsePts, follow, grad, rimAlpha, smoothClosed } from './paint';
 import type { FishArt, FishPose } from './types';
 
 const C = {
@@ -33,13 +33,23 @@ function contexts(): Record<string, GraphicsContext> {
     [0, 0x5fc2ae],
     [1, C.finDark],
   ]);
+  // Light sticker rim behind every part (white, tinted per kind by the rim container).
+  const rimOf = (path: (g: GraphicsContext) => void, w = RIM_W): GraphicsContext => {
+    const r = new GraphicsContext();
+    path(r);
+    return r.fill(0xffffff).stroke({ width: w, color: 0xffffff, join: 'round' });
+  };
+  const tailPts = [1, -6.5, -8, -15.5, -11, -16, -7.5, 0, -11, 16, -8, 15.5, 1, 6.5];
   const tail = new GraphicsContext();
-  smoothClosed(tail, [1, -6.5, -8, -15.5, -11, -16, -7.5, 0, -11, 16, -8, 15.5, 1, 6.5]);
+  smoothClosed(tail, tailPts);
+  const tailRim = rimOf((g) => smoothClosed(g, tailPts));
   tail.fill(finFill).stroke({ width: 3, color: C.ink, join: 'round' });
   tail.moveTo(-1, -1.2).lineTo(-8.5, -10).moveTo(-1, 1.2).lineTo(-8.5, 10).stroke({ width: 1.3, color: C.light, alpha: 0.4, cap: 'round' });
 
+  const dorsalPath = (g: GraphicsContext) => g.moveTo(-12, -14).quadraticCurveTo(-9, -30, 3, -28.5).quadraticCurveTo(0, -21, 8, -16).closePath();
   const dorsal = new GraphicsContext();
-  dorsal.moveTo(-12, -14).quadraticCurveTo(-9, -30, 3, -28.5).quadraticCurveTo(0, -21, 8, -16).closePath();
+  dorsalPath(dorsal);
+  const dorsalRim = rimOf(dorsalPath);
   dorsal.fill(finFill).stroke({ width: 3, color: C.ink, join: 'round' });
   dorsal.moveTo(-6, -17).quadraticCurveTo(-4, -24, 0, -26).stroke({ width: 1.3, color: C.light, alpha: 0.45, cap: 'round' });
 
@@ -50,6 +60,7 @@ function contexts(): Record<string, GraphicsContext> {
     return [x + k * 3, y + k * 1.5];
   });
   smoothClosed(body, pts);
+  const bodyRim = rimOf((g) => smoothClosed(g, pts));
   body.fill(bodyGrad(C.top, C.base, C.belly, 0.5)).stroke({ width: 3.3, color: C.ink, join: 'round' });
   // Paler belly.
   body.ellipse(-2, 10, 15, 7.5).fill({ color: C.light, alpha: 0.22 });
@@ -82,7 +93,9 @@ function contexts(): Record<string, GraphicsContext> {
   for (const [x, y, tw, th] of teeth) {
     jaw.roundRect(x, y - th + 1.5, tw, th + 2, 1.8).fill(toothFill).stroke({ width: 1.5, color: C.ink });
   }
-  jaw.moveTo(-5, 4).quadraticCurveTo(10, 3.4, 26, -2.4).quadraticCurveTo(31.5, -2.3, 30, 5.8).quadraticCurveTo(25.5, 18.5, 8, 18.8).quadraticCurveTo(-3, 17, -5, 4).closePath();
+  const jawPath = (g: GraphicsContext) => g.moveTo(-5, 4).quadraticCurveTo(10, 3.4, 26, -2.4).quadraticCurveTo(31.5, -2.3, 30, 5.8).quadraticCurveTo(25.5, 18.5, 8, 18.8).quadraticCurveTo(-3, 17, -5, 4).closePath();
+  const jawRim = rimOf(jawPath);
+  jawPath(jaw);
   jaw.fill(grad([
     [0, 0x5cbca8],
     [0.55, 0x40998a],
@@ -92,11 +105,13 @@ function contexts(): Record<string, GraphicsContext> {
   jaw.moveTo(3.5, 7.8).quadraticCurveTo(16, 7.2, 26.5, 2).stroke({ width: 1.8, color: 0xc6fff2, alpha: 0.45, cap: 'round' });
   jaw.moveTo(6, 16.6).quadraticCurveTo(18.5, 16.4, 26, 8.5).stroke({ width: 1.6, color: 0xaaf6ff, alpha: 0.3, cap: 'round' });
 
+  const pecPath = (g: GraphicsContext) => g.moveTo(0, 0).quadraticCurveTo(-7, 10.5, -14, 10.5).quadraticCurveTo(-9.5, 3.5, 0, 0).closePath();
   const pec = new GraphicsContext();
-  pec.moveTo(0, 0).quadraticCurveTo(-7, 10.5, -14, 10.5).quadraticCurveTo(-9.5, 3.5, 0, 0).closePath();
+  pecPath(pec);
+  const pecRim = rimOf(pecPath, RIM_W - 1);
   pec.fill(finFill).stroke({ width: 2.4, color: C.ink, join: 'round' });
 
-  ctxs = { tail, dorsal, body, cavity, jaw, pec };
+  ctxs = { tail, dorsal, body, cavity, jaw, pec, tailRim, dorsalRim, bodyRim, jawRim, pecRim };
   return ctxs;
 }
 
@@ -108,6 +123,12 @@ export class GnasherArt implements FishArt {
   private readonly jaw: Graphics;
   private readonly pec: Graphics;
   private readonly eye: Eye;
+  /** Light sticker rim behind every part (mirrors their transforms). */
+  private readonly rim = new Container();
+  private readonly tailRim: Graphics;
+  private readonly dorsalRim: Graphics;
+  private readonly jawRim: Graphics;
+  private readonly pecRim: Graphics;
 
   constructor() {
     const c = contexts();
@@ -125,7 +146,13 @@ export class GnasherArt implements FishArt {
     this.pec.position.set(-4, 7.5);
     this.eye = new Eye({ r: 7.4, ink: C.ink, lid: C.lid, brow: 10.5, browColor: 0x1d4f49, iris: 0x3b2a1a, irisK: 0.6 });
     this.eye.root.position.set(9, -7);
-    this.root.addChild(this.tail, this.dorsal, body, cavity, this.jaw, this.pec, this.eye.root);
+    this.tailRim = new Graphics(c.tailRim);
+    this.dorsalRim = new Graphics(c.dorsalRim);
+    this.jawRim = new Graphics(c.jawRim);
+    this.pecRim = new Graphics(c.pecRim);
+    this.rim.addChild(this.tailRim, this.dorsalRim, new Graphics(c.bodyRim), this.jawRim, this.pecRim);
+    this.rim.tint = RIM_COLOR.gnasher;
+    this.root.addChild(this.rim, this.tail, this.dorsal, body, cavity, this.jaw, this.pec, this.eye.root);
   }
 
   pose(p: FishPose): void {
@@ -139,5 +166,10 @@ export class GnasherArt implements FishArt {
     this.pec.rotation = Math.sin(p.wag * 1.3 + 1) * (0.2 + 0.25 * p.swim);
     this.jaw.rotation = p.mouth * 0.42;
     this.eye.set(p.eye, p.lookX, p.lookY, p.lidTop, p.lidBot, p.angry * 0.5 - p.worry * 0.4, p.worry * 2, p.t, p.rage);
+    this.rim.alpha = rimAlpha(p.dark, p.flat);
+    follow(this.tailRim, this.tail);
+    follow(this.dorsalRim, this.dorsal);
+    follow(this.jawRim, this.jaw);
+    follow(this.pecRim, this.pec);
   }
 }

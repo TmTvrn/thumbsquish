@@ -217,14 +217,14 @@ export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: 
   const x = pos.x;
   const y = pos.y;
   const side = { x: -dir.y, y: dir.x };
-  const hot = k >= 4 ? 0xffb0e8 : k >= 3 ? 0xffd27a : k >= 2 ? 0xfff0a0 : 0xffffff;
+  const hot = finale ? 0xffd23a : k >= 4 ? 0xffb0e8 : k >= 3 ? 0xffd27a : k >= 2 ? 0xfff0a0 : 0xffffff;
   // POW: ink silhouette under a bright starburst, gone in a blink. It stays
   // small and sits a little behind the catch point (the bubble carries the
   // flattened fish forwards), so the squished fish reads right after the hit;
   // the size of the moment lives in the rings, the splash and the flash.
   const rot = rand(0, TAU);
-  const powLife = 0.1 + 0.012 * k;
-  const powS = 0.6 + 0.05 * k;
+  const powLife = (0.1 + 0.012 * k) * (finale ? 1.9 : 1);
+  const powS = (0.6 + 0.05 * k) * (finale ? 1.25 : 1);
   const back = finale ? 38 : 10;
   const px = x - dir.x * back;
   const py = y - dir.y * back;
@@ -308,6 +308,10 @@ const PUFFS = ['puff', 'puff2', 'puff3'] as const;
 /** Fire palette, core to edge, and what it cools to. Shared by both dynamite sizes. */
 const FIRE = [0xfff2b8, 0xffc22a, 0xff7a14, 0xd8340f] as const;
 const FIRE_COOL = 0x47231a;
+/** Deep red of the jets' outer lumps. */
+const FIRE_DEEP = 0xa8200c;
+/** Smoke-curl greys (warm, sooty). */
+const SOOT = [0x4a3a36, 0x3a2c2a] as const;
 const FIRE_INK = 0x2a0c04;
 
 /**
@@ -370,7 +374,8 @@ export function explosion(p: Particles, pos: Vec2, radius: 1 | 2, cells: Readonl
     puffs.push({
       f: PUFFS[(Math.random() * 3) | 0], px: x + Math.cos(a) * d, py: y + Math.sin(a) * d, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 12,
       life: rand(0.42, 0.6) * (big ? 1.1 : 1), delay: rand(0, 0.035), s1: rand(0.6, 0.95) * unit * (1.05 - 0.25 * t),
-      rot: rand(0, TAU), vr: rand(-2, 2), col: FIRE[Math.min(3, (t < 0.3 ? 0 : t < 0.7 ? 1 : 2) + (Math.random() < 0.5 ? 1 : 0))], d,
+      // Banded by distance: hot yellow middle → orange → red outer lumps.
+      rot: rand(0, TAU), vr: rand(-2, 2), col: FIRE[Math.min(3, (t < 0.25 ? 0 : t < 0.55 ? 1 : t < 0.85 ? 2 : 3) + (Math.random() < 0.2 ? 1 : 0))], d,
     });
   }
   const nJet = q(6 + radius * 2);
@@ -385,7 +390,7 @@ export function explosion(p: Particles, pos: Vec2, radius: 1 | 2, cells: Readonl
       puffs.push({
         f: PUFFS[(Math.random() * 3) | 0], px: x + Math.cos(aa) * d, py: y + Math.sin(aa) * d, vx: Math.cos(aa) * v, vy: Math.sin(aa) * v - 10,
         life: rand(0.32, 0.42) * (1 - k * 0.1) * (big ? 1.1 : 1), delay: 0.008 + k * 0.014 + rand(0, 0.008),
-        s1: (0.66 - k * 0.1) * unit * rand(0.9, 1.1), rot: rand(0, TAU), vr: rand(-2, 2), col: FIRE[Math.min(3, 1 + Math.floor(k * 0.7))], d,
+        s1: (0.66 - k * 0.1) * unit * rand(0.9, 1.1), rot: rand(0, TAU), vr: rand(-2, 2), col: k === 0 ? FIRE[2] : k < 3 ? FIRE[3] : FIRE_DEEP, d,
       });
     }
   }
@@ -404,15 +409,51 @@ export function explosion(p: Particles, pos: Vec2, radius: 1 | 2, cells: Readonl
     });
   }
 
-  // 3. Hot streaks shoot out along the jets (additive, thin).
-  sparks(p, x, y, q(10 + radius * 6), 0xffe0a0, [500, 900], { size: 0.7, life: [0.18, 0.3], drag: 5 });
+  // 2b. White-hot heart: a tight knot of small bright lumps on top of the
+  // yellow core, so the fireball reads hot-centre → orange → red rim.
+  for (let i = 0, n = q(4 + radius); i < n; i++) {
+    const a = rand(0, TAU);
+    const d = rand(0, 0.13) * reach;
+    p.emit({
+      frame: PUFFS[i % 3], x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(a) * 30, vy: Math.sin(a) * 30 - 10, ay: -30, drag: 4,
+      life: rand(0.26, 0.36), delay: rand(0, 0.02), s0: 0.25, s1: rand(0.34, 0.46) * unit, ease: 'pop',
+      rot: rand(0, TAU), vr: rand(-2, 2), color: 0xfffbe6, color1: FIRE[1], alpha: 1, fade: 'end',
+    });
+  }
+  // 2c. Smoke curls: dark soot lumps rolling up over the fireball's red rim
+  // (ink-edged like the fire), so the cloud has depth instead of a flat edge.
+  for (let i = 0, n = q(6 + radius * 3); i < n; i++) {
+    const a = rand(0, TAU);
+    const d = rand(0.55, 0.85) * reach;
+    const v = rand(40, 90);
+    const sz = rand(0.32, 0.46) * unit;
+    const f = PUFFS[(i + 1) % 3];
+    const o = {
+      x: x + Math.cos(a) * d, y: y + Math.sin(a) * d - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 35, ay: -60, drag: 3,
+      life: rand(0.5, 0.75), delay: rand(0.03, 0.07), ease: 'pop' as const, rot: rand(0, TAU), vr: rand(-2.5, 2.5),
+    };
+    p.emit({ ...o, frame: f, s0: 0.3, s1: sz * 1.18 + 0.08, color: FIRE_INK, alpha: 0.9, fade: 'fade' });
+    p.emit({ ...o, frame: f, s0: 0.25, s1: sz, color: SOOT[i % 2], color1: 0x241a18, alpha: 0.95, fade: 'fade' });
+  }
+
+  // 3. Hot streaks shoot out along the jets (additive), and heavier debris
+  // streaks arc out under gravity (bright heads, ink-backed tails).
+  sparks(p, x, y, q(10 + radius * 6), 0xffe0a0, [500, 900], { size: 0.9, life: [0.2, 0.34], drag: 5 });
+  for (let i = 0, n = q(6 + radius * 3); i < n; i++) {
+    const a = rand(0, TAU);
+    const v = rand(420, 700);
+    const o = { x: x + Math.cos(a) * reach * 0.3, y: y + Math.sin(a) * reach * 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, ay: 520, drag: 1.6, life: rand(0.4, 0.6), align: true, stretch: 0.0025 };
+    p.emit({ ...o, frame: 'spark', s0: 1.5, s1: 0.7, color: FIRE_INK, alpha: 0.75, fade: 'late' });
+    p.emit({ ...o, frame: 'spark', s0: 1.25, s1: 0.5, color: 0xfff3c8, alpha: 1, fade: 'late', add: true });
+  }
 
   // 4. Debris: torn paper wrap and bits of stick tumble out.
   chunks(p, x, y, q(10 + radius * 3), [0xe0301c, 0x7a1a0c, 0xffe8c8, 0xffb43a], [180, 420], { life: [0.5, 0.9], gravity: 140 });
 
   // 5. Light: a white-hot core and a warm bloom (additive, short).
   flare(p, x, y, reach * 0.12, 0xffffff, 0.07, 0.6, reach * 0.3);
-  flare(p, x, y, reach * 0.45, 0xff9a40, 0.28, 0.32, reach * 1.1);
+  // (Kept low: a strong additive bloom flattens the fireball's bands into one blob.)
+  flare(p, x, y, reach * 0.45, 0xff9a40, 0.28, 0.18, reach * 1.1);
   sparks(p, x, y, q(12 + radius * 6), 0xffd890, [300, 700 * (1 + radius * 0.25)], { size: 0.6, life: [0.22, 0.45], drag: 4 });
   // Embers: they float up (we are under water) and glow out.
   for (let i = 0, n = q(14 + radius * 8); i < n; i++) {
@@ -429,6 +470,56 @@ export function explosion(p: Particles, pos: Vec2, radius: 1 | 2, cells: Readonl
   ring(p, x, y, reach * 0.5, reach * 2.0, 0xe8fbff, 0.55, { delay: 0.07, alpha: 0.35, add: false });
   airBubbles(p, x, y, q(12 + radius * 8), reach * 0.6, [0.3, 0.8], [1, 1.8]);
 }
+
+/**
+ * The Abyssal Finale's kill: a bright gold starburst ringing the catch. Long
+ * streaks and twinkles start a body-length out from the squished fish and
+ * race outward (so the pancake stays readable), a gold spiked halo ring
+ * spins out behind the bubble, and a few late glints hang in the air.
+ */
+export function finaleBurst(p: Particles, pos: Vec2, dir: Dir, chain: number, amount = 1): void {
+  const k = Math.max(1, Math.min(6, chain));
+  const x = pos.x - dir.x * 12;
+  const y = pos.y - dir.y * 12;
+  const q = (n: number) => Math.max(1, Math.round(n * amount));
+  // Spokes: evenly spaced long gold streaks (a starburst silhouette in a still frame).
+  const n = q(14 + k * 2);
+  const a0 = rand(0, TAU);
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (TAU * i) / n + rand(-0.08, 0.08);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const v = rand(520, 820) * (1 + 0.05 * k);
+    const off = 34 + rand(0, 6);
+    p.emit({
+      frame: 'spark', x: x + ca * off, y: y + sa * off, vx: ca * v, vy: sa * v, drag: 3.2,
+      life: rand(0.42, 0.6), s0: rand(1.5, 1.9), s1: 0.4, align: true, stretch: 0.0018,
+      color: i % 3 === 0 ? 0xfff6d0 : 0xffc93a, alpha: 1, fade: 'late', add: true,
+    });
+    // An ink-backed copy every other spoke keeps the burst readable on bright floors.
+    if (i % 2 === 0) {
+      p.emit({
+        frame: 'spark', x: x + ca * (off - 2), y: y + sa * (off - 2), vx: ca * v * 0.97, vy: sa * v * 0.97, drag: 3.2,
+        life: rand(0.36, 0.5), s0: 1.7, s1: 0.5, align: true, stretch: 0.0018, color: 0xffa21c, alpha: 0.95, fade: 'late',
+      });
+    }
+  }
+  // Gold twinkles flung out between the spokes.
+  for (let i = 0, m = q(8 + k); i < m; i++) {
+    const a = rand(0, TAU);
+    const v = rand(220, 420);
+    p.emit({
+      frame: 'star', x: x + Math.cos(a) * 40, y: y + Math.sin(a) * 40, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5,
+      life: rand(0.5, 0.8), s0: rand(0.8, 1.15), s1: 0.2, rot: rand(0, TAU), vr: rand(-6, 6), color: GOLD_HOT, alpha: 1, fade: 'late', add: true,
+    });
+  }
+  // Spiked gold halo: a thick gold ring racing out from just outside the bubble.
+  ring(p, x, y, 46, 150 + k * 18, 0xffc23a, 0.42, { thick: true, alpha: 0.85 });
+  ring(p, x, y, 40, 110 + k * 12, 0xfff2b0, 0.3, { alpha: 0.9, delay: 0.02 });
+  // A warm gold glow pooled behind the bubble (behind the catch, never on it).
+  flare(p, pos.x - dir.x * 44, pos.y - dir.y * 44, 34 + k * 4, 0xffb830, 0.32, 0.5, 70 + k * 8);
+}
+
+const GOLD_HOT = 0xffe27a;
 
 /**
  * Celebration firework: a short rising trail, then a shell of coloured stars

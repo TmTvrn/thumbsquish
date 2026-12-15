@@ -329,3 +329,24 @@ export function destroyTree(c: Container): void {
   for (const ch of [...c.children]) destroyTree(ch);
   c.destroy();
 }
+
+/**
+ * Sticker rim (every fish kind): a light, kind-coloured band drawn behind the
+ * ink outline so the silhouette pops off any floor and off grey bubbles,
+ * also in a greyscale check. Stroke width of the rim pass (about 3 px of
+ * light shows outside a ~3 px ink outline).
+ */
+export const RIM_W = 10;
+/** Light rim colour per kind (the kind colour, lifted toward white). */
+export const RIM_COLOR = { gnasher: 0xbdfff0, voltz: 0xe2d2ff, spitz: 0xd6f0ff, whirl: 0xffd2e0 } as const;
+/** Rim opacity: clear on sunlit sand, near-solid on dark floors; `strong` kinds (slate Spitz) always near-solid. */
+export function rimAlpha(dark: number, flat: number, strong = false): number {
+  return (strong ? 0.92 : 0.66 + 0.32 * dark) * (1 - flat * 0.45);
+}
+/** Copy a part's transform onto its rim copy. */
+export function follow(rim: Container, part: Container): void {
+  rim.pivot.copyFrom(part.pivot);
+  rim.position.copyFrom(part.position);
+  rim.rotation = part.rotation;
+  rim.scale.copyFrom(part.scale);
+}

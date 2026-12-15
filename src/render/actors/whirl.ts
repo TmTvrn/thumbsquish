@@ -7,7 +7,7 @@
 
 import { Container, FillGradient, Graphics, Sprite } from 'pixi.js';
 import { Eye } from './eye';
-import { Dyn, TAU, glowTexture, mix, q, smoothClosed } from './paint';
+import { Dyn, RIM_COLOR, RIM_W, TAU, glowTexture, mix, q, rimAlpha, smoothClosed } from './paint';
 import type { FishArt, FishPose } from './types';
 
 const C = {
@@ -53,6 +53,8 @@ export class WhirlArt implements FishArt {
   readonly mouthX = 6;
   private readonly spinC = new Container();
   private readonly body: Dyn;
+  /** Light sticker rim behind the star (white, tinted pink). */
+  private readonly rim: Dyn;
   private readonly face = new Container();
   private readonly eyes: [Eye, Eye];
   private readonly mouth: Dyn;
@@ -61,7 +63,9 @@ export class WhirlArt implements FishArt {
 
   constructor() {
     this.body = new Dyn(new Graphics());
-    this.spinC.addChild(this.body.g);
+    this.rim = new Dyn(new Graphics());
+    this.rim.g.tint = RIM_COLOR.whirl;
+    this.spinC.addChild(this.rim.g, this.body.g);
     this.sheen = new Sprite(glowTexture());
     this.sheen.anchor.set(0.5);
     this.sheen.width = 24;
@@ -81,7 +85,7 @@ export class WhirlArt implements FishArt {
     this.root.addChild(this.spinC, this.sheen, this.face);
   }
 
-  private drawBody(g: Graphics, curl: number, pale: number): void {
+  private drawBody(g: Graphics, curl: number, pale: number, rim = false): void {
     const pts: number[] = [];
     for (let i = 0; i < 5; i++) {
       const a = (TAU * i) / 5 - Math.PI / 2;
@@ -94,6 +98,10 @@ export class WhirlArt implements FishArt {
       pts.push(Math.cos(a + spread + bend) * ro, Math.sin(a + spread + bend) * ro);
     }
     smoothClosed(g, pts);
+    if (rim) {
+      g.fill(0xffffff).stroke({ width: RIM_W + 1, color: 0xffffff, join: 'round' });
+      return;
+    }
     g.fill(radial(q(pale, 8))).stroke({ width: 3.3, color: mix(C.ink, 0x6a3a48, pale * 0.4), join: 'round' });
     const bump = mix(C.bump, 0xffffff, pale * 0.5);
     for (let i = 0; i < 5; i++) {
@@ -115,6 +123,9 @@ export class WhirlArt implements FishArt {
     const curl = p.rest;
     const pale = p.rest;
     this.body.draw(q(curl, 12) * 100 + q(pale, 8), (g) => this.drawBody(g, curl, pale));
+    this.rim.draw(q(curl, 12), (g) => this.drawBody(g, curl, pale, true));
+    // Pink sticker rim: lifts the star off the dark abyss and off neighbouring bubbles.
+    this.rim.g.alpha = rimAlpha(p.dark, p.flat);
     this.spinC.rotation = p.spin;
     // Breathing / panting heave.
     const heave = 1 + Math.sin(p.t * (p.pant > 0 ? 14 : 3)) * (0.018 + p.pant * 0.075);

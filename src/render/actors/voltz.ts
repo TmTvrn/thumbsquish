@@ -18,7 +18,7 @@
 
 import { Container, Graphics, GraphicsContext, Sprite } from 'pixi.js';
 import { Eye } from './eye';
-import { Dyn, bodyGrad, ellipsePts, frac, glowTexture, grad, hash01, lerp, mix, polyline, smooth, smoothClosed } from './paint';
+import { Dyn, RIM_COLOR, RIM_W, bodyGrad, ellipsePts, follow, frac, glowTexture, grad, hash01, lerp, mix, polyline, rimAlpha, smooth, smoothClosed } from './paint';
 import type { FishArt, FishPose } from './types';
 
 const C = {
@@ -60,10 +60,12 @@ function contexts(): Record<string, GraphicsContext> {
   ]);
   const head = new GraphicsContext();
   // Crest frill on the back of the head.
-  head.moveTo(-4, -6).quadraticCurveTo(-1, -15, 5, -13.5).quadraticCurveTo(8, -17, 12, -10.5).lineTo(11, -6).closePath();
+  const crestPath = (g: GraphicsContext) => g.moveTo(-4, -6).quadraticCurveTo(-1, -15, 5, -13.5).quadraticCurveTo(8, -17, 12, -10.5).lineTo(11, -6).closePath();
+  const hpecPath = (g: GraphicsContext) => g.moveTo(1, 5).quadraticCurveTo(-6, 9, -7.5, 14.5).quadraticCurveTo(-1, 13.5, 4, 8.5).closePath();
+  crestPath(head);
   head.fill(frillFill).stroke({ width: 2.2, color: C.ink, join: 'round' });
   // Pectoral fin behind the jaw.
-  head.moveTo(1, 5).quadraticCurveTo(-6, 9, -7.5, 14.5).quadraticCurveTo(-1, 13.5, 4, 8.5).closePath();
+  hpecPath(head);
   head.fill(frillFill).stroke({ width: 2, color: C.ink, join: 'round' });
   const pts = ellipsePts(8.5, 0.3, 14, 9.8, 28, (x, y) => {
     // Blunt, slightly flattened snout; fuller cheeks.
@@ -71,6 +73,12 @@ function contexts(): Record<string, GraphicsContext> {
     return [x + f * f * 2.2, y * (1 - f * 0.3) + f * 1.4];
   });
   smoothClosed(head, pts);
+  // Light sticker rim behind the head (white; the rim container tints it).
+  const rimStroke = { width: RIM_W, color: 0xffffff, join: 'round' as const };
+  const headRim = new GraphicsContext();
+  crestPath(headRim).fill(0xffffff).stroke(rimStroke);
+  hpecPath(headRim).fill(0xffffff).stroke(rimStroke);
+  smoothClosed(headRim, pts).fill(0xffffff).stroke(rimStroke);
   head.fill(bodyGrad(0xd2bcff, 0x9670e2, C.shade, 0.5)).stroke({ width: 3, color: C.ink, join: 'round' });
   // Rim light along the top of the head, cheek gloss, bounce light.
   head.moveTo(-1.5, -6.5).quadraticCurveTo(8, -11.5, 18, -6).stroke({ width: 2.2, color: 0xf4eeff, alpha: 0.8, cap: 'round' });
@@ -93,12 +101,15 @@ function contexts(): Record<string, GraphicsContext> {
 
   // Leaf-shaped tail paddle pointing along +x from its root.
   const tail = new GraphicsContext();
-  tail.moveTo(-2, 0).quadraticCurveTo(3, -7, 11, -4.5).quadraticCurveTo(14.5, -1, 11, 3.2).quadraticCurveTo(4, 6.2, -2, 0).closePath();
+  const tailPath = (g: GraphicsContext) => g.moveTo(-2, 0).quadraticCurveTo(3, -7, 11, -4.5).quadraticCurveTo(14.5, -1, 11, 3.2).quadraticCurveTo(4, 6.2, -2, 0).closePath();
+  tailPath(tail);
+  const tailRim = new GraphicsContext();
+  tailPath(tailRim).fill(0xffffff).stroke(rimStroke);
   tail.fill(frillFill).stroke({ width: 2.2, color: C.ink, join: 'round' });
   tail.moveTo(1, -0.6).lineTo(9.5, -2.4).moveTo(1, 0.6).lineTo(9, 1.7).stroke({ width: 1, color: C.ink, alpha: 0.35, cap: 'round' });
   tail.moveTo(2, -2.5).quadraticCurveTo(6, -4.6, 10, -3.6).stroke({ width: 1.3, color: 0xe2d6ff, alpha: 0.6, cap: 'round' });
 
-  ctxs = { head, mouth, tail };
+  ctxs = { head, mouth, tail, headRim, tailRim };
   frill = frillFill;
   return ctxs;
 }
@@ -109,6 +120,11 @@ export class VoltzArt implements FishArt {
   readonly root = new Container();
   readonly mouthX = 22;
   private readonly body = new Graphics();
+  /** Light sticker rim behind the whole eel (body redrawn with the tube; head and tail follow their parts). */
+  private readonly rim = new Container();
+  private readonly bodyRim = new Graphics();
+  private readonly headRim: Graphics;
+  private readonly tailRim: Graphics;
   private readonly tail: Graphics;
   private readonly head = new Container();
   private readonly mouth: Graphics;
@@ -152,7 +168,11 @@ export class VoltzArt implements FishArt {
       s.alpha = 0;
       this.glows.push(s);
     }
-    this.root.addChild(this.glows[0], this.tail, this.body, this.head, this.zap.g, this.glows[1]);
+    this.headRim = new Graphics(c.headRim);
+    this.tailRim = new Graphics(c.tailRim);
+    this.rim.addChild(this.bodyRim, this.tailRim, this.headRim);
+    this.rim.tint = RIM_COLOR.voltz;
+    this.root.addChild(this.glows[0], this.rim, this.tail, this.body, this.head, this.zap.g, this.glows[1]);
   }
 
   pose(p: FishPose): void {
@@ -187,6 +207,9 @@ export class VoltzArt implements FishArt {
     this.tail.position.set(sx[e], sy[e]);
     this.tail.rotation = Math.atan2(tty, ttx) + Math.sin(p.wag) * (0.18 + 0.3 * p.swim) * (1 - coil);
     this.tail.scale.set(1, 1 - p.flat * 0.4);
+    this.rim.alpha = rimAlpha(p.dark, p.flat);
+    follow(this.headRim, this.head);
+    follow(this.tailRim, this.tail);
 
     // Lightning.
     const cr = p.crackle;
@@ -291,6 +314,8 @@ export class VoltzArt implements FishArt {
     const { sx, sy, nx, ny, w, out, pa } = this;
     const g = this.body;
     g.clear();
+    const rg = this.bodyRim;
+    rg.clear();
     const fold = 1 - p.flat * 0.6;
     // Scalloped frill along the outside of each loop (behind the tube).
     for (const [i0, i1] of [
@@ -307,7 +332,10 @@ export class VoltzArt implements FishArt {
       for (let i = i1; i >= i0; i--) pa.push(sx[i] + nx[i] * out[i] * w[i] * 0.2, sy[i] + ny[i] * out[i] * w[i] * 0.2);
       smoothClosed(g, pa);
       g.fill(frill).stroke({ width: 2, color: C.ink, join: 'round' });
+      smoothClosed(rg, pa).fill(0xffffff).stroke({ width: RIM_W, color: 0xffffff, join: 'round' });
     }
+    // Rim band round the tube (white, tinted by the rim container).
+    this.tube(rg, 1.7 + RIM_W * 0.35, 1, 0, 0, 0xffffff, 1);
     // Shaded tube: ink outline, shade, base, light, specular; the lighter
     // passes shift toward the light (upper left) and narrow, so the tube
     // reads round from any angle.
