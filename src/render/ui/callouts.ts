@@ -48,6 +48,9 @@ interface View {
   root: Container;
   halo: Sprite;
   ring: Graphics;
+  /** Comic impact burst behind an impact word (KA-BOOM!). */
+  plate: Graphics;
+  impact: boolean;
   head: Text;
   subRoot: Container;
   subBg: Graphics;
@@ -101,6 +104,10 @@ const TONE_SIZE: Record<CalloutTone, number> = {
   power: 48,
 };
 
+/** Impact words (big dynamite) land as a comic burst: slam, jitter, jagged plate. */
+const isImpact = (r: CalloutReq): boolean => /^KA-?BOOM/i.test(r.text);
+const IMPACT_SIZE = 80;
+
 /** A live callout keeps the stage at least this long before a queued one takes over. */
 const MIN_READ = 0.75;
 const overlapArea = (a: Rect, b: Rect): number => {
@@ -131,9 +138,27 @@ export function createCallouts(ctx: RenderContext, kit: TextKit, opts: { bands: 
   const popups: Popup[] = [];
   let time = 0;
 
-  function headStyle(color: number, size: number): TextStyle {
-    const key = `${color}|${size}`;
+  function headStyle(color: number, size: number, impact = false): TextStyle {
+    const key = `${color}|${size}|${impact ? 'i' : ''}`;
     let st = styles.get(key);
+    if (!st && impact) {
+      // White-hot crown into amber, a heavy scorched outline and a hard drop.
+      const o = textStyle({
+        size,
+        fill: vgrad([
+          [0, 0xffffff],
+          [0.32, 0xfff3a6],
+          [0.68, color],
+          [1, 0xff6a1c],
+        ]),
+        stroke: 0x2a0802,
+        strokeW: Math.round(size * 0.2),
+        spacing: 2,
+      });
+      o.dropShadow = { color: 0x2a0802, alpha: 0.95, blur: 1, distance: Math.max(4, size * 0.1), angle: Math.PI / 2 };
+      st = new TextStyle(o);
+      styles.set(key, st);
+    }
     if (!st) {
       const o = textStyle({
         size,
@@ -171,15 +196,17 @@ export function createCallouts(ctx: RenderContext, kit: TextKit, opts: { bands: 
     const ring = new Graphics();
     ring.circle(0, 0, 50).stroke({ width: 5, color: 0xffffff });
     ring.visible = false;
+    const plate = new Graphics();
+    plate.visible = false;
     const head = kit.make(' ', { size: 48 });
     head.anchor.set(0.5, 0.55);
     const subRoot = new Container();
     const subBg = new Graphics();
     const sub = kit.make(' ', { size: 16, weight: '600', strokeW: 4 });
     subRoot.addChild(subBg, sub);
-    r.addChild(halo, ring, head, subRoot);
+    r.addChild(halo, ring, plate, head, subRoot);
     root.addChild(r);
-    views.push({ root: r, halo, ring, head, subRoot, subBg, sub, on: false, t: 0, dur: 1, out: 0.2, outAt: 1, req: null, k: 1, w: 0, up: 0, down: 0, ty: 0, tx: 0, punch: 1, pt: 0, family: '' });
+    views.push({ root: r, halo, ring, plate, impact: false, head, subRoot, subBg, sub, on: false, t: 0, dur: 1, out: 0.2, outAt: 1, req: null, k: 1, w: 0, up: 0, down: 0, ty: 0, tx: 0, punch: 1, pt: 0, family: '' });
   }
 
   // Track the world-space score popups (fx draws them; we only keep clear).
@@ -215,18 +242,69 @@ export function createCallouts(ctx: RenderContext, kit: TextKit, opts: { bands: 
     v.dur = v.t + v.out;
   }
 
+  /** A jagged comic burst (bright rim, dark scorched core) sized to the word. */
+  function drawPlate(g: Graphics, rx: number, ry: number, seed: number): void {
+    g.clear();
+    const n = 18;
+    const pts = (k: number, inner: number, wob: number): number[] => {
+      const out: number[] = [];
+      for (let i = 0; i < n * 2; i++) {
+        const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+        const j = 0.92 + 0.16 * Math.abs(Math.sin(seed * 3.1 + i * 2.37));
+        const r = (i % 2 === 0 ? 1 : inner) * (i % 2 === 0 ? j : 1 + (j - 1) * wob);
+        out.push(Math.cos(a) * rx * r * k, Math.sin(a) * ry * r * k);
+      }
+      return out;
+    };
+    g.poly(pts(1, 0.74, 0.5)).fill({ color: 0xffb21f }).stroke({ width: 6, color: 0x2a0802, join: 'round' });
+    g.poly(pts(0.86, 0.8, 0.3)).fill({ color: 0xff5a1f });
+    g.ellipse(0, 0, rx * 0.66, ry * 0.6).fill({ color: 0x8e1608 });
+    g.ellipse(0, -ry * 0.12, rx * 0.5, ry * 0.32).fill({ color: 0xc42a10, alpha: 0.7 });
+  }
+
   function fill(v: View, req: CalloutReq): void {
     const color = req.color || TONE_COLOR[req.tone] || UI.gold;
     let size = TONE_SIZE[req.tone] ?? 48;
     // Chains escalate in size: DOUBLE! < TRIPLE SQUISH! < FISH FRY! …
     const m = /^(\d+) /.exec(req.sub);
     if (m) size = Math.min(64, 44 + Number(m[1]) * 4);
-    v.head.style = headStyle(color, size);
+    const impact = isImpact(req);
+    if (impact) size = IMPACT_SIZE;
+    v.impact = impact;
+    v.head.style = headStyle(color, size, impact);
     v.head.text = req.text;
     v.req = req;
     v.family = familyOf(req);
     const hw = v.head.width;
     const hh = size * 1.05;
+    if (impact) {
+      const rx = hw / 2 + 58;
+      const ry = hh / 2 + 44;
+      drawPlate(v.plate, rx, ry, req.text.length + (req.pos ? req.pos.x * 0.01 : 0));
+      v.plate.visible = true;
+      if (req.sub) {
+        v.sub.text = req.sub;
+        const subW = v.sub.width + 30;
+        const g = v.subBg;
+        g.clear();
+        g.roundRect(-subW / 2, -14, subW, 28, 14).fill({ color: UI.inkDeep, alpha: 0.95 }).stroke({ width: 2.5, color: 0xffb21f, alpha: 1 });
+        v.subRoot.y = ry - 4;
+        v.subRoot.visible = true;
+      } else {
+        v.subRoot.visible = false;
+      }
+      // Spikes reach ~1.1 rx and the plate overshoots a little as it lands.
+      v.w = rx * 2 * 1.2;
+      v.up = ry * 1.15;
+      v.down = req.sub ? ry + 14 : ry * 1.15;
+      v.k = Math.min(1, (ARENA.w - 48) / Math.max(1, v.w));
+      v.halo.width = rx * 2 + 80;
+      v.halo.height = ry * 2 + 60;
+      v.halo.y = 0;
+      v.ring.tint = 0xffd27a;
+      return;
+    }
+    v.plate.visible = false;
     let subW = 0;
     if (req.sub) {
       v.sub.text = req.sub;
@@ -321,7 +399,7 @@ export function createCallouts(ctx: RenderContext, kit: TextKit, opts: { bands: 
     v.on = true;
     v.t = 0;
     v.pt = 0;
-    v.punch = 1.6;
+    v.punch = v.impact ? 2.4 : 1.6;
     v.out = 0.2;
     v.dur = Math.max(1.0, req.dur);
     v.outAt = v.dur - v.out;
@@ -332,6 +410,14 @@ export function createCallouts(ctx: RenderContext, kit: TextKit, opts: { bands: 
     root.addChild(v.root);
     place(v, false);
     burst(v, color(req), req.tone === 'great' ? 1 : 0.6);
+    if (v.impact) impactBurst(v);
+  }
+
+  /** Embers and stars blown out radially from behind the burst plate. */
+  function impactBurst(v: View): void {
+    const low = ctx.getApp().quality === 'low';
+    opts.sparks.emit(v.tx, v.ty, { count: low ? 10 : 26, color: [0xffb21f, 0xff5a1f, 0xfff3a6, 0xffffff], shape: 'star', speed: [260, 620], life: [0.35, 0.7], size: [0.7, 1.4], drag: 3, radius: 40 });
+    opts.sparks.emit(v.tx, v.ty, { count: low ? 8 : 20, color: [0xff7a1f, 0xffd27a], shape: 'dot', speed: [200, 520], life: [0.3, 0.6], size: [0.5, 1.0], drag: 2.5, radius: 50 });
   }
 
   const color = (r: CalloutReq): number => r.color || TONE_COLOR[r.tone] || UI.gold;
@@ -430,18 +516,31 @@ export function createCallouts(ctx: RenderContext, kit: TextKit, opts: { bands: 
       const leaving = v.t >= v.outAt;
       const o = leaving ? easeInCubic(clamp01((v.t - v.outAt) / Math.max(0.01, v.out))) : 0;
       // Punch: full size and fully opaque from the first frames.
-      const pk = clamp01(v.pt / 0.16);
-      const punch = 1 + (v.punch - 1) * (1 - easeOutBack(pk, 1.4));
+      const pk = clamp01(v.pt / (v.impact ? 0.11 : 0.16));
+      const punch = 1 + (v.punch - 1) * (1 - easeOutBack(pk, v.impact ? 2.2 : 1.4));
       const breathe = 1 + 0.018 * Math.sin(time * 6);
       v.root.scale.set(v.k * punch * breathe * (1 + o * 0.12));
+      if (v.impact) {
+        // Impact: the plate bursts out a beat behind the word, both shudder.
+        const jk = 1 - clamp01(v.pt / 0.45);
+        const jx = Math.sin(time * 71) * 5 * jk;
+        const jy = Math.cos(time * 63) * 4 * jk;
+        const bk = clamp01((v.pt - 0.02) / 0.2);
+        v.plate.scale.set((0.35 + 0.65 * easeOutBack(bk, 1.8)) * (1 + 0.03 * Math.sin(time * 17)));
+        v.plate.rotation = -0.05 + Math.sin(time * 2.2) * 0.03;
+        v.plate.position.set(jx * 0.6, jy * 0.6);
+        v.head.x = jx;
+      } else {
+        v.head.x = 0;
+      }
       // Opaque from the first frames (a re-punch keeps full opacity).
       const fresh = v.t - v.pt < 1e-6;
       v.root.alpha = (fresh ? clamp01(v.pt / 0.03) : 1) * (1 - o);
       v.root.x = damp(v.root.x, v.tx, 18, dt);
       v.root.y = damp(v.root.y, v.ty, 18, dt);
-      v.head.y = Math.sin(time * 4.5) * 1.5 - o * 10;
-      v.head.rotation = Math.sin(time * 3.1) * 0.012;
-      v.halo.alpha = 0.62;
+      v.head.y = Math.sin(time * 4.5) * 1.5 - o * 10 + (v.impact ? Math.cos(time * 63) * 4 * (1 - clamp01(v.pt / 0.45)) : 0);
+      v.head.rotation = v.impact ? -0.06 + Math.sin(time * 3.1) * 0.015 : Math.sin(time * 3.1) * 0.012;
+      v.halo.alpha = v.impact ? 0.5 : 0.62;
       // Shock ring behind the word on each punch.
       const rk = clamp01(v.pt / 0.32);
       v.ring.visible = rk < 1;

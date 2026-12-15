@@ -1,14 +1,27 @@
 /**
  * src/render/ui/banners.ts — screen banners and every sim 'callout':
  * ROUND n + name intro (a distinct FINAL ROUND treatment for the finale),
- * READY? / GO!, HURRY UP!, ROUND CLEAR! with its celebration and the animated
- * bonus tally panel. Action callouts ("DOUBLE!", "JEWEL BONUS!" …) go through
- * the one-at-a-time channel in callouts.ts; "xN MULTIPLIER" is the hud's
- * badge by the multiplier ring.
+ * READY? / GO!, HURRY UP!, ROUND CLEAR! with its celebration and the bonus
+ * tally panel, and the ABYSS CONQUERED! climax when the finale is cleared.
+ * Action callouts ("DOUBLE!", "KA-BOOM!" …) go through the one-at-a-time
+ * channel in callouts.ts; "xN MULTIPLIER" is the hud's badge in the
+ * multiplier well.
  *
- * Layers (back to front): confetti (masked to the arena) · star sparks ·
- * ribbons · tally panel · callouts. Particles never cross a headline: they
- * live behind the text they celebrate.
+ * Round clear (Peggle-style cascade): the band stamps in, the tally panel
+ * pops, then its lines count in one after another: TIME BONUS counts up,
+ * MULTIPLIER stamps in, SCORE lands; then the sim's tally drains the bonus
+ * into the score and the total stamps with a celebration that scales with
+ * the cash-out. The band and the panel are placed off Clawd and off any
+ * pickup (air bubble) still on the board.
+ *
+ * Finale clear: no ordinary ROUND CLEAR band. A title-sized gold headline
+ * slams in within ~0.15 s over an arena-wide gold sunburst, with a
+ * "FINALE CLEARED" plaque and flourish, a shock ring, a light sweep, and
+ * heavy confetti / streamer volleys; the tally follows a beat later.
+ *
+ * Layers (back to front): stage dim · rays (masked to the arena) · confetti
+ * (masked to the arena) · star sparks · banners · tally panel · callouts.
+ * Particles never cross a headline: they live behind the text they celebrate.
  *
  * Owner: ui agent. Lives in `layers.hud` (screen space, above post).
  */
@@ -41,7 +54,7 @@ import {
   vgrad,
 } from './theme';
 
-type Kind = 'ribbon' | 'go' | 'round';
+type Kind = 'ribbon' | 'go' | 'round' | 'finale';
 
 interface Glyph {
   t: Text;
@@ -57,8 +70,18 @@ interface Banner {
   sub: Container | null;
   ribbon: Container | null;
   extra: Container | null;
-  /** Slow sunburst behind the headline (round clear, finale). */
+  /** Slow sunburst behind the headline (round clear, finale); lives in the masked rays layer. */
   rays: Container | null;
+  /** Finale climax pieces. */
+  flare: Sprite | null;
+  shock: Graphics | null;
+  sweep: Sprite | null;
+  flourish: Graphics | null;
+  chip: Container | null;
+  /** Headline base scale (long words shrink to fit the arena). */
+  fit: number;
+  /** Half width of the headline as drawn (for the light sweep). */
+  half: number;
   t: number;
   dur: number;
   /** Seconds the exit takes. */
@@ -98,20 +121,60 @@ const BIOME_TINT: Record<BiomeId, number> = {
 };
 
 const CONFETTI = [0xff5d73, 0xffa142, 0xffe04f, 0x5ee07a, 0x54b6ff, 0xd59bff, 0xffffff];
+/** The finale rains gold-heavy paper. */
+const CONFETTI_GOLD = [0xffd166, 0xffe9a0, 0xffffff, 0xffa142, 0xffd166, 0xff6fcf, 0xa59bff, 0xffe04f];
 const FINALE = 0xff6fcf;
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const isFinale = (round: number) => (((round - 1) % ROUND_COUNT) + ROUND_COUNT) % ROUND_COUNT === ROUND_COUNT - 1;
 const toRect = (b: Band): Rect => ({ x0: b.x0 ?? ARENA.x, x1: b.x1 ?? ARENA.x + ARENA.w, y0: b.y0, y1: b.y1 });
 
-/** Round-clear layouts: banner band and tally panel centres (stage y). Picked away from Clawd. */
-const CLEAR_LAYOUTS: Array<{ band: number; tally: number }> = [
-  { band: ARENA.y + 120, tally: ARENA.y + 352 },
-  { band: ARENA.y + 96, tally: ARENA.y + 548 },
-  { band: ARENA.y + 532, tally: ARENA.y + 300 },
+// ---------------------------------------------------------------- round-clear geometry
+
+/** Tally panel size and line rows (panel-local y). */
+const PW = 472;
+const PH = 204;
+const ROW1 = -62;
+const ROW2 = -8;
+const RULE_Y = 26;
+const ROW3 = 62;
+const LBL_X = -PW / 2 + 30;
+const VAL_X = PW / 2 - 30;
+
+/** Screen extents (around the centre y) of the ROUND CLEAR band, the finale banner and the tally panel. */
+const CLEAR_BAND = { up: 62, down: 96 };
+const FINALE_BAND = { up: 128, down: 100 };
+const TALLY_BOX = { up: PH / 2 + 26, down: PH / 2 + 2 };
+
+/** Candidate layouts (band centre y, tally centre y), in order of preference. */
+const CLEAR_LAYOUTS: Array<[number, number]> = [
+  [ARENA.y + 120, ARENA.y + 356],
+  [ARENA.y + 96, ARENA.y + 540],
+  [ARENA.y + 532, ARENA.y + 300],
+  [ARENA.y + 532, ARENA.y + 136],
+  [ARENA.y + 300, ARENA.y + 540],
+  [ARENA.y + 300, ARENA.y + 136],
+  [ARENA.y + 390, ARENA.y + 136],
 ];
-const clearBandRect = (y: number): Rect => ({ x0: ARENA.x, x1: ARENA.x + ARENA.w, y0: y - 58, y1: y + 90 });
-const tallyRect = (y: number): Rect => ({ x0: ARENA.cx - 236, x1: ARENA.cx + 236, y0: y - 98, y1: y + 98 });
+const FINALE_LAYOUTS: Array<[number, number]> = [
+  [ARENA.y + 140, ARENA.y + 396],
+  [ARENA.y + 140, ARENA.y + 540],
+  [ARENA.y + 530, ARENA.y + 136],
+  [ARENA.y + 530, ARENA.y + 270],
+  [ARENA.y + 310, ARENA.y + 540],
+  [ARENA.y + 390, ARENA.y + 136],
+  [ARENA.y + 270, ARENA.y + 540],
+];
+/** The tally may slide sideways to clear Clawd or a pickup. */
+const TALLY_XS = [0, -190, 190];
+
+/** Cascade beats (seconds after the tally opens; the finale adds FIN_DELAY). */
+const PANEL_IN = 0.42;
+const R1_IN = 0.5;
+const R1_COUNT = 0.48;
+const R2_IN = 1.1;
+const R3_IN = 1.32;
+const FIN_DELAY = 0.7;
 
 export interface Banners {
   update(dt: number, s: Readonly<GameState>, app: AppView): void;
@@ -121,24 +184,38 @@ export interface Banners {
 export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   const root = new Container({ label: 'ui.banners' });
   ctx.layers.hud.addChild(root);
+  // The finale dims the arena a touch so the gold reads over any biome.
+  const stageDim = new Graphics().rect(ARENA.x, ARENA.y, ARENA.w, ARENA.h).fill({ color: UI.inkDeep });
+  stageDim.alpha = 0;
+  stageDim.visible = false;
+  // Sunbursts stay inside the arena (never over the side panels).
+  const raysLayer = new Container({ label: 'ui.rays' });
+  const raysMask = new Graphics().rect(ARENA.x, ARENA.y, ARENA.w, ARENA.h).fill({ color: 0xffffff });
+  raysLayer.mask = raysMask;
   const back = new Container();
   // Confetti stays inside the arena (never over the side panels' readouts).
-  const confetti = new Sparks();
+  const confetti = new Sparks(620);
   const confettiMask = new Graphics().rect(ARENA.x, ARENA.y, ARENA.w, ARENA.h).fill({ color: 0xffffff });
   confetti.root.mask = confettiMask;
   const sparks = new Sparks();
+  /** Every banner particle layer is clipped to the arena (side panels stay clean). */
+  const arenaMask = () => new Graphics().rect(ARENA.x, ARENA.y, ARENA.w, ARENA.h).fill({ color: 0xffffff });
+  const sparksMask = arenaMask();
+  sparks.root.mask = sparksMask;
   const bands = (): Rect[] => liveBands().map(toRect);
   const callouts = createCallouts(ctx, kit, { bands, sparks });
-  root.addChild(confettiMask, confetti.root, sparks.root, back);
+  root.addChild(stageDim, raysMask, raysLayer, confettiMask, confetti.root, sparksMask, sparks.root, back);
 
   const live: Banner[] = [];
   const recent = new Map<string, number>();
   const playerAt = { x: 0, y: 0 };
+  const airAt = { x: 0, y: 0 };
   let time = 0;
   let pendingHurry = false;
   let readyShown = false;
   let introRound = -1;
   let fade = 1;
+  let dimTarget = 0;
   const low = () => ctx.getApp().quality === 'low';
 
   // ------------------------------------------------------------ builders
@@ -220,10 +297,21 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     return g;
   }
 
+  /** A five-point star (plaques, flourishes). */
+  function star(g: Graphics, x: number, y: number, r: number, fill: number, ink = UI.ink): void {
+    const pts: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 ? r * 0.42 : r;
+      pts.push(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    g.poly(pts).fill({ color: fill }).stroke({ width: 2, color: ink, join: 'round' });
+  }
+
   function make(
     kind: Kind,
     text: string,
-    opts: Omit<Partial<Banner>, 'sub'> & { size: number; color: number; sub?: string; y?: number; x?: number; top?: number; bottom?: number; line?: number },
+    opts: Omit<Partial<Banner>, 'sub'> & { size: number; color: number; sub?: string; y?: number; x?: number; top?: number; bottom?: number; line?: number; maxW?: number },
   ): Banner {
     const r = new Container();
     r.position.set(opts.x ?? ARENA.cx, opts.y ?? LINE_Y);
@@ -233,9 +321,14 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       ribbon = ribbonGraphics(opts.line ?? opts.color, kind === 'round' ? 230 : opts.size * 2.3 + (opts.sub ? 34 : 0));
       ribbon.y = kind === 'round' ? 22 : opts.sub ? 16 : 0;
       r.addChild(ribbon);
+    } else if (kind === 'finale') {
+      ribbon = ribbonGraphics(opts.line ?? opts.color, 340, ARENA.w - 10);
+      ribbon.y = -12;
+      r.addChild(ribbon);
     }
     r.addChild(glyphRoot);
     const row = glyphRow(text, opts.size, opts.color, glyphRoot, { top: opts.top, bottom: opts.bottom });
+    const fit = opts.maxW && row.width > opts.maxW ? opts.maxW / row.width : 1;
     let sub: Container | null = null;
     if (opts.sub) {
       sub = new Container();
@@ -245,9 +338,9 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       r.addChild(sub);
     }
     // A centre banner waits for the one it replaces to finish leaving, so two
-    // headlines never cross-fade on top of each other.
+    // headlines never cross-fade on top of each other (the finale never waits).
     let wait = 0;
-    if (kind !== 'go') {
+    if (kind !== 'go' && kind !== 'finale') {
       for (const o of live) wait = Math.max(wait, o.dur - o.t);
       wait = Math.min(0.24, wait * 0.8);
     }
@@ -260,6 +353,13 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       ribbon,
       extra: null,
       rays: null,
+      flare: null,
+      shock: null,
+      sweep: null,
+      flourish: null,
+      chip: null,
+      fit,
+      half: (row.width * fit) / 2,
       t: -wait,
       dur: opts.dur ?? 1.6,
       out: opts.out ?? 0.25,
@@ -274,9 +374,23 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       text,
       band: opts.band ?? null,
     };
+    glyphRoot.scale.set(fit);
     back.addChild(r);
     live.push(b);
     return b;
+  }
+
+  /** Put a sunburst into the arena-masked rays layer, centred on the banner. */
+  function addRays(b: Banner, sun: Container, dy = 6): void {
+    sun.position.set(b.root.x, b.root.y + dy);
+    sun.scale.set(0);
+    raysLayer.addChild(sun);
+    b.rays = sun;
+  }
+
+  function destroyBanner(b: Banner): void {
+    b.rays?.destroy({ children: true });
+    b.root.destroy({ children: true });
   }
 
   /** Send a banner out now (quick exit), unless it is already leaving. */
@@ -307,7 +421,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   function liveBands(): Band[] {
     const out: Band[] = [];
     for (const b of live) if (b.band && b.t < b.dur - b.out) out.push(b.band);
-    if (tallyOn && tallyOutT < 0) out.push({ y0: tally.y - 120, y1: tally.y + 96, x0: ARENA.cx - 250, x1: ARENA.cx + 250 });
+    if (tallyOn && tallyOutT < 0) out.push({ y0: tally.y - TALLY_BOX.up, y1: tally.y + TALLY_BOX.down, x0: tally.x - PW / 2 - 14, x1: tally.x + PW / 2 + 14 });
     return out;
   }
 
@@ -362,9 +476,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     sun2.rotation = Math.PI / 18;
     const sunRoot = new Container();
     sunRoot.addChild(sun, sun2);
-    sunRoot.y = 10;
-    b.root.addChildAt(sunRoot, 0);
-    b.rays = sunRoot;
+    addRays(b, sunRoot, 10);
     const extra = new Container();
     const nm = glyphRow(name.toUpperCase(), 40, UI.gold, extra, { top: 0xfff6d6, bottom: 0xf09a2a }).glyphs;
     for (const g of nm) b.glyphs.push({ t: g.t, x: g.x, y: 68 });
@@ -405,6 +517,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     sparks.emit(ARENA.cx, LINE_Y, { count: 26, color: [UI.gold, 0xffffff, 0xffa142], shape: 'star', speed: [220, 520], life: [0.4, 0.8], size: [0.6, 1.3], drag: 3 });
   }
 
+  const HURRY_SUB = 'the fish go berserk!';
+
   function showHurry(sub: string): void {
     // Mid-play: the ribbon takes the first of three rows that leaves Clawd in view.
     const y = rowClearOfPlayer([LINE_Y, ARENA.y + 470, ARENA.y + 110], 76, true);
@@ -436,71 +550,101 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
 
   // ------------------------------------------------------------ round clear
 
-  /** Pick the round-clear layout whose band and panel stay off Clawd. */
-  function clearLayout(): { band: number; tally: number } {
+  const overlap = (a: Rect, b: Rect): number => {
+    const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+    const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+    return w > 0 && h > 0 ? w * h : 0;
+  };
+
+  /**
+   * Pick the round-clear layout (band row, tally row, tally x shift) that keeps
+   * Clawd and every pickup (air bubble) in view. Air bubbles do not move
+   * during the clear, so one look at the board is enough.
+   */
+  function clearLayout(finale: boolean): { band: number; tally: number; tx: number } {
     const s = ctx.getState();
-    lerpPos(s.player, ctx.time.alpha, playerAt);
-    const px = FIELD_X + playerAt.x;
-    const py = FIELD_Y + playerAt.y;
-    const pr: Rect = { x0: px - 44, x1: px + 44, y0: py - 48, y1: py + 40 };
-    const hit = (a: Rect) => {
-      const w = Math.min(a.x1, pr.x1) - Math.max(a.x0, pr.x0);
-      const h = Math.min(a.y1, pr.y1) - Math.max(a.y0, pr.y0);
-      return w > 0 && h > 0 ? w * h : 0;
-    };
-    let best = CLEAR_LAYOUTS[0];
-    let bestHit = Infinity;
-    for (const L of CLEAR_LAYOUTS) {
-      const h = hit(clearBandRect(L.band)) + hit(tallyRect(L.tally));
-      if (h < bestHit) {
-        bestHit = h;
-        best = L;
-      }
-      if (h === 0) break;
+    const keep: Array<{ r: Rect; w: number }> = [];
+    if (s.player.state !== 'dead') {
+      lerpPos(s.player, ctx.time.alpha, playerAt);
+      const px = FIELD_X + playerAt.x;
+      const py = FIELD_Y + playerAt.y;
+      keep.push({ r: { x0: px - 46, x1: px + 46, y0: py - 50, y1: py + 42 }, w: 3 });
     }
+    for (const a of s.airs) {
+      lerpPos(a, ctx.time.alpha, airAt);
+      const ax = FIELD_X + airAt.x;
+      const ay = FIELD_Y + airAt.y;
+      keep.push({ r: { x0: ax - 36, x1: ax + 36, y0: ay - 36, y1: ay + 36 }, w: 2 });
+    }
+    const B = finale ? FINALE_BAND : CLEAR_BAND;
+    const list = finale ? FINALE_LAYOUTS : CLEAR_LAYOUTS;
+    let best = { band: list[0][0], tally: list[0][1], tx: 0 };
+    let bestScore = Infinity;
+    list.forEach(([by, ty], i) => {
+      const band: Rect = { x0: ARENA.x + 40, x1: ARENA.x + ARENA.w - 40, y0: by - B.up, y1: by + B.down };
+      let bandHit = 0;
+      for (const k of keep) bandHit += overlap(band, k.r) * k.w;
+      for (const tx of TALLY_XS) {
+        const cx = ARENA.cx + tx;
+        const tr: Rect = { x0: cx - PW / 2 - 8, x1: cx + PW / 2 + 8, y0: ty - TALLY_BOX.up, y1: ty + TALLY_BOX.down };
+        let hit = bandHit;
+        for (const k of keep) hit += overlap(tr, k.r) * k.w;
+        const score = hit + i * 60 + (tx === 0 ? 0 : 400);
+        if (score < bestScore) {
+          bestScore = score;
+          best = { band: by, tally: ty, tx };
+        }
+      }
+    });
     return best;
   }
 
   let clearT = -1;
   let clearBandY = 0;
+  /** Stage y of the clear band's two rules (twinkles ride them). */
+  let ruleY0 = 0;
+  let ruleY1 = 0;
   let showerT = 0;
   let showerRate = 0;
   let showerUntil = 0;
+  let showerColors = CONFETTI;
   let twinkleT = 0;
+  /** The live finale climax banner (null outside a finale clear). */
+  let finaleBanner: Banner | null = null;
+  let finaleT = -1;
 
   /** Paper cannons from both arena sides at height y, aimed up and inward. */
-  function cannons(y: number, k: number): void {
+  function cannons(y: number, k: number, colors = CONFETTI): void {
     const n = Math.round((low() ? 14 : 38) * k);
     const m = Math.round((low() ? 3 : 9) * k);
     for (const sgn of [1, -1]) {
       const x = sgn > 0 ? ARENA.x + 14 : ARENA.x + ARENA.w - 14;
       const angle = sgn > 0 ? -1.0 : -Math.PI + 1.0;
-      confetti.emit(x, y, { count: n, color: CONFETTI, shape: 'confetti', speed: [480, 880], angle, spread: 0.7, life: [1.6, 2.6], size: [0.8, 1.35], gravity: 820, drag: 1.5 });
-      confetti.emit(x, y, { count: m, color: CONFETTI, shape: 'streamer', speed: [420, 760], angle, spread: 0.5, life: [1.8, 2.6], size: [0.9, 1.3], gravity: 700, drag: 1.4 });
+      confetti.emit(x, y, { count: n, color: colors, shape: 'confetti', speed: [480, 880], angle, spread: 0.7, life: [1.6, 2.6], size: [0.8, 1.35], gravity: 820, drag: 1.5 });
+      confetti.emit(x, y, { count: m, color: colors, shape: 'streamer', speed: [420, 760], angle, spread: 0.5, life: [1.8, 2.6], size: [0.9, 1.3], gravity: 700, drag: 1.4 });
     }
   }
 
   /** Confetti drizzle from the arena top for `secs` at `rate` pieces per second. */
-  function shower(rate: number, secs: number): void {
+  function shower(rate: number, secs: number, colors = CONFETTI): void {
     showerRate = Math.max(showerRate, low() ? rate * 0.4 : rate);
     showerUntil = Math.max(showerUntil, time + secs);
+    showerColors = colors;
   }
 
-  function showClear(round: number): CalloutReqLike | null {
-    const L = clearLayout();
+  function showClear(round: number, L: { band: number }): CalloutReqLike | null {
     const y = L.band;
-    const band = { y0: y - 58, y1: y + 90 };
+    const band = { y0: y - CLEAR_BAND.up, y1: y + CLEAR_BAND.down };
     retireCentre(band);
     // The tally panel takes the stage: the action callout bows out (it rides
     // on the panel as a badge, so the squish that ended the round keeps its moment).
     const fresh = callouts.retireAll();
     const b = make('ribbon', 'ROUND CLEAR!', { size: 74, color: 0x7dffc6, top: 0xf2fff9, sub: `Round ${round} complete`, dur: 99, out: 0.3, tone: 'good', sticky: true, y, band });
-    const sun = rays(0xfff6c8, 16, 470, 0.2, 0.05);
-    sun.y = 6;
-    b.root.addChildAt(sun, 0);
-    b.rays = sun;
-    tally.y = L.tally;
+    addRays(b, rays(0xfff6c8, 16, 470, 0.2, 0.05), 6);
     clearBandY = y;
+    const h = 74 * 2.3 + 34;
+    ruleY0 = y + 16 - (h / 2 - h * 0.17);
+    ruleY1 = y + 16 + (h / 2 - h * 0.17);
     clearT = 0;
     // Celebration: stars behind the headline, paper cannons from both sides,
     // then a confetti drizzle while the tally runs.
@@ -510,15 +654,131 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     return fresh;
   }
 
+  /**
+   * The climax: clearing the Abyssal Finale. A title-sized gold headline slams
+   * in over an arena-wide sunburst (fully landed by ~0.15 s), with a FINALE
+   * CLEARED plaque and flourish, the sim's sub line, a shock ring, a light
+   * sweep and heavy confetti / streamer volleys.
+   */
+  function showFinaleClear(round: number, y: number, text: string, sub: string): void {
+    const band: Band = { y0: y - FINALE_BAND.up, y1: y + FINALE_BAND.down };
+    for (const b of live) retire(b, 0.1);
+    callouts.retireAll(0.1);
+    callouts.avoid(toRect(band));
+    const b = make('finale', text, { size: 104, color: 0xffd94a, top: 0xfffbe8, bottom: 0xff9a18, line: UI.gold, dur: 99, out: 0.35, tone: 'great', sticky: true, y, band, maxW: ARENA.w - 76 });
+    finaleBanner = b;
+    finaleT = 0;
+    // Arena-wide gold sunburst (masked to the arena).
+    const sun = new Container();
+    const a = rays(UI.gold, 24, 760, 0.3, 0.055);
+    const w2 = rays(0xffffff, 24, 600, 0.16, 0.024);
+    w2.rotation = Math.PI / 24;
+    sun.addChild(a, w2);
+    addRays(b, sun, -6);
+    // Warm flare and a shock ring behind the word (in front of the band).
+    const flare = new Sprite(softDiscTexture());
+    flare.anchor.set(0.5);
+    flare.tint = 0xffe27a;
+    flare.width = ARENA.w;
+    flare.height = 300;
+    flare.alpha = 0;
+    const shock = new Graphics();
+    shock.ellipse(0, 0, 260, 96).stroke({ width: 10, color: 0xffffff, alpha: 0.9 });
+    shock.ellipse(0, 0, 252, 90).stroke({ width: 4, color: UI.gold, alpha: 1 });
+    shock.visible = false;
+    const gi = b.root.getChildIndex(b.glyphRoot);
+    b.root.addChildAt(flare, gi);
+    b.root.addChildAt(shock, gi + 1);
+    b.flare = flare;
+    b.shock = shock;
+    // A light sweep that glides across the headline (additive).
+    const sweep = new Sprite(softBandTexture());
+    sweep.anchor.set(0.5);
+    sweep.width = 120;
+    sweep.height = 130;
+    sweep.rotation = 0.32;
+    sweep.blendMode = 'add';
+    sweep.tint = 0xfff3c4;
+    sweep.alpha = 0;
+    b.root.addChild(sweep);
+    b.sweep = sweep;
+    // FINALE CLEARED plaque with a gold flourish either side.
+    const chip = new Container();
+    chip.y = -104;
+    const label = kit.make('FINALE CLEARED', { size: 21, weight: '700', fill: UI.inkDeep, stroke: null, shadow: false, spacing: 3 });
+    label.y = 1;
+    const cw = label.width + 92;
+    const cg = new Graphics();
+    cg.roundRect(-cw / 2 - 3, -22, cw + 6, 44, 22).fill({ color: UI.inkDeep, alpha: 0.6 });
+    pill(cg, -cw / 2, -19, cw, 38, 0xffcf4a, 1, UI.ink);
+    star(cg, -cw / 2 + 24, 0, 11, 0xfff6d6);
+    star(cg, cw / 2 - 24, 0, 11, 0xfff6d6);
+    chip.addChild(cg, label);
+    const flourish = new Graphics();
+    flourish.y = -104;
+    for (const sgn of [-1, 1]) {
+      const x0 = sgn * (cw / 2 + 12);
+      const x1 = sgn * (cw / 2 + 210);
+      flourish.poly([x0, -4, x1, -1, x1, 1, x0, 4]).fill({ color: UI.gold });
+      flourish.poly([x0 + sgn * 26, 10, x1 - sgn * 50, 9, x1 - sgn * 50, 10.5, x0 + sgn * 26, 12]).fill({ color: UI.gold, alpha: 0.7 });
+      flourish.poly([x1 + sgn * 2, 0, x1 + sgn * 12, -9, x1 + sgn * 22, 0, x1 + sgn * 12, 9]).fill({ color: 0xfff1b8 }).stroke({ width: 1.5, color: UI.ink });
+      star(flourish, x0 + sgn * 120, -16, 7, 0xfff1b8);
+    }
+    b.root.addChild(flourish, chip);
+    b.flourish = flourish;
+    b.chip = chip;
+    // The sim's line under the headline, on a dark pill.
+    const subRoot = new Container();
+    const st = kit.make(sub, { size: 21, weight: '600', strokeW: 5 });
+    const sw = st.width + 44;
+    const sg = new Graphics();
+    sg.roundRect(-sw / 2, -18, sw, 36, 18).fill({ color: UI.inkDeep, alpha: 0.9 }).stroke({ width: 2.5, color: UI.gold, alpha: 1 });
+    subRoot.addChild(sg, st);
+    subRoot.y = 80;
+    b.root.addChild(subRoot);
+    b.sub = subRoot;
+    clearBandY = y;
+    ruleY0 = y - 12 - (170 - 340 * 0.17);
+    ruleY1 = y - 12 + (170 - 340 * 0.17);
+    clearT = 0;
+    dimTarget = 0.3;
+    // Heavy celebration, all behind the words.
+    const lq = low();
+    sparks.emit(ARENA.cx, y, { count: lq ? 20 : 54, color: [UI.gold, 0xffffff, 0xffe27a, 0xffa142], shape: 'star', speed: [280, 720], life: [0.6, 1.2], size: [0.7, 1.6], drag: 2.2, radius: 60 });
+    for (const sgn of [-1, 1]) {
+      confetti.emit(ARENA.cx + sgn * 170, y, { count: lq ? 18 : 56, color: CONFETTI_GOLD, shape: 'confetti', speed: [380, 820], angle: -Math.PI / 2 + sgn * 0.9, spread: 1.6, life: [1.6, 2.6], size: [1.0, 1.6], gravity: 620, drag: 1.7 });
+      confetti.emit(ARENA.cx + sgn * 170, y, { count: lq ? 4 : 12, color: CONFETTI_GOLD, shape: 'streamer', speed: [340, 700], angle: -Math.PI / 2 + sgn * 0.9, spread: 1.4, life: [1.8, 2.8], size: [1.0, 1.45], gravity: 560, drag: 1.5 });
+    }
+    cannons(y + 40, 2, CONFETTI_GOLD);
+    // And from the arena's bottom corners, so the whole stage is in paper.
+    for (const sgn of [1, -1]) {
+      const x = sgn > 0 ? ARENA.x + 16 : ARENA.x + ARENA.w - 16;
+      const angle = sgn > 0 ? -1.12 : -Math.PI + 1.12;
+      confetti.emit(x, ARENA.y + ARENA.h + 4, { count: lq ? 14 : 52, color: CONFETTI_GOLD, shape: 'confetti', speed: [720, 1100], angle, spread: 0.5, life: [1.8, 2.8], size: [1.0, 1.6], gravity: 700, drag: 1.2 });
+      confetti.emit(x, ARENA.y + ARENA.h + 4, { count: lq ? 3 : 10, color: CONFETTI_GOLD, shape: 'streamer', speed: [640, 980], angle, spread: 0.4, life: [2.0, 2.8], size: [1.0, 1.45], gravity: 600, drag: 1.1 });
+    }
+    shower(90, 5, CONFETTI_GOLD);
+    void round;
+  }
+
   type CalloutReqLike = { text: string; color: number; tone: CalloutTone };
 
   /** roundClear waits for the live action callout to have its read (max 0.6 s). */
   let pendingClear: { round: number; bonus: number; mult: number; wait: number } | null = null;
 
   function doClear(round: number, bonus: number, mult: number): void {
-    const fresh = showClear(round);
-    openTally(bonus, mult);
+    const L = clearLayout(false);
+    const fresh = showClear(round, L);
+    openTally(bonus, mult, L.tally, L.tx, false);
     if (fresh) showBadge(fresh.text, fresh.color || UI.gold);
+  }
+
+  function doFinaleClear(round: number, bonus: number, mult: number): void {
+    pendingClear = null;
+    const L = clearLayout(true);
+    showFinaleClear(round, L.band, 'ABYSS CONQUERED!', 'all 8 rounds cleared · the dive goes on');
+    openTally(bonus, mult, L.tally, L.tx, true);
+    showBadge('FINALE BONUS', UI.gold);
   }
 
   // ------------------------------------------------------------ tally panel
@@ -527,7 +787,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   tally.position.set(ARENA.cx, ARENA.y + 400);
   tally.visible = false;
   root.addChild(tally);
-  // Jackpot rays behind the panel.
+  // Jackpot rays behind the panel (in the arena-masked rays layer).
   const tallyRays = new Container();
   {
     const a = rays(UI.gold, 20, 420, 0.34, 0.06);
@@ -536,66 +796,100 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     tallyRays.addChild(a, b2);
   }
   tallyRays.visible = false;
-  tally.addChild(tallyRays);
+  raysLayer.addChild(tallyRays);
   const rimGlow = new Graphics();
-  rimGlow.roundRect(-238, -100, 476, 200, 32).stroke({ width: 8, color: 0xffffff, alpha: 0.9 });
-  rimGlow.roundRect(-246, -108, 492, 216, 40).stroke({ width: 6, color: 0xffffff, alpha: 0.35 });
+  rimGlow.roundRect(-PW / 2 - 8, -PH / 2 - 8, PW + 16, PH + 16, 32).stroke({ width: 8, color: 0xffffff, alpha: 0.9 });
+  rimGlow.roundRect(-PW / 2 - 16, -PH / 2 - 16, PW + 32, PH + 32, 40).stroke({ width: 6, color: 0xffffff, alpha: 0.35 });
   rimGlow.alpha = 0;
   tally.addChild(rimGlow);
   {
     const g = new Graphics();
     // Opaque-ish backing so the board (and Clawd) don't ghost through the glass.
-    g.roundRect(-230, -92, 460, 184, 26).fill({ color: UI.inkDeep, alpha: 0.6 });
-    glass(g, -230, -92, 460, 184, { r: 26, seed: 5, top: 0x217d95, bottom: 0x062330 });
+    g.roundRect(-PW / 2, -PH / 2, PW, PH, 26).fill({ color: UI.inkDeep, alpha: 0.62 });
+    glass(g, -PW / 2, -PH / 2, PW, PH, { r: 26, seed: 5, top: 0x217d95, bottom: 0x062330 });
     tally.addChild(g);
   }
-  const tGlow = new Sprite(softDiscTexture());
-  tGlow.anchor.set(0.5);
-  tGlow.tint = UI.gold;
-  tGlow.width = 300;
-  tGlow.height = 120;
-  tGlow.alpha = 0;
-  tGlow.position.set(-70, -8);
-  const tLabel = kit.label('TIME BONUS', 14, UI.label);
-  tLabel.position.set(-70, -55);
-  const tValue = kit.make('0', { size: 60, strokeW: 8, fill: vgrad([[0, 0xfff6cf], [0.55, UI.gold], [1, 0xf09a2a]]) });
-  tValue.position.set(-70, -8);
-  const multChip = new Container();
-  {
-    const g = new Graphics();
-    pill(g, -50, -26, 100, 52, 0xff8a3a, 1, UI.ink);
-    multChip.addChild(g);
+
+  interface Row {
+    root: Container;
+    bg: Graphics;
+    label: Text;
+    flash: number;
+    /** Seconds since the line landed (-1 = not yet). */
+    lt: number;
   }
-  const tMult = kit.make('×1', { size: 36, strokeW: 6 });
-  multChip.addChild(tMult);
-  multChip.position.set(140, -14);
+  function makeRow(y: number, label: string, size: number, color: number): Row {
+    const r = new Container();
+    r.y = y;
+    const bg = new Graphics();
+    bg.roundRect(-PW / 2 + 14, -24, PW - 28, 48, 15).fill({ color: 0xffffff });
+    bg.alpha = 0.05;
+    const lab = kit.make(label, { size, weight: '700', fill: color, strokeW: 4, spacing: 1.5, anchor: [0, 0.5] });
+    lab.x = LBL_X;
+    r.addChild(bg, lab);
+    r.alpha = 0;
+    tally.addChild(r);
+    return { root: r, bg, label: lab, flash: 0, lt: -1 };
+  }
+  const row1 = makeRow(ROW1, 'TIME BONUS', 17, 0xbfeaf3);
+  const r1Glow = new Sprite(softDiscTexture());
+  r1Glow.anchor.set(0.5);
+  r1Glow.tint = UI.gold;
+  r1Glow.position.set(VAL_X - 70, 0);
+  r1Glow.alpha = 0;
+  const r1Val = kit.make('0', { size: 40, strokeW: 7, fill: vgrad([[0, 0xfff6cf], [0.55, UI.gold], [1, 0xf09a2a]]), anchor: [1, 0.55] });
+  r1Val.x = VAL_X;
+  row1.root.addChild(r1Glow, r1Val);
+
+  const row2 = makeRow(ROW2, 'MULTIPLIER', 17, 0xbfeaf3);
+  const multChip = new Container();
+  const chipHot = new Graphics();
+  pill(chipHot, -46, -22, 92, 44, 0xff8a3a, 1, UI.ink);
+  const chipCool = new Graphics();
+  pill(chipCool, -46, -22, 92, 44, 0x3f7d95, 1, UI.ink);
+  const tMult = kit.make('×1', { size: 32, strokeW: 6 });
+  multChip.addChild(chipHot, chipCool, tMult);
+  multChip.x = VAL_X - 46;
   const chipRing = new Graphics();
   chipRing.circle(0, 0, 40).stroke({ width: 5, color: 0xffffff });
   chipRing.tint = 0xffa142;
   chipRing.visible = false;
-  chipRing.position.copyFrom(multChip.position);
-  const tAdded = kit.make('+0', { size: 26, strokeW: 5 });
-  tAdded.position.set(0, 52);
-  const tBar = new Graphics();
-  const tStamp = kit.make('', { size: 64, strokeW: 9, fill: vgrad([[0, 0xffffff], [0.5, 0x9ff7cf], [1, 0x2fc488]]) });
-  tStamp.position.set(0, -10);
-  tStamp.visible = false;
-  // The jackpot stamps in gold (and bigger).
-  const tStampGold = kit.make('', { size: 70, strokeW: 10, fill: vgrad([[0, 0xffffff], [0.45, 0xffe27a], [1, 0xffa01c]]) });
-  tStampGold.position.set(0, -10);
-  tStampGold.visible = false;
-  tally.addChild(tGlow, tLabel, tValue, chipRing, multChip, tAdded, tBar, tStamp, tStampGold);
+  chipRing.x = multChip.x;
+  row2.root.addChild(chipRing, multChip);
+
+  const rule = new Graphics();
+  rule.moveTo(-PW / 2 + 34, RULE_Y).lineTo(PW / 2 - 34, RULE_Y).stroke({ width: 2, color: UI.gold, alpha: 0.55 });
+  rule.poly([0, RULE_Y - 6, 6, RULE_Y, 0, RULE_Y + 6, -6, RULE_Y]).fill({ color: UI.gold }).stroke({ width: 1.5, color: UI.ink, alpha: 0.6 });
+  rule.alpha = 0;
+  tally.addChild(rule);
+
+  const row3 = makeRow(ROW3, 'SCORE', 21, 0xffffff);
+  const r3Glow = new Sprite(softDiscTexture());
+  r3Glow.anchor.set(0.5);
+  r3Glow.tint = 0x7dffc6;
+  r3Glow.position.set(VAL_X - 90, 0);
+  r3Glow.alpha = 0;
+  const r3Val = kit.make('+0', { size: 48, strokeW: 8, fill: vgrad([[0, 0xffffff], [0.5, 0xd8fff0], [1, 0x7dffc6]]), anchor: [1, 0.55] });
+  r3Val.x = VAL_X;
+  const r3Gold = kit.make('+0', { size: 52, strokeW: 9, fill: vgrad([[0, 0xffffff], [0.45, 0xffe27a], [1, 0xffa01c]]), anchor: [1, 0.55] });
+  r3Gold.x = VAL_X;
+  r3Gold.visible = false;
+  row3.root.addChild(r3Glow, r3Val, r3Gold);
+
   const badge = new Container();
-  badge.y = -97;
+  badge.y = -PH / 2 - 2;
   badge.visible = false;
   tally.addChild(badge);
   // Sparks that belong on top of the panel (they only fly outward, off the text).
   const tallySparks = new Sparks();
-  root.addChild(tallySparks.root);
+  const tallySparksMask = arenaMask();
+  tallySparks.root.mask = tallySparksMask;
+  root.addChild(tallySparksMask, tallySparks.root);
   root.addChild(callouts.root);
 
-  let badgeT = -1;
+  let badgeAt = 0;
   let badgeOn = false;
+  let badgePopped = false;
   let badgeColor: number = UI.gold;
   /** Stamp a callout on the tally's top edge (it lands once the panel is up). */
   function showBadge(text: string, color: number): void {
@@ -608,48 +902,63 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     badge.visible = true;
     badge.scale.set(0);
     badgeOn = true;
+    badgePopped = false;
     badgeColor = color || UI.gold;
-    // Wait for the panel's entrance (it pops in 0.55 s after round clear).
-    badgeT = Math.min(-1e-4, tallyT - 0.75);
+    // Wait for the panel's entrance.
+    badgeAt = Math.max(cT, tDelay + PANEL_IN + 0.32);
   }
 
   let tallyOn = false;
   let tallyT = 0;
+  /** Cascade clock (runs faster to catch up when the sim's tally starts early). */
+  let cT = 0;
+  let tDelay = 0;
   let tallyOutT = -1;
   let tallyTotal = 0;
   let tallyLeft = 0;
   let tallyMult = 1;
   let tallyDoneT = -1;
+  let doneTotal = 0;
   let tallyTier = 0;
-  let lastLeft = -1;
-  let chipT = -1;
-  let tallyStarted = false;
-  const tickBump = { v: 0 };
+  let countTick = 0;
+  const r1Bump = { v: 0 };
+  const r3Bump = { v: 0 };
   const panelBump = new Spring(1, 1, 260, 11);
 
-  function openTally(bonus: number, mult: number): void {
+  function openTally(bonus: number, mult: number, y: number, tx: number, finale: boolean): void {
     tallyOn = true;
+    tally.position.set(ARENA.cx + tx, y);
     tallyT = 0;
+    cT = 0;
+    tDelay = finale ? FIN_DELAY : 0;
     tallyOutT = -1;
     tallyTotal = bonus;
     tallyLeft = bonus;
     tallyMult = mult;
     tallyDoneT = -1;
+    doneTotal = 0;
     tallyTier = 0;
-    lastLeft = -1;
-    chipT = -1;
-    tallyStarted = false;
-    tStamp.visible = false;
-    tStampGold.visible = false;
+    countTick = 0;
+    r1Bump.v = r3Bump.v = 0;
+    for (const r of [row1, row2, row3]) {
+      r.lt = -1;
+      r.flash = 0;
+      r.root.alpha = 0;
+    }
+    rule.alpha = 0;
+    r1Val.alpha = 1;
+    r3Val.visible = true;
+    r3Gold.visible = false;
+    setText(r1Val, '0');
+    setText(r3Val, '+0');
+    setText(row1.label, 'TIME BONUS');
     badge.visible = false;
     badgeOn = false;
-    badgeT = -1;
     tallyRays.visible = false;
     rimGlow.alpha = 0;
-    tValue.visible = tLabel.visible = true;
-    multChip.visible = false;
     chipRing.visible = false;
     panelBump.snap(1);
+    tally.scale.set(0);
     tally.visible = true;
   }
 
@@ -658,9 +967,9 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   }
 
   /** Stars that burst outward from the panel's left and right edges (never across its text). */
-  function panelEdgeBurst(n: number, colors: number[]): void {
+  function panelEdgeBurst(n: number, colors: number[], dy = 0): void {
     for (const sgn of [-1, 1]) {
-      tallySparks.emit(ARENA.cx + sgn * 236, tally.y, { count: n, color: colors, shape: 'star', speed: [160, 420], angle: sgn < 0 ? Math.PI : 0, spread: 1.6, life: [0.45, 0.9], size: [0.6, 1.3], drag: 2.4, radius: 30 });
+      tallySparks.emit(tally.x + sgn * (PW / 2 + 2), tally.y + dy, { count: n, color: colors, shape: 'star', speed: [160, 420], angle: sgn < 0 ? Math.PI : 0, spread: 1.6, life: [0.45, 0.9], size: [0.6, 1.3], drag: 2.4, radius: 24 });
     }
   }
 
@@ -669,6 +978,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     closeTally();
     pendingClear = null;
     for (const b of live) b.sticky = false;
+    finaleBanner = null;
+    dimTarget = 0;
     introRound = e.round;
     readyShown = false;
     showRound(e.round, e.name, e.biome);
@@ -681,6 +992,11 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     pendingHurry = true;
   });
   ctx.events.on('roundClear', (e) => {
+    // The finale climax takes the stage at once (it must land inside the slow-mo).
+    if (isFinale(e.round)) {
+      doFinaleClear(e.round, e.bonus, e.mult);
+      return;
+    }
     const lf = callouts.liveFor();
     const wait = lf >= 0 ? Math.min(0.6, Math.max(0, 0.8 - lf)) : 0;
     if (wait > 0.02) pendingClear = { round: e.round, bonus: e.bonus, mult: e.mult, wait };
@@ -688,38 +1004,54 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   });
   ctx.events.on('tallyTick', (e) => {
     tallyLeft = e.left;
-    tickBump.v = 1;
+    r1Bump.v = 1;
+    r3Bump.v = 1;
+    row3.flash = Math.max(row3.flash, 0.5);
   });
   ctx.events.on('tallyDone', (e) => {
     tallyDoneT = 0;
     tallyLeft = 0;
+    doneTotal = e.total;
     // Celebrations scale with the cash-out: sparkle → confetti pop → jackpot.
     tallyTier = e.big ? 2 : tallyMult > 1 || e.total >= 3000 ? 1 : 0;
-    tStamp.visible = tallyTier < 2;
-    tStampGold.visible = tallyTier >= 2;
-    setText(tallyTier >= 2 ? tStampGold : tStamp, `+${fmt(e.total)}`);
-    panelBump.kick(4 + tallyTier * 5);
-    panelEdgeBurst(low() ? 6 : 12 + tallyTier * 8, [UI.gold, 0xffffff, 0x7dffc6]);
+    setText(r3Gold, `+${fmt(e.total)}`);
+    setText(r3Val, `+${fmt(e.total)}`);
+    panelBump.kick(2.5 + tallyTier * 1.5);
+    panelEdgeBurst(low() ? 6 : 12 + tallyTier * 8, [UI.gold, 0xffffff, 0x7dffc6], ROW3);
     if (tallyTier >= 1) {
       tallyRays.visible = true;
       for (const sgn of [-1, 1]) {
-        confetti.emit(ARENA.cx + sgn * 220, tally.y - 90, { count: low() ? 12 : 30, color: CONFETTI, shape: 'confetti', speed: [300, 620], angle: -Math.PI / 2 + sgn * 0.5, spread: 0.9, life: [1.2, 2.0], size: [0.8, 1.3], gravity: 640, drag: 1.6 });
+        confetti.emit(tally.x + sgn * 220, tally.y - 90, { count: low() ? 12 : 30, color: CONFETTI, shape: 'confetti', speed: [300, 620], angle: -Math.PI / 2 + sgn * 0.5, spread: 0.9, life: [1.2, 2.0], size: [0.8, 1.3], gravity: 640, drag: 1.6 });
       }
     }
     if (tallyTier >= 2) {
       cannons(clearBandY + 20, 1.3);
-      shower(46, 2.6);
+      shower(46, 2.6, finaleBanner ? CONFETTI_GOLD : CONFETTI);
     }
   });
   ctx.events.on('callout', (e) => {
     if (/HURRY/i.test(e.text)) {
       pendingHurry = false;
       if (seen(e.text)) return;
-      showHurry(e.sub || 'no more eggs will hatch');
+      showHurry(e.sub || HURRY_SUB);
       return;
     }
+    // The finale climax is already on stage: take the sim's line for it.
+    if (/ABYSS\s*CONQUERED/i.test(e.text)) {
+      if (finaleBanner?.sub && e.sub) {
+        const st = finaleBanner.sub.children[1] as Text | undefined;
+        if (st && st.text !== e.sub) {
+          setText(st, e.sub);
+          const g = finaleBanner.sub.children[0] as Graphics;
+          const sw = st.width + 44;
+          g.clear();
+          g.roundRect(-sw / 2, -18, sw, 36, 18).fill({ color: UI.inkDeep, alpha: 0.9 }).stroke({ width: 2.5, color: UI.gold, alpha: 1 });
+        }
+      }
+      if (finaleBanner) return;
+    }
     if (/ROUND\s*CLEAR/i.test(e.text) && live.some((b) => b.sticky)) return;
-    // The multiplier step is the hud's badge by the multiplier ring (its own slot).
+    // The multiplier step is the hud's badge in the multiplier well (its own slot).
     if (/^x\d+\s+MULTIPLIER/i.test(e.text)) return;
     if (seen(e.text)) return;
     if (tallyOn && tallyOutT < 0) {
@@ -731,16 +1063,22 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   });
 
   function clearAll(): void {
-    for (const b of live) b.root.destroy({ children: true });
+    for (const b of live) destroyBanner(b);
     live.length = 0;
     sparks.clear();
     confetti.clear();
     tallySparks.clear();
     callouts.clear();
     tally.visible = false;
+    tallyRays.visible = false;
     tallyOn = false;
     pendingHurry = false;
     pendingClear = null;
+    finaleBanner = null;
+    finaleT = -1;
+    dimTarget = 0;
+    stageDim.alpha = 0;
+    stageDim.visible = false;
     showerUntil = 0;
     showerRate = 0;
     clearT = -1;
@@ -764,7 +1102,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
 
     if (pendingHurry) {
       pendingHurry = false;
-      if (!seen('HURRY UP!')) showHurry('no more eggs will hatch');
+      if (!seen('HURRY UP!')) showHurry(HURRY_SUB);
     }
     if (s.phase === 'intro' && !readyShown && s.round === introRound && s.timers.intro > 0 && s.timers.intro <= 0.8) {
       readyShown = true;
@@ -783,13 +1121,17 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     }
     if (tallyOn && s.phase !== 'clear' && s.phase !== 'idle' && !app.gallery) closeTally();
     for (const b of live) if (b.sticky && s.phase !== 'clear' && !app.gallery) b.sticky = false;
+    if (finaleBanner && s.phase !== 'clear' && !app.gallery) {
+      finaleBanner = null;
+      dimTarget = 0;
+    }
 
     for (let i = live.length - 1; i >= 0; i--) {
       const b = live[i];
       b.t += dt;
       if (b.sticky) b.dur = Math.max(b.dur, b.t + b.out + 0.1);
       if (b.t >= b.dur) {
-        b.root.destroy({ children: true });
+        destroyBanner(b);
         live.splice(i, 1);
         continue;
       }
@@ -813,27 +1155,47 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       }
     }
 
+    // Finale: the arena dims a touch under the gold.
+    stageDim.alpha = damp(stageDim.alpha, dimTarget, dimTarget > stageDim.alpha ? 20 : 6, dt);
+    stageDim.visible = stageDim.alpha > 0.005;
+
+    // Finale volleys: more paper as the slow-mo releases and the tally starts.
+    if (finaleT >= 0) {
+      const before = finaleT;
+      finaleT += dt;
+      const at = (x: number) => before < x && finaleT >= x;
+      if (at(0.26)) {
+        cannons(clearBandY - 20, 1.3, CONFETTI_GOLD);
+        sparks.emit(ARENA.cx, clearBandY, { count: low() ? 10 : 26, color: [UI.gold, 0xffffff], shape: 'star', speed: [300, 640], life: [0.5, 1.0], size: [0.7, 1.4], drag: 2.4, radius: 80 });
+      }
+      if (at(0.85)) cannons(clearBandY + 60, 1.1, CONFETTI_GOLD);
+      if (at(1.7)) cannons(clearBandY - 40, 1.2, CONFETTI_GOLD);
+      if (finaleT > 6) finaleT = -1;
+    }
+
     // Round-clear celebration: a second cannon volley, then the drizzle.
     if (clearT >= 0) {
       const before = clearT;
       clearT += dt;
-      if (before < 0.34 && clearT >= 0.34) cannons(clearBandY + 10, 0.7);
-      // Another volley as the bonus count gets going.
-      if (before < 1.45 && clearT >= 1.45) cannons(clearBandY - 20, 0.8);
+      if (!finaleBanner) {
+        if (before < 0.34 && clearT >= 0.34) cannons(clearBandY + 10, 0.7);
+        // Another volley as the bonus count gets going.
+        if (before < 1.45 && clearT >= 1.45) cannons(clearBandY - 20, 0.8);
+      }
       // Twinkles ride the band's two rules (no text there) and the tally
       // panel's corners, all through the clear.
-      if (clearT < 4.4 && dt > 0) {
-        twinkleT += dt * (low() ? 5 : 14);
+      if (clearT < 4.6 && dt > 0) {
+        twinkleT += dt * (low() ? 5 : finaleBanner ? 22 : 14);
         while (twinkleT >= 1) {
           twinkleT -= 1;
           const r = Math.random();
           if (r < 0.6) {
             const top = Math.random() < 0.5;
-            tallySparks.emit(ARENA.x + 70 + Math.random() * (ARENA.w - 140), clearBandY + (top ? -51 : 83), { count: 1, color: [0xffffff, 0x9fffd6, UI.gold], shape: 'star', speed: [10, 40], life: [0.4, 0.8], size: [0.6, 1.2], drag: 2 });
+            tallySparks.emit(ARENA.x + 70 + Math.random() * (ARENA.w - 140), top ? ruleY0 : ruleY1, { count: 1, color: finaleBanner ? [0xffffff, UI.gold, 0xffe9a0] : [0xffffff, 0x9fffd6, UI.gold], shape: 'star', speed: [10, 40], life: [0.4, 0.8], size: [0.6, 1.2], drag: 2 });
           } else if (tallyOn && tally.scale.x > 0.5) {
             const sx = Math.random() < 0.5 ? -1 : 1;
             const sy = Math.random() < 0.5 ? -1 : 1;
-            tallySparks.emit(ARENA.cx + sx * 226, tally.y + sy * 88, { count: 1, color: [UI.gold, 0xffffff], shape: 'star', speed: [40, 120], angle: Math.atan2(sy, sx), spread: 0.8, life: [0.4, 0.8], size: [0.6, 1.1], drag: 2 });
+            tallySparks.emit(tally.x + sx * (PW / 2 - 8), tally.y + sy * (PH / 2 - 10), { count: 1, color: [UI.gold, 0xffffff], shape: 'star', speed: [40, 120], angle: Math.atan2(sy, sx), spread: 0.8, life: [0.4, 0.8], size: [0.6, 1.1], drag: 2 });
           }
         }
       }
@@ -844,7 +1206,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       while (showerT >= 1) {
         showerT -= 1;
         const r = Math.random();
-        confetti.emit(ARENA.x + 20 + r * (ARENA.w - 40), ARENA.y - 8, { count: 1, color: CONFETTI, shape: r < 0.2 ? 'streamer' : 'confetti', speed: [80, 180], angle: Math.PI / 2, spread: 0.9, life: [2.6, 3.6], size: [0.95, 1.5], gravity: 90, drag: 0.6 });
+        confetti.emit(ARENA.x + 20 + r * (ARENA.w - 40), ARENA.y - 8, { count: 1, color: showerColors, shape: r < 0.22 ? 'streamer' : 'confetti', speed: [80, 180], angle: Math.PI / 2, spread: 0.9, life: [2.6, 3.6], size: [0.95, 1.5], gravity: 90, drag: 0.6 });
       }
     } else {
       showerT = 0;
@@ -859,22 +1221,41 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     tallySparks.update(dt);
   }
 
+  /** One tally line: slides in from the left with a pop, flashes when it lands. */
+  function rowAnim(r: Row, lt: number, dt: number): boolean {
+    let landed = false;
+    if (lt >= 0 && r.lt < 0) {
+      r.lt = 0;
+      r.flash = 1;
+      landed = true;
+    }
+    if (r.lt >= 0) r.lt = lt;
+    const k = clamp01(lt / 0.22);
+    r.root.alpha = lt <= 0 ? 0 : clamp01(lt / 0.06);
+    r.root.x = (1 - easeOutBack(k, 1.7)) * -56;
+    r.root.scale.set(lt <= 0 ? 1 : 1 + 0.1 * (1 - easeOutCubic(clamp01(lt / 0.26))));
+    r.flash = Math.max(0, r.flash - dt * 2.6);
+    r.bg.alpha = 0.05 + 0.24 * r.flash;
+    r.bg.tint = r.flash > 0.02 ? mix(0xffffff, UI.gold, 0.4) : 0xffffff;
+    return landed;
+  }
+
   function updateTally(dt: number, s: Readonly<GameState>): void {
     tallyT += dt;
+    // The sim's transfer can start before the lines have all landed (a late
+    // clear, a zero bonus): the cascade then plays at 4x to catch up.
+    const simOn = s.tally.active || tallyDoneT >= 0;
+    const behind = simOn && cT < tDelay + R3_IN + 0.2;
+    cT += dt * (behind ? 4 : 1);
     if (s.tally.active) {
       tallyLeft = s.tally.left;
       tallyTotal = Math.max(tallyTotal, s.tally.total);
       tallyMult = s.tally.mult;
-      if (!tallyStarted) {
-        tallyStarted = true;
-        if (tallyMult > 1) chipT = 0;
-      }
     }
-    if (tallyDoneT === 0 && chipT < 0 && tallyMult > 1) chipT = 0;
-    const delay = 0.55;
-    const k = tallyT - delay;
-    let sc = k <= 0 ? 0 : easeOutBack(k / 0.4);
-    let alpha = clamp01(k / 0.15);
+    const d = tDelay;
+    const k = cT - (d + PANEL_IN);
+    let sc = k <= 0 ? 0 : easeOutBack(clamp01(k / 0.36));
+    let alpha = clamp01(k / 0.12);
     if (tallyOutT >= 0) {
       tallyOutT += dt;
       const o = clamp01(tallyOutT / 0.3);
@@ -883,90 +1264,125 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       if (o >= 1) {
         tallyOn = false;
         tally.visible = false;
+        tallyRays.visible = false;
       }
     }
-    tally.scale.set(sc * panelBump.step(dt));
+    // The bump never pushes the panel out of the arena (onto the side panels).
+    const fitX = Math.min(ARENA.x + ARENA.w - 4 - tally.x, tally.x - ARENA.x - 4) / (PW / 2 + 2);
+    const fitY = Math.min((ARENA.y + ARENA.h - 4 - tally.y) / (PH / 2 + 2), (tally.y - ARENA.y - 4) / (PH / 2 + 24));
+    tally.scale.set(Math.min(sc * panelBump.step(dt), Math.max(1, Math.min(fitX, fitY))));
     tally.alpha = alpha;
-    if (tallyLeft !== lastLeft) {
-      lastLeft = tallyLeft;
-      setText(tValue, fmt(tallyLeft));
-      setText(tAdded, `SCORE  +${fmt((tallyTotal - tallyLeft) * tallyMult)}`);
-      // Drain bar: what is left of the time bonus.
-      const f = tallyTotal > 0 ? clamp01(tallyLeft / tallyTotal) : 0;
-      tBar.clear();
-      tBar.roundRect(-190, 76, 380, 8, 4).fill({ color: 0x010b12, alpha: 0.8 });
-      if (f > 0) {
-        tBar.roundRect(-189, 77, Math.max(6, 378 * f), 6, 3).fill({ color: UI.gold });
-        tBar.roundRect(-188, 77.5, Math.max(4, 376 * f), 2, 1).fill({ color: 0xffffff, alpha: 0.55 });
+
+    // --- the cascade: one line after another.
+    const l1 = cT - (d + R1_IN);
+    const l2 = cT - (d + R2_IN);
+    const l3 = cT - (d + R3_IN);
+    if (rowAnim(row1, l1, dt)) {
+      panelBump.kick(1.2);
+      panelEdgeBurst(low() ? 3 : 6, [UI.gold, 0xffffff], ROW1);
+    }
+    const r2In = rowAnim(row2, l2, dt);
+    if (rowAnim(row3, l3, dt)) {
+      panelBump.kick(1.5);
+      panelEdgeBurst(low() ? 3 : 7, [0x7dffc6, 0xffffff, UI.gold], ROW3);
+    }
+    rule.alpha = clamp01((l3 + 0.08) / 0.15);
+
+    // Line 1: the time bonus counts up, then drains into the score.
+    const cu = clamp01((l1 - 0.06) / R1_COUNT);
+    const up = Math.round(tallyTotal * easeOutCubic(cu));
+    const v1 = tallyDoneT >= 0 ? 0 : Math.min(up, tallyLeft);
+    setText(r1Val, fmt(v1));
+    if (cu > 0 && cu < 1) {
+      countTick += dt;
+      if (countTick >= 0.05) {
+        countTick = 0;
+        r1Bump.v = 1;
       }
     }
+    r1Bump.v = Math.max(0, r1Bump.v - dt * 7);
+    r1Val.scale.set(1 + r1Bump.v * 0.08);
+    r1Val.tint = mix(0xffffff, 0xfff0b0, r1Bump.v);
+    r1Glow.alpha = (0.14 + 0.45 * r1Bump.v) * (tallyDoneT >= 0 ? 1 - clamp01(tallyDoneT / 0.2) : 1);
+    r1Glow.scale.set((200 / 256) * (1 + 0.15 * r1Bump.v), (70 / 256) * (1 + 0.15 * r1Bump.v));
+
+    // Line 2: the multiplier stamps in (hot orange when it multiplies, slate at x1).
     setText(tMult, `×${tallyMult}`);
-    // No multiplier: no chip, the value takes the centre.
-    const solo = tallyMult <= 1;
-    tValue.x = tLabel.x = tGlow.x = solo ? 0 : -70;
-    // Glow pulse on every tally tick.
-    tickBump.v = Math.max(0, tickBump.v - dt * 7);
-    const counting = s.tally.active;
-    const pulse = counting ? 0.5 + 0.5 * Math.sin(time * 16) : 0;
-    tGlow.alpha = (0.18 + 0.5 * tickBump.v + 0.12 * pulse) * (tallyDoneT >= 0 ? 1 - clamp01(tallyDoneT / 0.2) : 1);
-    tGlow.scale.set((300 / 256) * (1 + 0.18 * tickBump.v), (120 / 256) * (1 + 0.18 * tickBump.v));
-    tValue.scale.set(1 + tickBump.v * 0.07);
-    tValue.tint = mix(0xffffff, 0xfff0b0, tickBump.v);
-    if (badgeOn) {
-      const before = badgeT;
-      badgeT += dt;
-      if (before < 0 && badgeT >= 0) {
-        tallySparks.emit(ARENA.cx, tally.y - 110, { count: 18, color: [badgeColor, 0xffffff], shape: 'star', speed: [140, 360], angle: -Math.PI / 2, spread: 2.4, life: [0.4, 0.9], size: [0.5, 1.2], drag: 2.6 });
-      }
-      badge.scale.set(easeOutBack(clamp01(badgeT / 0.35), 2.6));
-      badge.rotation = -0.03 + Math.sin(time * 4) * 0.02;
-    }
-    // The multiplier chip stamps in when the count starts.
-    if (chipT >= 0) {
-      const before = chipT;
-      chipT += dt;
-      multChip.visible = !solo;
-      const ck = clamp01(chipT / 0.14);
-      const stamp = 2.7 - 1.7 * easeOutCubic(ck);
-      const idle = ck >= 1 ? 1 + 0.04 * Math.sin(time * 6) : 1;
+    const hot = tallyMult > 1;
+    chipHot.visible = hot;
+    chipCool.visible = !hot;
+    if (l2 >= 0) {
+      const ck = clamp01(l2 / 0.14);
+      const stamp = (hot ? 2.7 : 1.8) - (hot ? 1.7 : 0.8) * easeOutCubic(ck);
+      const idle = ck >= 1 && hot ? 1 + 0.05 * Math.sin(time * 6) : 1;
       multChip.scale.set(stamp * idle);
-      multChip.alpha = clamp01(chipT / 0.05);
-      multChip.rotation = ck < 1 ? -0.35 * (1 - ck) - 0.06 : -0.06 + Math.sin(time * 3) * 0.05;
-      if (before < 0.14 && chipT >= 0.14) {
-        tallySparks.emit(ARENA.cx + 190, tally.y - 14, { count: low() ? 8 : 18, color: [0xffa142, UI.gold, 0xffffff], shape: 'star', speed: [180, 420], angle: 0, spread: 2.2, life: [0.4, 0.8], size: [0.6, 1.2], drag: 2.6 });
-        panelBump.kick(3);
+      multChip.alpha = clamp01(l2 / 0.05);
+      multChip.rotation = ck < 1 ? -0.35 * (1 - ck) - 0.06 : -0.06 + (hot ? Math.sin(time * 3) * 0.05 : 0);
+      if (r2In && hot) {
+        // The stamp lands next frame-ish; the burst rides the chip's edge.
+        tallySparks.emit(tally.x + VAL_X, tally.y + ROW2, { count: low() ? 8 : 18, color: [0xffa142, UI.gold, 0xffffff], shape: 'star', speed: [180, 420], angle: 0, spread: 2.2, life: [0.4, 0.8], size: [0.6, 1.2], drag: 2.6 });
       }
-      const rk = clamp01((chipT - 0.12) / 0.35);
-      chipRing.visible = chipT >= 0.12 && rk < 1;
+      if (r2In) panelBump.kick(hot ? 2.5 : 1.2);
+      const rk = clamp01((l2 - 0.12) / 0.35);
+      chipRing.visible = hot && l2 >= 0.12 && rk < 1;
       chipRing.scale.set(0.9 + rk * 1.8);
       chipRing.alpha = 1 - rk;
     } else {
-      multChip.visible = false;
+      multChip.alpha = 0;
+      chipRing.visible = false;
     }
+
+    // Line 3: the score added (climbs with the sim's tally, then stamps the total).
+    const v3 = tallyDoneT >= 0 ? doneTotal : Math.max(0, tallyTotal - tallyLeft) * tallyMult;
+    setText(r3Val, `+${fmt(v3)}`);
+    r3Bump.v = Math.max(0, r3Bump.v - dt * 6);
+    const counting = s.tally.active;
+    const pulse = counting ? 0.5 + 0.5 * Math.sin(time * 16) : 0;
+    r3Glow.alpha = l3 >= 0 ? 0.1 + 0.45 * r3Bump.v + 0.1 * pulse : 0;
+    r3Glow.scale.set((260 / 256) * (1 + 0.15 * r3Bump.v), (80 / 256) * (1 + 0.15 * r3Bump.v));
+    r3Val.scale.set(1 + r3Bump.v * 0.07);
+
+    if (badgeOn) {
+      const bt = cT - badgeAt;
+      if (bt >= 0 && !badgePopped) {
+        badgePopped = true;
+        tallySparks.emit(tally.x, tally.y - PH / 2 - 10, { count: 18, color: [badgeColor, 0xffffff], shape: 'star', speed: [140, 360], angle: -Math.PI / 2, spread: 2.4, life: [0.4, 0.9], size: [0.5, 1.2], drag: 2.6 });
+      }
+      badge.scale.set(bt <= 0 ? 0 : easeOutBack(clamp01(bt / 0.3), 2.6));
+      badge.rotation = -0.03 + Math.sin(time * 4) * 0.02;
+    }
+
     if (tallyDoneT >= 0) {
       tallyDoneT += dt;
-      const d = tallyDoneT;
-      const fadeOld = clamp01(d / 0.15);
-      tValue.alpha = tLabel.alpha = 1 - fadeOld;
-      multChip.alpha *= 1 - fadeOld;
-      tBar.alpha = 1 - fadeOld;
-      const st = tallyTier >= 2 ? tStampGold : tStamp;
-      st.scale.set(d < 0.12 ? 2.2 - (d / 0.12) * 1.2 : 1 + Math.sin(time * 5) * 0.03 * (1 + tallyTier));
-      st.alpha = clamp01(d / 0.08);
-      st.rotation = -0.04;
-      setText(tAdded, tallyMult > 1 ? `TIME BONUS × ${tallyMult}` : 'TIME BONUS');
-      tAdded.tint = tallyTier >= 1 ? mix(UI.gold, 0xffffff, 0.5 + 0.5 * Math.sin(time * 10)) : 0xffffff;
+      const dd = tallyDoneT;
+      // The total stamps in gold over the climbing value.
+      const gold = tallyTier >= 1;
+      r3Gold.visible = gold;
+      r3Val.visible = !gold;
+      const st = gold ? r3Gold : r3Val;
+      st.scale.set(dd < 0.13 ? 1.9 - (dd / 0.13) * 0.9 : 1 + Math.sin(time * 5) * 0.025 * (1 + tallyTier));
+      st.rotation = dd < 0.13 ? -0.06 * (1 - dd / 0.13) : 0;
+      r3Glow.tint = gold ? UI.gold : 0x7dffc6;
+      r3Glow.alpha = Math.max(r3Glow.alpha, (0.55 - 0.3 * clamp01(dd / 0.8)) * (gold ? 1 : 0.7));
+      row1.root.alpha *= 1 - 0.45 * clamp01(dd / 0.25);
+      row3.label.tint = gold ? mix(UI.gold, 0xffffff, 0.5 + 0.5 * Math.sin(time * 10)) : 0xffffff;
       if (tallyRays.visible) {
+        tallyRays.position.set(tally.x, tally.y);
         tallyRays.rotation += dt * (0.25 + 0.2 * tallyTier);
-        tallyRays.alpha = clamp01(d / 0.25) * (tallyTier >= 2 ? 1 : 0.75);
-        tallyRays.scale.set(0.7 + 0.3 * easeOutBack(clamp01(d / 0.4)));
+        tallyRays.alpha = clamp01(dd / 0.25) * (tallyTier >= 2 ? 1 : 0.75) * alpha;
+        tallyRays.scale.set(0.7 + 0.3 * easeOutBack(clamp01(dd / 0.4)));
       }
       rimGlow.tint = tallyTier >= 2 ? UI.gold : 0x7dffc6;
-      rimGlow.alpha = (tallyTier >= 2 ? 0.55 + 0.35 * Math.sin(time * 9) : 0.4 * (1 - clamp01(d / 0.8))) * clamp01(d / 0.1);
+      rimGlow.alpha = (tallyTier >= 2 ? 0.55 + 0.35 * Math.sin(time * 9) : 0.4 * (1 - clamp01(dd / 0.8))) * clamp01(dd / 0.1);
     } else {
-      tValue.alpha = tLabel.alpha = 1;
-      tBar.alpha = 1;
-      tAdded.tint = 0xffffff;
+      r3Gold.visible = false;
+      r3Val.visible = true;
+      r3Val.rotation = 0;
+      row3.label.tint = 0xffffff;
+      r3Glow.tint = 0x7dffc6;
+      // The finale panel wears a faint gold rim the whole time.
+      rimGlow.tint = UI.gold;
+      rimGlow.alpha = finaleBanner && sc > 0 ? 0.25 + 0.15 * Math.sin(time * 4) : 0;
     }
   }
 
@@ -987,6 +1403,10 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
         b.extra.alpha = (1 - clamp01(t / b.dur)) * clamp01(t / 0.08);
         b.extra.scale.set(0.6 + easeOutExpo(t / 0.5) * 0.6);
       }
+      return;
+    }
+    if (b.kind === 'finale') {
+      animateFinale(b, t, out, dt);
       return;
     }
     // Quick stamp-in: every glyph lands opaque within ~0.4 s, so no still
@@ -1031,6 +1451,75 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       const k = clamp01((t - 0.3) / 0.25);
       b.extra.alpha = k * (1 - out);
       b.extra.scale.set(0.8 + 0.2 * easeOutBack(k));
+    }
+  }
+
+  /** ABYSS CONQUERED!: the whole headline slams in at once and is fully landed by 0.15 s. */
+  function animateFinale(b: Banner, t: number, out: number, dt: number): void {
+    const SLAM = 0.15;
+    const k = clamp01(t / SLAM);
+    const settle = t < SLAM ? 2.3 - 1.3 * easeOutCubic(k) : 1 + 0.06 * Math.sin((t - SLAM) * 28) * Math.exp(-(t - SLAM) * 6);
+    const breathe = 1 + 0.012 * Math.sin(time * 3.2);
+    b.glyphRoot.scale.set(b.fit * settle * breathe * (1 + out * 0.2));
+    b.glyphRoot.alpha = clamp01(t / 0.035) * (1 - out);
+    b.glyphRoot.rotation = t < SLAM ? -0.05 * (1 - k) : 0;
+    const wave = clamp01((t - SLAM) / 0.3);
+    const n = b.glyphs.length;
+    for (let i = 0; i < n; i++) {
+      const g = b.glyphs[i];
+      g.t.position.set(g.x, g.y + Math.sin(time * 4 + i * 0.5) * 4 * wave - out * 18);
+      g.t.rotation = Math.sin(time * 3 + i) * 0.03 * wave;
+      g.t.scale.set(1);
+      g.t.alpha = 1;
+    }
+    if (b.ribbon) {
+      const rk = easeOutExpo(clamp01(t / 0.18));
+      b.ribbon.scale.set(rk, 1 - out);
+      b.ribbon.alpha = clamp01(t / 0.06) * (1 - out);
+    }
+    if (b.rays) {
+      b.rays.rotation += dt * 0.2;
+      b.rays.alpha = clamp01(t / 0.06) * (1 - out) * (0.9 + 0.1 * Math.sin(time * 3));
+      b.rays.scale.set(0.3 + 0.7 * easeOutBack(clamp01(t / 0.3), 1.5));
+    }
+    if (b.flare) {
+      const fk = t < 0.05 ? t / 0.05 : 1 - 0.55 * clamp01((t - 0.05) / 0.7);
+      b.flare.alpha = 0.85 * fk * (1 - out);
+      b.flare.scale.set((ARENA.w / 256) * (1 + 0.04 * Math.sin(time * 5)), (300 / 256) * (1 + 0.06 * Math.sin(time * 4)));
+    }
+    if (b.shock) {
+      // Two rings: one with the slam, one as the plaque lands.
+      // One ring with the slam; it stops inside the arena (never over the panels).
+      const sk = clamp01(t / 0.45);
+      b.shock.visible = sk < 1;
+      if (b.shock.visible) {
+        b.shock.scale.set(0.55 + 1.05 * easeOutCubic(sk));
+        b.shock.alpha = (1 - sk) * 0.9;
+      }
+    }
+    if (b.sweep) {
+      // A light sweep crosses the headline every 1.8 s.
+      const p = ((t + 1.35) % 1.8) / 1.8;
+      const span = b.half + 120;
+      b.sweep.x = -span + p * span * 2;
+      b.sweep.y = 0;
+      b.sweep.alpha = (t > 0.1 ? 0.36 : 0) * Math.sin(Math.PI * p) * (1 - out);
+    }
+    if (b.chip) {
+      const ck = clamp01((t - 0.05) / 0.16);
+      b.chip.scale.set(t < 0.05 ? 0 : easeOutBack(ck, 2.4) * (1 + 0.02 * Math.sin(time * 5)));
+      b.chip.alpha = clamp01((t - 0.05) / 0.05) * (1 - out);
+      b.chip.rotation = Math.sin(time * 2.2) * 0.012;
+    }
+    if (b.flourish) {
+      const fk = clamp01((t - 0.08) / 0.18);
+      b.flourish.scale.set(easeOutCubic(fk), 1);
+      b.flourish.alpha = fk * (1 - out) * (0.85 + 0.15 * Math.sin(time * 6));
+    }
+    if (b.sub) {
+      const sk = clamp01((t - 0.1) / 0.14);
+      b.sub.alpha = sk * (1 - out);
+      b.sub.scale.set(0.85 + 0.15 * easeOutBack(sk, 2));
     }
   }
 

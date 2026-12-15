@@ -83,6 +83,8 @@ export interface EmitOpts {
 export class Sparks {
   static readonly MAX = 420;
   readonly root = new Container({ label: 'ui.sparks' });
+  /** Hard cap on live particles (a big celebration layer may ask for more). */
+  constructor(private readonly max = Sparks.MAX) {}
   private live: P[] = [];
   private pool: Graphics[] = [];
   private seed = 12345;
@@ -102,7 +104,7 @@ export class Sparks {
     const colors = Array.isArray(o.color) ? o.color : [o.color];
     for (let i = 0; i < o.count; i++) {
       // Hard cap: a celebration never costs more than a few hundred quads.
-      if (this.live.length >= Sparks.MAX) break;
+      if (this.live.length >= this.max) break;
       let g = this.pool.pop();
       if (!g) g = new Graphics();
       g.context = ctx;

@@ -2,7 +2,7 @@
  * src/render/ui/hud.ts — the two sea-glass side panels (frames in
  * `layers.panels`) and their live readouts (in `layers.hud`):
  *
- *   left : wordmark · SCORE (roll-up) + BEST · ROUND n + name · ENEMIES LEFT
+ *   left : wordmark · SCORE (exact, punches on change) + BEST · ROUND n + name · ENEMIES LEFT
  *          (one row per kind: icon, count, swimming/egg pips) · controls
  *   right: BONUS (drain bar, low-time pulse, HURRY) · MULTIPLIER ring ·
  *          LIVES (tiny Clawds) · EXTRA letters · power-up timers · tips
@@ -10,14 +10,14 @@
  * Owner: ui agent.
  */
 
-import { Container, Graphics, type Text } from 'pixi.js';
+import { Container, Graphics, Sprite, type Text } from 'pixi.js';
 import type { AppView } from '../../app/types';
 import { BONUS_BEEP_BELOW, CAPTURE_TIME, ENEMY_INFO, ENEMY_KINDS, EXTRA_COLORS, EXTRA_LETTERS, FIELD_H, FIELD_W, FIELD_X, FIELD_Y, INVINCIBLE_TIME, MULT_MAX, PANEL_LEFT, PANEL_RIGHT, ROUND_COUNT } from '../../sim/constants';
 import type { EnemyKind, GameState } from '../../sim/types';
 import type { RenderContext } from '../context';
-import { arc, arrowCap, clawdContext, fishContext, glass, keycap, mixHex, pill, touchIcon, well } from './draw';
+import { arc, arrowCap, clawdContext, fishContext, glass, keycap, mixHex, pill, softDiscTexture, touchIcon, well } from './draw';
 import { Sparks } from './sparks';
-import { Spring, type TextKit, TYPE, UI, clamp01, damp, easeOutBack, easeOutCubic, fmt, mix, setText, vgrad } from './theme';
+import { Spring, type TextKit, TYPE, UI, clamp, clamp01, damp, easeOutBack, easeOutCubic, fmt, mix, setText, vgrad } from './theme';
 
 const LX = PANEL_LEFT.x;
 const LW = PANEL_LEFT.w;
@@ -118,6 +118,14 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
     return t;
   };
   lbl('SCORE', LCX, 134);
+  // A warm glow flares behind the digits whenever points land (the value
+  // itself is always exact; the juice is the punch, not a count-up).
+  const scoreGlow = new Sprite(softDiscTexture());
+  scoreGlow.anchor.set(0.5);
+  scoreGlow.tint = UI.gold;
+  scoreGlow.position.set(LCX, 166);
+  scoreGlow.alpha = 0;
+  hud.addChild(scoreGlow);
   const score = kit.make('0', { size: TYPE.num + 2, strokeW: 5 });
   score.position.set(LCX, 165);
   hud.addChild(score);
@@ -355,23 +363,27 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   hurryEdge.visible = false;
   hud.addChildAt(hurryEdge, 0);
 
-  lbl('MULTIPLIER', RCX, 170);
+  const multLbl = lbl('MULTIPLIER', RCX, 170);
   const ringC = { x: RCX, y: 238 };
   const ring = new Graphics();
   hud.addChild(ring);
   const multTxt = kit.make('×1', { size: 34, strokeW: 6 });
   multTxt.position.set(ringC.x, ringC.y + 1);
   hud.addChild(multTxt);
-  // "×N MULTIPLIER" lands here, by the ring (its own slot: it never collides
-  // with an action callout in the arena).
+  // "×N MULTIPLIER" lands in the well's label slot above the ring (its own
+  // slot: it never collides with an action callout in the arena), always
+  // fully inside the well, never on its border.
   const multBadge = new Container();
   const multBadgeBg = new Graphics();
   const multBadgeTxt = kit.make('×2 MULTIPLIER', { size: 13, strokeW: 3.5, spacing: 0.5 });
   multBadge.addChild(multBadgeBg, multBadgeTxt);
-  multBadge.position.set(RCX, 291);
+  multBadge.position.set(RCX, 171);
   multBadge.visible = false;
   hud.addChild(multBadge);
   let multBadgeT = -1;
+  let multBadgeW = 100;
+  /** Largest badge scale that keeps the pill inside the multiplier well. */
+  const multBadgeFit = () => Math.min((WW - 10) / Math.max(1, multBadgeW), 1.25);
 
   lbl('LIVES', RCX, 328);
   const livesRoot = new Container();
@@ -442,13 +454,10 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   hud.addChild(sparks.root);
 
   // ------------------------------------------------------------ state
-  let shownScore = 0;
+  // The readout always shows the exact recorded score (it never counts up);
+  // a change lands as a punch: scale kick, gold flash and a glow flare.
   let lastScore = 0;
-  // Roll-up: every score change rolls from what is shown to the exact value in
-  // ROLL seconds, so the readout is never more than ROLL behind the real score.
-  let rollFrom = 0;
-  let rollT = 1;
-  const ROLL = 0.2;
+  let scoreGlowK = 0;
   const scoreBump = new Spring(1, 1, 380, 13);
   const roundBump = new Spring(1, 1, 300, 12);
   const bonusBump = new Spring(1, 1, 300, 12);
@@ -471,9 +480,10 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   const off: Array<() => void> = [];
   off.push(
     ctx.events.on('points', (e) => {
+      // The punch itself comes from the score change (same frame); big
+      // awards flare the glow a little harder.
       if (e.quiet) return;
-      scoreBump.kick(e.points >= 1000 ? 7 : 4);
-      scoreFlash = 1;
+      scoreGlowK = Math.max(scoreGlowK, e.points >= 1000 ? 1 : 0.75);
     }),
     ctx.events.on('multiplierUp', (e) => {
       multBump.kick(9);
@@ -484,10 +494,13 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
         sparks.emit(ringC.x + Math.cos(a) * 50, ringC.y + Math.sin(a) * 50, { count: 2, color: [UI.gold, 0xffffff, UI.coral], shape: 'star', speed: [70, 180], angle: a, spread: 0.7, life: [0.35, 0.7], size: [0.5, 1.0] });
       }
       setText(multBadgeTxt, `×${e.mult} MULTIPLIER`);
-      const w = multBadgeTxt.width + 20;
+      multBadgeTxt.scale.set(1);
+      const w = Math.min(WW - 10, multBadgeTxt.width + 18);
+      multBadgeTxt.scale.set(Math.min(1, (w - 14) / Math.max(1, multBadgeTxt.width)));
+      multBadgeW = w;
       const heat = clamp01((e.mult - 1) / (MULT_MAX - 1));
       multBadgeBg.clear();
-      pill(multBadgeBg, -w / 2, -12, w, 24, mix(0xffa142, 0xff5d4a, heat), 1, UI.ink);
+      pill(multBadgeBg, -w / 2, -11, w, 22, mix(0xffa142, 0xff5d4a, heat), 1, UI.ink);
       multBadgeT = 0;
     }),
     ctx.events.on('multiplierReset', () => {
@@ -519,10 +532,8 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
 
   function reset(): void {
     const s = ctx.getState();
-    shownScore = s.score;
     lastScore = s.score;
-    rollFrom = s.score;
-    rollT = ROLL;
+    scoreGlowK = 0;
     roundKinds.clear();
     for (const r of rows.values()) r.laid = -1;
     sparks.clear();
@@ -636,14 +647,20 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
     }
   }
 
-  function drawPower(s: Readonly<GameState>, dt: number): void {
-    const vals = [s.player.invincible / INVINCIBLE_TIME, s.captureTotal > 0 ? s.captureLeft / s.captureTotal : s.captureLeft / CAPTURE_TIME];
+  function drawPower(s: Readonly<GameState>, dt: number, playing: boolean): void {
+    // A bar shows only while its power is really running: FROZEN FISH needs a
+    // fish that is frozen right now (no empty bar on game over).
+    let frozen = false;
+    for (const e of s.enemies) if (e.state === 'captured' || e.state === 'trapped') frozen = true;
+    const inv = playing && s.player.state !== 'dead' ? s.player.invincible / INVINCIBLE_TIME : 0;
+    const cap = playing && frozen && s.captureLeft > 0 ? (s.captureTotal > 0 ? s.captureLeft / s.captureTotal : s.captureLeft / CAPTURE_TIME) : 0;
+    const vals = [inv, cap];
     let y = 512;
     let any = 0;
     for (let i = 0; i < powerBars.length; i++) {
       const pb = powerBars[i];
-      const v = clamp01(vals[i]);
-      pb.a = damp(pb.a, v > 0 ? 1 : 0, 10, dt);
+      const v = clamp01(vals[i] || 0);
+      pb.a = v > 0 ? damp(pb.a, 1, 10, dt) : 0;
       const vis = pb.a > 0.01;
       pb.label.visible = pb.bar.visible = vis;
       if (!vis) continue;
@@ -671,36 +688,32 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   function update(dt: number, s: Readonly<GameState>, app: AppView): void {
     time += dt;
 
-    // Score roll-up (bounded: exact within ROLL s of the last change; tally
-    // ticks show the exact value with a bump instead of rolling).
+    // Score: the exact recorded value in every frame. A rise lands as a punch
+    // (bigger rises punch harder; tally ticks get a light tap each).
     if (s.score !== lastScore) {
-      if (s.score < shownScore || Math.abs(s.score - shownScore) > 2e6 || s.tally.active) {
-        shownScore = s.score;
-        rollFrom = s.score;
-        rollT = ROLL;
-        if (s.tally.active && s.score > lastScore) scoreBump.kick(2.5);
-      } else {
-        rollFrom = shownScore;
-        rollT = 0;
+      const delta = s.score - lastScore;
+      if (delta > 0) {
+        const tap = s.tally.active;
+        const k = tap ? 2.2 : clamp(2.5 + Math.log10(Math.max(1, delta)) * 1.2, 3, 8);
+        scoreBump.kick(k);
+        scoreFlash = Math.max(scoreFlash, tap ? 0.6 : 1);
+        scoreGlowK = Math.max(scoreGlowK, tap ? 0.5 : clamp01(0.45 + delta / 2000));
       }
       lastScore = s.score;
     }
-    if (rollT < ROLL) {
-      rollT = Math.min(ROLL, rollT + dt);
-      shownScore = rollFrom + (s.score - rollFrom) * easeOutCubic(rollT / ROLL);
-    } else {
-      shownScore = s.score;
-    }
-    setText(score, fmt(shownScore));
+    setText(score, fmt(s.score));
     const sb = scoreBump.step(dt);
     score.scale.set(Math.min(1.35, Math.max(0.85, sb)));
     scoreFlash = Math.max(0, scoreFlash - dt * 3);
     score.tint = mix(0xffffff, UI.gold, scoreFlash);
     if (score.width > LW - 28) score.scale.set(score.scale.x * ((LW - 28) / score.width));
+    scoreGlowK = Math.max(0, scoreGlowK - dt * 2.6);
+    scoreGlow.alpha = 0.55 * scoreGlowK;
+    scoreGlow.visible = scoreGlowK > 0.01;
+    scoreGlow.scale.set((Math.min(LW - 24, score.width + 40) / 256) * (1 + 0.15 * scoreGlowK), (52 / 256) * (1 + 0.2 * scoreGlowK));
 
     // The attract demo never touches the player's best.
-    // Follows the rolled score so BEST never runs ahead of SCORE mid roll-up.
-    const hi = s.demo ? app.hiScore : Math.max(app.hiScore, Math.floor(shownScore));
+    const hi = s.demo ? app.hiScore : Math.max(app.hiScore, s.score);
     // No best yet: a dash, not a placeholder-looking "0".
     setText(best, hi > 0 ? fmt(hi) : '—');
     const beating = !s.demo && app.hiScore > 0 && s.score > app.hiScore;
@@ -858,12 +871,18 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
       const k = clamp01(multBadgeT / 0.14);
       const hold = 1.7;
       multBadge.visible = multBadgeT < hold + 0.3;
-      multBadge.scale.set((2.1 - 1.1 * easeOutCubic(k)) * (1 + 0.04 * Math.sin(time * 9) * (k >= 1 ? 1 : 0)));
-      multBadge.alpha = clamp01(multBadgeT / 0.04) * (1 - clamp01((multBadgeT - hold) / 0.3));
-      multBadge.rotation = -0.05 + Math.sin(time * 5) * 0.02;
+      // Punch from big to its slot, but never past the well's inner edge.
+      const fit = multBadgeFit();
+      multBadge.scale.set(Math.min(fit, (1.9 - 0.9 * easeOutCubic(k)) * (1 + 0.03 * Math.sin(time * 9) * (k >= 1 ? 1 : 0))));
+      const a = clamp01(multBadgeT / 0.04) * (1 - clamp01((multBadgeT - hold) / 0.3));
+      multBadge.alpha = a;
+      multBadgeTxt.tint = mix(0xffffff, 0xfff3c4, k >= 1 ? 0.5 + 0.5 * Math.sin(time * 10) : 0);
+      multBadge.rotation = 0;
+      multLbl.alpha = 1 - a;
       if (multBadgeT > hold + 0.3) multBadgeT = -1;
     } else {
       multBadge.visible = false;
+      multLbl.alpha = 1;
     }
 
     // Lives: up to 4 tiny Clawds, from 5 on 3 of them plus "+n".
@@ -919,7 +938,7 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
       L.c.y = 458 + (lit ? Math.sin(time * 3 + i * 0.8) * 1.6 : 0);
     }
 
-    drawPower(s, dt);
+    drawPower(s, dt, app.mode !== 'over' && s.phase !== 'over');
 
     // Tips rotate every 9 s with a soft cross-fade.
     tipT += dt;

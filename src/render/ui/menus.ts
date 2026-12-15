@@ -13,7 +13,7 @@ import type { RenderContext } from '../context';
 import { Button } from './button';
 import { drawSpeaker, glass, mixHex, softDiscTexture } from './draw';
 import { Sparks } from './sparks';
-import { type TextKit, UI, clamp01, easeOutBack, easeOutCubic, fmt, mix, setText, textStyle, vgrad } from './theme';
+import { ARENA, type TextKit, UI, clamp01, easeOutBack, easeOutCubic, fmt, mix, setText, textStyle, vgrad } from './theme';
 
 export interface Screen {
   update(dt: number, s: Readonly<GameState>, app: AppView): void;
@@ -182,8 +182,11 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   // NEW BEST celebration layers: confetti and a gold sunburst live BEHIND the
   // title, panel and buttons; the only sparks in front fly sideways off the
   // ribbon's tails, where there is no text.
+  // Confetti stays inside the arena: it never flies over the side panels.
   const confetti = new Sparks();
-  root.addChild(confetti.root);
+  const confettiMask = new Graphics().rect(ARENA.x, ARENA.y, ARENA.w, ARENA.h).fill({ color: 0xffffff });
+  confetti.root.mask = confettiMask;
+  root.addChild(confettiMask, confetti.root);
   const sunburst = new Container();
   {
     const mk = (color: number, n: number, r: number, alpha: number, w: number) => {
@@ -324,7 +327,6 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
       if (isNew) {
         bestRoot.rotation = Math.sin(time * 3) * 0.025;
         newBest.tint = mix(0xffffff, 0xfff3c4, 0.5 + 0.5 * Math.sin(time * 8));
-        const v = ctx.view.visible;
         const lowQ = ctx.getApp().quality === 'low';
         if (bk > 0 && !celebrated) {
           celebrated = true;
@@ -332,12 +334,12 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
           for (const sgn of [-1, 1]) {
             flair.emit(640 + sgn * 182, panel.y + bestRoot.y + 4, { count: lowQ ? 8 : 18, color: [UI.gold, 0xffffff, 0xffa142], shape: 'star', speed: [200, 480], angle: sgn < 0 ? Math.PI : 0, spread: 0.8, life: [0.45, 0.9], size: [0.6, 1.3], drag: 2.6 });
           }
-          // Paper cannons from both bottom corners, behind everything.
+          // Paper cannons from the arena's bottom corners, behind everything.
           for (const sgn of [1, -1]) {
-            const x = sgn > 0 ? v.x + 30 : v.x + v.w - 30;
-            const angle = sgn > 0 ? -1.12 : -Math.PI + 1.12;
-            confetti.emit(x, v.y + v.h + 10, { count: lowQ ? 24 : 64, color: CONFETTI, shape: 'confetti', speed: [760, 1180], angle, spread: 0.55, life: [2.4, 3.4], size: [0.9, 1.45], gravity: 620, drag: 1.1 });
-            confetti.emit(x, v.y + v.h + 10, { count: lowQ ? 5 : 14, color: CONFETTI, shape: 'streamer', speed: [680, 1000], angle, spread: 0.45, life: [2.6, 3.4], size: [1.0, 1.4], gravity: 520, drag: 1.0 });
+            const x = sgn > 0 ? ARENA.x + 16 : ARENA.x + ARENA.w - 16;
+            const angle = sgn > 0 ? -1.05 : -Math.PI + 1.05;
+            confetti.emit(x, ARENA.y + ARENA.h + 6, { count: lowQ ? 24 : 64, color: CONFETTI, shape: 'confetti', speed: [700, 1080], angle, spread: 0.5, life: [2.4, 3.4], size: [0.9, 1.45], gravity: 620, drag: 1.1 });
+            confetti.emit(x, ARENA.y + ARENA.h + 6, { count: lowQ ? 5 : 14, color: CONFETTI, shape: 'streamer', speed: [640, 960], angle, spread: 0.4, life: [2.6, 3.4], size: [1.0, 1.4], gravity: 520, drag: 1.0 });
           }
         }
         // A steady confetti shower from the top while the screen is up (rate
@@ -347,7 +349,7 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
           while (confettiT >= 1) {
             confettiT -= 1;
             const r = Math.random();
-            confetti.emit(v.x + Math.random() * v.w, v.y - 12, {
+            confetti.emit(ARENA.x + 10 + Math.random() * (ARENA.w - 20), ARENA.y - 12, {
               count: 1,
               color: CONFETTI,
               shape: r < 0.18 ? 'streamer' : 'confetti',
