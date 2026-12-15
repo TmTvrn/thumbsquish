@@ -1,0 +1,1818 @@
+{
+  "meta": {
+    "generated": "2026-12-15T06:32:11.508Z",
+    "commit": "40049be",
+    "viewport": "1280x720",
+    "dpr": 1,
+    "build": "production dist/ via vite preview",
+    "gl": "headless Chromium, ANGLE SwiftShader (software GL)",
+    "timing": "ticker frozen; frames driven at fixed dt through window.__game.qa.step()"
+  },
+  "totals": {
+    "shots": 13,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "consoleWarnings": 0,
+    "failedRequests": 0,
+    "httpErrors": 0,
+    "externalRequests": 0,
+    "deadRenderModules": 0,
+    "environmentDriverWarnings": 0
+  },
+  "control": {
+    "what": "Bare WebGL2 canvas calling only gl.clear() each frame in the same browser. Its warnings show what the environment logs by itself.",
+    "lines": [
+      "[.WebGL-0x239c00347600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "[.WebGL-0x239c00347600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "[.WebGL-0x239c00347600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "[.WebGL-0x239c00347600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    ],
+    "driverWarningReproduced": true
+  },
+  "shots": [
+    {
+      "id": "00",
+      "file": "00_title.png",
+      "scenario": "title",
+      "what": "Title screen, 3 s after load (the attract-demo sim runs underneath, fully hidden by the title art, so sim telemetry shows round 1 in play).",
+      "query": "qa=1&mute=1&quality=high&seed=7",
+      "notes": {},
+      "wallS": 9.9,
+      "perf": {
+        "updateCpuMsMean": 2.11,
+        "updateCpuMsP95": 3.5,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 3.6,
+        "frame": 186,
+        "frozen": true,
+        "mode": "title",
+        "modeT": 3.6,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "play",
+          "phaseT": 1.092,
+          "round": 1,
+          "roundName": "Kelp Shallows",
+          "biome": "shallows",
+          "lap": 0,
+          "score": 0,
+          "hiScore": 0,
+          "bonus": 5457,
+          "mult": 1,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 10,
+              "y": 7
+            },
+            "facing": {
+              "x": 1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 68,
+            "byKind": {
+              "white": 60,
+              "egg": 4,
+              "jewel": 3,
+              "blue": 1
+            },
+            "moving": 0,
+            "eggs": 4,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 0,
+            "byKind": {},
+            "byState": {}
+          },
+          "enemiesLeft": 4,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2039,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "roundIntro",
+          "roundGo"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "01",
+      "file": "01_round_intro.png",
+      "scenario": "round_intro",
+      "what": "Round 1 intro banner (Kelp Shallows), 0.8 s into the round intro.",
+      "query": "qa=1&mute=1&quality=high&round=1&seed=7&cards=0",
+      "notes": {
+        "waitedS": 0.483
+      },
+      "wallS": 9.2,
+      "perf": {
+        "updateCpuMsMean": 1.4,
+        "updateCpuMsP95": 2.3,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 1,
+        "frame": 35,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 1,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "intro",
+          "phaseT": 0.833,
+          "round": 1,
+          "roundName": "Kelp Shallows",
+          "biome": "shallows",
+          "lap": 0,
+          "score": 0,
+          "hiScore": 0,
+          "bonus": 5500,
+          "mult": 1,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 7,
+              "y": 5
+            },
+            "facing": {
+              "x": 0,
+              "y": 1
+            }
+          },
+          "bubbles": {
+            "total": 68,
+            "byKind": {
+              "white": 60,
+              "egg": 4,
+              "jewel": 3,
+              "blue": 1
+            },
+            "moving": 0,
+            "eggs": 4,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 0,
+            "byKind": {},
+            "byState": {}
+          },
+          "enemiesLeft": 4,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2056,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "roundIntro"
+        ],
+        "eventCounts": {
+          "roundIntro": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "02",
+      "file": "02_gameplay.png",
+      "scenario": "gameplay",
+      "what": "Round 2 (Coral Reef) mid-play in a real game with the bot as the player: 0.1 s after a bubble starts moving once 2+ fish swim.",
+      "query": "qa=1&mute=1&quality=high&round=2&autoplay=1&seed=11&cards=0",
+      "notes": {
+        "waitedS": 1.233
+      },
+      "wallS": 36.5,
+      "perf": {
+        "updateCpuMsMean": 1.68,
+        "updateCpuMsP95": 3.8,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 10.833,
+        "frame": 588,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 10.833,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "play",
+          "phaseT": 8.183,
+          "round": 2,
+          "roundName": "Coral Commons",
+          "biome": "reef",
+          "lap": 0,
+          "score": 900,
+          "hiScore": 900,
+          "bonus": 5673,
+          "mult": 1,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 1,
+              "y": 9
+            },
+            "facing": {
+              "x": 1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 52,
+            "byKind": {
+              "blue": 1,
+              "white": 46,
+              "jewel": 3,
+              "purple": 1,
+              "dyn": 1
+            },
+            "moving": 1,
+            "eggs": 0,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 2,
+            "byKind": {
+              "voltz": 2
+            },
+            "byState": {
+              "chase": 2
+            }
+          },
+          "enemiesLeft": 2,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 1945,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "impact",
+          "stop",
+          "shake",
+          "windup",
+          "launch",
+          "shake",
+          "squish",
+          "points",
+          "hitstop",
+          "shake",
+          "impact",
+          "splat",
+          "shake",
+          "stop",
+          "shake",
+          "eggCracked",
+          "points",
+          "hitstop",
+          "shake",
+          "hatch",
+          "windup",
+          "windup",
+          "launch",
+          "shake"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "hatchWarn": 4,
+          "hatch": 4,
+          "firstEncounter": 2,
+          "windup": 5,
+          "pop": 1,
+          "launch": 4,
+          "shake": 12,
+          "squish": 2,
+          "points": 3,
+          "hitstop": 3,
+          "impact": 3,
+          "splat": 2,
+          "stop": 3,
+          "eggCracked": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "03",
+      "file": "03_chain_squish.png",
+      "scenario": "chain_squish",
+      "what": "Staged chain: 1 s after GO the player pushes a bubble down a lane of three stunned fish; 0.3 s after the third squish.",
+      "query": "qa=1&mute=1&quality=high&scenario=chain&autoplay=0&seed=7&cards=0",
+      "notes": {
+        "waitedS": 0.467
+      },
+      "wallS": 17.2,
+      "perf": {
+        "updateCpuMsMean": 3.29,
+        "updateCpuMsP95": 5.5,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 4.283,
+        "frame": 227,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 4.283,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "clear",
+          "phaseT": 0,
+          "round": 1,
+          "roundName": "Kelp Shallows",
+          "biome": "shallows",
+          "lap": 0,
+          "score": 1400,
+          "hiScore": 1400,
+          "bonus": 5441,
+          "mult": 2,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 7,
+              "y": 5
+            },
+            "facing": {
+              "x": 1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 62,
+            "byKind": {
+              "white": 58,
+              "jewel": 3,
+              "blue": 1
+            },
+            "moving": 0,
+            "eggs": 0,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 0,
+            "byKind": {},
+            "byState": {}
+          },
+          "enemiesLeft": 0,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2193,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "hitstop",
+          "shake",
+          "squish",
+          "points",
+          "callout",
+          "hitstop",
+          "shake",
+          "squish",
+          "points",
+          "callout",
+          "multiplierUp",
+          "callout",
+          "hitstop",
+          "shake",
+          "impact",
+          "splat",
+          "splat",
+          "splat",
+          "shake",
+          "roundClear",
+          "hitstop",
+          "shake",
+          "stop",
+          "shake"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "launch": 1,
+          "shake": 7,
+          "squish": 3,
+          "points": 3,
+          "hitstop": 4,
+          "callout": 3,
+          "multiplierUp": 1,
+          "impact": 1,
+          "splat": 3,
+          "roundClear": 1,
+          "stop": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "04",
+      "file": "04_explosion.png",
+      "scenario": "explosion",
+      "what": "Staged big dynamite (fuse lit at GO, player standing still): 0.1 s after the 5×5 blast detonates.",
+      "query": "qa=1&mute=1&quality=high&scenario=boom&autoplay=0&seed=7&cards=0",
+      "notes": {
+        "waitedS": 4.117
+      },
+      "wallS": 35.6,
+      "perf": {
+        "updateCpuMsMean": 1.77,
+        "updateCpuMsP95": 5.4,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 4.817,
+        "frame": 259,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 4.817,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "play",
+          "phaseT": 2.242,
+          "round": 1,
+          "roundName": "Kelp Shallows",
+          "biome": "shallows",
+          "lap": 0,
+          "score": 200,
+          "hiScore": 200,
+          "bonus": 5411,
+          "mult": 1,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 7,
+              "y": 5
+            },
+            "facing": {
+              "x": 1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 51,
+            "byKind": {
+              "white": 48,
+              "jewel": 3
+            },
+            "moving": 0,
+            "eggs": 0,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 3,
+            "byKind": {
+              "gnasher": 3
+            },
+            "byState": {
+              "stunned": 3
+            }
+          },
+          "enemiesLeft": 3,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2191,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "roundIntro",
+          "roundGo",
+          "explode",
+          "shake",
+          "hitstop",
+          "flash",
+          "enemyKilled",
+          "points",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "callout"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "explode": 1,
+          "shake": 1,
+          "hitstop": 1,
+          "flash": 1,
+          "enemyKilled": 1,
+          "points": 1,
+          "pop": 13,
+          "callout": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "05",
+      "file": "05_first_encounter.png",
+      "scenario": "first_encounter",
+      "what": "Round 3 (Voltage Alley), player idle, fresh save: the first-encounter card 0.6 s after it opens.",
+      "query": "qa=1&mute=1&quality=high&round=3&seed=5",
+      "notes": {
+        "waitedS": 4.617
+      },
+      "wallS": 25.2,
+      "perf": {
+        "updateCpuMsMean": 0.67,
+        "updateCpuMsP95": 1.3,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 5.817,
+        "frame": 319,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 5.817,
+        "card": "voltz",
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "play",
+          "phaseT": 2.708,
+          "round": 3,
+          "roundName": "Voltage Alley",
+          "biome": "wreck",
+          "lap": 0,
+          "score": 0,
+          "hiScore": 0,
+          "bonus": 6392,
+          "mult": 1,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 7,
+              "y": 5
+            },
+            "facing": {
+              "x": 0,
+              "y": 1
+            }
+          },
+          "bubbles": {
+            "total": 81,
+            "byKind": {
+              "white": 69,
+              "egg": 4,
+              "dyn": 3,
+              "jewel": 3,
+              "blue": 1,
+              "purple": 1
+            },
+            "moving": 0,
+            "eggs": 4,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 1,
+            "byKind": {
+              "voltz": 1
+            },
+            "byState": {
+              "hatching": 1
+            }
+          },
+          "enemiesLeft": 5,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2282,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "roundIntro",
+          "roundGo",
+          "hatchWarn",
+          "hatch",
+          "firstEncounter"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "hatchWarn": 1,
+          "hatch": 1,
+          "firstEncounter": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "06",
+      "file": "06_finale_climax.png",
+      "scenario": "finale_climax",
+      "what": "Round 8 (Abyssal Finale) in a real game with the bot as the player: 0.1 s after the first squish, blast or kill once 3+ fish swim (else at 45 s).",
+      "query": "qa=1&mute=1&quality=high&round=8&autoplay=1&seed=3&cards=0",
+      "notes": {
+        "waitedS": 8.933
+      },
+      "wallS": 57.4,
+      "perf": {
+        "updateCpuMsMean": 1.97,
+        "updateCpuMsP95": 4.9,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 15.633,
+        "frame": 640,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 15.633,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "play",
+          "phaseT": 1.325,
+          "round": 8,
+          "roundName": "Abyssal Finale",
+          "biome": "abyss",
+          "lap": 0,
+          "score": 730,
+          "hiScore": 730,
+          "bonus": 8556,
+          "mult": 1,
+          "lives": 2,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 9,
+              "y": 6
+            },
+            "facing": {
+              "x": 0,
+              "y": -1
+            }
+          },
+          "bubbles": {
+            "total": 63,
+            "byKind": {
+              "white": 48,
+              "bigdyn": 2,
+              "purple": 3,
+              "dyn": 2,
+              "jewel": 4,
+              "blue": 3,
+              "egg": 1
+            },
+            "moving": 1,
+            "eggs": 1,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 4,
+            "byKind": {
+              "whirl": 2,
+              "spitz": 1,
+              "voltz": 1
+            },
+            "byState": {
+              "chase": 1,
+              "wander": 2,
+              "squished": 1
+            }
+          },
+          "enemiesLeft": 4,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 4,
+            "links": 1,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2248,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "flash",
+          "impact",
+          "stop",
+          "shake",
+          "livesChanged",
+          "bubbleRelocated",
+          "bubbleRelocated",
+          "enemyRelocated",
+          "enemyRelocated",
+          "enemyRelocated",
+          "enemyRelocated",
+          "respawn",
+          "launch",
+          "shake",
+          "impact",
+          "stop",
+          "shake",
+          "jewelTouch",
+          "launch",
+          "shake",
+          "squish",
+          "points",
+          "hitstop",
+          "shake"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "pop": 8,
+          "points": 5,
+          "launch": 7,
+          "shake": 16,
+          "impact": 6,
+          "stop": 6,
+          "hatchWarn": 4,
+          "eggCracked": 1,
+          "hitstop": 3,
+          "hatch": 4,
+          "firstEncounter": 3,
+          "windup": 5,
+          "jewelTouch": 3,
+          "enemyRest": 1,
+          "playerDied": 1,
+          "flash": 1,
+          "livesChanged": 1,
+          "bubbleRelocated": 2,
+          "enemyRelocated": 4,
+          "respawn": 1,
+          "squish": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "07",
+      "file": "07_round_clear.png",
+      "scenario": "round_clear",
+      "what": "Round 1 cleared in a real game with the bot as the player: 2.2 s into the clear (bonus tally running).",
+      "query": "qa=1&mute=1&quality=high&round=1&autoplay=1&seed=21&cards=0",
+      "notes": {
+        "waitedS": 14.867
+      },
+      "wallS": 49.3,
+      "perf": {
+        "updateCpuMsMean": 1.14,
+        "updateCpuMsP95": 2.5,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 17.567,
+        "frame": 583,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 17.567,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "clear",
+          "phaseT": 1.917,
+          "round": 1,
+          "roundName": "Kelp Shallows",
+          "biome": "shallows",
+          "lap": 0,
+          "score": 3575,
+          "hiScore": 3575,
+          "bonus": 2521,
+          "mult": 1,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 9,
+              "y": 2
+            },
+            "facing": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 0,
+            "byKind": {},
+            "moving": 0,
+            "eggs": 0,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 0,
+            "byKind": {},
+            "byState": {}
+          },
+          "enemiesLeft": 0,
+          "projectiles": 0,
+          "airs": 1,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 1,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 1508,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "pop",
+          "tallyTick",
+          "pop",
+          "pop",
+          "tallyTick",
+          "tallyTick",
+          "tallyTick",
+          "tallyTick",
+          "tallyTick",
+          "tallyTick",
+          "tallyTick",
+          "tallyTick",
+          "tallyTick",
+          "tallyTick"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "hatchWarn": 3,
+          "eggCracked": 1,
+          "points": 4,
+          "hitstop": 5,
+          "shake": 16,
+          "hatch": 3,
+          "firstEncounter": 1,
+          "launch": 4,
+          "windup": 2,
+          "impact": 4,
+          "stop": 4,
+          "jewelTouch": 1,
+          "pop": 64,
+          "squish": 3,
+          "splat": 3,
+          "airSpawn": 1,
+          "roundClear": 1,
+          "tallyTick": 11
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "08",
+      "file": "08_game_over.png",
+      "scenario": "game_over",
+      "what": "A real (non-demo) game from round 7 with 1 life, the bot playing: the game-over screen 2.5 s after it opens (falls back to an idle player after 150 s).",
+      "query": "qa=1&mute=1&quality=high&round=7&autoplay=1&seed=9&cards=0",
+      "notes": {
+        "waitedS": 52.167
+      },
+      "wallS": 137.6,
+      "perf": {
+        "updateCpuMsMean": 1.34,
+        "updateCpuMsP95": 2.5,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 55.267,
+        "frame": 1721,
+        "frozen": true,
+        "mode": "over",
+        "modeT": 2.5,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "over",
+          "phaseT": 2.525,
+          "round": 8,
+          "roundName": "Abyssal Finale",
+          "biome": "abyss",
+          "lap": 0,
+          "score": 10179,
+          "hiScore": 10179,
+          "bonus": 8651,
+          "mult": 1,
+          "lives": 0,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "dead",
+            "cell": {
+              "x": 12,
+              "y": 7
+            },
+            "facing": {
+              "x": 0,
+              "y": 1
+            }
+          },
+          "bubbles": {
+            "total": 65,
+            "byKind": {
+              "white": 50,
+              "bigdyn": 2,
+              "purple": 3,
+              "dyn": 2,
+              "jewel": 4,
+              "blue": 3,
+              "egg": 1
+            },
+            "moving": 0,
+            "eggs": 1,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 4,
+            "byKind": {
+              "whirl": 2,
+              "spitz": 1,
+              "voltz": 1
+            },
+            "byState": {
+              "trapped": 1,
+              "chase": 3
+            }
+          },
+          "enemiesLeft": 5,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 4,
+            "links": 2,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2390,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "stop",
+          "shake",
+          "jewelTouch",
+          "hatch",
+          "windup",
+          "pop",
+          "trapCharge",
+          "trapFire",
+          "launch",
+          "shake",
+          "impact",
+          "bounce",
+          "shake",
+          "playerDied",
+          "hitstop",
+          "shake",
+          "flash",
+          "trapPop",
+          "enemyTrapped",
+          "impact",
+          "stop",
+          "shake",
+          "livesChanged",
+          "gameOver"
+        ],
+        "eventCounts": {
+          "roundIntro": 2,
+          "roundGo": 2,
+          "pop": 82,
+          "points": 22,
+          "eggCracked": 4,
+          "hitstop": 11,
+          "shake": 34,
+          "launch": 11,
+          "hatchWarn": 8,
+          "impact": 12,
+          "stop": 9,
+          "hatch": 7,
+          "firstEncounter": 4,
+          "squish": 3,
+          "splat": 3,
+          "explode": 2,
+          "flash": 3,
+          "windup": 11,
+          "enemyRest": 7,
+          "airSpawn": 1,
+          "callout": 1,
+          "roundClear": 1,
+          "tallyTick": 23,
+          "tallyDone": 1,
+          "jewelTouch": 2,
+          "trapCharge": 1,
+          "trapFire": 1,
+          "bounce": 1,
+          "playerDied": 1,
+          "trapPop": 1,
+          "enemyTrapped": 1,
+          "livesChanged": 1,
+          "gameOver": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "09",
+      "file": "09_fuse_telegraph.png",
+      "scenario": "fuse_telegraph",
+      "what": "Staged big dynamite (fuse lit at GO, player standing still): 1.0 s into the 2.2 s fuse, before the blast.",
+      "query": "qa=1&mute=1&quality=high&scenario=boom&autoplay=0&seed=7&cards=0",
+      "notes": {
+        "waitedS": 2.917
+      },
+      "wallS": 25,
+      "perf": {
+        "updateCpuMsMean": 2.36,
+        "updateCpuMsP95": 4.3,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 3.533,
+        "frame": 182,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 3.533,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "play",
+          "phaseT": 1.025,
+          "round": 1,
+          "roundName": "Kelp Shallows",
+          "biome": "shallows",
+          "lap": 0,
+          "score": 0,
+          "hiScore": 0,
+          "bonus": 5459,
+          "mult": 1,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 7,
+              "y": 5
+            },
+            "facing": {
+              "x": 1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 65,
+            "byKind": {
+              "white": 61,
+              "jewel": 3,
+              "bigdyn": 1
+            },
+            "moving": 0,
+            "eggs": 0,
+            "litFuses": 1
+          },
+          "enemies": {
+            "total": 4,
+            "byKind": {
+              "gnasher": 4
+            },
+            "byState": {
+              "stunned": 4
+            }
+          },
+          "enemiesLeft": 4,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 25,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2183,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "roundIntro",
+          "roundGo"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "10",
+      "file": "10_enemy_tell.png",
+      "scenario": "enemy_tell",
+      "what": "Round 4 (Spitz Shelf) in a real game with the bot as the player: 0.25 s into the first enemy wind-up or trap charge (an enemy tell).",
+      "query": "qa=1&mute=1&quality=high&round=4&autoplay=1&seed=4&cards=0",
+      "notes": {
+        "waitedS": 5.367
+      },
+      "wallS": 26.1,
+      "perf": {
+        "updateCpuMsMean": 1.63,
+        "updateCpuMsP95": 3.4,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 6.117,
+        "frame": 342,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 6.117,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "play",
+          "phaseT": 3.508,
+          "round": 4,
+          "roundName": "Spitz Shelf",
+          "biome": "shallows",
+          "lap": 0,
+          "score": 1000,
+          "hiScore": 1000,
+          "bonus": 6860,
+          "mult": 1,
+          "lives": 3,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 13,
+              "y": 2
+            },
+            "facing": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 77,
+            "byKind": {
+              "white": 66,
+              "jewel": 3,
+              "blue": 2,
+              "purple": 2,
+              "dyn": 2,
+              "egg": 2
+            },
+            "moving": 0,
+            "eggs": 2,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 1,
+            "byKind": {
+              "spitz": 1
+            },
+            "byState": {
+              "windup": 1
+            }
+          },
+          "enemiesLeft": 3,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2201,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "roundIntro",
+          "roundGo",
+          "eggCracked",
+          "points",
+          "hitstop",
+          "shake",
+          "hatchWarn",
+          "hatch",
+          "firstEncounter",
+          "eggCracked",
+          "points",
+          "hitstop",
+          "shake",
+          "hatchWarn",
+          "windup"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "eggCracked": 2,
+          "points": 2,
+          "hitstop": 2,
+          "shake": 2,
+          "hatchWarn": 2,
+          "hatch": 1,
+          "firstEncounter": 1,
+          "windup": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "11",
+      "file": "11_hurry.png",
+      "scenario": "hurry",
+      "what": "Round 5 (Rebound Reef) in a real game with the bot as the player; staged: after 8 s the time bonus is drained to 0, which starts HURRY. 1.5 s after hurryStart.",
+      "query": "qa=1&mute=1&quality=high&round=5&autoplay=1&seed=5&cards=0",
+      "notes": {
+        "waitedS": 0.017
+      },
+      "wallS": 44.6,
+      "perf": {
+        "updateCpuMsMean": 2.72,
+        "updateCpuMsP95": 4.9,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 10.117,
+        "frame": 577,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 10.117,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "play",
+          "phaseT": 7.408,
+          "round": 5,
+          "roundName": "Rebound Reef",
+          "biome": "reef",
+          "lap": 0,
+          "score": 1500,
+          "hiScore": 1500,
+          "bonus": 0,
+          "mult": 1,
+          "lives": 3,
+          "hurry": true,
+          "extra": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 13,
+              "y": 3
+            },
+            "facing": {
+              "x": 1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 48,
+            "byKind": {
+              "white": 37,
+              "blue": 4,
+              "purple": 4,
+              "dyn": 2,
+              "bigdyn": 1
+            },
+            "moving": 0,
+            "eggs": 0,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 3,
+            "byKind": {
+              "voltz": 1,
+              "gnasher": 2
+            },
+            "byState": {
+              "chase": 2,
+              "wander": 1
+            }
+          },
+          "enemiesLeft": 3,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 3,
+            "links": 0,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 1971,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "shake",
+          "eggCracked",
+          "points",
+          "hitstop",
+          "shake",
+          "hatch",
+          "firstEncounter",
+          "hatchWarn",
+          "hatch",
+          "firstEncounter",
+          "windup",
+          "eggCracked",
+          "points",
+          "hitstop",
+          "shake",
+          "hatchWarn",
+          "pop",
+          "hatch",
+          "hurryStart",
+          "callout",
+          "shake",
+          "bubbleKindChanged",
+          "bubbleKindChanged",
+          "bubbleKindChanged"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "hatchWarn": 3,
+          "eggCracked": 3,
+          "points": 3,
+          "hitstop": 3,
+          "shake": 4,
+          "hatch": 3,
+          "firstEncounter": 2,
+          "windup": 1,
+          "pop": 1,
+          "hurryStart": 1,
+          "callout": 1,
+          "bubbleKindChanged": 3
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    },
+    {
+      "id": "12",
+      "file": "12_finale_clear.png",
+      "scenario": "finale_clear",
+      "what": "Round 8 (Abyssal Finale) in a real game with the bot as the player: 0.35 s of real time after the last fish goes down and the finale is cleared (the climax beat). The sim is held in hit-stop slow motion then, so sim phaseT still reads 0.",
+      "query": "qa=1&mute=1&quality=high&round=8&autoplay=1&seed=3&cards=0",
+      "notes": {
+        "waitedS": 62.533
+      },
+      "wallS": 166,
+      "perf": {
+        "updateCpuMsMean": 3.71,
+        "updateCpuMsP95": 6.5,
+        "frames": 60
+      },
+      "telemetry": {
+        "now": 63.383,
+        "frame": 1902,
+        "frozen": true,
+        "mode": "play",
+        "modeT": 63.383,
+        "card": null,
+        "quality": "high",
+        "muted": true,
+        "sim": {
+          "phase": "clear",
+          "phaseT": 0,
+          "round": 8,
+          "roundName": "Abyssal Finale",
+          "biome": "abyss",
+          "lap": 0,
+          "score": 1660,
+          "hiScore": 1660,
+          "bonus": 6772,
+          "mult": 1,
+          "lives": 1,
+          "hurry": false,
+          "extra": [
+            false,
+            false,
+            true,
+            true,
+            false
+          ],
+          "player": {
+            "state": "alive",
+            "cell": {
+              "x": 1,
+              "y": 5
+            },
+            "facing": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "bubbles": {
+            "total": 32,
+            "byKind": {
+              "white": 21,
+              "jewel": 4,
+              "purple": 4,
+              "blue": 3
+            },
+            "moving": 1,
+            "eggs": 0,
+            "litFuses": 0
+          },
+          "enemies": {
+            "total": 0,
+            "byKind": {},
+            "byState": {}
+          },
+          "enemiesLeft": 0,
+          "projectiles": 0,
+          "airs": 0,
+          "dangerCells": 0,
+          "jewels": {
+            "total": 4,
+            "links": 2,
+            "done": false
+          }
+        },
+        "render": {
+          "deadModules": [],
+          "displayObjects": 2496,
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "recentEvents": [
+          "launch",
+          "shake",
+          "impact",
+          "bounce",
+          "shake",
+          "launch",
+          "shake",
+          "impact",
+          "bounce",
+          "shake",
+          "squish",
+          "points",
+          "hitstop",
+          "shake",
+          "impact",
+          "splat",
+          "shake",
+          "roundClear",
+          "hitstop",
+          "shake",
+          "flash",
+          "callout",
+          "stop",
+          "shake"
+        ],
+        "eventCounts": {
+          "roundIntro": 1,
+          "roundGo": 1,
+          "pop": 39,
+          "points": 22,
+          "launch": 17,
+          "shake": 53,
+          "impact": 21,
+          "stop": 14,
+          "hatchWarn": 5,
+          "eggCracked": 1,
+          "hitstop": 12,
+          "hatch": 5,
+          "firstEncounter": 3,
+          "windup": 17,
+          "jewelTouch": 4,
+          "enemyRest": 11,
+          "playerDied": 2,
+          "flash": 7,
+          "livesChanged": 2,
+          "bubbleRelocated": 2,
+          "enemyRelocated": 8,
+          "respawn": 2,
+          "squish": 4,
+          "splat": 5,
+          "airSpawn": 3,
+          "trapCharge": 1,
+          "trapFire": 1,
+          "trapPop": 1,
+          "fuseLit": 3,
+          "pickup": 3,
+          "extraLetter": 2,
+          "callout": 6,
+          "bounce": 5,
+          "playerCrushed": 1,
+          "explode": 4,
+          "enemyKilled": 1,
+          "inflate": 5,
+          "bouncy": 1,
+          "roundClear": 1
+        }
+      },
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "environmentDriverWarnings": 0,
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [],
+      "externalRequests": []
+    }
+  ]
+}
