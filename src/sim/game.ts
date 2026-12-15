@@ -2365,7 +2365,7 @@ export class Game implements SimSource {
     this.emit({ type: 'shake', amount: finale ? 0.8 : 0.45 });
     if (finale) {
       this.emit({ type: 'flash', color: COLOR.gold, alpha: 0.35 });
-      this.callout('ABYSS CONQUERED!', s.lap > 0 ? `lap ${s.lap + 1} cleared · the dive goes on` : 'all 8 rounds cleared · the dive goes on', 'great', COLOR.gold, 2.6);
+      this.callout('ABYSS CONQUERED!', s.lap > 0 ? `lap ${s.lap + 1} cleared · champion of the deep!` : 'all 8 rounds cleared · champion of the deep!', 'great', COLOR.gold, 2.6);
     }
   }
 

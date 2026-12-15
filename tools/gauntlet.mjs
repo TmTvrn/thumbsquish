@@ -81,7 +81,7 @@ const SCENARIOS = [
   {
     id: '00',
     name: 'title',
-    what: 'Title screen, 3 s after load.',
+    what: 'Title screen, 3 s after load (the attract-demo sim runs underneath, fully hidden by the title art, so sim telemetry shows round 1 in play).',
     query: 'seed=7',
     async run(page) {
       await step(page, 3);
@@ -240,7 +240,7 @@ const SCENARIOS = [
   {
     id: '12',
     name: 'finale_clear',
-    what: 'Round 8 (Abyssal Finale) in a real game with the bot as the player: 0.35 s after the last fish goes down and the finale is cleared (the climax beat).',
+    what: 'Round 8 (Abyssal Finale) in a real game with the bot as the player: 0.35 s of real time after the last fish goes down and the finale is cleared (the climax beat). The sim is held in hit-stop slow motion then, so sim phaseT still reads 0.',
     query: 'round=8&autoplay=1&seed=3&cards=0',
     async run(page) {
       await realGame(page);
