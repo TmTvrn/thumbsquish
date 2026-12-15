@@ -2179,7 +2179,7 @@ export class Game implements SimSource {
     this.emit({ type: 'explode', bubbleId: b.id, pos, cell: { ...c }, radius: r, cells });
     this.emit({ type: 'shake', amount: r === 1 ? 0.85 : 1.3 });
     this.emit({ type: 'hitstop', seconds: 0.06 });
-    this.emit(r === 1 ? { type: 'flash', color: 0xffb366, alpha: 0.25 } : { type: 'flash', color: 0xcc80ff, alpha: 0.3 });
+    this.emit(r === 1 ? { type: 'flash', color: 0xffb366, alpha: 0.25 } : { type: 'flash', color: 0xff6a3d, alpha: 0.3 });
     let chain = 0;
     let lastPos = pos;
     for (const e of s.enemies.slice()) {

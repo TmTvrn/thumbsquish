@@ -556,7 +556,7 @@ export class Gallery implements SimSource {
         for (let x = b.cell.x - r; x <= b.cell.x + r; x++) if (x >= 0 && y >= 0 && x < 15 && y < 11) cells.push({ x, y });
       this.events.push({ type: 'explode', bubbleId: b.id, pos: { ...b.pos }, cell: { ...b.cell }, radius: r, cells });
       this.events.push({ type: 'shake', amount: r === 2 ? 1.0 : 0.7 });
-      this.events.push({ type: 'flash', color: r === 2 ? 0xcc80ff : 0xffb366, alpha: 0.25 });
+      this.events.push({ type: 'flash', color: r === 2 ? 0xff6a3d : 0xffb366, alpha: 0.25 });
     }
     if (dt > 0 && prev > lt) {
       this.events.push({ type: 'fuseLit', bubbleId: b.id, pos: { ...b.pos }, fuse: FUSE_TIME, chained: false });

@@ -246,7 +246,8 @@ function vignetteTexture(): Texture {
     const px = (x / 80) * 1.05;
     const py = y / 45;
     const d = Math.hypot(px, py);
-    const v = smoothstep(0.62, 1.55, d) * 0.62;
+    // Starts past the arena corners (d ≈ 1.18 there → ~15 %), so it frames the screen without dimming actors.
+    const v = smoothstep(0.95, 1.7, d) * 0.62;
     acc[0] = 0;
     acc[1] = 0.012 * v;
     acc[2] = 0.03 * v;

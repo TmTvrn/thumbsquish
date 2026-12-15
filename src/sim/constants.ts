@@ -294,7 +294,7 @@ export const PALETTE = {
   textMuted: 0x9fc6cf,
   gold: 0xffd166,
   danger: 0xff5a47,
-  superDanger: 0xc04dff,
+  superDanger: 0xff3b2f,
   water: 0x0a3a4c,
   waterDeep: 0x041520,
   panel: 0x05171f,
@@ -303,8 +303,8 @@ export const PALETTE = {
   jewelDark: 0x10a368,
   dynamite: 0xff5a44,
   dynamiteDark: 0xb81f17,
-  superDynamite: 0xc35cff,
-  superDynamiteDark: 0x6b1ea8,
+  superDynamite: 0xd8283a,
+  superDynamiteDark: 0x7a0f1c,
   trap: 0xc0f7ff,
 } as const;
 
