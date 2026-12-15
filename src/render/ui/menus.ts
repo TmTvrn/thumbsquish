@@ -5,13 +5,13 @@
  * eventMode 'static' only while visible.
  */
 
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import type { AppView } from '../../app/types';
 import { GAME_OVER_INPUT_DELAY } from '../../sim/constants';
 import type { GameState } from '../../sim/types';
 import type { RenderContext } from '../context';
 import { Button } from './button';
-import { drawSpeaker, glass, mixHex } from './draw';
+import { drawSpeaker, glass, mixHex, softDiscTexture } from './draw';
 import { Sparks } from './sparks';
 import { type TextKit, UI, clamp01, easeOutBack, easeOutCubic, fmt, mix, setText, textStyle, vgrad } from './theme';
 
@@ -179,7 +179,45 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   const scrim = new Scrim(ctx, 0.78, 0.6, 0.85);
   scrim.g.eventMode = 'static';
   root.addChild(scrim.g);
-  const sparks = new Sparks();
+  // NEW BEST celebration layers: confetti and a gold sunburst live BEHIND the
+  // title, panel and buttons; the only sparks in front fly sideways off the
+  // ribbon's tails, where there is no text.
+  const confetti = new Sparks();
+  root.addChild(confetti.root);
+  const sunburst = new Container();
+  {
+    const mk = (color: number, n: number, r: number, alpha: number, w: number) => {
+      const g = new Graphics();
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        g.poly([0, 0, Math.cos(a - w) * r, Math.sin(a - w) * r, Math.cos(a + w) * r, Math.sin(a + w) * r]).fill({ color, alpha });
+      }
+      return g;
+    };
+    const b = mk(0xffffff, 22, 400, 0.05, 0.03);
+    b.rotation = Math.PI / 22;
+    sunburst.addChild(mk(UI.gold, 22, 560, 0.12, 0.045), b);
+  }
+  // Rays fade out radially (soft disc alpha mask on a still wrapper).
+  const sunWrap = new Container();
+  sunWrap.position.set(640, 464);
+  const sunMask = new Sprite(softDiscTexture());
+  sunMask.anchor.set(0.5);
+  sunMask.width = 1200;
+  sunMask.height = 760;
+  sunWrap.addChild(sunburst, sunMask);
+  sunWrap.mask = sunMask;
+  sunWrap.visible = sunburst.visible = false;
+  // A soft warm glow under the rays so the light reads as coming from the ribbon.
+  const sunGlow = new Sprite(softDiscTexture());
+  sunGlow.anchor.set(0.5);
+  sunGlow.width = 820;
+  sunGlow.height = 440;
+  sunGlow.tint = UI.gold;
+  sunGlow.position.copyFrom(sunWrap.position);
+  sunGlow.visible = false;
+  root.addChild(sunGlow, sunWrap);
+  const flair = new Sparks();
 
   const titleRoot = new Container();
   titleRoot.position.set(640, 170);
@@ -226,7 +264,8 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   toTitle.root.position.set(640 - 128, 568);
   again.root.position.set(640 + 140, 568);
   root.addChild(again.root, toTitle.root);
-  root.addChild(sparks.root);
+  root.addChild(flair.root);
+  const CONFETTI = [0xff5d73, 0xffa142, 0xffe04f, 0x5ee07a, 0x54b6ff, 0xd59bff, 0xffffff];
 
   let wasOn = false;
   let time = 0;
@@ -242,7 +281,9 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
         root.eventMode = 'none';
         celebrated = false;
         confettiT = 0;
-        sparks.clear();
+        confetti.clear();
+        flair.clear();
+        sunWrap.visible = sunburst.visible = sunGlow.visible = false;
       }
       if (!on) return;
       time += dt;
@@ -279,33 +320,51 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
       const bk = clamp01((t - 2.05) / 0.35);
       bestRoot.alpha = bk;
       bestRoot.scale.set(isNew ? 0.6 + 0.4 * easeOutBack(bk, 3) : 1);
+      sunWrap.visible = sunburst.visible = sunGlow.visible = isNew && bk > 0;
       if (isNew) {
         bestRoot.rotation = Math.sin(time * 3) * 0.025;
         newBest.tint = mix(0xffffff, 0xfff3c4, 0.5 + 0.5 * Math.sin(time * 8));
+        const v = ctx.view.visible;
+        const lowQ = ctx.getApp().quality === 'low';
         if (bk > 0 && !celebrated) {
           celebrated = true;
-          sparks.emit(640, panel.y + bestRoot.y, { count: 30, color: [UI.gold, 0xffffff], shape: 'star', speed: [160, 420], life: [0.5, 1.0], size: [0.5, 1.3], drag: 2.5 });
+          // Sideways bursts off the ribbon tails (clear of every line of text).
+          for (const sgn of [-1, 1]) {
+            flair.emit(640 + sgn * 182, panel.y + bestRoot.y + 4, { count: lowQ ? 8 : 18, color: [UI.gold, 0xffffff, 0xffa142], shape: 'star', speed: [200, 480], angle: sgn < 0 ? Math.PI : 0, spread: 0.8, life: [0.45, 0.9], size: [0.6, 1.3], drag: 2.6 });
+          }
+          // Paper cannons from both bottom corners, behind everything.
+          for (const sgn of [1, -1]) {
+            const x = sgn > 0 ? v.x + 30 : v.x + v.w - 30;
+            const angle = sgn > 0 ? -1.12 : -Math.PI + 1.12;
+            confetti.emit(x, v.y + v.h + 10, { count: lowQ ? 24 : 64, color: CONFETTI, shape: 'confetti', speed: [760, 1180], angle, spread: 0.55, life: [2.4, 3.4], size: [0.9, 1.45], gravity: 620, drag: 1.1 });
+            confetti.emit(x, v.y + v.h + 10, { count: lowQ ? 5 : 14, color: CONFETTI, shape: 'streamer', speed: [680, 1000], angle, spread: 0.45, life: [2.6, 3.4], size: [1.0, 1.4], gravity: 520, drag: 1.0 });
+          }
         }
-        if (celebrated) {
-          confettiT += dt;
-          // A steady confetti drizzle from the top while the screen is up (rate based).
-          while (confettiT > 0.06) {
-            confettiT -= 0.06;
-            const v = ctx.view.visible;
-            sparks.emit(v.x + Math.random() * v.w, v.y - 10, {
+        // A steady confetti shower from the top while the screen is up (rate
+        // based); it starts as the score panel lands, so the ribbon arrives into it.
+        if (t > 0.9) {
+          confettiT += dt * (lowQ ? 14 : 36);
+          while (confettiT >= 1) {
+            confettiT -= 1;
+            const r = Math.random();
+            confetti.emit(v.x + Math.random() * v.w, v.y - 12, {
               count: 1,
-              color: [0xff5d73, 0xffa142, 0xffe04f, 0x5ee07a, 0x54b6ff, 0xd59bff],
-              shape: 'confetti',
-              speed: [30, 90],
+              color: CONFETTI,
+              shape: r < 0.18 ? 'streamer' : 'confetti',
+              speed: [120, 230],
               angle: Math.PI / 2,
-              spread: 0.8,
-              life: [3.5, 4.5],
-              size: [0.8, 1.3],
-              gravity: 40,
-              drag: 0.4,
+              spread: 0.7,
+              life: [3.8, 5.0],
+              size: [0.85, 1.4],
+              gravity: 50,
+              drag: 0.35,
             });
           }
         }
+        sunburst.rotation += dt * 0.2;
+        sunburst.alpha = clamp01(bk * 1.5) * (0.85 + 0.15 * Math.sin(time * 3));
+        sunburst.scale.set(0.6 + 0.4 * easeOutBack(bk, 1.6));
+        sunGlow.alpha = 0.24 * clamp01(bk * 1.5) * (0.85 + 0.15 * Math.sin(time * 2.2));
       }
 
       toTitle.showKey(!app.touch);
@@ -316,7 +375,8 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
         b.root.y = 568 + (1 - easeOutCubic(k)) * 26;
         b.update(dt, i === 0 ? 0.03 * (0.5 + 0.5 * Math.sin(time * 4.2)) : 0);
       }
-      sparks.update(dt);
+      confetti.update(dt);
+      flair.update(dt);
     },
   };
 }

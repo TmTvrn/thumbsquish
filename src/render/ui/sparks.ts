@@ -9,7 +9,7 @@
 
 import { Container, Graphics, GraphicsContext } from 'pixi.js';
 
-export type SparkShape = 'star' | 'dot' | 'confetti' | 'ring' | 'bubble';
+export type SparkShape = 'star' | 'dot' | 'confetti' | 'ring' | 'bubble' | 'streamer';
 
 interface P {
   g: Graphics;
@@ -47,6 +47,9 @@ function shapeContext(s: SparkShape): GraphicsContext {
     g.circle(0, 0, 3.5).fill({ color: 0xffffff });
   } else if (s === 'confetti') {
     g.roundRect(-5, -2.6, 10, 5.2, 1.5).fill({ color: 0xffffff });
+  } else if (s === 'streamer') {
+    // A curly paper streamer (flutters like confetti, reads as a ribbon).
+    g.moveTo(-3, -13).bezierCurveTo(4, -8, -4, -2, 3, 3).bezierCurveTo(8, 7, -2, 11, 2, 15).stroke({ width: 3.2, color: 0xffffff, cap: 'round', join: 'round' });
   } else if (s === 'ring') {
     g.circle(0, 0, 10).stroke({ width: 2.5, color: 0xffffff });
   } else {
@@ -78,6 +81,7 @@ export interface EmitOpts {
 }
 
 export class Sparks {
+  static readonly MAX = 420;
   readonly root = new Container({ label: 'ui.sparks' });
   private live: P[] = [];
   private pool: Graphics[] = [];
@@ -97,6 +101,8 @@ export class Sparks {
     const [z0, z1] = o.size ?? [0.5, 1.1];
     const colors = Array.isArray(o.color) ? o.color : [o.color];
     for (let i = 0; i < o.count; i++) {
+      // Hard cap: a celebration never costs more than a few hundred quads.
+      if (this.live.length >= Sparks.MAX) break;
       let g = this.pool.pop();
       if (!g) g = new Graphics();
       g.context = ctx;
@@ -114,7 +120,7 @@ export class Sparks {
         vy: Math.sin(a) * sp,
         life: max,
         max,
-        spin: (this.rnd() - 0.5) * (shape === 'confetti' ? 14 : 6),
+        spin: (this.rnd() - 0.5) * (shape === 'confetti' ? 14 : shape === 'streamer' ? 8 : 6),
         size: z0 + (z1 - z0) * this.rnd(),
         grav: o.gravity ?? 0,
         drag: o.drag ?? 2.2,
@@ -145,13 +151,14 @@ export class Sparks {
       p.wobble += dt * 6;
       const t = p.life / p.max;
       const g = p.g;
-      g.x = p.x + (p.shape === 'confetti' || p.shape === 'bubble' ? Math.sin(p.wobble) * 3 : 0);
+      const flutter = p.shape === 'confetti' || p.shape === 'streamer';
+      g.x = p.x + (flutter || p.shape === 'bubble' ? Math.sin(p.wobble) * 3 : 0);
       g.y = p.y;
       g.rotation += p.spin * dt;
       let sc = p.size;
       if (p.shape === 'ring') sc = p.size * (1 + (1 - t) * 2.5);
       else if (p.shape === 'star') sc = p.size * Math.sin(Math.min(1, (1 - t) * 4 + 0.15) * Math.PI * 0.5) * (0.4 + 0.6 * t);
-      if (p.shape === 'confetti') g.scale.set(sc * Math.cos(p.wobble * 0.7), sc);
+      if (flutter) g.scale.set(sc * Math.cos(p.wobble * 0.7), sc);
       else g.scale.set(sc);
       g.alpha = Math.min(1, t * 2.5);
     }

@@ -12,12 +12,12 @@
 
 import { Container, Graphics, type Text } from 'pixi.js';
 import type { AppView } from '../../app/types';
-import { BONUS_BEEP_BELOW, CAPTURE_TIME, ENEMY_INFO, ENEMY_KINDS, EXTRA_COLORS, EXTRA_LETTERS, INVINCIBLE_TIME, MULT_MAX, PANEL_LEFT, PANEL_RIGHT } from '../../sim/constants';
+import { BONUS_BEEP_BELOW, CAPTURE_TIME, ENEMY_INFO, ENEMY_KINDS, EXTRA_COLORS, EXTRA_LETTERS, FIELD_H, FIELD_W, FIELD_X, FIELD_Y, INVINCIBLE_TIME, MULT_MAX, PANEL_LEFT, PANEL_RIGHT, ROUND_COUNT } from '../../sim/constants';
 import type { EnemyKind, GameState } from '../../sim/types';
 import type { RenderContext } from '../context';
-import { arc, arrowCap, clawdContext, fishContext, glass, keycap, mixHex, touchIcon, well } from './draw';
+import { arc, arrowCap, clawdContext, fishContext, glass, keycap, mixHex, pill, touchIcon, well } from './draw';
 import { Sparks } from './sparks';
-import { Spring, type TextKit, TYPE, UI, clamp01, damp, easeOutBack, fmt, mix, setText, vgrad } from './theme';
+import { Spring, type TextKit, TYPE, UI, clamp01, damp, easeOutBack, easeOutCubic, fmt, mix, setText, vgrad } from './theme';
 
 const LX = PANEL_LEFT.x;
 const LW = PANEL_LEFT.w;
@@ -40,8 +40,15 @@ const TIPS = [
 interface KindRow {
   kind: EnemyKind;
   root: Container;
+  slot: Graphics;
   icon: Graphics;
+  name: Text;
+  species: Text;
   count: Text;
+  /** Layout the card is drawn for (kinds this round). */
+  laid: number;
+  iconK: number;
+  iconY: number;
   pips: Graphics;
   check: Graphics;
   pop: Spring;
@@ -120,7 +127,34 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   best.position.set(LCX, 224);
   hud.addChild(best);
 
-  lbl('ROUND', LCX, 262);
+  const roundLbl = lbl('ROUND', LCX, 262);
+  // Finale accent (round 8 of each lap): a glowing well, a FINAL ROUND label
+  // and twinkling stars by the number, for the whole round.
+  const finaleGlow = new Graphics();
+  finaleGlow.roundRect(WX - 4, 242, WW + 8, 118, 15).stroke({ width: 9, color: 0xff6fcf, alpha: 0.22 });
+  finaleGlow.roundRect(WX - 1, 245, WW + 2, 112, 13).stroke({ width: 2.5, color: 0xff8fdc, alpha: 0.95 });
+  finaleGlow.roundRect(WX + 2, 248, WW - 4, 106, 11).fill({ color: 0xff6fcf, alpha: 0.1 });
+  finaleGlow.visible = false;
+  frames.addChild(finaleGlow);
+  const finaleLbl = kit.make('FINAL ROUND', { size: 12, weight: '700', fill: 0xffb3e6, stroke: UI.inkDeep, strokeW: 3, shadow: false, spacing: 2 });
+  finaleLbl.position.set(LCX, 262);
+  finaleLbl.visible = false;
+  hud.addChild(finaleLbl);
+  const finaleStars: Graphics[] = [];
+  for (const sx of [-1, 1]) {
+    const g = new Graphics();
+    const pts: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 ? 3.6 : 9;
+      pts.push(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.poly(pts).fill(vgrad([[0, 0xfff1b8], [1, 0xf2a33a]])).stroke({ width: 1.6, color: UI.ink, join: 'round' });
+    g.position.set(LCX + sx * 40, 298);
+    g.visible = false;
+    hud.addChild(g);
+    finaleStars.push(g);
+  }
   const round = kit.make('1', { size: 46, strokeW: 6 });
   round.position.set(LCX, 300);
   hud.addChild(round);
@@ -138,26 +172,75 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   hud.addChild(allClear);
   const rows = new Map<EnemyKind, KindRow>();
   for (const kind of ENEMY_KINDS) {
-    // Row origin is the well's centre so the whole row can scale up in place.
+    // One roster card per kind (accent bar in the kind's colour); the cards
+    // grow to fill the well when a round has few kinds (see layRow).
     const root = new Container();
     root.x = LCX;
+    const info = ENEMY_INFO[kind];
+    const slot = new Graphics();
     const icon = new Graphics(fishContext(kind));
     icon.scale.set(0.62);
-    icon.position.set(-WW / 2 + 30, 0);
-    const count = kit.make('×0', { size: 21, strokeW: 4 });
+    const name = kit.label(info.name, 10, mixHex(info.color, 0xffffff, 0.6));
+    name.anchor.set(0, 0.5);
+    const species = kit.make(info.species, { size: 11, weight: '500', fill: UI.muted, stroke: null, shadow: false, anchor: [0, 0.5] });
+    const count = kit.make('×0', { size: 20, strokeW: 4 });
     count.anchor.set(0, 0.5);
-    count.position.set(-WW / 2 + 50, 0);
     const pips = new Graphics();
-    // Placed right after the count each time it changes (see update).
-    pips.position.set(0, 0);
     const check = new Graphics();
     check.moveTo(-7, 0).lineTo(-2, 5).lineTo(8, -6).stroke({ width: 4.5, color: UI.ink, cap: 'round', join: 'round' });
     check.moveTo(-7, 0).lineTo(-2, 5).lineTo(8, -6).stroke({ width: 2.6, color: UI.good, cap: 'round', join: 'round' });
-    check.position.set(WW / 2 - 24, 0);
-    root.addChild(icon, count, pips, check);
+    root.addChild(slot, icon, name, species, count, pips, check);
     root.visible = false;
     rowsRoot.addChild(root);
-    rows.set(kind, { kind, root, icon, count, pips, check, pop: new Spring(1, 1, 300, 14), shown: -1, key: '', alpha: 1 });
+    rows.set(kind, { kind, root, slot, icon, name, species, count, laid: -1, iconK: 0.62, iconY: 0, pips, check, pop: new Spring(1, 1, 300, 14), shown: -1, key: '', alpha: 1 });
+  }
+  /** Card height by number of kinds this round (the well's content area is ~180 px). */
+  const cardH = (nk: number) => (nk <= 1 ? 146 : nk === 2 ? 82 : nk === 3 ? 54 : 41);
+  /** Icon centre (row-local) for the layout; the tall single-kind card shows the fish up top. */
+  const iconAt = (nk: number) => (nk <= 1 ? { x: 0, y: -34 } : nk === 2 ? { x: -WW / 2 + 38, y: -6 } : { x: -WW / 2 + 31, y: 0 });
+  function layRow(row: KindRow, nk: number): void {
+    if (row.laid === nk) return;
+    row.laid = nk;
+    const info = ENEMY_INFO[row.kind];
+    const h = cardH(nk);
+    const w = WW - 8;
+    const g = row.slot;
+    g.clear();
+    g.roundRect(-w / 2, -h / 2, w, h, 10).fill({ color: mixHex(info.color, 0x000000, 0.6), alpha: 0.34 }).stroke({ width: 1, color: info.color, alpha: 0.4 });
+    g.roundRect(-w / 2 + 3, -h / 2 + 6, 3.5, h - 12, 1.75).fill({ color: mixHex(info.color, 0xffffff, 0.25), alpha: 0.9 });
+    row.iconK = nk <= 1 ? 1.25 : nk === 2 ? 0.8 : nk === 3 ? 0.68 : 0.58;
+    const ic = iconAt(nk);
+    row.icon.position.set(ic.x, ic.y);
+    row.iconY = ic.y;
+    row.species.visible = nk <= 2;
+    if (nk <= 1) {
+      // Tall card: fish on top, then name, species, and the count line.
+      row.name.anchor.set(0.5, 0.5);
+      row.species.anchor.set(0.5, 0.5);
+      row.name.position.set(0, 10);
+      row.species.position.set(0, 25);
+      row.count.position.set(-30, h / 2 - 22);
+    } else {
+      row.name.anchor.set(0, 0.5);
+      row.species.anchor.set(0, 0.5);
+      const tx = -WW / 2 + (nk === 2 ? 66 : 56);
+      if (nk === 2) {
+        row.name.position.set(tx, -h / 2 + 17);
+        row.species.position.set(tx, -h / 2 + 32);
+        row.count.position.set(tx, h / 2 - 20);
+      } else {
+        row.name.position.set(tx, -h / 2 + (nk === 3 ? 13 : 10));
+        row.count.position.set(tx, h / 2 - (nk === 3 ? 16 : 13));
+      }
+    }
+    // Species text never exceeds the card.
+    row.species.scale.set(1);
+    const room = nk <= 1 ? WW - 24 : WW / 2 - 10 - row.species.x;
+    row.species.scale.set(Math.min(1, room / Math.max(1, row.species.width)));
+    row.count.style.fontSize = nk >= 4 ? 17 : nk <= 1 ? 22 : 20;
+    row.pips.y = row.count.y;
+    row.check.position.set(WW / 2 - 20, row.count.y);
+    row.shown = -1;
   }
   const roundKinds = new Set<EnemyKind>();
 
@@ -230,6 +313,48 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   const bonusBar = new Graphics();
   hud.addChild(bonusBar);
 
+  // HURRY: the bonus well pulses red, the side panels' rims glow red and red
+  // light bleeds in from the arena edges (soft, under every banner).
+  const hurryWell = new Graphics();
+  hurryWell.roundRect(RWX, 42, WW, 102, 12).fill({ color: UI.danger, alpha: 0.3 });
+  hurryWell.roundRect(RWX - 1, 41, WW + 2, 104, 13).stroke({ width: 2.5, color: 0xff7a66, alpha: 1 });
+  hurryWell.roundRect(RWX - 5, 37, WW + 10, 112, 17).stroke({ width: 8, color: UI.danger, alpha: 0.3 });
+  hurryWell.visible = false;
+  frames.addChild(hurryWell);
+  const hurryFrame = new Graphics();
+  for (const [x, y, w, h] of [
+    [LX, PANEL_LEFT.y, LW, PANEL_LEFT.h],
+    [RX, PANEL_RIGHT.y, RW, PANEL_RIGHT.h],
+  ]) {
+    hurryFrame.roundRect(x - 4, y - 4, w + 8, h + 8, 26).stroke({ width: 10, color: UI.danger, alpha: 0.2 });
+    hurryFrame.roundRect(x - 1, y - 1, w + 2, h + 2, 23).stroke({ width: 2.5, color: 0xff6a55, alpha: 0.85 });
+  }
+  hurryFrame.visible = false;
+  frames.addChild(hurryFrame);
+  const hurryEdge = new Container({ label: 'ui.hurryEdge' });
+  {
+    const D = 44;
+    const grad = vgrad([
+      [0, UI.danger, 0.5],
+      [1, UI.danger, 0],
+    ]);
+    const strip = (len: number) => new Graphics().rect(0, 0, len, D).fill(grad);
+    const top = strip(FIELD_W);
+    top.position.set(FIELD_X, FIELD_Y);
+    const bottom = strip(FIELD_W);
+    bottom.scale.y = -1;
+    bottom.position.set(FIELD_X, FIELD_Y + FIELD_H);
+    const left = strip(FIELD_H);
+    left.rotation = -Math.PI / 2;
+    left.position.set(FIELD_X, FIELD_Y + FIELD_H);
+    const right = strip(FIELD_H);
+    right.rotation = Math.PI / 2;
+    right.position.set(FIELD_X + FIELD_W, FIELD_Y);
+    hurryEdge.addChild(top, bottom, left, right);
+  }
+  hurryEdge.visible = false;
+  hud.addChildAt(hurryEdge, 0);
+
   lbl('MULTIPLIER', RCX, 170);
   const ringC = { x: RCX, y: 238 };
   const ring = new Graphics();
@@ -237,6 +362,16 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   const multTxt = kit.make('×1', { size: 34, strokeW: 6 });
   multTxt.position.set(ringC.x, ringC.y + 1);
   hud.addChild(multTxt);
+  // "×N MULTIPLIER" lands here, by the ring (its own slot: it never collides
+  // with an action callout in the arena).
+  const multBadge = new Container();
+  const multBadgeBg = new Graphics();
+  const multBadgeTxt = kit.make('×2 MULTIPLIER', { size: 13, strokeW: 3.5, spacing: 0.5 });
+  multBadge.addChild(multBadgeBg, multBadgeTxt);
+  multBadge.position.set(RCX, 291);
+  multBadge.visible = false;
+  hud.addChild(multBadge);
+  let multBadgeT = -1;
 
   lbl('LIVES', RCX, 328);
   const livesRoot = new Container();
@@ -309,6 +444,11 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   // ------------------------------------------------------------ state
   let shownScore = 0;
   let lastScore = 0;
+  // Roll-up: every score change rolls from what is shown to the exact value in
+  // ROLL seconds, so the readout is never more than ROLL behind the real score.
+  let rollFrom = 0;
+  let rollT = 1;
+  const ROLL = 0.2;
   const scoreBump = new Spring(1, 1, 380, 13);
   const roundBump = new Spring(1, 1, 300, 12);
   const bonusBump = new Spring(1, 1, 300, 12);
@@ -335,10 +475,20 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
       scoreBump.kick(e.points >= 1000 ? 7 : 4);
       scoreFlash = 1;
     }),
-    ctx.events.on('multiplierUp', () => {
+    ctx.events.on('multiplierUp', (e) => {
       multBump.kick(9);
       multFlash = 1;
-      sparks.emit(ringC.x, ringC.y, { count: 14, color: [UI.gold, 0xffffff, UI.coral], shape: 'star', speed: [80, 200], life: [0.4, 0.8], size: [0.5, 1.0] });
+      // Sparks leave from the ring's rim, outward (never across the ×N).
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.2;
+        sparks.emit(ringC.x + Math.cos(a) * 50, ringC.y + Math.sin(a) * 50, { count: 2, color: [UI.gold, 0xffffff, UI.coral], shape: 'star', speed: [70, 180], angle: a, spread: 0.7, life: [0.35, 0.7], size: [0.5, 1.0] });
+      }
+      setText(multBadgeTxt, `×${e.mult} MULTIPLIER`);
+      const w = multBadgeTxt.width + 20;
+      const heat = clamp01((e.mult - 1) / (MULT_MAX - 1));
+      multBadgeBg.clear();
+      pill(multBadgeBg, -w / 2, -12, w, 24, mix(0xffa142, 0xff5d4a, heat), 1, UI.ink);
+      multBadgeT = 0;
     }),
     ctx.events.on('multiplierReset', () => {
       multBump.kick(-4);
@@ -371,10 +521,14 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
     const s = ctx.getState();
     shownScore = s.score;
     lastScore = s.score;
+    rollFrom = s.score;
+    rollT = ROLL;
     roundKinds.clear();
+    for (const r of rows.values()) r.laid = -1;
     sparks.clear();
     lastLives = -1;
     newBestShown = false;
+    multBadgeT = -1;
     multFill = (s.mult - 1) / (MULT_MAX - 1);
     lastMult = s.mult;
     for (const ic of lifeIcons) ic.s.snap(0);
@@ -517,11 +671,26 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   function update(dt: number, s: Readonly<GameState>, app: AppView): void {
     time += dt;
 
-    // Score roll-up: fast exponential approach, integer display.
-    if (s.score < shownScore || Math.abs(s.score - shownScore) > 2e6) shownScore = s.score;
-    if (s.score !== lastScore) lastScore = s.score;
-    const diff = s.score - shownScore;
-    if (diff > 0) shownScore = Math.min(s.score, shownScore + Math.max(diff * (1 - Math.exp(-9 * dt)), 60 * dt * 10));
+    // Score roll-up (bounded: exact within ROLL s of the last change; tally
+    // ticks show the exact value with a bump instead of rolling).
+    if (s.score !== lastScore) {
+      if (s.score < shownScore || Math.abs(s.score - shownScore) > 2e6 || s.tally.active) {
+        shownScore = s.score;
+        rollFrom = s.score;
+        rollT = ROLL;
+        if (s.tally.active && s.score > lastScore) scoreBump.kick(2.5);
+      } else {
+        rollFrom = shownScore;
+        rollT = 0;
+      }
+      lastScore = s.score;
+    }
+    if (rollT < ROLL) {
+      rollT = Math.min(ROLL, rollT + dt);
+      shownScore = rollFrom + (s.score - rollFrom) * easeOutCubic(rollT / ROLL);
+    } else {
+      shownScore = s.score;
+    }
     setText(score, fmt(shownScore));
     const sb = scoreBump.step(dt);
     score.scale.set(Math.min(1.35, Math.max(0.85, sb)));
@@ -537,7 +706,7 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
     const beating = !s.demo && app.hiScore > 0 && s.score > app.hiScore;
     if (beating && !newBestShown) {
       newBestShown = true;
-      sparks.emit(LCX, 222, { count: 12, color: [UI.gold, 0xffffff], shape: 'star', speed: [50, 150], life: [0.4, 0.8] });
+      for (const sx of [-1, 1]) sparks.emit(LCX + sx * 56, 214, { count: 7, color: [UI.gold, 0xffffff], shape: 'star', speed: [50, 150], angle: sx < 0 ? Math.PI : 0, spread: 1.6, life: [0.4, 0.8] });
     }
     setText(bestLbl, beating ? 'NEW BEST!' : 'BEST');
     bestLbl.tint = beating ? mix(UI.gold, 0xffffff, 0.5 + 0.5 * Math.sin(time * 8)) : 0xffffff;
@@ -545,21 +714,42 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
     setText(round, String(s.round));
     round.scale.set(roundBump.step(dt));
     setText(roundName, s.roundName);
+    // Finale accent for the whole of round 8 (each lap).
+    const finale = (((s.round - 1) % ROUND_COUNT) + ROUND_COUNT) % ROUND_COUNT === ROUND_COUNT - 1;
+    finaleGlow.visible = finaleLbl.visible = finale;
+    roundLbl.visible = !finale;
+    for (const st of finaleStars) st.visible = finale;
+    if (finale) {
+      const p = 0.5 + 0.5 * Math.sin(time * 3.2);
+      finaleGlow.alpha = 0.6 + 0.4 * p;
+      round.tint = mix(0xffe7a3, 0xffb3e6, p);
+      roundName.tint = mix(UI.gold, 0xffffff, 0.3);
+      finaleLbl.tint = mix(0xffffff, 0xffe0f4, p);
+      finaleStars.forEach((st, i) => {
+        st.rotation = time * (i ? -1.2 : 1.2);
+        st.scale.set(0.85 + 0.25 * Math.abs(Math.sin(time * 2.6 + i * 1.6)));
+      });
+    } else {
+      round.tint = 0xffffff;
+      roundName.tint = 0xffffff;
+    }
 
     // Enemies by kind.
     for (const k of ENEMY_KINDS) if (s.enemiesLeft.byKind[k] > 0) roundKinds.add(k);
     let anyRow = false;
     const order = ENEMY_KINDS.filter((k) => roundKinds.has(k));
-    // Few kinds: bigger rows that fill the well.
-    const big = order.length <= 2 ? 1.12 : order.length === 3 ? 1.05 : 1;
-    const step = order.length > 3 ? 40 : 46;
-    let ry = 478 - ((order.length - 1) * step * big) / 2;
+    // Few kinds: bigger cards that fill the well (content area ~394..570).
+    const nk = order.length;
+    const h = cardH(nk);
+    const gap = 6;
+    let ry = 482 - ((nk - 1) * (h + gap)) / 2;
     for (const k of ENEMY_KINDS) {
       const row = rows.get(k)!;
       const on = roundKinds.has(k);
       row.root.visible = on;
       if (!on) continue;
       anyRow = true;
+      layRow(row, nk);
       const n = s.enemiesLeft.byKind[k];
       let alive = 0;
       let eggs = 0;
@@ -572,28 +762,28 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
       if (row.shown !== n) {
         if (row.shown > n) {
           row.pop.kick(8);
-          sparks.emit(LCX + row.icon.x * big, ry, { count: 6, color: [ENEMY_INFO[k].color, 0xffffff], shape: 'dot', speed: [40, 120], life: [0.3, 0.6], size: [0.3, 0.6] });
+          sparks.emit(LCX + row.icon.x, ry, { count: 6, color: [ENEMY_INFO[k].color, 0xffffff], shape: 'dot', speed: [40, 120], life: [0.3, 0.6], size: [0.3, 0.6] });
         }
         row.shown = n;
         setText(row.count, `×${n}`);
-        row.pips.x = Math.min(WW / 2 - 42, row.count.x + row.count.width + 6);
+        row.pips.x = Math.min(WW / 2 - 40, row.count.x + row.count.width + 6);
       }
       if (row.key !== key) {
         row.key = key;
         drawPips(row, alive, eggs);
       }
       const done = n === 0;
-      row.alpha = damp(row.alpha, done ? 0.55 : 1, 8, dt);
-      row.icon.alpha = row.count.alpha = row.alpha;
+      row.alpha = damp(row.alpha, done ? 0.5 : 1, 8, dt);
+      row.icon.alpha = row.count.alpha = row.name.alpha = row.species.alpha = row.alpha;
+      row.slot.alpha = 0.5 + 0.5 * row.alpha;
       row.check.visible = done;
       row.pips.visible = !done;
       row.root.y = ry;
       const ps = row.pop.step(dt);
-      row.icon.scale.set(0.62 * ps);
-      row.root.scale.set(big);
+      row.icon.scale.set(row.iconK * ps);
       row.icon.rotation = Math.sin(time * 2 + ry) * 0.05;
-      row.icon.y = Math.sin(time * 2.4 + ry * 0.1) * 1.5;
-      ry += step * big;
+      row.icon.y = row.iconY + Math.sin(time * 2.4 + ry * 0.1) * 1.5;
+      ry += h + gap;
     }
     allClear.visible = !anyRow && s.phase === 'clear';
 
@@ -604,6 +794,15 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
     if (hurry !== prevHurry) prevHurry = hurry;
     bonus.visible = !hurry;
     hurryTxt.visible = hurry;
+    const hurryOn = hurry && s.phase === 'play';
+    hurryWell.visible = hurryFrame.visible = hurryEdge.visible = hurryOn;
+    if (hurryOn) {
+      // Urgent but calm: one heartbeat-like pulse, about 1.1 per second.
+      const beat = Math.pow(0.5 + 0.5 * Math.sin(time * 7), 2);
+      hurryWell.alpha = 0.45 + 0.55 * beat;
+      hurryFrame.alpha = 0.35 + 0.65 * beat;
+      hurryEdge.alpha = 0.3 + 0.45 * beat;
+    }
     const bscale = bonusBump.step(dt);
     if (hurry) {
       hurryTxt.scale.set(bscale * (1 + 0.06 * Math.sin(time * 14)));
@@ -654,6 +853,18 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
     multTxt.scale.set(mb);
     const heat = clamp01((s.mult - 1) / (MULT_MAX - 1));
     multTxt.tint = mix(0xd8f6ff, 0xffd166, heat);
+    if (multBadgeT >= 0) {
+      multBadgeT += dt;
+      const k = clamp01(multBadgeT / 0.14);
+      const hold = 1.7;
+      multBadge.visible = multBadgeT < hold + 0.3;
+      multBadge.scale.set((2.1 - 1.1 * easeOutCubic(k)) * (1 + 0.04 * Math.sin(time * 9) * (k >= 1 ? 1 : 0)));
+      multBadge.alpha = clamp01(multBadgeT / 0.04) * (1 - clamp01((multBadgeT - hold) / 0.3));
+      multBadge.rotation = -0.05 + Math.sin(time * 5) * 0.02;
+      if (multBadgeT > hold + 0.3) multBadgeT = -1;
+    } else {
+      multBadge.visible = false;
+    }
 
     // Lives: up to 4 tiny Clawds, from 5 on 3 of them plus "+n".
     const shownLives = livesShown(s.lives);

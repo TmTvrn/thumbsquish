@@ -177,17 +177,21 @@ export function createTitle(ctx: RenderContext, kit: TextKit) {
   root.addChild(sparks.root);
 
   // ------------------------------------------------------------ logo
+  // The logo block sits in the key art's open water at the top (scaled to
+  // LOGO_K) so the fish below it read as characters, not clutter behind it.
+  const LOGO_K = 0.74;
+  const LOGO_Y = 104;
   const logo = new Container();
-  logo.position.set(640, 178);
+  logo.position.set(640, LOGO_Y);
   root.addChild(logo);
   // Soft ink vignette behind the logo + tagline so they read on busy key art.
   const halo = new Sprite(softDiscTexture());
   halo.anchor.set(0.5);
-  halo.width = 1120;
-  halo.height = 470;
-  halo.y = 26;
+  halo.width = 1180;
+  halo.height = 420;
+  halo.y = 20;
   halo.tint = UI.inkDeep;
-  halo.alpha = 0.5;
+  halo.alpha = 0.55;
   logo.addChild(halo);
   const deco = new Container();
   logo.addChild(deco);
@@ -211,7 +215,7 @@ export function createTitle(ctx: RenderContext, kit: TextKit) {
     }
     tagline.addChild(g, t);
   }
-  tagline.position.set(0, 146);
+  tagline.position.set(0, 138);
   logo.addChild(tagline);
   const logoBubbles = [
     { x: -400, y: -40, r: 22, ph: 0 },
@@ -439,13 +443,13 @@ export function createTitle(ctx: RenderContext, kit: TextKit) {
 
     // Logo: drops in on entry; compact at the top while the demo plays (with art).
     const compact = hasArt ? demo : 0;
-    logo.scale.set(lerp(1, 0.62, compact));
-    logo.y = lerp(178, 118, compact);
+    logo.scale.set(lerp(LOGO_K, 0.6, compact));
+    logo.y = lerp(LOGO_Y, 112, compact);
     tagline.alpha = 1 - compact;
-    halo.alpha = 0.5 * (1 - compact);
+    halo.alpha = 0.55 * (1 - compact);
     // The chip keeps its own size under the shrunken logo.
     demoChip.scale.set(1 / logo.scale.x);
-    demoChip.y = 146 - 14 * compact;
+    demoChip.y = 138 - 6 * compact;
     const words = [top, main];
     let idx = 0;
     for (const wd of words) {
@@ -476,7 +480,8 @@ export function createTitle(ctx: RenderContext, kit: TextKit) {
       b.g.scale.set(0.96 + 0.04 * Math.sin(time * 3 + b.ph));
     }
     const tk = clamp01((t - 0.55) / 0.4);
-    tagline.scale.set(0.85 + 0.15 * easeOutBack(tk));
+    // Counter the logo's scale a little so the tagline stays readable (~15 px).
+    tagline.scale.set((0.85 + 0.15 * easeOutBack(tk)) * 1.15);
     tagline.alpha *= tk;
 
     // Start button.
