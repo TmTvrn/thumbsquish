@@ -63,6 +63,8 @@ interface Painter {
   vents: Pt[];
   /** Tinted copies of decor art, shared by stamps with the same tint. */
   tinted: Map<string, HTMLCanvasElement>;
+  /** 0 = first visit of the biome in the lap, 1 = second visit (its own time of day). */
+  variant: number;
 }
 
 export interface FloorArt {
@@ -83,7 +85,7 @@ const NEEDS: Record<BiomeId, DecorName[]> = {
   abyss: ['vent', 'rock_a'],
 };
 
-export async function buildFloorArt(assets: AssetStore, biome: BiomeId, round: number): Promise<FloorArt | null> {
+export async function buildFloorArt(assets: AssetStore, biome: BiomeId, round: number, variant = 0): Promise<FloorArt | null> {
   if (typeof document === 'undefined') return null;
   const names = NEEDS[biome];
   const texs = await Promise.all(names.map((n) => decorTexture(assets, n)));
@@ -104,7 +106,7 @@ export async function buildFloorArt(assets: AssetStore, biome: BiomeId, round: n
 
   let glowCanvas: HTMLCanvasElement | null = null;
   let glow: G2 | null = null;
-  if (biome === 'abyss' || biome === 'wreck') {
+  if (biome === 'abyss' || biome === 'wreck' || (biome === 'reef' && variant)) {
     glowCanvas = document.createElement('canvas');
     glowCanvas.width = Math.ceil(W * GS);
     glowCanvas.height = Math.ceil(H * GS);
@@ -116,14 +118,19 @@ export async function buildFloorArt(assets: AssetStore, biome: BiomeId, round: n
     }
   }
 
-  const p: Painter = { g, glow, rng: makeRng(seedOf(biome, round)), img, vents: [], tinted: new Map() };
+  const p: Painter = { g, glow, rng: makeRng(seedOf(biome, round)), img, vents: [], tinted: new Map(), variant };
   try {
     PAINT[biome](p);
+    // Golden late afternoon: the low sun throws every shell and tuft a long shadow.
+    if (biome === 'shallows' && variant) {
+      longShadows(g, canvas);
+      goldenWash(g);
+    }
   } catch (err) {
     // Art is decoration: a failure leaves the plain floor, never a dead module.
     console.warn('[env] floor art failed', err);
   }
-  muteArt(g, canvas.width, canvas.height, MUTE[biome]);
+  muteArt(g, canvas.width, canvas.height, (variant && MUTE2[biome]) || MUTE[biome]);
 
   const tex = Texture.from(canvas);
   const gtex = glowCanvas ? Texture.from(glowCanvas) : null;
@@ -163,6 +170,42 @@ const MUTE: Record<BiomeId, Mute | null> = {
   // Cyan lichen / fissures: their glow lives in the emissive map, the art is dark.
   abyss: null,
 };
+
+/** Second-visit grades (time of day). */
+const MUTE2: Partial<Record<BiomeId, Mute>> = {
+  // Golden hour: everything warms toward amber.
+  shallows: { sat: 0.85, tint: 0, rgb: [0, 0, 0], dim: 1 },
+  // Twilight: coral greys into the teal water.
+  reef: { sat: 0.4, tint: 0.34, rgb: [60, 150, 150], dim: 0.8 },
+  // Deeper, lantern-lit: the wood warms and sinks further into the murk.
+  wreck: { sat: 1, tint: 0.14, rgb: [210, 150, 90], dim: 0.88 },
+};
+
+/**
+ * Long low-sun shadows: the art's own silhouette, darkened, blurred and cast
+ * down-right under the art (destination-over, so the art stays on top).
+ */
+function longShadows(g: G2, canvas: HTMLCanvasElement): void {
+  const sh = document.createElement('canvas');
+  sh.width = canvas.width;
+  sh.height = canvas.height;
+  const sg = sh.getContext('2d');
+  if (!sg) return;
+  sg.drawImage(canvas, 0, 0);
+  sg.globalCompositeOperation = 'source-in';
+  sg.fillStyle = 'rgba(92,58,24,0.5)';
+  sg.fillRect(0, 0, sh.width, sh.height);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'destination-over';
+  g.filter = `blur(${2 * S}px)`;
+  // Smeared along the light: a few offsets build one long soft streak.
+  for (let k = 1; k <= 4; k++) {
+    g.globalAlpha = 0.55 - k * 0.08;
+    g.drawImage(sh, 7 * k * S, 3.5 * k * S);
+  }
+  g.restore();
+}
 
 function muteArt(g: G2, w: number, h: number, m: Mute | null): void {
   if (!m) return;
@@ -424,22 +467,26 @@ function paintShallows(p: Painter): void {
 function kelpShadows(p: Painter): void {
   const { g, rng } = p;
   const LS = 0.42;
+  // Golden hour: the low sun from the left casts every kelp shadow long and
+  // the same way, in cool violet-blue against the warm sand.
+  const gold = p.variant > 0;
+  const col = gold ? 'rgb(64,70,128)' : 'rgb(30,64,82)';
   const c = layer(
     W,
     H,
     (t) => {
-      t.fillStyle = 'rgb(30,64,82)';
-      t.strokeStyle = 'rgb(30,64,82)';
-      const n = 8;
+      t.fillStyle = col;
+      t.strokeStyle = col;
+      const n = gold ? 9 : 8;
       for (let i = 0; i < n; i++) {
-        const left = i % 2 === 0;
-        const y0 = rr(rng, 30, H - 30);
-        const dir = (left ? 0 : Math.PI) + (left ? 1 : -1) * rr(rng, -0.15, 0.45);
-        const len = rr(rng, 170, 300);
+        const left = gold ? i % 3 !== 2 : i % 2 === 0;
+        const y0 = gold ? (left ? rr(rng, -60, H - 60) : -12) : rr(rng, 30, H - 30);
+        const dir = gold ? 0.32 + rr(rng, -0.05, 0.05) : (left ? 0 : Math.PI) + (left ? 1 : -1) * rr(rng, -0.15, 0.45);
+        const len = gold ? rr(rng, 480, 720) : rr(rng, 170, 300);
         const amp = rr(rng, 8, 16);
         const lam = rr(rng, 70, 110);
         const ph = rng() * TAU;
-        const x0 = left ? -12 : W + 12;
+        const x0 = gold ? (left ? -12 : rr(rng, 120, W - 200)) : left ? -12 : W + 12;
         const pts: Pt[] = [];
         for (let s = 0; s <= len; s += 6) {
           const off = Math.sin((s / lam) * TAU + ph) * amp * (s / len);
@@ -466,20 +513,34 @@ function kelpShadows(p: Painter): void {
       // Fade toward the middle of the board.
       t.globalCompositeOperation = 'destination-in';
       const gr = t.createLinearGradient(0, 0, W, 0);
+      const mid = gold ? 0.45 : 0.15;
       gr.addColorStop(0, 'rgba(0,0,0,1)');
       gr.addColorStop(0.3, 'rgba(0,0,0,0.7)');
-      gr.addColorStop(0.5, 'rgba(0,0,0,0.15)');
-      gr.addColorStop(0.7, 'rgba(0,0,0,0.7)');
-      gr.addColorStop(1, 'rgba(0,0,0,1)');
+      gr.addColorStop(0.5, `rgba(0,0,0,${mid})`);
+      gr.addColorStop(0.7, `rgba(0,0,0,${gold ? 0.55 : 0.7})`);
+      gr.addColorStop(1, `rgba(0,0,0,${gold ? 0.6 : 1})`);
       t.fillStyle = gr;
       t.fillRect(0, 0, W, H);
     },
     LS,
   );
   g.save();
-  g.globalAlpha = 0.58;
+  g.globalAlpha = gold ? 0.66 : 0.58;
   g.imageSmoothingQuality = 'high';
   g.drawImage(c, 0, 0, W, H);
+  g.restore();
+}
+
+/** Golden-hour light over the sand: brighter gold from the sun side, deeper amber away from it. */
+function goldenWash(g: G2): void {
+  const gr = g.createLinearGradient(0, 0, W, H * 0.6);
+  gr.addColorStop(0, 'rgba(255,214,130,0.22)');
+  gr.addColorStop(0.55, 'rgba(250,170,80,0.2)');
+  gr.addColorStop(1, 'rgba(232,128,60,0.3)');
+  g.save();
+  g.globalCompositeOperation = 'destination-over';
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, H);
   g.restore();
 }
 
@@ -667,6 +728,12 @@ function seagrass(g: G2, rng: Rng, x: number, y: number, h: number): void {
 
 const CORAL_WASH = ['#ff8a5c', '#ffb347', '#ff7a8a', '#f2d36b', '#ff9e6b'];
 const BRAIN_COLS = ['#d9a85a', '#a9c46a', '#d98a6a', '#cfae7a', '#e0b860'];
+/** Twilight tufts: cool, pale-tipped (their glow is in the emissive map). */
+const TUFT_GLOW: Array<[string, string]> = [
+  ['#5fd0b0', '#d8fff0'],
+  ['#7fe0a0', '#eaffd8'],
+  ['#6fc8d8', '#e0fbff'],
+];
 const TUFT_COLS: Array<[string, string]> = [
   ['#7fd07a', '#e8ffb0'],
   ['#f0a060', '#ffe0a0'],
@@ -699,7 +766,16 @@ function paintReef(p: Painter): void {
       const y = gd.y + Math.sin(a) * d * 0.7 + 6;
       const kind = rng();
       if (kind < 0.25) items.push({ y, draw: () => brainCoral(g, rng, x, y - 8, rr(rng, 13, 18), pick(rng, BRAIN_COLS)) });
-      else if (kind < 0.45) items.push({ y, draw: () => anemoneTuft(g, rng, x, y - 6, rr(rng, 11, 15), pick(rng, TUFT_COLS)) });
+      else if (kind < 0.45 || (p.variant && kind < 0.6)) {
+        items.push({
+          y,
+          draw: () => {
+            const r = rr(rng, 11, 15);
+            anemoneTuft(g, rng, x, y - 6, r, pick(rng, p.variant ? TUFT_GLOW : TUFT_COLS));
+            glowDot(p.glow, x, y - 6, r * 3.2, '110,255,210', 0.7);
+          },
+        });
+      }
       else if (kind < 0.85) items.push({ y, draw: () => coralStamp(p, pick(rng, ['coral_a', 'coral_b', 'coral_b', 'anemone'] as const), x, y, rr(rng, 36, 52)) });
       else items.push({ y, draw: () => seaFan(g, rng, x, y, rr(rng, 32, 42), pick(rng, ['#e0874a', '#e0b048', '#ea7a6a'])) });
     }
@@ -723,6 +799,8 @@ function coralStamp(p: Painter, name: DecorName, x: number, y: number, h: number
   const wash = name === 'anemone' ? pick(rng, ['#9be070', '#ffb062', '#7fe0c0']) : pick(rng, CORAL_WASH);
   const washAmt = name === 'anemone' ? pick(rng, [0.45, 0.55]) : pick(rng, [0.15, 0.25, 0.35]);
   stamp(p, name, x, y, h, { flip: rng() < 0.5, rot: rr(rng, -0.1, 0.1), wash, washAmt, alpha: 0.74, shadow: 0.28 });
+  // Twilight: anemones glow (teal-green, breathing in the caustics pass).
+  if (name === 'anemone') glowDot(p.glow, x, y - h * 0.45, h * 1.1, '110,255,210', 0.75);
 }
 
 function sandPatch(g: G2, rng: Rng, x: number, y: number, r: number): void {
@@ -899,6 +977,12 @@ function paintWreck(p: Painter): void {
   coils.slice(0, 2 + (rng() < 0.5 ? 1 : 0)).forEach((c) => ropeCoil(g, rng, c.x, c.y, rr(rng, 22, 30)));
   const cy0 = rr(rng, 240, 420);
   chain(g, rng, { x: -10, y: cy0 }, { x: rr(rng, 220, 320), y: cy0 + rr(rng, 40, 110) }, { x: rr(rng, 360, 470), y: cy0 + rr(rng, -40, 30) });
+
+  // Deeper visit: ship's lanterns fallen on the deck, still burning.
+  if (p.variant) {
+    const spots = scatter(rng, 5, 260, 60);
+    for (const pt of spots) lantern(p, pt.x, pt.y, rr(rng, -0.6, 0.6));
+  }
 
   // Murk: silt drifts and algae creeping over everything.
   for (let i = 0; i < 9; i++) {
@@ -1139,6 +1223,43 @@ function porthole(p: Painter, ox: number, oy: number, rot: number, lx: number, l
   const c = Math.cos(rot);
   const s = Math.sin(rot);
   glowDot(p.glow, ox + lx * c - ly * s, oy + lx * s + ly * c, r * 1.7, '110,230,220', 0.55);
+}
+
+/** A brass ship's lantern lying on its side, with a warm glow in the emissive map. */
+function lantern(p: Painter, x: number, y: number, rot: number): void {
+  const g = p.g;
+  softEllipse(g, x + 3, y + 5, 20, 12, '0,0,0', 0.5);
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  // Glass body (warm, dim: the light itself lives in the emissive map).
+  const gl = g.createLinearGradient(-9, 0, 9, 0);
+  gl.addColorStop(0, '#6a4a22');
+  gl.addColorStop(0.5, '#b88a48');
+  gl.addColorStop(1, '#5a3c1a');
+  g.fillStyle = gl;
+  g.beginPath();
+  g.roundRect(-9, -13, 18, 26, 5);
+  g.fill();
+  // Iron frame, cap and bail.
+  g.strokeStyle = '#2a2218';
+  g.lineWidth = 2.2;
+  g.stroke();
+  for (const bx of [-4.5, 4.5]) {
+    g.beginPath();
+    g.moveTo(bx, -13);
+    g.lineTo(bx, 13);
+    g.stroke();
+  }
+  g.fillStyle = '#3a3024';
+  g.fillRect(-11, -17, 22, 5);
+  g.fillRect(-11, 12, 22, 5);
+  g.beginPath();
+  g.arc(0, -19, 6, Math.PI, 0);
+  g.stroke();
+  g.restore();
+  glowDot(p.glow, x, y, 64, '255,196,110', 0.9);
+  glowDot(p.glow, x, y, 18, '255,226,170', 0.9);
 }
 
 function glowDot(g: G2 | null, x: number, y: number, r: number, rgb: string, a: number): void {

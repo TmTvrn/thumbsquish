@@ -414,7 +414,9 @@ void main() {
     vec2 b = beams(w, uTime);
     vec2 dv = w - vec2(640.0, -520.0);
     float grain = 0.7 + 0.3 * n1(length(dv) * 0.018 - uTime * 0.9);
-    c += (uBeamA * b.x + uBeamB * b.y * 0.85) * grain * uBeam * mix(1.0, 0.1, inside);
+    // The accent beam (magenta) stays off the board entirely; the cyan one
+    // only grazes it.
+    c += (uBeamA * b.x * mix(1.0, 0.1, inside) + uBeamB * b.y * 0.85 * (1.0 - inside)) * grain * uBeam;
   }
   finalColor = vec4(c, 0.0);
 }

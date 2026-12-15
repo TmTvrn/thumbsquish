@@ -46,7 +46,7 @@ import { BIOMES, FIELD_H, FIELD_W, FIELD_X, FIELD_Y, ROUND_COUNT, VIEW_H, VIEW_W
 import type { WallSide } from '../../sim/events';
 import type { BiomeId, GameState } from '../../sim/types';
 import type { RenderContext, RenderModule } from '../context';
-import { DECOR_NAMES, FINALE, LOOKS, type BiomeLook } from './biomes';
+import { DECOR_NAMES, FINALE, LOOKS, decorFor, lookFor, visitOf, type BiomeLook } from './biomes';
 import { createDecorSet, decorTexture, type DecorSet } from './decor';
 import { buildFloorArt, type FloorArt } from './floorart';
 import { createRim } from './rim';
@@ -59,6 +59,9 @@ const TRANSITION = 1.8;
 
 interface Slot {
   biome: BiomeId;
+  /** Biome + visit (the second visit of a biome in a lap has its own look). */
+  key: string;
+  look: BiomeLook;
   k: number;
   ready: boolean;
   vista: Sprite;
@@ -86,16 +89,17 @@ function pickLook(l: BiomeLook): Look {
   return out;
 }
 
-const lookCache = new Map<BiomeId, Look>();
-/** The (immutable) blendable look of a biome, cached so the per-frame blend allocates nothing. */
-function lookOf(biome: BiomeId): Look {
-  let l = lookCache.get(biome);
+const lookCache = new Map<string, Look>();
+/** The (immutable) blendable look of a biome visit, cached so the per-frame blend allocates nothing. */
+function lookOf(key: string, biome: BiomeId, visit: number): Look {
+  let l = lookCache.get(key);
   if (!l) {
-    l = pickLook(LOOKS[biome]);
-    lookCache.set(biome, l);
+    l = pickLook(lookFor(biome, visit));
+    lookCache.set(key, l);
   }
   return l;
 }
+const keyOf = (biome: BiomeId, visit: number): string => (visit ? `${biome}:${visit}` : biome);
 
 function blendLook(out: Look, a: Look, b: Look, k: number): void {
   for (const key of COLOR_KEYS) out[key] = lerpColor(a[key], b[key], k);
@@ -225,7 +229,8 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
 
   // ------------------------------------------------------------ state
   const slots: Slot[] = [];
-  let target: BiomeId | null = null;
+  let target: string | null = null;
+  let targetLook: Look | null = null;
   const look: Look = pickLook(LOOKS.shallows);
   let lookFrom: Look = pickLook(LOOKS.shallows);
   let lookK = 1;
@@ -242,21 +247,21 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
   }
 
   // ------------------------------------------------------------ slots
-  async function makeSlot(biome: BiomeId): Promise<Slot> {
-    const lk = LOOKS[biome];
+  async function makeSlot(biome: BiomeId, visit: number): Promise<Slot> {
+    const lk = lookFor(biome, visit);
     const vista = new Sprite();
     vista.anchor.set(0.5);
     vista.tint = lk.vistaTint;
     const seabed = createSeabedBake(renderer, lk, useShader);
-    const slot: Slot = { biome, k: 0, ready: false, vista, seabed, decor: null, art: null, dead: false };
+    const slot: Slot = { biome, key: keyOf(biome, visit), look: lk, k: 0, ready: false, vista, seabed, decor: null, art: null, dead: false };
     const res = floorResolution();
     seabed.bake(null, res); // procedural right away; the texture and floor art replace it below
     // The floor art is laid out per round, so the two rounds of a biome differ.
     const [vtex, stex, decor, art] = await Promise.all([
       vistaTexture(ctx.assets, biome),
       ctx.assets.get(`seabed_${biome}`),
-      createDecorSet(ctx.assets, biome, lk),
-      buildFloorArt(ctx.assets, biome, ctx.getState().round),
+      createDecorSet(ctx.assets, biome, lk, decorFor(biome, visit)),
+      buildFloorArt(ctx.assets, biome, ctx.getState().round, visit),
     ]);
     if (slot.dead) {
       decor.destroy();
@@ -291,14 +296,16 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
     slot.art = null;
   }
 
-  async function setBiome(biome: BiomeId, instant: boolean): Promise<void> {
-    target = biome;
+  async function setBiome(biome: BiomeId, visit: number, instant: boolean): Promise<void> {
+    const key = keyOf(biome, visit);
+    target = key;
+    targetLook = lookOf(key, biome, visit);
     lookFrom = { ...look };
     lookK = instant ? 1 : 0;
-    if (instant) blendLook(look, lookFrom, lookOf(biome), 1);
-    const slot = await makeSlot(biome);
+    if (instant) blendLook(look, lookFrom, targetLook, 1);
+    const slot = await makeSlot(biome, visit);
     if (slot.dead) return;
-    if (target !== biome) {
+    if (target !== key) {
       // Superseded while loading.
       destroySlot(slot);
       return;
@@ -319,8 +326,8 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
     await Promise.all(DECOR_NAMES.map((n) => decorTexture(ctx.assets, n)));
   })();
 
-  const initial = ctx.getState().biome;
-  await setBiome(initial, true);
+  const initial = ctx.getState();
+  await setBiome(initial.biome, visitOf(initial.biome, initial.round), true);
 
   // ------------------------------------------------------------ motes and fish
   const rng = makeRng(424242);
@@ -477,7 +484,8 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
       const wdt = ctx.time.worldDt;
       const t = ctx.time.world;
 
-      if (state.biome !== target) void setBiome(state.biome, false);
+      const visit = visitOf(state.biome, state.round);
+      if (keyOf(state.biome, visit) !== target) void setBiome(state.biome, visit, false);
 
       // Transition progress (real time so it also completes while held).
       const top = slots[slots.length - 1];
@@ -493,8 +501,8 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
           while (slots.length > 1) destroySlot(slots.shift()!);
         }
       }
-      if (lookK <= 1 && target) {
-        blendLook(look, lookFrom, lookOf(target), smoothstep(0, 1, Math.min(1, lookK)));
+      if (lookK <= 1 && targetLook) {
+        blendLook(look, lookFrom, targetLook, smoothstep(0, 1, Math.min(1, lookK)));
       }
       const waterKey = `${look.waterTop}|${look.waterBottom}`;
       if (layoutDirty || waterKey !== lastWaterKey) {
@@ -554,7 +562,7 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
         causticRes.uGlowMap = (mapTex ?? Texture.WHITE).source;
         glowMapTex = mapTex;
       }
-      const lichenK = mapSlot ? LOOKS[mapSlot.biome].lichen * mapV * (1 + FINALE.lichenBoost * fin) : 0;
+      const lichenK = mapSlot ? mapSlot.look.lichen * mapV * (1 + FINALE.lichenBoost * fin) : 0;
       const fxKey = `${t}|${look.caustic}|${look.rays}|${look.causticStrength}|${look.rayStrength}|${hurryAmt}|${glow}|${fin}|${coronaS}|${lichenK}|${look.shaft}|${glowMapTex?.uid}|${causticRT?.uid}|${raysRT?.uid}|${coronaRT?.uid}`;
       const fxDirty = fxKey !== lastFxKey;
       lastFxKey = fxKey;
@@ -615,7 +623,8 @@ export async function createEnv(ctx: RenderContext): Promise<RenderModule> {
       // Plankton drifting over the floor (under every entity): pale silt in
       // sunlit water, glowing cyan / violet specks in the deep.
       const plankN = (low ? 0.5 : 1) * lerp(look.plankton, Math.max(look.plankton, FINALE.plankton), fin);
-      const plankC2 = fin > 0.001 ? lerpColor(look.mote2, FINALE.accent, fin * 0.7) : look.mote2;
+      // (Over the board: the cyan partner, never the magenta accent.)
+      const plankC2 = fin > 0.001 ? lerpColor(look.mote2, FINALE.accent2, fin * 0.7) : look.mote2;
       for (let i = 0; i < snow.length; i++) {
         const m = snow[i];
         const on = Math.min(1, Math.max(0, plankN - i));

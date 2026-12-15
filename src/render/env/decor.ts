@@ -43,12 +43,12 @@ export interface DecorSet {
   destroy(): void;
 }
 
-export async function createDecorSet(assets: AssetStore, biome: BiomeId, look: BiomeLook): Promise<DecorSet> {
+export async function createDecorSet(assets: AssetStore, biome: BiomeId, look: BiomeLook, placements: readonly DecorPlacement[] = DECOR[biome]): Promise<DecorSet> {
   const root = new Container({ label: `env.decor.${biome}` });
   const items: Array<{ s: Sprite; p: DecorPlacement; ph: number }> = [];
   const streams: Stream[] = [];
   const rng = makeRng(biome.length * 7919 + 13);
-  const list = [...DECOR[biome]].sort((a, b) => (b.depth ?? 0) - (a.depth ?? 0));
+  const list = [...placements].sort((a, b) => (b.depth ?? 0) - (a.depth ?? 0));
   const textures = await Promise.all(list.map((p) => decorTexture(assets, p.name)));
 
   list.forEach((p, i) => {
