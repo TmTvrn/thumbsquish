@@ -20,8 +20,8 @@
  * no first-encounter card. At rest the stick is a small translucent ghost
  * ring; it grows to full size under a thumb.
  *
- * The fullscreen button (top-left on the title, bottom-left on pause / game
- * over, under the pause button in touch play) is also here (Pixi events). Stick/push/pause input is read from DOM pointer events on the canvas, so
+ * The fullscreen button (top-left on the title and, for touch players, on
+ * pause / game over; under the pause button in touch play) is also here (Pixi events). Stick/push/pause input is read from DOM pointer events on the canvas, so
  * several fingers work at once and ui screens (which use Pixi events) are
  * never blocked: when the controls are hidden this module ignores pointers.
  */
@@ -299,8 +299,8 @@ export function createTouchControls(o: TouchControlsOptions): TouchControls {
     if (where === 'play') fs.position.set(home.fs.x, home.fs.y);
     // Title: top-left, mirroring the ui's mute button in the top-right corner.
     else if (where === 'title') fs.position.set(Math.max(edges.l, 0) + m, Math.max(edges.t, 0) + m);
-    // Pause / game over: bottom-left corner, over the dimmed side panel, never over the board.
-    else fs.position.set(Math.max(edges.l, 0) + m, Math.min(edges.b, 720) - m);
+    // Pause / game over (touch only): top-left like the title, over the dimmed logo, never the board.
+    else fs.position.set(Math.max(edges.l, 0) + m, Math.max(edges.t, 0) + m);
   }
 
   // ------------------------------------------------------------ pointers

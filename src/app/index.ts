@@ -551,7 +551,8 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
       if (rotateCovering()) return false;
       if (mode === 'play') return touchUi && !card ? 'play' : false;
       if (mode === 'title') return modeT > 0.4 ? 'title' : false;
-      return mode === 'pause' || mode === 'over' ? 'menu' : false;
+      // Menus: touch players only (keyboard players have F); it never sits on the controls legend.
+      return (mode === 'pause' || mode === 'over') && touchUi ? 'menu' : false;
     },
     fullscreenSupported,
     isFullscreen,
