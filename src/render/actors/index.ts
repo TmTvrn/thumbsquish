@@ -142,6 +142,8 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       v = new FishView(e.id, e.kind, e.phase);
       fish.set(e.id, v);
       entities.addChild(v.root);
+      v.marks.zIndex = 1000001;
+      entities.addChild(v.marks);
       shadows.addChild(v.shadow);
     }
     lerpPos(e, alpha, at);
@@ -156,7 +158,7 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
     }
     v.update(e, frame);
     if (e.state === 'charge' && e.aim) v.drawAim(aim, aimGlows, aimHalos, e, at, ctx.time.world);
-    else if (e.state === 'windup' && e.windup) v.drawTell(tells, tellGlows, tellHalos, e, at, e.windup.push ? laneCells(at, e.windup.dir) : 0);
+    else if (e.state === 'windup' && e.windup) v.drawTell(tells, tellGlows, tellHalos, e, at, e.windup.push || e.kind === 'spitz' ? laneCells(at, e.windup.dir) : 0);
   }
 
   /** Free cells past the bubble a fish is about to push (where it will slide). */

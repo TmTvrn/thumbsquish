@@ -173,6 +173,16 @@ export interface FishFrame {
 export class FishView {
   readonly root = new Container();
   readonly shadow: Sprite;
+  /**
+   * Wind-up "!" badges, hosted by index.ts in entities just above the tells
+   * (arena coordinates, follows root) so no neighbouring bubble or tell
+   * graphic ever covers them.
+   */
+  readonly marks = new Container();
+  /** Squished: a bright sticker outline behind the pancake (redrawn on size change). */
+  private readonly pancakeRim = new Graphics();
+  private rimW = 0;
+  private rimH = 0;
   private readonly squashC = new Container();
   private readonly rig = new Container();
   private readonly art: FishArt;
@@ -288,8 +298,11 @@ export class FishView {
     this.trail.visible = false;
     this.rig.addChild(this.art.root);
     this.squashC.addChild(this.rig);
-    this.overlay.addChild(...this.puffs, ...this.steam, ...this.bubs, ...this.stars, this.sweat, this.vein, this.badge, this.badgePop);
-    this.root.addChild(this.drop, this.trail, this.aura, this.glow, this.hurryGlow, this.squashC, this.overlay);
+    this.overlay.addChild(...this.puffs, ...this.steam, ...this.bubs, ...this.stars, this.sweat, this.vein);
+    this.marks.addChild(this.badge, this.badgePop);
+    this.marks.visible = false;
+    this.pancakeRim.visible = false;
+    this.root.addChild(this.drop, this.trail, this.aura, this.glow, this.hurryGlow, this.pancakeRim, this.squashC, this.overlay);
     this.blinkT = 1 + hash01(id) * 3;
     this.spin = phase * 6;
   }
@@ -686,7 +699,9 @@ export class FishView {
     this.root.position.set(f.pos.x, f.pos.y);
     // Squished stacks: the fish pressed on the bubble draws over the ones
     // further out, so every pair of googly eyes stays visible.
-    this.root.zIndex = (Number.isNaN(f.bubbleY) ? f.pos.y : Math.max(f.pos.y, f.bubbleY + 3) - f.stack * 0.01) + 0.5;
+    // A squished fish also sorts a row in front of its neighbours so the
+    // pancake reads in full the instant it lands, whatever is beside it.
+    this.root.zIndex = (Number.isNaN(f.bubbleY) ? f.pos.y : Math.max(f.pos.y, f.bubbleY + 3) + CELL - f.stack * 0.01) + 0.5;
     this.rig.scale.set(isWhirl ? artScale : this.flip * artScale, artScale);
     if (!isWhirl && Math.abs(this.flip) < 0.999) {
       // Mid-turn: squash a little so the flip reads as a turn, not a pop.
@@ -728,6 +743,16 @@ export class FishView {
     this.squashC.scale.set(scx, scy);
     this.squashC.position.set(ox, oy);
     const bx = ox, by = oy;
+    // Squished: a bright sticker outline (dark edge, light kind-coloured
+    // band) hugging the whole pancake, so the body, not just the googly
+    // eyes, reads over busy floors and effects.
+    this.pancakeRim.visible = googlyOn;
+    if (googlyOn) {
+      const w = Math.round(look.len * artScale * scx * 0.5) * 2, h = Math.round(look.h * artScale * scy * 0.5) * 2;
+      if (w !== this.rimW || h !== this.rimH) this.drawPancakeRim(w, h);
+      this.pancakeRim.position.set(bx, by);
+      this.pancakeRim.alpha = Math.min(1, this.stT / 0.05);
+    }
 
     // Separation from the floor: rim glow (dark floors) + drop shadow (light);
     // during a tell the glow becomes a bright pulsing aura in the tell colour.
@@ -741,7 +766,7 @@ export class FishView {
       this.glow.height = look.h * (1.45 + 0.15 * pulse) * artScale;
     } else {
       this.glow.tint = GLOW[this.kind];
-      this.glow.alpha = (0.1 + (this.kind === 'spitz' ? 0.5 : 0.32) * dk) * (googlyOn ? 0.8 : 1) * ap;
+      this.glow.alpha = (0.1 + (this.kind === 'spitz' ? 0.5 : 0.32) * dk) * (googlyOn ? 1.25 : 1) * ap;
       this.glow.width = look.len * 1.25 * sz;
       this.glow.height = look.h * 1.12 * sz;
     }
@@ -838,16 +863,14 @@ export class FishView {
     // Overlays.
     this.badge.visible = badge;
     this.badgePop.visible = badgePop;
+    this.marks.visible = badge || badgePop;
     if (badge || badgePop) {
       const bg = badge ? this.badge : this.badgePop;
       const pop = Math.min(1, this.stT / 0.08);
       const pulse2 = (1 + 0.2 * Math.abs(Math.sin(t * 14))) * easeOutBack(pop, 3);
       bg.scale.set(pulse2);
-      // Over the head, shifted away from the target; beside the body when the
-      // target is above (never on top of the bubble under attack).
-      const wd = e.windup ? e.windup.dir : e.facing;
-      if (wd.y < 0) bg.position.set(oxc(bx - flipSign * 24, 14), oyc(by - 8, 14));
-      else bg.position.set(oxc(bx - wd.x * 10, 14), oyc(headY - 8, 14));
+      this.marks.position.copyFrom(this.root.position);
+      this.placeBadge(bg, e.windup ? e.windup.dir : e.facing, bx, by, headY, flipSign, f.pos, look.box);
     }
     for (let i = 0; i < 3; i++) {
       const s = this.stars[i];
@@ -914,6 +937,50 @@ export class FishView {
       sh.height = 14 * shadowK * (1 - hover * 0.01);
       sh.alpha = 0.42 * (1 - hover * 0.02) * ap;
     }
+  }
+
+  /**
+   * Put the "!" badge clear of the body and of the target: over the head
+   * (shifted away from the target) when there is room, else behind the
+   * body, else under it, else over the head on the side away from the
+   * target: always toward open board, never over the fish or its target.
+   */
+  private placeBadge(bg: Graphics, wd: Vec2, bx: number, by: number, headY: number, flipSign: number, pos: Vec2, box: readonly [number, number, number, number]): void {
+    const R = 15;
+    const fits = (x: number, y: number) => pos.x + x - R >= EDGE && pos.x + x + R <= FIELD_W - EDGE && pos.y + y - R >= EDGE && pos.y + y + R <= FIELD_H - EDGE;
+    const half = (this.kind === 'whirl' ? box[0] : flipSign > 0 ? box[0] : box[1]) * 0.9;
+    // Candidates (relative to root): never on the target's side.
+    if (wd.y >= 0) {
+      const x = bx - wd.x * 12, y = headY - 12;
+      if (fits(x, y)) return void bg.position.set(x, y);
+    }
+    if (wd.x !== 0) {
+      const x = bx - wd.x * (half + R + 2), y = by - 6;
+      if (fits(x, y)) return void bg.position.set(x, y);
+    } else {
+      const x = bx - flipSign * (half + R + 2), y = by - 6;
+      if (fits(x, y)) return void bg.position.set(x, y);
+    }
+    if (wd.y <= 0) {
+      const x = bx - wd.x * 12, y = by + box[3] + R - 2;
+      if (fits(x, y)) return void bg.position.set(x, y);
+    }
+    // Last resort (corner, target on the open side): diagonally off the
+    // body on the side away from the target.
+    const x = clamp(bx - (wd.x || flipSign) * (half + 4), EDGE + R - pos.x, FIELD_W - EDGE - R - pos.x);
+    const y = clamp(wd.y > 0 ? headY - 12 : by + box[3] + R - 2, EDGE + R - pos.y, FIELD_H - EDGE - R - pos.y);
+    bg.position.set(x, y);
+  }
+
+  private drawPancakeRim(w: number, h: number): void {
+    this.rimW = w;
+    this.rimH = h;
+    const g = this.pancakeRim;
+    const rx = w / 2, ry = h / 2;
+    g.clear();
+    g.ellipse(0, 0, rx + 6, ry + 6).fill({ color: 0x07121c, alpha: 0.85 });
+    g.ellipse(0, 0, rx + 4.2, ry + 4.2).fill(0xffffff);
+    g.ellipse(0, 0, rx + 2.4, ry + 2.4).fill(GLOW[this.kind]);
   }
 
   /**
@@ -1079,15 +1146,20 @@ export class FishView {
     const cx0 = cellMid(pos.x), cy0 = cellMid(pos.y);
     const bx = cx0 + d.x * CELL, by = cy0 + d.y * CELL;
     const room = edgeRoom(bx, by);
+    // Spitz keeps its whole silhouette clear: its target's bloom is held to
+    // the bubble's own cell (it never washes back over the fish).
+    const spitzPop = !w.push && this.kind === 'spitz';
+    const cap = spitzPop ? CELL - 4 : 1e9;
     // Bright filled highlight + bloom on the target bubble.
-    const gs = Math.min(100 + 12 * pulse, room * 2 + 26);
-    halos.get(bx, by, Math.min(96 + 10 * pulse, room * 2 + 14), Math.min(96 + 10 * pulse, room * 2 + 14), col, (0.5 + 0.25 * pulse) * a);
+    const gs = Math.min(100 + 12 * pulse, room * 2 + 26, cap + 12);
+    const hs = Math.min(96 + 10 * pulse, room * 2 + 14, cap);
+    halos.get(bx, by, hs, hs, col, (0.5 + 0.25 * pulse) * a);
     glows.get(bx, by, gs, gs, col, (0.5 + 0.3 * pulse) * a * (col === TELL_ZAP ? 0.7 : 1));
     g.circle(bx, by, BUBBLE_R - 1).fill({ color: col, alpha: (0.3 + 0.25 * pulse) * a });
     const rr = Math.min(BUBBLE_R + 4 + 2.5 * pulse, room - 4);
     // Ping: a ring radiating out from the target, three times a second.
     const ping = (t * 3) % 1;
-    const pr = Math.min(rr + 4 + ping * 22, room - 2);
+    const pr = Math.min(rr + 4 + ping * 22, room - 2, spitzPop ? CELL / 2 + 2 : 1e9);
     if (pr > rr + 2) g.circle(bx, by, pr).stroke({ width: 3.5 * (1 - ping) + 1, color: col, alpha: (1 - ping) * 0.85 * a });
     g.circle(bx, by, rr).stroke({ width: 9, color: TELL_INK, alpha: 0.5 * a });
     g.circle(bx, by, rr).stroke({ width: 5, color: col, alpha: a });
@@ -1098,6 +1170,8 @@ export class FishView {
       for (let i = 0; i < 4; i++) {
         const an = (i * Math.PI) / 2;
         const c = Math.cos(an), s = Math.sin(an);
+        // Spitz: the tick facing the fish is left out (its aim line comes in there).
+        if (spitzPop && Math.round(c) === -d.x && Math.round(s) === -d.y) continue;
         g.moveTo(bx + c * (rr - 12), by + s * (rr - 12)).lineTo(bx + c * rOut, by + s * rOut);
       }
       if (pass === 0) g.stroke({ width: 8, color: TELL_INK, alpha: 0.55 * a, cap: 'round' });
@@ -1107,7 +1181,7 @@ export class FishView {
       // Spitz sights its target: a marching red dashed aim line from its
       // snout down the lane to the reticle on the bubble it will pop.
       // Straight down the lane (the row / column through the target).
-      const reach = 22 * Math.abs(this.rig.scale.y);
+      const reach = 27 * Math.abs(this.rig.scale.y);
       const fx = d.x !== 0 ? this.drawX + d.x * reach : bx, fy = d.x !== 0 ? by : this.drawY + d.y * reach;
       const tx = bx, ty = by;
       const ddx = tx - fx, ddy = ty - fy;
@@ -1127,14 +1201,40 @@ export class FishView {
           else if (pass === 1) g.stroke({ width: 5.2, color: TELL_POP, alpha: a, cap: 'round' });
           else g.stroke({ width: 1.6, color: 0xffd6dc, alpha: 0.9 * a, cap: 'round' });
         }
-        // Arrowhead at the bubble film, a hot dot at the reticle centre.
+        // Arrowhead at the bubble film (only when there is a real gap: an
+        // adjacent target would put it on the snout), a hot dot at the
+        // reticle centre.
         const hx = tx - ux * (BUBBLE_R - 2), hy = ty - uy * (BUBBLE_R - 2);
-        for (let pass = 0; pass < 2; pass++) {
+        for (let pass = 0; pass < (L > BUBBLE_R + 24 ? 2 : 0); pass++) {
           g.moveTo(hx - ux * 9 + nx * 7, hy - uy * 9 + ny * 7).lineTo(hx, hy).lineTo(hx - ux * 9 - nx * 7, hy - uy * 9 - ny * 7);
           if (pass === 0) g.stroke({ width: 8, color: TELL_INK, alpha: 0.6 * a, cap: 'round', join: 'round' });
           else g.stroke({ width: 4, color: TELL_POP, alpha: a, cap: 'round', join: 'round' });
         }
         g.circle(tx, ty, 5 + 1.5 * pulse).fill({ color: TELL_POP, alpha: a }).stroke({ width: 2, color: 0xffffff, alpha: a });
+        // The threat runs on down the lane: a fading dotted continuation past
+        // the target (over the free cells beyond, at least a cell and a half),
+        // capped by a big open arrowhead pointing onward.
+        const ext = Math.min(Math.max(lane, 1.5), 3.5) * CELL;
+        const fx0 = tx + ux * (BUBBLE_R + 6), fy0 = ty + uy * (BUBBLE_R + 6);
+        const room2 = d.x > 0 ? FIELD_W - EDGE - 12 - fx0 : d.x < 0 ? fx0 - EDGE - 12 : d.y > 0 ? FIELD_H - EDGE - 12 - fy0 : fy0 - EDGE - 12;
+        const span = Math.min(ext, room2);
+        if (span > 14) {
+          const step = 13;
+          const march2 = (t * 40) % step;
+          for (let s = march2; s < span - 10; s += step) {
+            const q = 1 - s / span;
+            const x = fx0 + ux * s, y = fy0 + uy * s;
+            const r = 2.2 + 1.6 * q;
+            g.circle(x, y, r + 1.8).fill({ color: TELL_INK, alpha: 0.45 * a * q });
+            g.circle(x, y, r).fill({ color: TELL_POP, alpha: (0.35 + 0.6 * q) * a });
+          }
+          const ax2 = fx0 + ux * span, ay2 = fy0 + uy * span;
+          for (let pass = 0; pass < 2; pass++) {
+            g.moveTo(ax2 - ux * 11 + nx * 10, ay2 - uy * 11 + ny * 10).lineTo(ax2, ay2).lineTo(ax2 - ux * 11 - nx * 10, ay2 - uy * 11 - ny * 10);
+            if (pass === 0) g.stroke({ width: 8, color: TELL_INK, alpha: 0.45 * a, cap: 'round', join: 'round' });
+            else g.stroke({ width: 4, color: TELL_POP, alpha: 0.75 * a, cap: 'round', join: 'round' });
+          }
+        }
       }
       return;
     }
@@ -1212,6 +1312,7 @@ export class FishView {
     this.drop.visible = false;
     this.badge.visible = false;
     this.badgePop.visible = false;
+    this.marks.visible = false;
     this.vein.visible = false;
     this.trail.visible = false;
     this.hurryGlow.visible = false;
@@ -1247,6 +1348,7 @@ export class FishView {
 
   destroy(): void {
     destroyTree(this.root);
+    destroyTree(this.marks);
     this.shadow.destroy();
   }
 }
