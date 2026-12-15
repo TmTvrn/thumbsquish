@@ -12,11 +12,11 @@ import { arcStroke, bodyGrad, ellipsePts, grad, smoothClosed } from './paint';
 import type { FishArt, FishPose } from './types';
 
 const C = {
-  top: 0x9fbbd6,
-  base: 0x6f8fae,
-  dark: 0x4f6d8b,
-  fin: 0x5c7c9c,
-  ink: 0x1b2c40,
+  top: 0xa9caee,
+  base: 0x6a91bb,
+  dark: 0x456b94,
+  fin: 0x5a80aa,
+  ink: 0x0c1a2c,
   belly: 0xeef4f7,
   bellyShade: 0xc3d2df,
   lid: 0x7f9fbf,
@@ -28,16 +28,16 @@ let ctxs: Record<string, GraphicsContext> | null = null;
 function contexts(): Record<string, GraphicsContext> {
   if (ctxs) return ctxs;
   const finFill = grad([
-    [0, 0x86a6c4],
-    [1, 0x46637f],
+    [0, 0x86aad4],
+    [1, 0x41618a],
   ]);
   const tail = new GraphicsContext();
   tail.moveTo(0, -4).quadraticCurveTo(-8, -8, -15, -18).quadraticCurveTo(-11, -4, -12, 0).quadraticCurveTo(-11, 6, -14, 14).quadraticCurveTo(-7, 6, 0, 4).closePath();
-  tail.fill(finFill).stroke({ width: 2.2, color: C.ink, join: 'round' });
+  tail.fill(finFill).stroke({ width: 2.8, color: C.ink, join: 'round' });
 
   const dorsal = new GraphicsContext();
   dorsal.moveTo(-9, -11).quadraticCurveTo(-5, -20, 0, -28).quadraticCurveTo(2, -18, 8, -12).closePath();
-  dorsal.fill(finFill).stroke({ width: 2.2, color: C.ink, join: 'round' });
+  dorsal.fill(finFill).stroke({ width: 2.8, color: C.ink, join: 'round' });
 
   const spikes = new GraphicsContext();
   for (let i = 0; i < 13; i++) {
@@ -47,7 +47,7 @@ function contexts(): Record<string, GraphicsContext> {
     const px = -Math.sin(a) * 2.2, py = Math.cos(a) * 2.2;
     spikes.moveTo(cx + px, cy + py).lineTo(cx + ox, cy + oy).lineTo(cx - px, cy - py).closePath();
   }
-  spikes.fill(0xd7e4ef).stroke({ width: 1.3, color: C.ink, join: 'round' });
+  spikes.fill(0xf2f7fb).stroke({ width: 1.6, color: C.ink, join: 'round' });
 
   const body = new GraphicsContext();
   const pts = ellipsePts(0, 1, 21, 15.5, 30, (x, y) => {
@@ -56,7 +56,7 @@ function contexts(): Record<string, GraphicsContext> {
     return [x, (y - 1) * f + 1];
   });
   smoothClosed(body, pts);
-  body.fill(bodyGrad(C.top, C.base, C.dark, 0.5)).stroke({ width: 2.4, color: C.ink, join: 'round' });
+  body.fill(bodyGrad(C.top, C.base, C.dark, 0.5)).stroke({ width: 3.1, color: C.ink, join: 'round' });
   // White belly.
   body.moveTo(-17, 6).quadraticCurveTo(0, 1.5, 20, 4).quadraticCurveTo(14, 16, 0, 16.2).quadraticCurveTo(-12, 15, -17, 6).closePath();
   body.fill(grad([
@@ -67,17 +67,18 @@ function contexts(): Record<string, GraphicsContext> {
   // Top spots, gills, highlight.
   for (const [x, y, r] of [[-8, -9, 1.3], [-3, -11.5, 1.1], [-12, -5, 1.0], [2, -12, 0.9], [-6, -4.5, 0.9]] as const) body.circle(x, y, r).fill({ color: 0x3e5a76, alpha: 0.55 });
   for (let i = 0; i < 2; i++) arcStroke(body, 1 - i * 3.6, 1, 5, 5.4, -0.95, 0.95, 1.3, C.ink, 0.45);
-  arcStroke(body, 0, 1, 18.5, 13.5, Math.PI * 1.15, Math.PI * 1.45, 2.6, 0xffffff, 0.42);
-  body.ellipse(-6, -8.5, 5, 2.3).fill({ color: 0xffffff, alpha: 0.35 });
+  // Crisp rim light along the top edge.
+  arcStroke(body, 0, 1, 18.6, 13.6, Math.PI * 1.08, Math.PI * 1.6, 2.4, 0xf2f8ff, 0.8);
+  body.ellipse(-6, -8, 4.6, 2.1).fill({ color: 0xffffff, alpha: 0.55 });
 
   const cheek = new GraphicsContext();
-  cheek.circle(0, 0, 6.2).fill(bodyGrad(0xb7cde2, 0x8eaccb, 0x6a89a8, 0.5)).stroke({ width: 1.9, color: C.ink });
-  cheek.ellipse(-0.5, 1.5, 3.2, 1.8).fill({ color: C.blush, alpha: 0.5 });
+  cheek.circle(0, 0, 6.2).fill(bodyGrad(0xbcd6f2, 0x8db0d8, 0x6488b4, 0.5)).stroke({ width: 2.1, color: C.ink });
+  cheek.ellipse(-0.5, 1.5, 3.4, 2).fill({ color: C.blush, alpha: 0.65 });
   cheek.ellipse(-1.5, -2.6, 2.4, 1.2).fill({ color: 0xffffff, alpha: 0.5 });
 
   const pec = new GraphicsContext();
   pec.moveTo(0, 0).quadraticCurveTo(-5, 10, -12, 11).quadraticCurveTo(-7, 3, 0, 0).closePath();
-  pec.fill(finFill).stroke({ width: 1.8, color: C.ink, join: 'round' });
+  pec.fill(finFill).stroke({ width: 2.2, color: C.ink, join: 'round' });
 
   const lips = new GraphicsContext();
   lips.ellipse(0, 0, 3, 2.6).fill(0xb87c8e).stroke({ width: 1.6, color: C.ink });
@@ -136,12 +137,12 @@ export class SpitzArt implements FishArt {
     this.dorsal.scale.set(1 + p.flat * 0.15, 1 - p.flat * 0.65);
     this.tail.scale.y = 1 - p.flat * 0.35;
     this.pec.rotation = Math.sin(p.wag * 1.2 + 1) * (0.2 + 0.3 * p.swim) - ch * 0.4;
-    const tremble = ch > 0.6 ? Math.sin(p.t * 70) * 0.012 * ch : 0;
-    const puff = 1 + ch * 0.2 + tremble;
-    this.puff.scale.set(puff, 1 + ch * 0.26 - tremble);
-    this.spikes.scale.set(0.82 + ch * 0.32);
-    this.spikes.visible = ch > 0.05;
-    this.cheek.scale.set(1 + ch * 0.75);
+    const tremble = ch > 0.4 ? Math.sin(p.t * 70) * 0.02 * ch : 0;
+    const puff = 1 + ch * 0.3 + tremble;
+    this.puff.scale.set(puff, 1 + ch * 0.4 - tremble);
+    this.spikes.scale.set(0.8 + ch * 0.42);
+    this.spikes.visible = ch > 0.03;
+    this.cheek.scale.set(1 + ch * 0.85);
     this.cheek.position.set(13.5 + ch * 1.5, 6 + ch * 0.5);
     // Lips: pursed pout at rest, round "O" when spitting, chatter when chasing.
     const o = Math.max(ch, p.mouth * 0.7);

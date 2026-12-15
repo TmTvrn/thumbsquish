@@ -11,10 +11,10 @@ import { Dyn, TAU, glowTexture, mix, q, smoothClosed } from './paint';
 import type { FishArt, FishPose } from './types';
 
 const C = {
-  hi: 0xffb3c6,
-  base: 0xff6b8f,
-  shade: 0xd23d66,
-  ink: 0x5c1027,
+  hi: 0xffb8ca,
+  base: 0xff6189,
+  shade: 0xd8325f,
+  ink: 0x420719,
   bump: 0xffd0dc,
   pale: 0xf7d3dc,
   paleShade: 0xd9a3b2,
@@ -93,7 +93,7 @@ export class WhirlArt implements FishArt {
       pts.push(Math.cos(a + spread + bend) * ro, Math.sin(a + spread + bend) * ro);
     }
     smoothClosed(g, pts);
-    g.fill(radial(q(pale, 8))).stroke({ width: 2.4, color: mix(C.ink, 0x7a4a58, pale * 0.5), join: 'round' });
+    g.fill(radial(q(pale, 8))).stroke({ width: 3, color: mix(C.ink, 0x6a3a48, pale * 0.4), join: 'round' });
     const bump = mix(C.bump, 0xffffff, pale * 0.5);
     for (let i = 0; i < 5; i++) {
       const a = (TAU * i) / 5 - Math.PI / 2 + curl * 0.2;
@@ -116,14 +116,14 @@ export class WhirlArt implements FishArt {
     this.body.draw(q(curl, 12) * 100 + q(pale, 8), (g) => this.drawBody(g, curl, pale));
     this.spinC.rotation = p.spin;
     // Breathing / panting heave.
-    const heave = 1 + Math.sin(p.t * (p.pant > 0 ? 16 : 3)) * (0.018 + p.pant * 0.04);
+    const heave = 1 + Math.sin(p.t * (p.pant > 0 ? 14 : 3)) * (0.018 + p.pant * 0.075);
     this.spinC.scale.set(heave);
-    this.face.position.set(p.lookX * 2.2, p.lookY * 1.6 + (p.pant > 0 ? Math.sin(p.t * 16) * 0.6 : 0));
+    this.face.position.set(p.lookX * 2.2, p.lookY * 1.6 + (p.pant > 0 ? Math.sin(p.t * 14) * 1.1 * p.pant : 0));
     const lt = p.lidTop + p.rest * 0.35, lb = p.lidBot;
     this.eyes[0].set(p.eye, -p.lookX, p.lookY, lt, lb, p.angry * 0.5 - p.worry * 0.45, p.worry * 2, p.t);
     this.eyes[1].set(p.eye, p.lookX, p.lookY, lt, lb, p.angry * 0.5 - p.worry * 0.45, p.worry * 2, p.t);
     // Mouth shapes.
-    const pantOpen = p.pant > 0 ? 0.45 + 0.55 * Math.abs(Math.sin(p.t * 16)) : 0;
+    const pantOpen = p.pant > 0 ? 0.55 + 0.45 * Math.abs(Math.sin(p.t * 14)) : 0;
     const mode = p.pant > 0 ? 3 : p.angry > 0.5 ? 2 : p.worry > 0.5 ? 4 : p.mouth > 0.3 ? 1 : 0;
     const open = Math.max(pantOpen, p.mouth);
     this.mouth.draw(mode * 100 + q(open, 10), (g) => {

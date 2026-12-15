@@ -12,12 +12,12 @@ import { Dyn, bodyGrad, ellipsePts, glowTexture, grad, hash01, lerp, mix, smooth
 import type { FishArt, FishPose } from './types';
 
 const C = {
-  top: 0xc4adf8,
-  base: 0x8a63d2,
-  belly: 0x55369c,
+  top: 0xcbb2ff,
+  base: 0x8a5ee0,
+  belly: 0x5232a6,
   frill: 0xb69bf2,
   frillDark: 0x7a55c6,
-  ink: 0x2c1857,
+  ink: 0x1b0c40,
   stripe: 0xe4d8ff,
   spot: 0xffe04f,
   zap: 0xffe04f,
@@ -41,9 +41,9 @@ function contexts(): Record<string, GraphicsContext> {
     return [x + f * f * 2.5, y * (1 - f * 0.28) + f * 1.2];
   });
   smoothClosed(head, pts);
-  head.fill(bodyGrad(C.top, 0x9c79e0, C.belly, 0.5)).stroke({ width: 2.3, color: C.ink, join: 'round' });
+  head.fill(bodyGrad(C.top, 0x9c76ee, C.belly, 0.5)).stroke({ width: 2.9, color: C.ink, join: 'round' });
   // Cheek highlight + bounce light.
-  head.ellipse(5, -4.5, 5, 2.4).fill({ color: 0xffffff, alpha: 0.35 });
+  head.ellipse(5, -4.5, 5, 2.4).fill({ color: 0xffffff, alpha: 0.55 });
   head.moveTo(0, 7).quadraticCurveTo(8, 10.5, 16, 7).stroke({ width: 1.6, color: 0xb8f4ff, alpha: 0.35, cap: 'round' });
   // Grin.
   head.moveTo(9, 3.2).quadraticCurveTo(15, 5.6, 21, 1.4).stroke({ width: 1.8, color: C.ink, cap: 'round' });
@@ -148,26 +148,28 @@ export class VoltzArt implements FishArt {
     const cr = p.crackle;
     this.glows[0].visible = this.glows[1].visible = cr > 0.02;
     if (cr > 0.02) {
-      const pulse = 0.75 + 0.25 * Math.sin(p.t * 40);
-      this.glows[0].position.set(sx[N >> 1], sy[N >> 1]);
-      this.glows[0].width = this.glows[0].height = 70 * (0.6 + 0.4 * cr);
-      this.glows[0].alpha = 0.45 * cr * pulse;
+      // Crackling aura: a hot yellow field around the whole coil.
+      const pulse = 0.72 + 0.28 * Math.sin(p.t * 40) * Math.sin(p.t * 23);
+      this.glows[0].position.set(sx[N >> 1] + 4, sy[N >> 1]);
+      this.glows[0].width = 118 * (0.55 + 0.45 * cr);
+      this.glows[0].height = 84 * (0.55 + 0.45 * cr);
+      this.glows[0].alpha = 0.8 * cr * pulse;
       this.glows[1].position.set(sx[5], sy[5]);
-      this.glows[1].width = this.glows[1].height = 34;
-      this.glows[1].alpha = 0.35 * cr * pulse;
+      this.glows[1].width = this.glows[1].height = 40;
+      this.glows[1].alpha = 0.5 * cr * pulse;
     }
     const frame = Math.floor(p.t * 22);
     this.zap.draw(cr > 0.02 ? frame * 16 + Math.round(cr * 8) : -1, (z) => {
       if (cr <= 0.02) return;
       const pts = this.zp;
-      // At most two short bolts, kept off the neck so the face always reads.
-      const bolts = cr > 0.5 ? 2 : 1;
+      // Short bolts jumping off the body, kept off the neck so the face reads.
+      const bolts = cr > 0.6 ? 4 : cr > 0.3 ? 2 : 1;
       const hi = N - 7;
       for (let b = 0; b < bolts; b++) {
         const seed = frame * 7.13 + b * 3.7;
         const i0 = Math.min(hi, 2 + Math.floor(((b + hash01(seed) * 0.8) / bolts) * (hi - 2)));
         const side = (b + frame) % 2 === 0 ? -1 : 1;
-        const len = (7 + hash01(seed + 2) * 6) * (0.6 + cr * 0.5);
+        const len = (8 + hash01(seed + 2) * 8) * (0.6 + cr * 0.6);
         let x = sx[i0] + nx[i0] * w[i0] * side, y = sy[i0] + ny[i0] * w[i0] * side;
         pts.length = 0;
         pts.push(x, y);
@@ -179,6 +181,24 @@ export class VoltzArt implements FishArt {
           pts.push(x, y);
         }
         zapStroke(z, pts, 4.6, 2.8, 1);
+      }
+      // Electric ring: a broken, jagged ellipse fizzing around the coil.
+      if (cr > 0.6) {
+        const cx = sx[N >> 1] + 5, cy = sy[N >> 1];
+        const rx = 41, ry = 26;
+        const pieces = 5;
+        for (let pc = 0; pc < pieces; pc++) {
+          const a0 = (pc / pieces) * Math.PI * 2 + frame * 0.45 + hash01(frame + pc) * 0.3;
+          const span = 0.85 + hash01(frame * 1.7 + pc) * 0.3;
+          pts.length = 0;
+          const SEG = 6;
+          for (let k = 0; k <= SEG; k++) {
+            const a = a0 + (span * k) / SEG;
+            const j = k === 0 || k === SEG ? 0 : (k % 2 === 0 ? 1 : -1) * (2 + hash01(frame * 3.1 + pc * 7 + k) * 3);
+            pts.push(cx + Math.cos(a) * (rx + j), cy + Math.sin(a) * (ry + j));
+          }
+          zapStroke(z, pts, 4.4, 2.6, 1);
+        }
       }
       // Arc jumping along the back (tail half only).
       if (cr > 0.55 && frame % 3 !== 0) {
@@ -242,7 +262,7 @@ export class VoltzArt implements FishArt {
     }
     for (let i = N - 1; i >= 0; i--) fr.push(sx[i] - nx[i] * w[i] * 0.5, sy[i] - ny[i] * w[i] * 0.5);
     smoothClosed(g, fr);
-    g.fill(frillFill).stroke({ width: 2, color: C.ink, join: 'round' });
+    g.fill(frillFill).stroke({ width: 2.6, color: C.ink, join: 'round' });
     // Belly fin: mirrors the tail half of the frill.
     vf.length = 0;
     const VN = 9;
@@ -253,7 +273,7 @@ export class VoltzArt implements FishArt {
     }
     for (let i = VN - 1; i >= 0; i--) vf.push(sx[i] + nx[i] * w[i] * 0.4, sy[i] + ny[i] * w[i] * 0.4);
     smoothClosed(g, vf);
-    g.fill(C.frillDark).stroke({ width: 1.8, color: C.ink, join: 'round' });
+    g.fill(C.frillDark).stroke({ width: 2.4, color: C.ink, join: 'round' });
     // Fin rays.
     for (let i = 2; i < N - 3; i += 2) {
       const s = i / (N - 1);
@@ -265,7 +285,7 @@ export class VoltzArt implements FishArt {
     bp.length = 0;
     for (let i = 0; i < N; i++) bp.push(sx[i] - nx[i] * w[i], sy[i] - ny[i] * w[i]);
     for (let i = N - 1; i >= 0; i--) bp.push(sx[i] + nx[i] * w[i], sy[i] + ny[i] * w[i]);
-    g.poly(bp).fill(ribbonFill).stroke({ width: 2.4, color: C.ink, join: 'round' });
+    g.poly(bp).fill(ribbonFill).stroke({ width: 3, color: C.ink, join: 'round' });
     // Pale belly band (lower half of the ribbon).
     bb.length = 0;
     for (let i = 1; i < N; i++) bb.push(sx[i] + nx[i] * w[i] * 0.15, sy[i] + ny[i] * w[i] * 0.15);
@@ -282,7 +302,7 @@ export class VoltzArt implements FishArt {
       if (i === 3) g.moveTo(sx[i] - nx[i] * w[i] * kk, sy[i] - ny[i] * w[i] * kk);
       else g.lineTo(sx[i] - nx[i] * w[i] * kk, sy[i] - ny[i] * w[i] * kk);
     }
-    g.stroke({ width: 2, color: 0xffffff, alpha: 0.4, cap: 'round', join: 'round' });
+    g.stroke({ width: 2.2, color: 0xf4eeff, alpha: 0.75, cap: 'round', join: 'round' });
     // Cool bounce light along the belly edge.
     for (let i = 3; i < N; i++) {
       const kk = 0.84;

@@ -2,40 +2,57 @@
  * src/render/actors/clawd.ts — ClawdView: the hero, a soft terracotta block
  * with glossy pill eyes, side nubs and four stubby legs.
  *
+ * Pops on every floor: a saturated terracotta body (never tinted, faded
+ * or darkened), a crisp dark outline, a light bevel rim along the top edge,
+ * and a warm back-glow + light outer edge that grow on dark biomes.
+ *
  * Reads at a glance:
  *   facing   eyes slide toward the facing side (up: they peek over the top
  *            edge, down: they drop toward the camera), the leading nub lifts
  *            forward while the trailing one tucks behind, body leans.
  *   walk     alternating leg pairs scuttle, body bobs, squash/stretch.
- *   push     a quick tuck (compress, nubs in, squint) then a shove (stretch,
- *            leading nub punches out); pressing against something = strain.
+ *   push     a quick tuck (squash and lean back from the push, nubs in,
+ *            squint) then a shove (stretch, lunge, leading nub punches out,
+ *            speed lines behind, a burst at the claw), held long enough to
+ *            read in a still, then a springy settle; pressing = strain.
  *   panic    wide eyes with whites, "o" mouth, jitter, sweat drops.
  *   trapped  inside a Spitz bubble with a timer ring: frantic paddling,
  *            flailing nubs, wail; each wriggle press jolts the bubble.
  *   invincible  rainbow outline, hue-cycling aura, orbiting twinkles.
+ *   invulnerable (after a respawn)  a cool shield glow; the blink adds a
+ *            hot orange flash over the body and lights the outer edge cyan:
+ *            brighter and more saturated, never faded or darkened.
  *   crushed / dying  flattened with X eyes; dying = shock, squash, hop+spin, fade.
  *
  * Rig origin = ground under the feet (root is the cell centre, rig at +16).
  */
 
 import { Container, FillGradient, Graphics, GraphicsContext, Sprite } from 'pixi.js';
-import { PALETTE, PLAYER_TRAP_TIME, PUSH_ANIM_TIME } from '../../sim/constants';
+import { PALETTE, PLAYER_TRAP_TIME } from '../../sim/constants';
 import type { PlayerState, Vec2 } from '../../sim/types';
-import { Dyn, Squash, clamp01, damp, destroyTree, glowTexture, grad, hash01, hsv, lerp, mix, smooth, softTexture, sparkTexture } from './paint';
+import { Dyn, Squash, clamp01, damp, destroyTree, easeOutBack, glowTexture, grad, hash01, hsv, lerp, mix, smooth, softTexture, sparkTexture } from './paint';
 import { Shell } from './shell';
 
+/** Saturated terracotta (a touch hotter than PALETTE.clawd so it survives water tints). */
 const C = {
-  top: 0xf6b192,
-  base: PALETTE.clawd,
-  bottom: 0xa9502f,
-  leg: 0xb8603f,
-  legDark: 0x8e3f24,
-  outline: PALETTE.clawdOutline,
+  top: 0xffc29c,
+  hi: 0xff9a6c,
+  base: 0xec7448,
+  bottom: 0xc4532a,
+  leg: 0xd9693e,
+  legDark: 0xa2421d,
+  outline: 0x3a1104,
+  rim: 0xfff1e2,
+  edge: 0xffe9d6,
   eye: PALETTE.clawdEye,
 };
 
+
 const BODY = { x: -23, y: -37, w: 46, h: 29, r: 9 };
 const GROUND = 16;
+/** Push timeline (seconds of push.t): tuck, then the shove; settled by PUSH_SHOW. */
+const T_TUCK = 0.045;
+const PUSH_SHOW = 0.4;
 /** Overall size: body ≈ 42 px wide so Clawd plus nubs fits a 60 px lane. */
 const SCALE = 0.92;
 
@@ -47,29 +64,39 @@ function contexts(): Record<string, GraphicsContext> {
   leg.roundRect(-3.8, -11, 7.6, 12, 3.6).fill(grad([
     [0, C.leg],
     [1, C.legDark],
-  ])).stroke({ width: 2, color: C.outline });
-  leg.roundRect(-2.2, -4, 2, 3.2, 1).fill({ color: 0xffffff, alpha: 0.18 });
+  ])).stroke({ width: 2.5, color: C.outline });
+  leg.roundRect(-2.2, -4, 2, 3.2, 1).fill({ color: 0xffffff, alpha: 0.22 });
 
   const nub = new GraphicsContext();
   nub.roundRect(-1, -5.8, 11.5, 11.6, 5.6).fill(grad([
-    [0, 0xeb9a79],
+    [0, 0xffa77c],
     [0.55, C.base],
     [1, C.bottom],
-  ])).stroke({ width: 2.2, color: C.outline });
-  nub.ellipse(5.5, -2.6, 2.6, 1.3).fill({ color: 0xffffff, alpha: 0.35 });
+  ])).stroke({ width: 2.7, color: C.outline });
+  nub.moveTo(2, -3.4).quadraticCurveTo(6, -4.4, 8.6, -2.2).stroke({ width: 1.6, color: C.rim, alpha: 0.7, cap: 'round' });
 
   const body = new GraphicsContext();
   const { x, y, w, h, r } = BODY;
   body.roundRect(x, y, w, h, r).fill(grad([
     [0, C.top],
-    [0.22, 0xe88e6d],
-    [0.6, C.base],
+    [0.2, C.hi],
+    [0.58, C.base],
     [1, C.bottom],
   ]));
   // Top plane catches the light; bounce light along the bottom.
-  body.roundRect(x + 4, y + 2, w - 8, 6, 3).fill({ color: 0xffd2bd, alpha: 0.35 });
-  body.ellipse(x + 10, y + 5.5, 5.5, 2.2).fill({ color: 0xffffff, alpha: 0.5 });
-  body.moveTo(x + 8, y + h - 2.2).lineTo(x + w - 8, y + h - 2.2).stroke({ width: 1.6, color: 0xffc3a0, alpha: 0.35, cap: 'round' });
+  body.roundRect(x + 4, y + 2, w - 8, 6, 3).fill({ color: 0xffdcc6, alpha: 0.3 });
+  // Crisp bevel rim just inside the outline: top edge and the upper sides.
+  const i = 3.1;
+  body
+    .moveTo(x + i, y + h * 0.62)
+    .lineTo(x + i, y + r)
+    .quadraticCurveTo(x + i, y + i, x + r, y + i)
+    .lineTo(x + w - r, y + i)
+    .quadraticCurveTo(x + w - i, y + i, x + w - i, y + r)
+    .lineTo(x + w - i, y + h * 0.5)
+    .stroke({ width: 2, color: C.rim, alpha: 0.8, cap: 'round', join: 'round' });
+  body.ellipse(x + 10, y + 6.5, 5, 2).fill({ color: 0xffffff, alpha: 0.65 });
+  body.moveTo(x + 8, y + h - 3).lineTo(x + w - 8, y + h - 3).stroke({ width: 1.6, color: 0xffc9a6, alpha: 0.4, cap: 'round' });
 
   const side = (left: boolean) => {
     const c = new GraphicsContext();
@@ -78,8 +105,8 @@ function contexts(): Record<string, GraphicsContext> {
       start: { x: left ? 0 : 1, y: 0 },
       end: { x: left ? 1 : 0, y: 0 },
       colorStops: [
-        { offset: 0, color: 'rgba(110,40,18,0.42)' },
-        { offset: 1, color: 'rgba(110,40,18,0)' },
+        { offset: 0, color: 'rgba(150,42,10,0.3)' },
+        { offset: 1, color: 'rgba(150,42,10,0)' },
       ],
       textureSpace: 'local',
     });
@@ -94,7 +121,16 @@ function contexts(): Record<string, GraphicsContext> {
   sheen.poly([8, -50, 12, -50, 0, 10, -4, 10]).fill({ color: 0xffffff, alpha: 0.5 });
 
   const outline = new GraphicsContext();
-  outline.roundRect(x, y, w, h, r).stroke({ width: 2.5, color: 0xffffff });
+  outline.roundRect(x, y, w, h, r).stroke({ width: 3.2, color: 0xffffff });
+  // Light outer edge just outside the dark outline (dark floors only).
+  const edge = new GraphicsContext();
+  edge.roundRect(x - 2.3, y - 2.3, w + 4.6, h + 4.6, r + 2.3).stroke({ width: 2, color: 0xffffff });
+  // Speed lines trailing a shove (drawn pointing back along -x).
+  const speed = new GraphicsContext();
+  for (const [yy, len] of [[-9, 13], [0, 18], [9, 12]] as const) speed.moveTo(0, yy).lineTo(-len, yy);
+  speed.stroke({ width: 4.4, color: 0x0d1b26, alpha: 0.3, cap: 'round' });
+  for (const [yy, len] of [[-9, 13], [0, 18], [9, 12]] as const) speed.moveTo(0, yy).lineTo(-len, yy);
+  speed.stroke({ width: 2.2, color: 0xffffff, alpha: 0.95, cap: 'round' });
 
   const eye = new GraphicsContext();
   eye.roundRect(-2.7, -6, 5.4, 12, 2.7).fill(C.eye);
@@ -112,7 +148,7 @@ function contexts(): Record<string, GraphicsContext> {
   sweat.fill(0x9fe6ff).stroke({ width: 1.2, color: 0x1b4f6e, join: 'round' });
   sweat.circle(-1, 1.3, 1).fill({ color: 0xffffff, alpha: 0.9 });
 
-  ctxs = { leg, nub, body, sideL: side(true), sideR: side(false), mask, sheen, outline, eye, white, xeye, sweat };
+  ctxs = { leg, nub, body, sideL: side(true), sideR: side(false), mask, sheen, outline, edge, speed, eye, white, xeye, sweat };
   return ctxs;
 }
 
@@ -120,6 +156,15 @@ export class ClawdView {
   readonly root = new Container();
   readonly shadow: Sprite;
   private readonly aura: Sprite;
+  /** Warm back-glow that separates Clawd from dark floors. */
+  private readonly glow: Sprite;
+  /** Cool shield glow while invulnerable after a respawn. */
+  private readonly shield: Sprite;
+  private readonly edge: Graphics;
+  /** Additive hot-orange body flash (invulnerability blink). */
+  private readonly flash: Graphics;
+  private readonly speed: Graphics;
+  private readonly burst: Sprite;
   private readonly squashC = new Container();
   private readonly rig = new Container();
   private readonly legs: Graphics[] = [];
@@ -163,6 +208,28 @@ export class ClawdView {
     this.aura.anchor.set(0.5);
     this.aura.blendMode = 'add';
     this.aura.visible = false;
+    this.glow = new Sprite(glowTexture());
+    this.glow.anchor.set(0.5);
+    this.glow.blendMode = 'add';
+    this.glow.tint = 0xffa070;
+    this.shield = new Sprite(glowTexture());
+    this.shield.anchor.set(0.5);
+    this.shield.blendMode = 'add';
+    this.shield.tint = 0x9fefff;
+    this.shield.visible = false;
+    this.edge = new Graphics(c.edge);
+    this.edge.tint = C.edge;
+    // Additive warm flash: the blink makes him BRIGHTER and hotter, not paler.
+    this.flash = new Graphics(c.mask);
+    this.flash.tint = 0xb83c00;
+    this.flash.blendMode = 'add';
+    this.flash.visible = false;
+    this.speed = new Graphics(c.speed);
+    this.speed.visible = false;
+    this.burst = new Sprite(sparkTexture());
+    this.burst.anchor.set(0.5);
+    this.burst.blendMode = 'add';
+    this.burst.visible = false;
     // Legs: inner pair sits a touch behind (higher, darker).
     const legX = [-14.5, -5, 5, 14.5];
     for (let i = 0; i < 4; i++) {
@@ -199,7 +266,8 @@ export class ClawdView {
     }
     this.mouth = new Dyn(new Graphics());
     this.face.addChild(...this.whites, ...this.eyes, ...this.xeyes, this.mouth.g);
-    this.rig.addChild(this.legs[1], this.legs[2], this.legs[0], this.legs[3], this.nubL, this.nubR, body, this.sideL, this.sideR, sheenMask, this.sheenC, this.outline, this.face);
+    this.edge.zIndex = -2;
+    this.rig.addChild(this.edge, this.legs[1], this.legs[2], this.legs[0], this.legs[3], this.nubL, this.nubR, body, this.sideL, this.sideR, sheenMask, this.sheenC, this.flash, this.outline, this.face);
     this.rig.sortableChildren = true;
     this.squashC.addChild(this.rig);
     this.sweat = new Graphics(c.sweat);
@@ -211,7 +279,7 @@ export class ClawdView {
       s.visible = false;
       this.sparks.push(s);
     }
-    this.root.addChild(this.aura, this.squashC, this.sweat, ...this.sparks);
+    this.root.addChild(this.glow, this.shield, this.aura, this.speed, this.squashC, this.sweat, this.burst, ...this.sparks);
     this.blinkT = 1 + hash01(id * 3.3) * 2;
   }
 
@@ -226,13 +294,13 @@ export class ClawdView {
   private ensureShell(): Shell {
     if (!this.shell) {
       this.shell = new Shell('trap');
-      this.root.addChildAt(this.shell.back, 1);
+      this.root.addChildAt(this.shell.back, this.root.getChildIndex(this.squashC));
       this.root.addChildAt(this.shell.front, this.root.getChildIndex(this.squashC) + 1);
     }
     return this.shell;
   }
 
-  update(p: PlayerState, pos: Vec2, dt: number, bubbleY: number): void {
+  update(p: PlayerState, pos: Vec2, dt: number, bubbleY: number, dark = 0.5): void {
     const st = p.state;
     this.root.visible = st !== 'dead';
     this.shadow.visible = this.root.visible;
@@ -270,14 +338,20 @@ export class ClawdView {
     this.panic = lerp(this.panic, alive ? p.panic : trapped ? 1 : 0, damp(10, dt));
     const panicK = smooth(0.3, 0.75, this.panic);
 
-    // Push: tuck then shove.
-    const pu = p.push.t / PUSH_ANIM_TIME;
-    const pushing = alive && pu < 1 && p.push.result !== 'none';
+    // Push: a quick tuck (squash + lean back), then a shove that snaps out,
+    // holds a beat (so it reads in a still) and springs back.
+    const pt = p.push.t;
+    const pushing = alive && pt < PUSH_SHOW && p.push.result !== 'none';
     let tuck = alive ? p.anticipation : 0;
     let shove = 0;
     if (pushing) {
-      if (pu < 0.22) tuck = Math.max(tuck, Math.sin((pu / 0.22) * Math.PI * 0.5));
-      else shove = Math.sin(((pu - 0.22) / 0.78) * Math.PI);
+      const power = p.push.result === 'clunk' ? 0.7 : 1;
+      if (pt < T_TUCK) tuck = Math.max(tuck, Math.sin((pt / T_TUCK) * Math.PI * 0.5));
+      else {
+        const u = pt - T_TUCK;
+        tuck = Math.max(tuck, 1 - u / 0.035);
+        shove = (u < 0.055 ? easeOutBack(u / 0.055, 2.6) : u < 0.15 ? 1 : 1 - smooth(0.15, PUSH_SHOW - T_TUCK, u)) * power;
+      }
     }
     const pd = pushing || tuck > 0 ? p.push.dir : p.blockedDir;
     const strain = alive && !moving && !pushing && (p.blockedDir.x !== 0 || p.blockedDir.y !== 0) ? 1 : 0;
@@ -293,16 +367,16 @@ export class ClawdView {
       this.sq.ty = (1 - ax) * 0.05 - ax * 0.03;
     }
     if (tuck > 0) {
-      this.sq.tx = -pax * 0.16 * tuck + pay * 0.1 * tuck;
-      this.sq.ty = -pay * 0.16 * tuck + pax * 0.1 * tuck;
-      ox -= pd.x * 3 * tuck;
-      oy -= pd.y * 3 * tuck;
+      this.sq.tx = -pax * 0.2 * tuck + pay * 0.13 * tuck;
+      this.sq.ty = -pay * 0.2 * tuck + pax * 0.13 * tuck;
+      ox -= pd.x * 4.5 * tuck;
+      oy -= pd.y * 4.5 * tuck;
     }
     if (shove > 0) {
-      this.sq.tx = pax * 0.18 * shove - pay * 0.08 * shove;
-      this.sq.ty = pay * 0.18 * shove - pax * 0.08 * shove;
-      ox += pd.x * 6 * shove;
-      oy += pd.y * 6 * shove;
+      this.sq.tx = pax * 0.15 * shove - pay * 0.07 * shove;
+      this.sq.ty = pay * 0.15 * shove - pax * 0.07 * shove;
+      ox += pd.x * 7 * shove;
+      oy += pd.y * 7 * shove;
     }
     if (strain) {
       const sh = Math.sin(t * 48) * 0.5;
@@ -320,7 +394,7 @@ export class ClawdView {
     // Breathing + walk bob.
     const breathe = Math.sin(t * 2.7 + this.id) * 0.018 * (1 - this.walk);
     const bob = -Math.abs(Math.sin(this.legPh)) * 2 * this.walk;
-    let rot = this.lookX * 0.05 * this.walk + this.lean * 0.12 + pd.x * (shove * 0.1 - tuck * 0.08);
+    let rot = this.lookX * 0.05 * this.walk + this.lean * 0.12 + pd.x * (shove * 0.07 - tuck * 0.12);
     let sx = 1 + this.sq.x - breathe * 0.5;
     let sy = 1 + this.sq.y + breathe;
     let scale = SCALE;
@@ -396,9 +470,52 @@ export class ClawdView {
     this.squashC.position.set(ox, rigY + oy);
     this.squashC.scale.set(sx * scale, sy * scale);
     this.squashC.rotation = rot;
-    // Respawn blink.
-    if (p.invuln > 0 && Math.floor(p.invuln * 12) % 2 === 0) alpha *= 0.35;
+    // Respawn invulnerability: blink BRIGHT (additive hot-orange flash + cyan
+    // outer edge), never faded or darkened, inside a cool shield glow.
+    const invuln = p.invuln > 0 && !dead && st !== 'dying';
+    const blinkOn = invuln && Math.floor(p.invuln * 10) % 2 === 0;
+    this.flash.visible = blinkOn;
+    if (blinkOn) this.flash.alpha = 0.55;
+    this.shield.visible = invuln;
+    if (invuln) {
+      const fade = Math.min(1, p.invuln / 0.4);
+      this.shield.alpha = (0.55 + 0.2 * Math.sin(t * 11)) * fade;
+      this.shield.width = 104 * scale;
+      this.shield.height = 84 * scale;
+      this.shield.position.set(ox, rigY + oy - 22 * scale);
+    }
     this.squashC.alpha = alpha;
+    // Back-glow + light outer edge: stronger the darker the floor.
+    this.glow.visible = alpha > 0.05 && !trapped;
+    if (this.glow.visible) {
+      this.glow.alpha = (0.14 + 0.3 * dark) * alpha;
+      this.glow.width = 84 * scale * sx;
+      this.glow.height = 62 * scale * sy;
+      this.glow.position.set(ox, rigY + oy - 20 * scale);
+    }
+    this.edge.alpha = blinkOn ? 1 : 0.15 + 0.55 * dark;
+    this.edge.tint = blinkOn ? 0xbff8ff : C.edge;
+
+    // Shove speed lines behind him + a burst at the claw.
+    const sl = pushing && shove > 0.05 && pt < 0.3 ? shove * (1 - smooth(0.2, 0.3, pt)) : 0;
+    this.speed.visible = sl > 0.02;
+    if (this.speed.visible) {
+      this.speed.alpha = sl;
+      this.speed.rotation = Math.atan2(pd.y, pd.x);
+      const back = pax > 0 ? 30 : 24;
+      this.speed.position.set(ox - pd.x * back, rigY + oy - 20 - pd.y * back * 0.8 + (pay > 0 ? 0 : 0));
+      this.speed.scale.set(0.8 + 0.4 * shove, 1);
+    }
+    const bu = pushing ? (pt - T_TUCK) / 0.13 : 1;
+    this.burst.visible = bu > 0 && bu < 1;
+    if (this.burst.visible) {
+      const k = Math.sin(bu * Math.PI);
+      this.burst.alpha = k * 0.9;
+      this.burst.scale.set(0.2 + 0.25 * k);
+      this.burst.rotation = Math.PI / 4;
+      const reach = pax > 0 ? 40 : 30;
+      this.burst.position.set(ox + pd.x * reach, rigY + oy - 20 + pd.y * reach * 0.85);
+    }
 
     // ---------------------------------------------------------- legs
     for (let i = 0; i < 4; i++) {
@@ -427,7 +544,7 @@ export class ClawdView {
     const wave = Math.sin(this.legPh) * 1.6 * this.walk;
     let extL = 0, extR = 0, liftN = 0, rotN = 0;
     if (shove > 0 || tuck > 0 || strain) {
-      const e = shove * 1.5 - tuck * 0.35 + strain * (0.45 + Math.sin(t * 40) * 0.06);
+      const e = shove * 1.4 - tuck * 0.45 + strain * (0.45 + Math.sin(t * 40) * 0.06);
       if (pd.x > 0) extR = e;
       else if (pd.x < 0) extL = e;
       else {
@@ -440,10 +557,12 @@ export class ClawdView {
     // Leading nub lifts forward, trailing nub tucks behind.
     this.nubR.position.set(BODY.x + BODY.w - 3 - left * 4 + right * 1.5, nubY - right * 2.5 - up * 3.5 + down * 1.5 - wave - liftN);
     this.nubL.position.set(BODY.x + 3 + right * 4 - left * 1.5, nubY - left * 2.5 - up * 3.5 + down * 1.5 + wave - liftN);
-    this.nubR.x += Math.max(0, extR) * 4;
-    this.nubL.x -= Math.max(0, extL) * 4;
-    this.nubR.scale.set(1 + right * 0.22 + extR * 0.9 - left * 0.25, 1 - left * 0.08);
-    this.nubL.scale.set(-(1 + left * 0.22 + extL * 0.9 - right * 0.25), 1 - right * 0.08);
+    // Leading claw punches OUT (moves, grows into a fist) rather than stretching thin.
+    this.nubR.x += Math.max(0, extR) * 3;
+    this.nubL.x -= Math.max(0, extL) * 3;
+    const fistR = Math.max(0, extR), fistL = Math.max(0, extL);
+    this.nubR.scale.set(1 + right * 0.22 + extR * 0.35 - left * 0.25, 1 - left * 0.08 + fistR * 0.25);
+    this.nubL.scale.set(-(1 + left * 0.22 + extL * 0.35 - right * 0.25), 1 - right * 0.08 + fistL * 0.25);
     this.nubR.rotation = -right * 0.18 - up * 0.45 + rotN + (trapped ? Math.sin(t * 24) * 0.7 : 0);
     this.nubL.rotation = left * 0.18 + up * 0.45 - rotN + (trapped ? Math.sin(t * 24 + 1.7) * 0.7 : 0);
     this.nubR.tint = left > 0.5 ? 0xd9b9ad : 0xffffff;

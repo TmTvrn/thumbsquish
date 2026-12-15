@@ -7,7 +7,16 @@
  * Layers: entities (zIndex = drawn y + small bias; squished/crushed bodies
  * sort just in front of the bubble they are stuck to), decals (own contact
  * shadows). The aim line lives in entities at a very low zIndex so it sits
- * on the floor under every bubble and character.
+ * on the floor under every bubble and character; the enemy tells that touch
+ * a bubble (nibble marks, launch chevrons) live in entities at a very high
+ * zIndex so a bubble never hides them.
+ *
+ * Readability on every floor: `dark` (0 sunlit shallows → 1 abyss) from the
+ * biome drives each character's separation from the seabed: dark drop
+ * shadows on light floors, a light rim glow on dark ones.
+ *
+ * Squished fish that disappear (the bubble stopped: 'splat') leave their
+ * pancake behind for a moment: it peels off the bubble and fades.
  *
  * Files: clawd.ts (hero), fish.ts (state → pose for every fish, shared
  * overlays), gnasher/voltz/spitz/whirl.ts (per-kind art), eye.ts, shell.ts
@@ -23,10 +32,14 @@
 import { Container, Graphics } from 'pixi.js';
 import { lerpPos } from '../../sim/grid';
 import { ATTACH_OFFSET, ATTACH_SPACING } from '../../sim/constants';
-import type { EnemyState, GameState, PlayerState, Vec2 } from '../../sim/types';
+import type { BiomeId, EnemyState, GameState, PlayerState, Vec2 } from '../../sim/types';
 import type { RenderContext, RenderModule } from '../context';
 import { ClawdView } from './clawd';
 import { FishView, type FishFrame } from './fish';
+import { damp, lerp } from './paint';
+
+/** How dark each biome's floor is (drives rim glow vs drop shadow). */
+const DARK: Record<BiomeId, number> = { shallows: 0, reef: 0.55, wreck: 0.75, abyss: 1 };
 
 export async function createActors(ctx: RenderContext): Promise<RenderModule> {
   const players = new Map<number, ClawdView>();
@@ -37,18 +50,26 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
   const aim = new Graphics({ label: 'actors-aim' });
   aim.zIndex = -100000;
   entities.addChild(aim);
+  const tells = new Graphics({ label: 'actors-tells' });
+  tells.zIndex = 1000000;
+  entities.addChild(tells);
+  /** Squished fish whose bubble stopped: pancakes peeling off. */
+  const remnants: FishView[] = [];
 
   const at: Vec2 = { x: 0, y: 0 };
   const bubbleY = new Map<number, number>();
   const bubbleX = new Map<number, number>();
   const seen = new Set<number>();
-  const frame: FishFrame = { dt: 0, pos: at, player: { x: 0, y: 0 }, bubbleY: NaN, stack: 0 };
+  const frame: FishFrame = { dt: 0, pos: at, player: { x: 0, y: 0 }, bubbleY: NaN, stack: 0, dark: 0 };
+  let dark = -1;
 
   function clear(): void {
     for (const v of players.values()) v.destroy();
     for (const v of fish.values()) v.destroy();
+    for (const v of remnants) v.destroy();
     players.clear();
     fish.clear();
+    remnants.length = 0;
   }
   ctx.appEvents.on('sourceReset', clear);
 
@@ -68,7 +89,7 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
     if (e.enemyId !== undefined) fish.get(e.enemyId)?.punch(-2.5, 2.5);
   });
   E.on('launch', (e) => {
-    if (!e.byPlayer) fish.get(e.pusherId)?.punch(Math.abs(e.dir.x) * 3, Math.abs(e.dir.y) * 3);
+    if (!e.byPlayer) fish.get(e.pusherId)?.shove(e.dir);
   });
   E.on('trapFire', (e) => fish.get(e.enemyId)?.punch(-3, 3));
   E.on('stun', (e) => fish.get(e.enemyId)?.punch(3, -3));
@@ -92,7 +113,7 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       shadows.addChild(v.shadow);
     }
     lerpPos(p, alpha, at);
-    v.update(p, at, dt, p.state === 'crushed' ? stuckY(p.attachedTo) : NaN);
+    v.update(p, at, dt, p.state === 'crushed' ? stuckY(p.attachedTo) : NaN, dark);
   }
 
   function updateFish(e: EnemyState, dt: number, alpha: number): void {
@@ -118,6 +139,7 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
     }
     v.update(e, frame);
     if (e.state === 'charge' && e.aim) v.drawAim(aim, e, at, ctx.time.world);
+    else if (e.state === 'windup' && e.windup) v.drawTell(tells, e, at);
   }
 
   return {
@@ -137,7 +159,11 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
         }
       }
 
+      const d = DARK[state.biome] ?? 0.5;
+      dark = dark < 0 ? d : lerp(dark, d, damp(3, _dt));
+      frame.dark = dark;
       aim.clear();
+      tells.clear();
       lerpPos(state.player, alpha, frame.player);
       updatePlayer(state.player, dt, alpha);
       for (const p of state.extraPlayers) updatePlayer(p, dt, alpha);
@@ -151,8 +177,17 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       }
       for (const [id, v] of fish) {
         if (!seen.has(id)) {
-          v.destroy();
           fish.delete(id);
+          if (v.canLinger()) {
+            v.linger();
+            remnants.push(v);
+          } else v.destroy();
+        }
+      }
+      for (let i = remnants.length - 1; i >= 0; i--) {
+        if (!remnants[i].updateRemnant(dt)) {
+          remnants[i].destroy();
+          remnants.splice(i, 1);
         }
       }
     },
@@ -160,6 +195,7 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
     destroy() {
       clear();
       aim.destroy();
+      tells.destroy();
       shadows.destroy();
     },
   };

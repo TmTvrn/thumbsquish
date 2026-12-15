@@ -10,14 +10,14 @@ import { arcStroke, bodyGrad, ellipsePts, grad, smoothClosed } from './paint';
 import type { FishArt, FishPose } from './types';
 
 const C = {
-  top: 0x8fd6c8,
-  base: 0x4f9a8f,
-  belly: 0x2e6a62,
-  fin: 0x3d847a,
-  finDark: 0x285e57,
-  ink: 0x123a36,
-  light: 0xb8efe2,
-  lid: 0x5fae9f,
+  top: 0x98ead6,
+  base: 0x45a593,
+  belly: 0x236c60,
+  fin: 0x37907f,
+  finDark: 0x1e5f54,
+  ink: 0x061f1c,
+  light: 0xc2f7ea,
+  lid: 0x5cbba7,
   mouth: 0x3d0f1d,
 };
 
@@ -26,17 +26,17 @@ let ctxs: Record<string, GraphicsContext> | null = null;
 function contexts(): Record<string, GraphicsContext> {
   if (ctxs) return ctxs;
   const finFill = grad([
-    [0, 0x63b2a5],
+    [0, 0x5fc2ae],
     [1, C.finDark],
   ]);
   const tail = new GraphicsContext();
   smoothClosed(tail, [0, -5, -13, -15, -17, -16, -11, 0, -17, 16, -13, 15, 0, 5]);
-  tail.fill(finFill).stroke({ width: 2.2, color: C.ink, join: 'round' });
+  tail.fill(finFill).stroke({ width: 2.8, color: C.ink, join: 'round' });
   tail.moveTo(-2, -1).lineTo(-12, -9).moveTo(-2, 1).lineTo(-12, 9).stroke({ width: 1.2, color: C.light, alpha: 0.35, cap: 'round' });
 
   const dorsal = new GraphicsContext();
   dorsal.moveTo(-10, -12).quadraticCurveTo(-6, -27, 4, -25).quadraticCurveTo(2, -18, 8, -13).closePath();
-  dorsal.fill(finFill).stroke({ width: 2.2, color: C.ink, join: 'round' });
+  dorsal.fill(finFill).stroke({ width: 2.8, color: C.ink, join: 'round' });
 
   const body = new GraphicsContext();
   const pts = ellipsePts(0, 0, 20.5, 17.5, 28, (x, y) => {
@@ -45,15 +45,16 @@ function contexts(): Record<string, GraphicsContext> {
     return [x + k * 3.5, y + k * 2];
   });
   smoothClosed(body, pts);
-  body.fill(bodyGrad(C.top, C.base, C.belly, 0.5)).stroke({ width: 2.4, color: C.ink, join: 'round' });
+  body.fill(bodyGrad(C.top, C.base, C.belly, 0.5)).stroke({ width: 3.1, color: C.ink, join: 'round' });
   // Paler belly.
   body.ellipse(-1, 9, 14, 6.5).fill({ color: C.light, alpha: 0.22 });
   // Scale arcs.
   for (let i = 0; i < 3; i++) arcStroke(body, -11 + i * 6, -1 + (i % 2) * 3, 4.5, 4.5, -0.9, 0.9, 1.3, C.light, 0.25);
   // Water bounce light along the bottom, specular on top.
-  arcStroke(body, 0, 0, 18.4, 15.6, Math.PI * 0.55, Math.PI * 0.92, 2, 0xaaf6ff, 0.35);
-  arcStroke(body, 0, 0, 17.5, 14.6, Math.PI * 1.12, Math.PI * 1.42, 2.6, 0xffffff, 0.4);
-  body.ellipse(-7, -10, 5, 2.6).fill({ color: 0xffffff, alpha: 0.38 });
+  arcStroke(body, 0, 0, 18.2, 15.4, Math.PI * 0.55, Math.PI * 0.92, 2, 0xaaf6ff, 0.45);
+  // Crisp rim light along the top edge.
+  arcStroke(body, 0, 0, 17.6, 14.7, Math.PI * 1.05, Math.PI * 1.62, 2.4, 0xeafff9, 0.8);
+  body.ellipse(-7, -9.5, 4.6, 2.3).fill({ color: 0xffffff, alpha: 0.6 });
   // Eye bag.
   arcStroke(body, 8, -5, 7.6, 7.2, Math.PI * 0.15, Math.PI * 0.85, 1.4, C.ink, 0.35);
 
@@ -74,21 +75,21 @@ function contexts(): Record<string, GraphicsContext> {
     [23, -2.2, 3.8, 5.8],
   ] as const;
   for (const [x, y, tw, th] of teeth) {
-    jaw.roundRect(x, y - th + 1.5, tw, th + 2, 1.6).fill(toothFill).stroke({ width: 1.2, color: C.ink });
+    jaw.roundRect(x, y - th + 1.5, tw, th + 2, 1.6).fill(toothFill).stroke({ width: 1.4, color: C.ink });
   }
   jaw.moveTo(-4, 3).quadraticCurveTo(10, 2.4, 25, -2.6).quadraticCurveTo(30.5, -2.5, 29, 4.5).quadraticCurveTo(25, 15.5, 8, 15.5).quadraticCurveTo(-2, 14, -4, 3).closePath();
   jaw.fill(grad([
-    [0, 0x63ae9f],
-    [0.55, 0x4a9185],
-    [1, 0x2b645c],
-  ])).stroke({ width: 2.3, color: C.ink, join: 'round' });
+    [0, 0x5cbca8],
+    [0.55, 0x40998a],
+    [1, 0x22625a],
+  ])).stroke({ width: 2.9, color: C.ink, join: 'round' });
   // Chin highlight and bounce light.
   jaw.moveTo(4, 6.5).quadraticCurveTo(16, 6, 25.5, 1.5).stroke({ width: 1.6, color: 0xc6fff2, alpha: 0.4, cap: 'round' });
   jaw.moveTo(6, 13.6).quadraticCurveTo(18, 13.4, 25, 7).stroke({ width: 1.5, color: 0xaaf6ff, alpha: 0.3, cap: 'round' });
 
   const pec = new GraphicsContext();
   pec.moveTo(0, 0).quadraticCurveTo(-6, 9, -12, 9).quadraticCurveTo(-8, 3, 0, 0).closePath();
-  pec.fill(finFill).stroke({ width: 1.8, color: C.ink, join: 'round' });
+  pec.fill(finFill).stroke({ width: 2.2, color: C.ink, join: 'round' });
 
   ctxs = { tail, dorsal, body, cavity, jaw, pec };
   return ctxs;

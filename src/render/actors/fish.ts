@@ -5,14 +5,28 @@
  * hatching from the egg, stunned stars, capture/trap shells, the push
  * wind-up badge, Whirl's dizzy bubbles, squished pancake with googly eyes,
  * and the contact shadow (decals).
+ *
+ * Separation from the floor (every kind): a dark ink outline (per-kind art),
+ * a soft drop shadow tucked under the body (strong on light floors) and a
+ * kind-coloured additive rim glow (strong on dark floors), see FishFrame.dark.
+ *
+ * Tells, one beat ahead and readable from across the room:
+ *   pop wind-up   rapid lunging bites at the bubble + white "nibble" crunch
+ *                 marks flashing at the contact point (drawTell, high z).
+ *   push wind-up  brace + big "!" badge (Voltz: electric coil aura instead)
+ *                 + bold chevrons at the start of the lane the bubble will
+ *                 fly down; right after the launch the fish lunges after it.
+ *   Spitz charge  puffed-up spiny ball + dashed aim line with chevrons and a
+ *                 target reticle (drawAim, floor level).
+ *   Whirl rest    pale, curled, heaving, breath puffs, sweat.
  */
 
 import { Container, Graphics, GraphicsContext, Sprite } from 'pixi.js';
-import { CELL, ENEMY_PARAMS, HATCH_GROW, SPITZ_CHARGE_TIME, WHIRL_REST_TIME } from '../../sim/constants';
+import { CELL, ENEMY_PARAMS, FIELD_H, FIELD_W, HATCH_GROW, SPITZ_CHARGE_TIME, WHIRL_REST_TIME } from '../../sim/constants';
 import type { EnemyKind, EnemyState, Vec2 } from '../../sim/types';
 import type { EyeMode } from './eye';
 import { GnasherArt } from './gnasher';
-import { Squash, approach, easeOutBack, clamp01, damp, destroyTree, drawStar, elastic, glowTexture, grad, hash01, lerp, mix, smooth, softTexture } from './paint';
+import { Squash, approach, clamp, easeOutBack, clamp01, damp, destroyTree, drawStar, elastic, glowTexture, grad, hash01, lerp, mix, smooth, softTexture } from './paint';
 import { SHELL_R, Shell } from './shell';
 import { SpitzArt } from './spitz';
 import type { FishArt, FishPose } from './types';
@@ -41,16 +55,24 @@ const LOOK: Record<EnemyKind, { lidTop: number; lidBot: number; shadowW: number;
 };
 /** A squished fish's pancake never spans more than this across the bubble face. */
 const PANCAKE_SPAN = 54;
+/** Rim-glow colour per kind (additive, light). */
+const GLOW: Record<EnemyKind, number> = { gnasher: 0x6ff7da, voltz: 0xc8a8ff, spitz: 0x9fd0ff, whirl: 0xff94b4 };
+/** Seconds a squished pancake lingers after its bubble stops. */
+const REMNANT_TIME = 0.75;
+/** Crunch-mark angles around the bite axis (radians from the push direction). */
+const TELL_ANGLES = [-1.75, -1.15, -0.55, 0.55, 1.15, 1.75];
+/** Seconds of the post-launch lunge. */
+const SHOVE_TIME = 0.32;
 
 let shared: Record<string, GraphicsContext> | null = null;
 function sharedCtx(): Record<string, GraphicsContext> {
   if (shared) return shared;
   const badge = new GraphicsContext();
-  badge.circle(0, 0, 9).fill(0x0d1b26).circle(0, 0, 7.4).fill(grad([
-    [0, 0xffc56b],
-    [1, 0xff6a3d],
+  badge.circle(0, 0, 11).fill(0x0d1b26).circle(0, 0, 9.2).fill(grad([
+    [0, 0xffd27a],
+    [1, 0xff5a2e],
   ]));
-  badge.roundRect(-1.4, -5.2, 2.8, 6.4, 1.3).fill(0xffffff).circle(0, 3.4, 1.5).fill(0xffffff);
+  badge.roundRect(-1.8, -6.6, 3.6, 8, 1.6).fill(0xffffff).circle(0, 4.3, 1.9).fill(0xffffff);
   const star = new GraphicsContext();
   drawStar(star, 0, 0, 4.6, 0xffe066, 0x7a4a00);
   const sweat = new GraphicsContext();
@@ -61,13 +83,17 @@ function sharedCtx(): Record<string, GraphicsContext> {
   bub.circle(0, 0, 3).fill({ color: 0xcff6ff, alpha: 0.25 }).stroke({ width: 1.2, color: 0xe8fbff, alpha: 0.9 });
   bub.circle(-1, -1, 0.8).fill({ color: 0xffffff, alpha: 0.95 });
   const googly = new GraphicsContext();
-  googly.circle(0, 0, 6.2).fill(0x0d1b26).circle(0, 0, 5.1).fill(grad([
+  googly.circle(0, 0, 7.6).fill(0x0d1b26).circle(0, 0, 6.2).fill(grad([
     [0, 0xffffff],
     [1, 0xdde6ee],
   ]));
+  googly.ellipse(-2.2, -2.6, 2, 1.2).fill({ color: 0xffffff, alpha: 0.9 });
   const pupil = new GraphicsContext();
-  pupil.circle(0, 0, 2.5).fill(0x0d1b26).circle(-0.8, -0.8, 0.7).fill(0xffffff);
-  shared = { badge, star, sweat, bub, googly, pupil };
+  pupil.circle(0, 0, 3).fill(0x0d1b26).circle(-0.9, -0.9, 0.85).fill(0xffffff);
+  const puff = new GraphicsContext();
+  puff.circle(0, 0, 4.2).circle(4.4, -1.2, 3.2).circle(-3.8, -0.8, 3).fill({ color: 0xffffff, alpha: 0.9 });
+  puff.circle(0, 0, 4.2).circle(4.4, -1.2, 3.2).circle(-3.8, -0.8, 3).stroke({ width: 1.2, color: 0x3a5a6e, alpha: 0.5 });
+  shared = { badge, star, sweat, bub, googly, pupil, puff };
   return shared;
 }
 
@@ -79,6 +105,8 @@ export interface FishFrame {
   bubbleY: number;
   /** Squished: 0 = pressed on the bubble itself, 1+ = stacked further out. */
   stack: number;
+  /** 0 light floor (sunlit shallows) → 1 darkest floor (abyss). */
+  dark: number;
 }
 
 export class FishView {
@@ -96,6 +124,10 @@ export class FishView {
   private readonly sweat: Graphics;
   private readonly bubs: Graphics[] = [];
   private readonly hurryGlow: Sprite;
+  /** Additive rim glow (dark floors) and soft drop shadow (light floors). */
+  private readonly glow: Sprite;
+  private readonly drop: Sprite;
+  private readonly puffs: Graphics[] = [];
   private readonly sq = new Squash();
   private readonly pose: FishPose = {
     t: 0, dt: 0, swim: 0, wag: 0, lookX: 1, lookY: 0, mouth: 0, lidTop: 0, lidBot: 0, angry: 0, worry: 0,
@@ -120,6 +152,18 @@ export class FishView {
   /** Seconds since this view saw the current state (view-side clock). */
   private stT = 0;
   private lastStateT = 0;
+  private lastStack = 0;
+  /** Post-launch lunge: seconds left and direction. */
+  private shoveT = 0;
+  private shoveX = 0;
+  private shoveY = 0;
+  /** Remnant (pancake peeling off after 'splat'): seconds since it started, or -1. */
+  private remT = -1;
+  private remDX = 0;
+  private remDY = 0;
+  /** Pop wind-up bite flash 0..1 (drawTell) and wind-up progress. */
+  private bite = 0;
+  private tellK = 0;
 
   constructor(readonly id: number, readonly kind: EnemyKind, private readonly phase: number) {
     const c = sharedCtx();
@@ -133,6 +177,13 @@ export class FishView {
     this.hurryGlow.blendMode = 'add';
     this.hurryGlow.width = this.hurryGlow.height = 76;
     this.hurryGlow.visible = false;
+    this.glow = new Sprite(glowTexture());
+    this.glow.anchor.set(0.5);
+    this.glow.tint = GLOW[kind];
+    this.glow.blendMode = 'add';
+    this.drop = new Sprite(softTexture());
+    this.drop.anchor.set(0.5);
+    this.drop.tint = 0x00121c;
     this.badge = new Graphics(c.badge);
     this.badge.visible = false;
     this.sweat = new Graphics(c.sweat);
@@ -145,10 +196,15 @@ export class FishView {
       b.visible = false;
       this.bubs.push(b);
     }
+    for (let i = 0; i < 2; i++) {
+      const pf = new Graphics(c.puff);
+      pf.visible = false;
+      this.puffs.push(pf);
+    }
     this.rig.addChild(this.art.root);
     this.squashC.addChild(this.rig);
-    this.overlay.addChild(...this.bubs, ...this.stars, this.sweat, this.badge);
-    this.root.addChild(this.hurryGlow, this.squashC, this.overlay);
+    this.overlay.addChild(...this.puffs, ...this.bubs, ...this.stars, this.sweat, this.badge);
+    this.root.addChild(this.drop, this.glow, this.hurryGlow, this.squashC, this.overlay);
     this.blinkT = 1 + hash01(id) * 3;
     this.spin = phase * 6;
   }
@@ -164,11 +220,18 @@ export class FishView {
     this.appear = 0;
     this.sq.reset();
   }
+  /** It just launched a bubble: lunge after it (follow-through of the push tell). */
+  shove(dir: Vec2): void {
+    this.shoveT = SHOVE_TIME;
+    this.shoveX = dir.x;
+    this.shoveY = dir.y;
+    this.sq.punch(Math.abs(dir.x) * 3.5 - Math.abs(dir.y) * 1.5, Math.abs(dir.y) * 3.5 - Math.abs(dir.x) * 1.5);
+  }
 
   private ensureShell(v: 'capture' | 'trap'): Shell {
     if (!this.shell) {
       this.shell = new Shell(v);
-      this.root.addChildAt(this.shell.back, 1);
+      this.root.addChildAt(this.shell.back, this.root.getChildIndex(this.squashC));
       this.root.addChildAt(this.shell.front, this.root.getChildIndex(this.squashC) + 1);
     }
     this.shell.setVariant(v);
@@ -302,35 +365,60 @@ export class FishView {
       const k = clamp01(e.stateT / total);
       const d = e.windup.dir;
       const ax = Math.abs(d.x), ay = Math.abs(d.y);
+      this.tellK = k;
       if (e.windup.push) {
         P.angry = 1;
-        P.lidTop = Math.max(0, look.lidTop - 0.25);
-        // Brace: compress along the push axis, bulge across, lean back.
-        ox = -d.x * 4 * k;
-        oy = -d.y * 4 * k;
+        P.lidTop = Math.max(0, look.lidTop - 0.3);
+        // Brace hard: compress along the push axis, bulge across, lean back.
+        const kb = Math.min(1, k * 2.5);
+        ox = -d.x * 5 * kb;
+        oy = -d.y * 5 * kb;
         if (this.kind === 'voltz') {
-          coilTarget = k;
-          P.crackle = 0.35 + 0.65 * k;
+          // Crackling coil: winds up fast, electric from the first frame.
+          coilTarget = Math.min(1, k * 2.2);
+          P.crackle = 0.65 + 0.35 * k;
           P.lod = 0;
           // Level body, head turned toward a vertical push.
-          P.headTurn = d.y * 0.6 * smooth(0, 0.4, k);
-          ox = -d.x * 4 * k;
-          oy = -d.y * 2.5 * k;
+          P.headTurn = d.y * 0.6 * smooth(0, 0.3, k);
+          ox = -d.x * 4 * kb;
+          oy = -d.y * 2.5 * kb;
         } else {
-          this.sq.tx = -ax * 0.2 * k + ay * 0.1 * k;
-          this.sq.ty = -ay * 0.2 * k + ax * 0.1 * k;
+          this.sq.tx = -ax * 0.24 * kb + ay * 0.14 * kb;
+          this.sq.ty = -ay * 0.24 * kb + ax * 0.14 * kb;
           badge = true;
-          const shake = Math.sin(t * 55) * 1.2 * k;
+          const shake = Math.sin(t * 55) * 1.6 * kb;
           ox += shake * (1 - ax);
           oy += shake * ax;
         }
+      } else if (this.kind === 'voltz') {
+        // Voltz pop = a short, dead-still pause (head drawn back, eyes
+        // narrowed), then one snap: unlike the crackling push coil.
+        const snap = smooth(0.62, 0.78, k) * (1 - smooth(0.9, 1, k));
+        P.lidTop = 0.5 * (1 - snap);
+        P.angry = 0.6;
+        this.swim = 0;
+        P.wag -= dt * rate * 3.2;
+        mouthTarget = snap;
+        this.mouth = snap;
+        ox = d.x * (-3 * (1 - snap) + 7 * snap);
+        oy = d.y * (-3 * (1 - snap) + 7 * snap);
+        this.bite = snap;
       } else {
-        // Pop: a quick snapping bite / nibble at the bubble.
-        const chew = 0.5 + 0.5 * Math.sin(e.stateT * (this.kind === 'gnasher' ? 20 : 30));
-        mouthTarget = chew;
-        P.lidTop = this.kind === 'gnasher' ? 0.35 : look.lidTop;
-        ox = d.x * (2 + chew * 2.5);
-        oy = d.y * (2 + chew * 2.5);
+        // Pop: rapid lunging bites at the bubble (open wide while pulling
+        // back, then snap shut against the film).
+        const bites = Math.max(1, Math.round(total * 3.6));
+        const u = (k * bites) % 1;
+        const back = smooth(0, 0.45, u) * (1 - smooth(0.55, 0.7, u));
+        const snap = smooth(0.55, 0.7, u) * (1 - smooth(0.85, 1, u));
+        mouthTarget = back;
+        this.mouth = Math.max(back, this.mouth * 0.5);
+        P.lidTop = this.kind === 'gnasher' ? 0.2 : Math.max(0, look.lidTop - 0.2);
+        P.angry = 0.8;
+        ox = d.x * (-3 * back + 7 * snap);
+        oy = d.y * (-3 * back + 7 * snap);
+        this.sq.tx = ax * (0.16 * snap - 0.1 * back) - ay * 0.08 * snap;
+        this.sq.ty = ay * (0.16 * snap - 0.1 * back) - ax * 0.08 * snap;
+        this.bite = snap;
       }
       bob *= 0.3;
     } else if (st === 'charge') {
@@ -352,7 +440,7 @@ export class FishView {
       P.pant = k;
       P.worry = 0.5 * k;
       bubsOn = k > 0.2;
-      sweatOn = k > 0.4;
+      sweatOn = k > 0.2;
       bob *= 0.4;
       lift = -2;
     } else if (st === 'stunned') {
@@ -386,6 +474,9 @@ export class FishView {
       googlyOn = true;
       P.eye = 'closed';
       P.flat = Math.min(1, this.stT / 0.09);
+      this.remDX = e.squashDir.x;
+      this.remDY = e.squashDir.y;
+      this.lastStack = f.stack;
       P.lod = Infinity;
       mouthTarget = 0.8;
       this.swim = 0;
@@ -408,6 +499,22 @@ export class FishView {
       shadowK = 0.4 + 0.6 * grow;
       lift = -4 * grow;
       bob *= grow;
+    }
+
+    // Follow-through after launching a bubble: lunge after it (Voltz
+    // discharges its charge in a flash of sparks).
+    if (this.shoveT > 0) {
+      this.shoveT = Math.max(0, this.shoveT - dt);
+      const u = 1 - this.shoveT / SHOVE_TIME;
+      const lunge = u < 0.22 ? easeOutBack(u / 0.22, 2) : 1 - smooth(0.22, 1, u);
+      ox += this.shoveX * 8 * lunge;
+      oy += this.shoveY * 8 * lunge;
+      P.angry = Math.max(P.angry, 0.8);
+      mouthTarget = Math.max(mouthTarget, 0.6 * lunge);
+      if (this.kind === 'voltz') {
+        P.crackle = Math.max(P.crackle, 1 - smooth(0.3, 1, u));
+        P.lod = 0;
+      }
     }
 
     // Hurry berserk: angry, red-tinged, faster.
@@ -475,13 +582,44 @@ export class FishView {
       // height; one crushed from above / below lies along its length, which
       // is squeezed to fit the bubble face.
       const across = ax ? 1.16 : Math.min(1.1, PANCAKE_SPAN / look.len);
-      const thin = lerp(1, 0.3, k) * (1 - jig), wide = lerp(1, across, k) * (1 + jig * 0.6);
+      const thin = lerp(1, 0.36, k) * (1 - jig), wide = lerp(1, across, k) * (1 + jig * 0.6);
       this.squashC.scale.set(ax ? thin : wide, ax ? wide : thin);
       this.squashC.position.set(-d.x * 2 * k, -d.y * 2 * k);
       this.rig.rotation = 0;
     } else {
       this.squashC.scale.set((1 + this.sq.x) * ap, (1 + this.sq.y) * ap);
       this.squashC.position.set(ox, oy + lift + bob);
+    }
+
+    // Separation from the floor: rim glow (dark floors) + drop shadow (light).
+    const dk = f.dark;
+    const bx = googlyOn ? this.squashC.position.x : ox;
+    const by = googlyOn ? this.squashC.position.y : oy + lift + bob;
+    const sz = (googlyOn ? 0.6 : shellOn ? 0.85 : 1) * ap;
+    this.glow.visible = true;
+    this.glow.alpha = (0.1 + 0.32 * dk) * (googlyOn ? 0.8 : 1) * ap;
+    this.glow.width = (isWhirl ? 70 : look.len * 1.3) * sz;
+    this.glow.height = (isWhirl ? 66 : 54) * sz;
+    this.glow.position.set(bx, by - 1);
+    this.drop.visible = !googlyOn && !shellOn;
+    if (this.drop.visible) {
+      this.drop.alpha = (0.4 - 0.22 * dk) * ap;
+      this.drop.width = (isWhirl ? 52 : look.len * 0.92) * artScale;
+      this.drop.height = (isWhirl ? 44 : 32) * artScale;
+      this.drop.position.set(bx + 1.5, by + 7);
+    }
+
+    // Whirl breath puffs while resting.
+    const puffOn = st === 'rest' && this.restK > 0.2;
+    for (let i = 0; i < 2; i++) {
+      const pf = this.puffs[i];
+      pf.visible = puffOn;
+      if (!puffOn) continue;
+      const u = (t * 2.2 + i * 0.5) % 1;
+      const side = i === 0 ? -1 : 1;
+      pf.position.set(side * (7 + u * 18) + this.lookX * 2, lift + bob + 5 - u * 14);
+      pf.scale.set(0.7 + u * 1.0);
+      pf.alpha = Math.min(1, u * 5) * (1 - u) * 1.2 * this.restK;
     }
 
     // Shell.
@@ -499,9 +637,10 @@ export class FishView {
     const headY = lift + bob - 24 * (artScale / look.scale);
     this.badge.visible = badge;
     if (badge) {
-      const pulse = 1 + 0.18 * Math.abs(Math.sin(t * 14));
+      const pop = Math.min(1, this.stT / 0.1);
+      const pulse = (1 + 0.2 * Math.abs(Math.sin(t * 14))) * easeOutBack(pop, 3);
       this.badge.scale.set(pulse);
-      this.badge.position.set(0, headY - 4);
+      this.badge.position.set(0, headY - 8);
     }
     for (let i = 0; i < 3; i++) {
       const s = this.stars[i];
@@ -542,11 +681,11 @@ export class FishView {
       // so neighbours' googly eyes never sit on top of each other.
       const stack = f.stack > 0 ? (f.stack % 2 === 1 ? 5 : -5) : 0;
       if (horiz) {
-        e0.position.set(d.x * out, -6.5 + stack);
-        e1.position.set(d.x * out + d.x * 1.5, 5.5 + stack);
+        e0.position.set(d.x * out, -7.5 + stack);
+        e1.position.set(d.x * out + d.x * 1.5, 6.5 + stack);
       } else {
-        e0.position.set(-6.5 + stack, d.y * out);
-        e1.position.set(5.5 + stack, d.y * out + d.y * 1.5);
+        e0.position.set(-7.5 + stack, d.y * out);
+        e1.position.set(6.5 + stack, d.y * out + d.y * 1.5);
       }
       const pop = Math.min(1, this.stT / 0.12);
       e0.scale.set(easeOutBack(pop, 3) * (f.stack > 0 ? 0.86 : 1));
@@ -578,43 +717,160 @@ export class FishView {
     else if (this.lastState === 'captured' || this.lastState === 'trapped' || this.lastState === 'stunned') this.sq.punch(4, -4);
   }
 
-  /** Spitz aim line along its locked axis (drawn by index into a floor-level Graphics). */
+  /**
+   * Spitz aim line along its locked axis (drawn by index into a floor-level
+   * Graphics): a bright marching dashed line with chevrons down the clear
+   * lane it will fire along, ending in a target reticle.
+   */
   drawAim(g: Graphics, e: EnemyState, pos: Vec2, time: number): void {
     if (e.state !== 'charge' || !e.aim) return;
     const k = clamp01(e.stateT / (e.stateTotal > 0 ? e.stateTotal : SPITZ_CHARGE_TIME));
     const d = e.aim.dir;
     const len = Math.max(0.5, e.aim.cells) * CELL;
-    const sx = pos.x + d.x * 26, sy = pos.y + d.y * 26;
+    const sx = pos.x + d.x * 28, sy = pos.y + d.y * 28;
     const ex = pos.x + d.x * len, ey = pos.y + d.y * len;
-    const a = smooth(0, 0.35, k);
-    const L = Math.max(0, len - 26);
-    // Lane wash.
-    const hw = 15;
-    if (d.x !== 0) g.rect(Math.min(sx, ex), sy - hw, Math.abs(ex - sx), hw * 2);
-    else g.rect(sx - hw, Math.min(sy, ey), hw * 2, Math.abs(ey - sy));
-    g.fill({ color: 0xc0f7ff, alpha: 0.07 * a });
-    // Marching dots.
-    const gap = 11;
-    const off = (time * 70) % gap;
-    for (let s = off; s < L * Math.min(1, k * 2.5); s += gap) {
-      const x = sx + d.x * s, y = sy + d.y * s;
-      const fade = 1 - (s / L) * 0.5;
-      g.circle(x, y, 3.3).fill({ color: 0x062430, alpha: 0.35 * a * fade });
-      g.circle(x, y, 2.1).fill({ color: 0xc0f7ff, alpha: 0.95 * a * fade });
+    const a = smooth(0, 0.18, k);
+    const L = Math.max(0, len - 28);
+    const reach = L * Math.min(1, 0.35 + k * 2.6);
+    // Lane wash (faint: never hides what is in the lane).
+    const hw = 13;
+    if (d.x !== 0) g.rect(Math.min(sx, sx + d.x * reach), sy - hw, reach, hw * 2);
+    else g.rect(sx - hw, Math.min(sy, sy + d.y * reach), hw * 2, reach);
+    g.fill({ color: 0xc8f8ff, alpha: 0.1 * a });
+    // Marching dashes: dark under-stroke, bright core.
+    const dash = 11, gap = 7, per = dash + gap;
+    const off = (time * 90) % per;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let s0 = off - per; s0 < reach; s0 += per) {
+        const a0 = Math.max(0, s0), a1 = Math.min(reach, s0 + dash);
+        if (a1 <= a0) continue;
+        g.moveTo(sx + d.x * a0, sy + d.y * a0).lineTo(sx + d.x * a1, sy + d.y * a1);
+      }
+      if (pass === 0) g.stroke({ width: 7, color: 0x05202c, alpha: 0.5 * a, cap: 'round' });
+      else g.stroke({ width: 3.6, color: 0xd9fbff, alpha: a, cap: 'round' });
     }
-    // Target reticle at the end of the clear lane.
-    if (k > 0.3) {
-      const r = 10 + 3 * Math.sin(time * 14);
-      const ra = smooth(0.3, 0.6, k);
-      g.circle(ex, ey, r).stroke({ width: 4, color: 0x062430, alpha: 0.35 * ra });
-      g.circle(ex, ey, r).stroke({ width: 2, color: 0xc0f7ff, alpha: 0.95 * ra });
-      for (let i = 0; i < 4; i++) {
-        const an = (i * Math.PI) / 2 + time * 2;
-        g.moveTo(ex + Math.cos(an) * (r + 2), ey + Math.sin(an) * (r + 2))
-          .lineTo(ex + Math.cos(an) * (r + 6), ey + Math.sin(an) * (r + 6))
-          .stroke({ width: 2, color: 0xc0f7ff, alpha: 0.9 * ra, cap: 'round' });
+    // Chevrons every cell, pointing down the lane.
+    const px = -d.y, py = d.x;
+    for (let c = 1; c * CELL - 4 < reach && c < e.aim.cells; c++) {
+      const m = c * CELL - 4 - 28;
+      if (m < 6) continue;
+      const cx = sx + d.x * m, cy = sy + d.y * m;
+      for (let pass = 0; pass < 2; pass++) {
+        g.moveTo(cx - d.x * 6 + px * 8, cy - d.y * 6 + py * 8).lineTo(cx + d.x * 3, cy + d.y * 3).lineTo(cx - d.x * 6 - px * 8, cy - d.y * 6 - py * 8);
+        if (pass === 0) g.stroke({ width: 7, color: 0x05202c, alpha: 0.5 * a, cap: 'round', join: 'round' });
+        else g.stroke({ width: 3.4, color: 0xffffff, alpha: a, cap: 'round', join: 'round' });
       }
     }
+    // Target reticle at the end of the clear lane.
+    if (k > 0.15) {
+      const r = 12 + 3 * Math.sin(time * 14);
+      const ra = smooth(0.15, 0.4, k);
+      g.circle(ex, ey, r).stroke({ width: 6, color: 0x05202c, alpha: 0.45 * ra });
+      g.circle(ex, ey, r).stroke({ width: 3, color: 0xd9fbff, alpha: ra });
+      for (let i = 0; i < 4; i++) {
+        const an = (i * Math.PI) / 2 + time * 2;
+        const c = Math.cos(an), sn = Math.sin(an);
+        g.moveTo(ex + c * (r + 2), ey + sn * (r + 2)).lineTo(ex + c * (r + 8), ey + sn * (r + 8));
+      }
+      g.stroke({ width: 3, color: 0xd9fbff, alpha: ra, cap: 'round' });
+    }
+  }
+
+  /**
+   * Wind-up tells that touch the target bubble, drawn into a Graphics above
+   * every entity: white "nibble" crunch marks at the bite point (pop), or
+   * bold chevrons at the start of the lane the bubble will fly down (push).
+   */
+  drawTell(g: Graphics, e: EnemyState, pos: Vec2): void {
+    const w = e.windup;
+    if (e.state !== 'windup' || !w) return;
+    const d = w.dir;
+    const px = -d.y, py = d.x;
+    // Target ring around the bubble under attack (outside its film, so its
+    // contents stay readable): white = about to pop, hot orange = about to fly.
+    const bx = pos.x + d.x * CELL, by = pos.y + d.y * CELL;
+    const ringK = w.push ? smooth(0, 0.12, this.tellK) : 0.7 + 0.3 * this.bite;
+    const rr = 32 + (w.push ? 1.5 * Math.sin(this.t * 18) : 2 * this.bite);
+    g.circle(bx, by, rr).stroke({ width: 7.5, color: 0x2a0d00, alpha: 0.42 * ringK });
+    g.circle(bx, by, rr).stroke({ width: 4, color: w.push ? (this.kind === 'voltz' ? 0xffe04f : 0xffa53d) : 0xffffff, alpha: 0.95 * ringK });
+    if (!w.push) {
+      // Crunch marks fan out from the contact point on the bubble film.
+      const k = this.bite;
+      const cx = pos.x + d.x * 31, cy = pos.y + d.y * 31;
+      const a = 0.85 + 0.15 * k;
+      const r0 = 8 + 3 * k, r1 = 17 + 9 * k;
+      for (let pass = 0; pass < 2; pass++) {
+        for (const ang of TELL_ANGLES) {
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const ux = d.x * ca + px * sa, uy = d.y * ca + py * sa;
+          g.moveTo(cx + ux * r0, cy + uy * r0).lineTo(cx + ux * r1, cy + uy * r1);
+        }
+        if (pass === 0) g.stroke({ width: 7.5, color: 0x2a0d00, alpha: 0.55 * a, cap: 'round' });
+        else g.stroke({ width: 3.8, color: 0xffffff, alpha: a, cap: 'round' });
+      }
+      return;
+    }
+    // Push: chevrons marching out of the far side of the bubble.
+    const k = this.tellK;
+    const a = smooth(0, 0.12, k);
+    const col = this.kind === 'voltz' ? 0xffe04f : 0xffa53d;
+    const t = this.t;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < 3; i++) {
+        const m = CELL + 34 + i * 12 + ((t * 30) % 12);
+        const cx = pos.x + d.x * m, cy = pos.y + d.y * m;
+        const s = 7.5 - i * 0.8;
+        g.moveTo(cx - d.x * s + px * s * 1.15, cy - d.y * s + py * s * 1.15).lineTo(cx + d.x * s * 0.4, cy + d.y * s * 0.4).lineTo(cx - d.x * s - px * s * 1.15, cy - d.y * s - py * s * 1.15);
+      }
+      if (pass === 0) g.stroke({ width: 7, color: 0x2a0d00, alpha: 0.5 * a, cap: 'round', join: 'round' });
+      else g.stroke({ width: 3.6, color: col, alpha: a, cap: 'round', join: 'round' });
+    }
+  }
+
+  /** A squished fish whose bubble stopped can stay a moment as a remnant. */
+  canLinger(): boolean {
+    return this.lastState === 'squished' && this.remT < 0 && this.root.visible;
+  }
+
+  /** Start peeling off: the pancake stays where it splatted, then slides and fades. */
+  linger(): void {
+    this.remT = 0;
+    // A bubble that stopped against the arena wall leaves its pancakes in
+    // the wall: pull them back into view and fan stacked ones out across it.
+    const M = 24;
+    const r = this.root.position;
+    const fan = this.lastStack > 0 ? (this.lastStack % 2 === 1 ? 1 : -1) * Math.ceil(this.lastStack / 2) * 15 : 0;
+    const horiz = Math.abs(this.remDX) > 0;
+    r.set(clamp(r.x, M, FIELD_W - M) + (horiz ? 0 : fan), clamp(r.y, M, FIELD_H - M) + (horiz ? fan : 0));
+    this.shadow.visible = false;
+    this.drop.visible = false;
+    this.badge.visible = false;
+  }
+
+  /** Animate the remnant; false when it is done (caller destroys it). */
+  updateRemnant(dt: number): boolean {
+    this.remT += dt;
+    const u = this.remT / REMNANT_TIME;
+    if (u >= 1) return false;
+    const horiz = Math.abs(this.remDX) > 0;
+    // Splat: a last squash flatter and wider, then it peels off and slides.
+    const hit = Math.min(1, this.remT / 0.06);
+    const slide = smooth(0.25, 1, u);
+    const thin = 0.36 - 0.08 * hit, wide = (horiz ? 1.16 : 1.1) + 0.12 * hit;
+    this.squashC.scale.set(horiz ? thin : wide * (1 - 0.15 * slide), horiz ? wide * (1 - 0.15 * slide) : thin);
+    this.squashC.position.set(-this.remDX * 2 + (horiz ? 0 : 0), -this.remDY * 2 + slide * 9);
+    this.squashC.rotation = (horiz ? -this.remDX : 1) * 0.22 * slide;
+    if (this.googly) {
+      this.googly.position.set(0, slide * 9);
+      this.googly.rotation = this.squashC.rotation;
+      this.googlyPupils.forEach((p, i) => {
+        const j = this.remT * (9 + i * 3) + i * 2;
+        p.position.set(Math.sin(j) * 2.2, Math.cos(j * 0.8) * 2.2 + 0.6);
+      });
+    }
+    this.glow.alpha *= 0.96;
+    this.root.alpha = 1 - smooth(0.62, 1, u);
+    return true;
   }
 
   destroy(): void {
