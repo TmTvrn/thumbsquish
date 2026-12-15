@@ -8,15 +8,15 @@
  * multiplier well.
  *
  * Round clear (Peggle-style cascade): the band stamps in over a mint burst,
- * the tally panel pops, then its lines count in one after another: TIME
- * BONUS counts up, MULTIPLIER stamps in, SCORE lands as their product (the
- * rows always add up); then the sim's tally drains the bonus meter into the
- * score meter and the total stamps with a celebration that scales with the
- * cash-out. The band and the panel are placed off Clawd and off any pickup
+ * the tally panel pops, then its lines land one after another: BONUS LEFT,
+ * MULTIPLIER, BANKED. Every number is the live transfer and agrees with the
+ * HUD in every frame (BONUS LEFT = the HUD's bonus as it drains, BANKED =
+ * (start bonus - bonus left) x multiplier = what the HUD score has gained);
+ * the total stamps with a celebration that scales with the cash-out. The band and the panel are placed off Clawd and off any pickup
  * (air bubble) still on the board.
  *
- * Finale clear: no ordinary ROUND CLEAR band and no rays. The board dims
- * (a soft spotlight keeps Clawd at full colour) under one lockup: FINALE
+ * Finale clear: no ordinary ROUND CLEAR band and no rays. The board keeps
+ * its colour (only a light veil, Clawd spotlit) under one lockup: FINALE
  * CLEARED plaque, a title-sized gold headline that slams in within ~0.15 s,
  * the sim's sub line; the tally panel is on its way in by ~0.1 s.
  *
@@ -150,7 +150,6 @@ const P = { w: TALLY_W, h: TALLY_H, row1: -62, row2: -8, rule: 26, row3: 62, lbl
 /** Cascade beats (seconds after the tally opens; the finale adds FIN_DELAY). */
 const PANEL_IN = 0.42;
 const R1_IN = 0.5;
-const R1_COUNT = 0.48;
 const R2_IN = 1.1;
 const R3_IN = 1.32;
 /**
@@ -242,6 +241,9 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   let introRound = -1;
   let fade = 1;
   let dimTarget = 0;
+  /** Rounds actually cleared since the game began (reset on a new game / sourceReset). */
+  let clearedCount = 0;
+  let lastClearRound = -1;
   const low = () => ctx.getApp().quality === 'low';
 
   // ------------------------------------------------------------ builders
@@ -286,14 +288,14 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     return { glyphs: glyphs.filter((g) => g.t), width: total };
   }
 
-  function ribbonGraphics(color: number, h: number, w = ARENA.w - 40): Container {
+  function ribbonGraphics(color: number, h: number, w = ARENA.w - 40, alpha = 0.72, gems = true): Container {
     const c = new Container();
     const band = new Sprite(softBandTexture());
     band.anchor.set(0.5);
     band.width = w;
     band.height = h;
     band.tint = UI.inkDeep;
-    band.alpha = 0.72;
+    band.alpha = alpha;
     const g = new Graphics();
     const lw = w - 120;
     for (const sy of [-1, 1]) {
@@ -309,7 +311,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       g.poly([0, y - 6, 6, y, 0, y + 6, -6, y]).stroke({ width: 1.5, color: UI.ink, alpha: 0.6 });
     }
     c.addChildAt(band, 0);
-    c.addChild(g);
+    if (gems) c.addChild(g);
+    else g.destroy();
     return c;
   }
 
@@ -353,18 +356,22 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   function make(
     kind: Kind,
     text: string,
-    opts: Omit<Partial<Banner>, 'sub'> & { size: number; color: number; sub?: string; y?: number; x?: number; top?: number; bottom?: number; line?: number; maxW?: number },
+    opts: Omit<Partial<Banner>, 'sub'> & { size: number; color: number; sub?: string; y?: number; x?: number; top?: number; bottom?: number; line?: number; maxW?: number; strip?: number },
   ): Banner {
     const r = new Container();
     r.position.set(opts.x ?? ARENA.cx, opts.y ?? LINE_Y);
     const glyphRoot = new Container();
     let ribbon: Container | null = null;
-    if (kind === 'ribbon' || kind === 'round') {
+    if (opts.strip) {
+      // A slim edge strip: headline and sub line side by side.
+      ribbon = ribbonGraphics(opts.line ?? opts.color, opts.strip, ARENA.w - 20, 0.6, false);
+      r.addChild(ribbon);
+    } else if (kind === 'ribbon' || kind === 'round') {
       ribbon = ribbonGraphics(opts.line ?? opts.color, kind === 'round' ? 230 : opts.size * 2.3 + (opts.sub ? 34 : 0));
       ribbon.y = kind === 'round' ? 22 : opts.sub ? 16 : 0;
       r.addChild(ribbon);
     } else if (kind === 'finale') {
-      ribbon = ribbonGraphics(opts.line ?? opts.color, 304, ARENA.w - 10);
+      ribbon = ribbonGraphics(opts.line ?? opts.color, 304, ARENA.w - 10, 0.56);
       ribbon.y = 0;
       r.addChild(ribbon);
     }
@@ -378,6 +385,14 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       sub.addChild(st);
       sub.y = opts.size * 0.62 + 10;
       r.addChild(sub);
+      if (opts.strip) {
+        // Inline: the headline shifts left, the sub line sits to its right.
+        const gap = 26;
+        const total = row.width * (opts.maxW && row.width > opts.maxW ? opts.maxW / row.width : 1) + gap + st.width;
+        glyphRoot.x = -total / 2 + row.width / 2;
+        sub.x = -total / 2 + row.width + gap + st.width / 2;
+        sub.y = 2;
+      }
     }
     // A centre banner waits for the one it replaces to finish leaving, so two
     // headlines never cross-fade on top of each other (the finale never waits).
@@ -563,19 +578,62 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   const HURRY_SUB = 'the fish go berserk!';
 
   /**
-   * HURRY rows (centre y): the upper third, the arena's top edge, its bottom
-   * edge. Clawd's box is under 90 px tall and the arena is 660, so the top-
-   * and bottom-edge bands can never both cover him: one row is always clear.
+   * HURRY is a slim strip on the arena's top or bottom edge (the outer cell
+   * rows), whichever has Clawd out of it and the fewest fish, so the berserk
+   * fish all stay in view. Clawd's box is under 90 px tall and the arena is
+   * 660, so both strips can never cover him at once.
    */
-  const HURRY_ROWS = [LINE_Y, ARENA.y + 92, ARENA.y + 536];
+  const HURRY_H = 58;
+  const HURRY_SIZE = 44;
+  const HURRY_ROWS = [ARENA.y + 30, ARENA.y + ARENA.h - 30];
+  const hurryBand = (y: number): Band => ({ y0: y - HURRY_H / 2, y1: y + HURRY_H / 2 });
+
+  /** How badly a strip at row y covers the action: Clawd counts far more than a fish. */
+  function hurryCost(y: number): number {
+    const b = hurryBand(y);
+    let c = playerBandHit(b) > 0 ? 1000 : 0;
+    const st = ctx.getState();
+    for (const e of st.enemies) {
+      if (e.state === 'dead') continue;
+      lerpPos(e, ctx.time.alpha, airAt);
+      const ey = FIELD_Y + airAt.y;
+      if (ey + 32 > b.y0 && ey - 32 < b.y1) c += 10;
+    }
+    return c;
+  }
+  function bestHurryRow(): number {
+    const a = hurryCost(HURRY_ROWS[0]);
+    const b = hurryCost(HURRY_ROWS[1]);
+    return b < a ? HURRY_ROWS[1] : HURRY_ROWS[0];
+  }
+  /** Is any live fish (or Clawd) inside this band, and under the words? */
+  function bandOccupied(band: Band, x: number, half: number): { inBand: boolean; underText: boolean } {
+    let inBand = false;
+    let underText = false;
+    const st = ctx.getState();
+    const test = (px: number, py: number) => {
+      if (py + 34 > band.y0 && py - 34 < band.y1) {
+        inBand = true;
+        if (Math.abs(px - x) < half + 30) underText = true;
+      }
+    };
+    if (st.player.state !== 'dead') {
+      lerpPos(st.player, ctx.time.alpha, playerAt);
+      test(FIELD_X + playerAt.x, FIELD_Y + playerAt.y);
+    }
+    for (const e of st.enemies) {
+      if (e.state === 'dead') continue;
+      lerpPos(e, ctx.time.alpha, airAt);
+      test(FIELD_X + airAt.x, FIELD_Y + airAt.y);
+    }
+    return { inBand, underText };
+  }
 
   function showHurry(sub: string): void {
-    // Mid-play: the ribbon takes the first row that leaves Clawd fully in view,
-    // and glides to another one if he swims into it while it shows.
-    const y = rowClearOfPlayer(HURRY_ROWS, 76, true);
-    const band = ribbonBand(y, 76, true);
+    const y = bestHurryRow();
+    const band = hurryBand(y);
     retireCentre(band);
-    make('ribbon', 'HURRY UP!', { size: 76, color: UI.danger, top: 0xffe2dc, sub, dur: 1.9, tone: 'danger', shake: 1, band, y, dodge: true });
+    make('ribbon', 'HURRY UP!', { size: HURRY_SIZE, color: UI.danger, top: 0xffe2dc, sub, dur: 1.9, out: 0.22, tone: 'danger', shake: 0.6, band, y, dodge: true, strip: HURRY_H });
   }
 
   /** Clawd's drawn box (stage px, interpolated) overlap with a ribbon band, in px of height. */
@@ -586,21 +644,6 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     const py = FIELD_Y + playerAt.y;
     // Whole band, soft edges included, plus a little air around him.
     return Math.max(0, Math.min(b.y1, py + 46) - Math.max(b.y0, py - 54));
-  }
-
-  /** First banner row (centre y) whose band does not cover Clawd (else the least covering). */
-  function rowClearOfPlayer(ys: number[], size: number, sub: boolean): number {
-    let best = ys[0];
-    let bestHit = Infinity;
-    for (const y of ys) {
-      const hit = playerBandHit(ribbonBand(y, size, sub));
-      if (hit < bestHit) {
-        bestHit = hit;
-        best = y;
-      }
-      if (hit === 0) break;
-    }
-    return best;
   }
 
   // ------------------------------------------------------------ round clear
@@ -771,7 +814,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     ruleY0 = y - (152 - 304 * 0.17);
     ruleY1 = y + (152 - 304 * 0.17);
     clearT = 0;
-    dimTarget = 0.56;
+    // Only a light veil: the board and the hero stay bright and readable.
+    dimTarget = 0.14;
     // Heavy celebration, all behind the words.
     const lq = low();
     sparks.emit(ARENA.cx, y, { count: lq ? 20 : 54, color: [UI.gold, 0xffffff, 0xffe27a, 0xffa142], shape: 'star', speed: [280, 720], life: [0.6, 1.2], size: [0.7, 1.6], drag: 2.2, radius: 60 });
@@ -806,7 +850,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   function doFinaleClear(round: number, bonus: number, mult: number): void {
     pendingClear = null;
     const L = clearLayout(true);
-    showFinaleClear(round, L.band, 'ABYSS CONQUERED!', 'all 8 rounds cleared · champion of the deep!');
+    showFinaleClear(round, L.band, 'ABYSS CONQUERED!', 'the Abyssal Finale is yours · champion of the deep!');
     openTally(bonus, mult, L.tally, L.tx, true);
     showBadge('FINALE TALLY', UI.gold);
   }
@@ -880,7 +924,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     tally.addChild(r);
     return { root: r, bg, label: lab, flash: 0, lt: -1 };
   }
-  const row1 = makeRow(P.row1, 'TIME BONUS', 17, 0xbfeaf3);
+  const row1 = makeRow(P.row1, 'BONUS LEFT', 17, 0xbfeaf3);
   const r1Glow = new Sprite(softDiscTexture());
   r1Glow.anchor.set(0.5);
   r1Glow.tint = UI.gold;
@@ -891,10 +935,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   row1.root.addChild(r1Glow, r1Val);
 
   /**
-   * A thin meter along a row's bottom edge. The numbers in the rows always
-   * make a true sum (TIME BONUS × MULTIPLIER = SCORE); the live transfer is
-   * shown by these meters only: the bonus meter drains while the score meter
-   * fills.
+   * A thin meter along a row's bottom edge: the bonus meter drains while
+   * the banked meter fills (the numbers above them are the live transfer).
    */
   const meters: Array<{ track: Graphics; fill: Graphics; color: number }> = [];
   function drawMeter(m: { track: Graphics; fill: Graphics; color: number }): void {
@@ -943,7 +985,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   rule.alpha = 0;
   tally.addChild(rule);
 
-  const row3 = makeRow(P.row3, 'SCORE', 21, 0xffffff);
+  const row3 = makeRow(P.row3, 'BANKED', 21, 0xffffff);
   const r3Glow = new Sprite(softDiscTexture());
   r3Glow.anchor.set(0.5);
   r3Glow.tint = 0x7dffc6;
@@ -976,7 +1018,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   stripCells.roundRect(COL_X0, CELL2_Y - 34, COL_W, 68, 14).fill({ color: 0x0a0306, alpha: 0.42 }).stroke({ width: 1.5, color: UI.gold, alpha: 0.6 });
   const roundsLbl = kit.make('ROUNDS CLEARED', { size: 14, weight: '700', fill: 0xffe9a0, strokeW: 3, spacing: 1.2, anchor: [0, 0.5] });
   roundsLbl.position.set(COL_X0 + 14, CELL1_Y);
-  const roundsVal = kit.make('8/8', { size: 24, strokeW: 5, fill: vgrad([[0, 0xfff6cf], [0.55, UI.gold], [1, 0xf09a2a]]), anchor: [1, 0.55] });
+  const roundsVal = kit.make('1', { size: 24, strokeW: 5, fill: vgrad([[0, 0xfff6cf], [0.55, UI.gold], [1, 0xf09a2a]]), anchor: [1, 0.55] });
   roundsVal.position.set(COL_X0 + COL_W - 14, CELL1_Y);
   const extraLbl = kit.make('EXTRA LETTERS', { size: 14, weight: '700', fill: 0xffe9a0, strokeW: 3, spacing: 1.2, anchor: [0, 0.5] });
   extraLbl.position.set(COL_X0 + 14, CELL2_Y - 16);
@@ -993,11 +1035,10 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   });
   strip.addChild(stripBg, stripCells, roundsLbl, roundsVal, extraLbl, discs, ...letters, extraVal);
   const stripRow: Row = { root: strip, bg: stripBg, label: roundsLbl, flash: 0, lt: -1 };
-  /** Fill the strip from the board: rounds cleared this lap and EXTRA letters held. */
+  /** Fill the strip from the board: rounds really cleared this game and EXTRA letters held. */
   function fillStrip(s: Readonly<GameState>): void {
-    const lap = Math.max(1, Math.ceil(s.round / ROUND_COUNT));
-    setText(roundsLbl, lap > 1 ? `LAP ${lap} CLEARED` : 'ROUNDS CLEARED');
-    setText(roundsVal, `${ROUND_COUNT}/${ROUND_COUNT}`);
+    setText(roundsLbl, 'ROUNDS CLEARED');
+    setText(roundsVal, `${Math.max(1, clearedCount)}`);
     let n = 0;
     discs.clear();
     s.extra.forEach((on, i) => {
@@ -1089,7 +1130,6 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
   let tallyDoneT = -1;
   let doneTotal = 0;
   let tallyTier = 0;
-  let countTick = 0;
   const r1Bump = { v: 0 };
   const r3Bump = { v: 0 };
   const panelBump = new Spring(1, 1, 260, 11);
@@ -1110,7 +1150,6 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     tallyDoneT = -1;
     doneTotal = 0;
     tallyTier = 0;
-    countTick = 0;
     r1Bump.v = r3Bump.v = 0;
     for (const r of [stripRow, row1, row2, row3]) {
       r.lt = -1;
@@ -1126,7 +1165,7 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     r1Meter.scale.x = 0;
     r3Meter.scale.x = 0;
     streamT = 0;
-    setText(row1.label, finale ? 'FINALE BONUS' : 'TIME BONUS');
+    setText(row1.label, 'BONUS LEFT');
     badge.visible = false;
     badgeOn = false;
     tallyRays.visible = false;
@@ -1150,6 +1189,11 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
 
   // ------------------------------------------------------------ events
   ctx.events.on('roundIntro', (e) => {
+    // An intro at or below the last cleared round is a new game.
+    if (e.round <= lastClearRound) {
+      clearedCount = 0;
+      lastClearRound = -1;
+    }
     closeTally();
     pendingClear = null;
     for (const b of live) b.sticky = false;
@@ -1167,6 +1211,9 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     pendingHurry = true;
   });
   ctx.events.on('roundClear', (e) => {
+    // Count the rounds really cleared in this game (the finale's facts column shows it).
+    if (e.round !== lastClearRound) clearedCount++;
+    lastClearRound = e.round;
     // The finale climax takes the stage at once (it must land inside the slow-mo).
     if (isFinale(e.round)) {
       doFinaleClear(e.round, e.bonus, e.mult);
@@ -1313,34 +1360,28 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       }
       animate(b, dt);
       if (b.dodge && b.band) {
-        // Clawd swam into its row: the whole ribbon glides to a row clear of
-        // him (one always is). The hero is never covered.
-        if (b.t < b.dur - b.out && dt > 0 && playerBandHit(b.band) > 0) {
-          const ny = rowClearOfPlayer(HURRY_ROWS, 76, true);
-          const nb = ribbonBand(ny, 76, true);
-          if (playerBandHit(nb) < playerBandHit(b.band)) {
-            b.band = nb;
-            b.ty = ny;
-            callouts.avoid(toRect(nb));
+        // The HURRY strip moves to the other edge if Clawd (or more fish)
+        // swim into its row; whatever is under it ghosts the strip away.
+        if (b.t < b.dur - b.out && dt > 0 && b.ty !== undefined) {
+          const other = b.ty === HURRY_ROWS[0] ? HURRY_ROWS[1] : HURRY_ROWS[0];
+          const here = hurryCost(b.ty);
+          if (here > 0 && hurryCost(other) < here) {
+            b.ty = other;
+            b.band = hurryBand(other);
+            callouts.avoid(toRect(b.band));
           }
         }
         if (b.ty !== undefined) b.root.y = damp(b.root.y, b.ty, 16, dt);
-        // While it glides (or if he is right on it), the dark band clears away
-        // from him and the words ghost. The hero stays readable.
-        lerpPos(s.player, ctx.time.alpha, playerAt);
-        const px = FIELD_X + playerAt.x;
-        const py = FIELD_Y + playerAt.y;
         const by = b.root.y - (b.ty ?? b.root.y);
-        const pad = (b.band.y1 - b.band.y0) * 0.12;
-        const inBand = py + 40 > b.band.y0 + by + pad && py - 46 < b.band.y1 + by - pad;
         let half = 0;
         for (const g of b.glyphs) half = Math.max(half, Math.abs(g.x));
-        const underText = inBand && Math.abs(px - b.root.x) < half + 10;
-        b.ghost = damp(b.ghost, inBand ? 0 : 1, 12, dt);
-        b.textGhost = damp(b.textGhost, underText ? 0 : 1, 12, dt);
-        if (b.ribbon) b.ribbon.alpha *= 0.2 + 0.8 * b.ghost;
-        b.glyphRoot.alpha = 0.3 + 0.7 * b.textGhost;
-        if (b.sub) b.sub.alpha *= 0.3 + 0.7 * b.textGhost;
+        half += Math.abs(b.glyphRoot.x) + (b.sub ? b.sub.width : 0);
+        const occ = bandOccupied({ y0: b.band.y0 + by, y1: b.band.y1 + by }, b.root.x, half);
+        b.ghost = damp(b.ghost, occ.inBand ? 0 : 1, 12, dt);
+        b.textGhost = damp(b.textGhost, occ.underText ? 0 : 1, 12, dt);
+        if (b.ribbon) b.ribbon.alpha *= 0.15 + 0.85 * b.ghost;
+        b.glyphRoot.alpha = 0.25 + 0.75 * b.textGhost;
+        if (b.sub) b.sub.alpha *= 0.25 + 0.75 * b.textGhost;
       }
     }
 
@@ -1461,9 +1502,10 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     const simOn = s.tally.active || tallyDoneT >= 0;
     const behind = simOn && cT < tDelay + R3_IN + 0.2;
     cT += dt * (behind ? Math.max(4, cRate) : cRate);
-    if (s.tally.active) {
+    if (s.phase === 'clear' && s.tally.total > 0) {
+      // The sim's own numbers (the HUD reads the same ones).
       tallyLeft = s.tally.left;
-      tallyTotal = Math.max(tallyTotal, s.tally.total);
+      tallyTotal = s.tally.total;
       tallyMult = s.tally.mult;
     }
     const d = tDelay;
@@ -1503,24 +1545,18 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     }
     rule.alpha = clamp01((l3 + 0.08) / 0.15);
 
-    // Line 1: the time bonus counts up, then drains into the score.
-    // Line 1 holds the whole bonus once counted (so the rows always add up);
-    // its meter drains as the sim pours it into the score.
-    const cu = clamp01((l1 - 0.06) / R1_COUNT);
-    const up = Math.round(tallyTotal * easeOutCubic(cu));
-    setText(r1Val, fmt(up));
+    // Every number on the panel is the live transfer, so it always agrees
+    // with the HUD in the same frame: BONUS LEFT is the HUD's bonus readout
+    // (the sim's tally.left), BANKED is exactly what has been added to the
+    // HUD score so far ((start bonus - bonus left) x multiplier).
+    const left = tallyDoneT >= 0 ? 0 : Math.max(0, Math.min(tallyTotal, tallyLeft));
+    setText(r1Val, fmt(left));
     const tot = Math.max(1, tallyTotal);
-    const leftK = tallyDoneT >= 0 ? 0 : Math.min(up, tallyLeft) / tot;
-    r1Meter.scale.x = damp(r1Meter.scale.x, leftK, 30, dt);
-    r3Meter.scale.x = damp(r3Meter.scale.x, l3 >= 0 ? (tallyDoneT >= 0 ? 1 : Math.max(0, tallyTotal - tallyLeft) / tot) : 0, 30, dt);
-    if (cu > 0 && cu < 1) {
-      countTick += dt;
-      if (countTick >= 0.05) {
-        countTick = 0;
-        r1Bump.v = 1;
-        // The count throws sparks off the climbing number.
-        if (!low() && !panelFinale) tallySparks.emit(tally.x + P.val - 50 + Math.random() * 40, tally.y + P.row1 - 30, { count: 1, color: [UI.gold, 0xffffff], shape: 'star', speed: [60, 160], angle: -Math.PI / 2, spread: 1.2, life: [0.3, 0.5], size: [0.5, 0.9], drag: 2 });
-      }
+    r1Meter.scale.x = damp(r1Meter.scale.x, l1 >= 0 ? left / tot : 1, 30, dt);
+    r3Meter.scale.x = damp(r3Meter.scale.x, l3 >= 0 ? (tallyTotal - left) / tot : 0, 30, dt);
+    if (r1Bump.v > 0.9 && s.tally.active && !low() && !panelFinale) {
+      // Each tick throws a spark off the draining number.
+      tallySparks.emit(tally.x + P.val - 50 + Math.random() * 40, tally.y + P.row1 - 30, { count: 1, color: [UI.gold, 0xffffff], shape: 'star', speed: [60, 160], angle: -Math.PI / 2, spread: 1.2, life: [0.3, 0.5], size: [0.5, 0.9], drag: 2 });
     }
     // While the sim transfers, a stream of gold runs down the panel's right
     // margin from the bonus to the score (rate based).
@@ -1563,9 +1599,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
       chipRing.visible = false;
     }
 
-    // Line 3: the score added (climbs with the sim's tally, then stamps the total).
-    // Always the true product of the two lines above (it climbs with line 1's count).
-    const v3 = tallyDoneT >= 0 ? doneTotal : up * tallyMult;
+    // Line 3: BANKED climbs with the sim's tally, then stamps the total.
+    const v3 = tallyDoneT >= 0 ? doneTotal : (tallyTotal - left) * tallyMult;
     setText(r3Val, `+${fmt(v3)}`);
     r3Bump.v = Math.max(0, r3Bump.v - dt * 6);
     const counting = s.tally.active;
@@ -1765,6 +1800,8 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
     clearAll();
     introRound = -1;
     readyShown = false;
+    clearedCount = 0;
+    lastClearRound = -1;
   }
 
   return { update, reset };
