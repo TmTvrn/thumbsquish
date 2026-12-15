@@ -50,6 +50,8 @@ export interface FishPose {
   tell: number;
   /** Low quality setting: art may skip its finest passes. */
   low: boolean;
+  /** 0 light floor → 1 darkest floor (art may strengthen its light rim). */
+  dark: number;
   /**
    * Minimum seconds between full body re-tessellations for art that rebuilds
    * its body procedurally (Voltz). 0 = every frame; calm states use 1/30;

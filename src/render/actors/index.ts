@@ -77,6 +77,8 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
   const seen = new Set<number>();
   const frame: FishFrame = { dt: 0, pos: at, player: { x: 0, y: 0 }, bubbleY: NaN, stack: 0, dark: 0, low: false };
   let dark = -1;
+  /** Round clear: Clawd celebrates. */
+  let celebrate = false;
 
   function clear(): void {
     for (const v of players.values()) v.destroy();
@@ -128,7 +130,7 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       shadows.addChild(v.shadow);
     }
     lerpPos(p, alpha, at);
-    v.update(p, at, dt, p.state === 'crushed' ? stuckY(p.attachedTo) : NaN, dark);
+    v.update(p, at, dt, p.state === 'crushed' ? stuckY(p.attachedTo) : NaN, dark, celebrate);
   }
 
   function updateFish(e: EnemyState, dt: number, alpha: number): void {
@@ -191,6 +193,7 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       dark = dark < 0 ? d : lerp(dark, d, damp(3, _dt));
       frame.dark = dark;
       frame.low = ctx.getApp().quality === 'low';
+      celebrate = state.phase === 'clear';
       aim.clear();
       tells.clear();
       aimHalos.begin();

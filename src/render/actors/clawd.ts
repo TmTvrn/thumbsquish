@@ -23,6 +23,10 @@
  *            hot orange flash over the body and lights the outer edge cyan:
  *            brighter and more saturated, never faded or darkened.
  *   crushed / dying  flattened with X eyes; dying = shock, squash, hop+spin, fade.
+ *   celebrate (round clear)  happy hops, both claws thrown up and waving,
+ *            beaming squint + open grin, gold twinkles, and a warm spotlight
+ *            (back-glow, light pool, bright rim, additive body lift) so he
+ *            reads at full colour under the celebration overlays.
  *
  * Rig origin = ground under the feet (root is the cell centre, rig at +16).
  */
@@ -202,6 +206,10 @@ export class ClawdView {
   private room = 99;
   private nudgeX = 0;
   private nudgeY = 0;
+  /** 0..1 round-clear celebration. */
+  private cheer = 0;
+  /** Warm spotlight pool on the floor while celebrating. */
+  private readonly spot: Sprite;
 
   constructor(readonly id: number) {
     const c = contexts();
@@ -216,6 +224,11 @@ export class ClawdView {
     this.glow.anchor.set(0.5);
     this.glow.blendMode = 'add';
     this.glow.tint = 0xffa070;
+    this.spot = new Sprite(softTexture());
+    this.spot.anchor.set(0.5);
+    this.spot.blendMode = 'add';
+    this.spot.tint = 0xfff0c4;
+    this.spot.visible = false;
     this.shield = new Sprite(glowTexture());
     this.shield.anchor.set(0.5);
     this.shield.blendMode = 'add';
@@ -283,7 +296,7 @@ export class ClawdView {
       s.visible = false;
       this.sparks.push(s);
     }
-    this.root.addChild(this.glow, this.shield, this.aura, this.speed, this.squashC, this.sweat, this.burst, ...this.sparks);
+    this.root.addChild(this.spot, this.glow, this.shield, this.aura, this.speed, this.squashC, this.sweat, this.burst, ...this.sparks);
     this.blinkT = 1 + hash01(id * 3.3) * 2;
   }
 
@@ -304,7 +317,7 @@ export class ClawdView {
     return this.shell;
   }
 
-  update(p: PlayerState, pos: Vec2, dt: number, bubbleY: number, dark = 0.5): void {
+  update(p: PlayerState, pos: Vec2, dt: number, bubbleY: number, dark = 0.5, celebrate = false): void {
     const st = p.state;
     this.root.visible = st !== 'dead';
     this.shadow.visible = this.root.visible;
@@ -336,8 +349,11 @@ export class ClawdView {
     this.walk = lerp(this.walk, moving ? 1 : 0, damp(10, dt));
     if (moving) this.legPh = p.distance * 0.165;
     if (trapped) this.legPh += dt * 30;
-    this.lookX = lerp(this.lookX, p.facing.x, damp(16, dt));
-    this.lookY = lerp(this.lookY, p.facing.y, damp(16, dt));
+    this.cheer = lerp(this.cheer, celebrate && alive ? 1 : 0, damp(celebrate ? 9 : 5, dt));
+    const cheer = this.cheer > 0.01 ? this.cheer : 0;
+    // Celebrating: turn to face the camera.
+    this.lookX = lerp(this.lookX, p.facing.x * (1 - cheer), damp(16, dt));
+    this.lookY = lerp(this.lookY, p.facing.y * (1 - cheer) + 0.35 * cheer, damp(16, dt));
     this.lean = lerp(this.lean, 0, damp(7, dt));
     this.panic = lerp(this.panic, alive ? p.panic : trapped ? 1 : 0, damp(10, dt));
     const panicK = smooth(0.3, 0.75, this.panic);
@@ -469,6 +485,18 @@ export class ClawdView {
       }
     }
 
+    // Round clear: bouncy victory hops (squash on landing, stretch in the air).
+    if (cheer > 0 && !dead) {
+      const hp = (t * 2.2) % 1;
+      const air = Math.sin(hp * Math.PI);
+      const land = Math.max(0, 1 - hp / 0.12) + Math.max(0, (hp - 0.9) / 0.1);
+      oy -= air * 9 * cheer;
+      sx *= 1 + (0.1 * land - 0.05 * air) * cheer;
+      sy *= 1 + (0.09 * air - 0.12 * land) * cheer;
+      rot += Math.sin(t * 4.4) * 0.07 * cheer;
+      liftShadow = Math.max(liftShadow, air * 9 * cheer);
+    }
+
     // Keep every pixel inside the arena frame (edge cells, shoves, the
     // death hop, the trap shell): nudge the drawn body, never the cell.
     {
@@ -515,8 +543,10 @@ export class ClawdView {
     // outer edge), never faded or darkened, inside a cool shield glow.
     const invuln = p.invuln > 0 && !dead && st !== 'dying';
     const blinkOn = invuln && Math.floor(p.invuln * 10) % 2 === 0;
-    this.flash.visible = blinkOn;
+    this.flash.visible = blinkOn || cheer > 0.02;
+    this.flash.tint = blinkOn ? 0xb83c00 : 0x7a3410;
     if (blinkOn) this.flash.alpha = 0.55;
+    else if (cheer > 0.02) this.flash.alpha = (0.4 + 0.12 * Math.sin(t * 9)) * cheer;
     this.shield.visible = invuln;
     if (invuln) {
       const fade = Math.min(1, p.invuln / 0.4);
@@ -529,13 +559,23 @@ export class ClawdView {
     // Back-glow + light outer edge: stronger the darker the floor.
     this.glow.visible = alpha > 0.05 && !trapped;
     if (this.glow.visible) {
-      this.glow.alpha = (0.14 + 0.3 * dark) * alpha;
-      this.glow.width = Math.min(84 * scale * sx, this.room * 2 + 30);
-      this.glow.height = Math.min(62 * scale * sy, this.room * 2 + 30);
+      const sp = 1 + 0.75 * cheer;
+      this.glow.tint = cheer > 0.02 ? mix(0xffa070, 0xfff0c8, cheer) : 0xffa070;
+      this.glow.alpha = lerp(0.14 + 0.3 * dark, 0.95 + 0.05 * Math.sin(t * 6), cheer) * alpha;
+      this.glow.width = Math.min(84 * scale * sx * sp, this.room * 2 + 40);
+      this.glow.height = Math.min(62 * scale * sy * sp, this.room * 2 + 40);
       this.glow.position.set(ox, rigY + oy - 20 * scale);
     }
-    this.edge.alpha = blinkOn ? 1 : 0.15 + 0.55 * dark;
-    this.edge.tint = blinkOn ? 0xbff8ff : C.edge;
+    // Spotlight pool on the floor under the hops.
+    this.spot.visible = cheer > 0.02;
+    if (this.spot.visible) {
+      this.spot.alpha = (0.8 + 0.1 * Math.sin(t * 6)) * cheer;
+      this.spot.width = 112;
+      this.spot.height = 40;
+      this.spot.position.set(this.nudgeX, GROUND - 1);
+    }
+    this.edge.alpha = blinkOn ? 1 : lerp(0.15 + 0.55 * dark, 1, cheer);
+    this.edge.tint = blinkOn ? 0xbff8ff : cheer > 0.5 ? 0xfff6c8 : C.edge;
 
     // Shove speed lines behind him + a burst at the claw.
     const sl = pushing && shove > 0.05 && pt < 0.3 ? shove * (1 - smooth(0.2, 0.3, pt)) : 0;
@@ -594,6 +634,14 @@ export class ClawdView {
         rotN = pd.y < 0 ? -0.9 * Math.max(0, e) : 0.5 * Math.max(0, e);
       }
     }
+    if (cheer > 0 && !dead) {
+      // Both claws thrown up overhead, waving.
+      const wv = Math.sin(t * 13) * 0.3;
+      extL = Math.max(extL, 0.6 * cheer);
+      extR = Math.max(extR, 0.6 * cheer);
+      liftN = Math.max(liftN, 17 * cheer);
+      rotN = -(1.25 + wv) * cheer;
+    }
     const nubY = BODY.y + 17;
     // Leading nub lifts forward, trailing nub tucks behind.
     this.nubR.position.set(BODY.x + BODY.w - 3 - left * 4 + right * 1.5, nubY - right * 2.5 - up * 3.5 + down * 1.5 - wave - liftN);
@@ -641,7 +689,7 @@ export class ClawdView {
     const spacing = 8.2 - Math.abs(lx) * 1.4 - up * 1;
     const ex = lx * 6.5;
     const ey = BODY.y + 13 + down * 3 - up * 6.5;
-    let eyeH = 1 - up * 0.5;
+    let eyeH = (1 - up * 0.5) * (1 - 0.5 * cheer);
     eyeH *= 1 - Math.max(this.blink, squint) * 0.82;
     for (let i = 0; i < 2; i++) {
       const sgn = i === 0 ? -1 : 1;
@@ -670,7 +718,7 @@ export class ClawdView {
       }
     }
     // Mouth.
-    const mode = dead ? 4 : trapped ? 3 : this.panic > 0.55 ? 1 : squint > 0.35 ? 2 : 0;
+    const mode = dead ? 4 : trapped ? 3 : this.panic > 0.55 ? 1 : squint > 0.35 ? 2 : cheer > 0.4 ? 5 : 0;
     const mx = lx * 5.5, my = BODY.y + 21.5 + down * 2 - up * 4;
     this.mouth.g.position.set(mx, my);
     this.mouth.g.visible = mode !== 0 && up < 0.6 && crushK === 0;
@@ -688,8 +736,9 @@ export class ClawdView {
       this.sweat.scale.set(0.9 * scale);
     }
 
-    // Invincible: rainbow outline + aura + twinkles.
+    // Invincible: rainbow outline + aura + twinkles (gold twinkles when celebrating).
     const inv = p.invincible > 0 && !dead;
+    const twinkle = inv || cheer > 0.3;
     const flicker = inv && p.invincible < 1.5 ? (Math.sin(t * 30) > 0 ? 1 : 0.3) : 1;
     if (inv) {
       const hue = t * 0.9;
@@ -711,8 +760,8 @@ export class ClawdView {
     }
     for (let i = 0; i < 4; i++) {
       const s = this.sparks[i];
-      s.visible = inv;
-      if (!inv) continue;
+      s.visible = twinkle;
+      if (!twinkle) continue;
       const ph = (t * 0.8 + i / 4) % 1;
       const a = i * 1.9 + t * 1.3;
       const orbit = Math.min(1, Math.max(0.4, (this.room - 4) / 30));
@@ -720,7 +769,7 @@ export class ClawdView {
       const k = Math.sin(ph * Math.PI);
       s.scale.set(0.12 + 0.2 * k);
       s.alpha = k * flicker;
-      s.tint = hsv(t * 0.9 + i * 0.25, 0.4, 1);
+      s.tint = inv ? hsv(t * 0.9 + i * 0.25, 0.4, 1) : 0xffe08a;
       s.rotation = t * 2;
     }
 
@@ -772,6 +821,11 @@ function drawMouth(g: Graphics, mode: number, open: number): void {
     g.moveTo(-4.2, -1).quadraticCurveTo(0, -2.5, 4.2, -1).quadraticCurveTo(3.6, h + 1, 0, h + 1.4).quadraticCurveTo(-3.6, h + 1, -4.2, -1).closePath();
     g.fill(0x3d0d08).stroke({ width: 1.4, color: ink, join: 'round' });
     g.ellipse(0, h, 2, 1).fill(0xff8a7a);
+  } else if (mode === 5) {
+    // Beaming open grin.
+    g.moveTo(-5, -1.2).quadraticCurveTo(0, -0.2, 5, -1.2).quadraticCurveTo(4.4, 4.6, 0, 4.8).quadraticCurveTo(-4.4, 4.6, -5, -1.2).closePath();
+    g.fill(0x3d0d08).stroke({ width: 1.5, color: ink, join: 'round' });
+    g.ellipse(0, 3, 2.4, 1.2).fill(0xff8a7a);
   } else if (mode === 4) {
     g.moveTo(-3.6, 1.6).quadraticCurveTo(-1.8, -1, 0, 1.2).quadraticCurveTo(1.8, 3, 3.6, 0.4).stroke({ width: 1.6, color: ink, cap: 'round' });
   }

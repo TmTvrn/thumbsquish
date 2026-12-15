@@ -69,8 +69,8 @@ const LOOK: Record<EnemyKind, { lidTop: number; lidBot: number; shadowW: number;
   spitz: { lidTop: 0.42, lidBot: 0.24, shadowW: 54, scale: 1.0, len: 57, h: 50, box: [31, 28, 31, 21] },
   whirl: { lidTop: 0.0, lidBot: 0.0, shadowW: 50, scale: 1.0, len: 55, h: 55, box: [28, 28, 28, 28] },
 };
-/** Arena margin (px) nothing a fish draws may cross. */
-const EDGE = 3;
+/** Arena margin (px) nothing a fish draws may cross (clears the frame's inner lip). */
+const EDGE = 9;
 /** Tell colours: pop (red), push (orange), Voltz push (electric yellow), Spitz trap (cyan). */
 const TELL_POP = 0xff3d5a;
 const TELL_PUSH = 0xff9a2e;
@@ -199,7 +199,7 @@ export class FishView {
   private readonly sq = new Squash();
   private readonly pose: FishPose = {
     t: 0, dt: 0, swim: 0, wag: 0, lookX: 1, lookY: 0, mouth: 0, lidTop: 0, lidBot: 0, angry: 0, worry: 0,
-    eye: 'normal', coil: 0, crackle: 0, charge: 0, rest: 0, spin: 0, pant: 0, headTurn: 0, flat: 0, lod: 0, rage: 0, tell: 0, low: false,
+    eye: 'normal', coil: 0, crackle: 0, charge: 0, rest: 0, spin: 0, pant: 0, headTurn: 0, flat: 0, lod: 0, rage: 0, tell: 0, low: false, dark: 0,
   };
   private t = 0;
   private flip = 1;
@@ -233,6 +233,9 @@ export class FishView {
   /** Pop wind-up bite flash 0..1 (drawTell) and wind-up progress. */
   private bite = 0;
   private tellK = 0;
+  /** Drawn body centre (arena px) after the arena clamp, for tells. */
+  private drawX = 0;
+  private drawY = 0;
 
   constructor(readonly id: number, readonly kind: EnemyKind, private readonly phase: number) {
     const c = sharedCtx();
@@ -407,6 +410,7 @@ export class FishView {
     P.flat = 0;
     P.tell = 0;
     P.low = f.low;
+    P.dark = f.dark;
     // Procedural bodies (Voltz) re-tessellate at ~45 Hz while swimming and
     // 30 Hz at rest (their transforms still move every frame); tells and
     // trapped wriggles force every frame; low quality halves it.
@@ -499,6 +503,19 @@ export class FishView {
         ox = d.x * (-3 * (1 - snap) + 7 * snap);
         oy = d.y * (-3 * (1 - snap) + 7 * snap);
         P.headTurn = d.y * 0.6;
+        this.bite = snap;
+      } else if (this.kind === 'spitz') {
+        // Spitz pop: rears back and puffs up, sighting down its aim line,
+        // then snaps forward at the very end.
+        badgePop = true;
+        const snap = smooth(0.82, 0.92, k) * (1 - smooth(0.95, 1, k));
+        const rear = smooth(0, 0.2, k) * (1 - snap);
+        P.charge = 0.35 * rear;
+        P.angry = 0.9;
+        P.lidTop = 0.35;
+        mouthTarget = 0.3 + 0.7 * snap;
+        ox = d.x * (-5 * rear + 6 * snap);
+        oy = d.y * (-5 * rear + 6 * snap);
         this.bite = snap;
       } else {
         // Pop: rapid lunging bites at the bubble (open wide while pulling
@@ -706,6 +723,8 @@ export class FishView {
     const [sx0, sy0] = this.clampToArena(f.pos, ox, oy, scx * artScale, scy * artScale, this.rig.rotation, shellOn ? 0 : P.crackle, shellOn ? SHELL_R + 2 : 0, flipSign);
     ox += sx0;
     oy += sy0;
+    this.drawX = f.pos.x + ox;
+    this.drawY = f.pos.y + oy;
     this.squashC.scale.set(scx, scy);
     this.squashC.position.set(ox, oy);
     const bx = ox, by = oy;
@@ -722,7 +741,7 @@ export class FishView {
       this.glow.height = look.h * (1.45 + 0.15 * pulse) * artScale;
     } else {
       this.glow.tint = GLOW[this.kind];
-      this.glow.alpha = (0.1 + 0.32 * dk) * (googlyOn ? 0.8 : 1) * ap;
+      this.glow.alpha = (0.1 + (this.kind === 'spitz' ? 0.5 : 0.32) * dk) * (googlyOn ? 0.8 : 1) * ap;
       this.glow.width = look.len * 1.25 * sz;
       this.glow.height = look.h * 1.12 * sz;
     }
@@ -905,6 +924,11 @@ export class FishView {
    */
   private clampToArena(pos: Vec2, ox: number, oy: number, kx: number, ky: number, rot: number, crackle: number, shellR: number, flipSign: number): [number, number] {
     const b = LOOK[this.kind].box;
+    // Spitz's charge puffs the ball and pops spines past its resting box.
+    if (this.kind === 'spitz' && this.pose.charge > 0) {
+      kx *= 1 + this.pose.charge * 0.24;
+      ky *= 1 + this.pose.charge * 0.24;
+    }
     let l: number, r: number, t: number, btm: number;
     if (shellR > 0) {
       l = r = t = btm = shellR;
@@ -1078,6 +1102,41 @@ export class FishView {
       }
       if (pass === 0) g.stroke({ width: 8, color: TELL_INK, alpha: 0.55 * a, cap: 'round' });
       else g.stroke({ width: 3.6, color: 0xffffff, alpha: a, cap: 'round' });
+    }
+    if (!w.push && this.kind === 'spitz') {
+      // Spitz sights its target: a marching red dashed aim line from its
+      // snout down the lane to the reticle on the bubble it will pop.
+      // Straight down the lane (the row / column through the target).
+      const reach = 22 * Math.abs(this.rig.scale.y);
+      const fx = d.x !== 0 ? this.drawX + d.x * reach : bx, fy = d.x !== 0 ? by : this.drawY + d.y * reach;
+      const tx = bx, ty = by;
+      const ddx = tx - fx, ddy = ty - fy;
+      const L = Math.hypot(ddx, ddy);
+      if (L > 4) {
+        const ux = ddx / L, uy = ddy / L;
+        const nx = -uy, ny = ux;
+        const dash = 9, gap = 5, per = dash + gap;
+        const off = (t * 60) % per;
+        for (let pass = 0; pass < 3; pass++) {
+          for (let s = off - per; s < L; s += per) {
+            const a0 = Math.max(0, s), a1 = Math.min(L, s + dash);
+            if (a1 <= a0) continue;
+            g.moveTo(fx + ux * a0, fy + uy * a0).lineTo(fx + ux * a1, fy + uy * a1);
+          }
+          if (pass === 0) g.stroke({ width: 9, color: TELL_INK, alpha: 0.6 * a, cap: 'round' });
+          else if (pass === 1) g.stroke({ width: 5.2, color: TELL_POP, alpha: a, cap: 'round' });
+          else g.stroke({ width: 1.6, color: 0xffd6dc, alpha: 0.9 * a, cap: 'round' });
+        }
+        // Arrowhead at the bubble film, a hot dot at the reticle centre.
+        const hx = tx - ux * (BUBBLE_R - 2), hy = ty - uy * (BUBBLE_R - 2);
+        for (let pass = 0; pass < 2; pass++) {
+          g.moveTo(hx - ux * 9 + nx * 7, hy - uy * 9 + ny * 7).lineTo(hx, hy).lineTo(hx - ux * 9 - nx * 7, hy - uy * 9 - ny * 7);
+          if (pass === 0) g.stroke({ width: 8, color: TELL_INK, alpha: 0.6 * a, cap: 'round', join: 'round' });
+          else g.stroke({ width: 4, color: TELL_POP, alpha: a, cap: 'round', join: 'round' });
+        }
+        g.circle(tx, ty, 5 + 1.5 * pulse).fill({ color: TELL_POP, alpha: a }).stroke({ width: 2, color: 0xffffff, alpha: a });
+      }
+      return;
     }
     if (!w.push) {
       // Crunch marks fan out from the contact point on the bubble film.

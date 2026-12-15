@@ -21,7 +21,11 @@ const C = {
   bellyShade: 0xc3d2df,
   lid: 0x7f9fbf,
   blush: 0xff9aa8,
+  /** Light rim in the kind colour (separates the slate body from dark floors). */
+  rim: 0xc6e8ff,
 };
+/** Rim stroke width: about 3 px of light shows outside the ink outline. */
+const RIM_W = 9.5;
 
 let ctxs: Record<string, GraphicsContext> | null = null;
 
@@ -37,10 +41,16 @@ function contexts(): Record<string, GraphicsContext> {
   const tail = new GraphicsContext();
   tail.moveTo(0, -5).quadraticCurveTo(-7, -9, -11, -17.5).quadraticCurveTo(-8, -4, -9, 0).quadraticCurveTo(-8, 6, -10.5, 15.5).quadraticCurveTo(-6, 7, 0, 5).closePath();
   tail.fill(finFill).stroke({ width: 3, color: C.ink, join: 'round' });
+  const tailRim = new GraphicsContext();
+  tailRim.moveTo(0, -5).quadraticCurveTo(-7, -9, -11, -17.5).quadraticCurveTo(-8, -4, -9, 0).quadraticCurveTo(-8, 6, -10.5, 15.5).quadraticCurveTo(-6, 7, 0, 5).closePath();
+  tailRim.stroke({ width: RIM_W, color: C.rim, join: 'round' });
 
   const dorsal = new GraphicsContext();
   dorsal.moveTo(-10, -14).quadraticCurveTo(-5, -23, 0, -30).quadraticCurveTo(2.5, -21, 9, -15).closePath();
   dorsal.fill(finFill).stroke({ width: 3, color: C.ink, join: 'round' });
+  const dorsalRim = new GraphicsContext();
+  dorsalRim.moveTo(-10, -14).quadraticCurveTo(-5, -23, 0, -30).quadraticCurveTo(2.5, -21, 9, -15).closePath();
+  dorsalRim.stroke({ width: RIM_W, color: C.rim, join: 'round' });
   dorsal.moveTo(-4, -18).quadraticCurveTo(-2, -23, -0.5, -26.5).stroke({ width: 1.3, color: 0xdbe9ff, alpha: 0.5, cap: 'round' });
 
   const spikes = new GraphicsContext();
@@ -60,6 +70,9 @@ function contexts(): Record<string, GraphicsContext> {
     return [x, y * f];
   });
   smoothClosed(body, pts);
+  const bodyRim = new GraphicsContext();
+  smoothClosed(bodyRim, pts);
+  bodyRim.fill(C.rim).stroke({ width: RIM_W, color: C.rim, join: 'round' });
   body.fill(bodyGrad(C.top, C.base, C.dark, 0.5)).stroke({ width: 3.3, color: C.ink, join: 'round' });
   // White belly.
   body.moveTo(-17.5, 6.5).quadraticCurveTo(0, 1.5, 21, 4.5).quadraticCurveTo(15, 19.6, 0, 19.6).quadraticCurveTo(-12.5, 18.5, -17.5, 6.5).closePath();
@@ -85,6 +98,9 @@ function contexts(): Record<string, GraphicsContext> {
   const pec = new GraphicsContext();
   pec.moveTo(0, 0).quadraticCurveTo(-6, 12, -14, 13).quadraticCurveTo(-8.5, 3.5, 0, 0).closePath();
   pec.fill(finFill).stroke({ width: 2.4, color: C.ink, join: 'round' });
+  const pecRim = new GraphicsContext();
+  pecRim.moveTo(0, 0).quadraticCurveTo(-6, 12, -14, 13).quadraticCurveTo(-8.5, 3.5, 0, 0).closePath();
+  pecRim.stroke({ width: RIM_W - 1, color: C.rim, join: 'round' });
 
   const lips = new GraphicsContext();
   lips.ellipse(0, 0, 3.7, 3.2).fill(0xb87c8e).stroke({ width: 1.8, color: C.ink });
@@ -94,7 +110,7 @@ function contexts(): Record<string, GraphicsContext> {
   spit.circle(0, 0, 4.2).fill({ color: 0xc0f7ff, alpha: 0.5 }).stroke({ width: 1.4, color: 0x0a5a6e, alpha: 0.9 });
   spit.circle(-1.3, -1.3, 1.1).fill({ color: 0xffffff, alpha: 0.95 });
 
-  ctxs = { tail, dorsal, spikes, body, cheek, pec, lips, spit };
+  ctxs = { tail, dorsal, spikes, body, cheek, pec, lips, spit, tailRim, dorsalRim, bodyRim, pecRim };
   return ctxs;
 }
 
@@ -110,6 +126,12 @@ export class SpitzArt implements FishArt {
   private readonly lips: Graphics;
   private readonly spit: Graphics;
   private readonly eye: Eye;
+  /** Light outline behind every part (follows their transforms). */
+  private readonly rim = new Container();
+  private readonly tailRim: Graphics;
+  private readonly dorsalRim: Graphics;
+  private readonly bodyRim: Graphics;
+  private readonly pecRim: Graphics;
 
   constructor() {
     const c = contexts();
@@ -129,7 +151,12 @@ export class SpitzArt implements FishArt {
     this.eye = new Eye({ r: 6.3, ink: C.ink, lid: C.lid, brow: 10.5, browColor: C.ink, iris: 0x1c2735, irisK: 0.58 });
     this.eye.root.position.set(10, -5);
     this.puff.addChild(this.spikes, body, this.cheek, this.lips, this.spit, this.eye.root);
-    this.root.addChild(this.tail, this.dorsal, this.puff, this.pec);
+    this.tailRim = new Graphics(c.tailRim);
+    this.dorsalRim = new Graphics(c.dorsalRim);
+    this.bodyRim = new Graphics(c.bodyRim);
+    this.pecRim = new Graphics(c.pecRim);
+    this.rim.addChild(this.tailRim, this.dorsalRim, this.bodyRim, this.pecRim);
+    this.root.addChild(this.rim, this.tail, this.dorsal, this.puff, this.pec);
   }
 
   pose(p: FishPose): void {
@@ -154,6 +181,22 @@ export class SpitzArt implements FishArt {
     this.spit.visible = ch > 0.45;
     this.spit.scale.set(Math.min(1, (ch - 0.45) * 2.2));
     this.spit.position.set(25.5 + ch * 2, 3.5);
+    // Light rim: faint on sunlit sand, a bright kind-coloured outline on dark floors.
+    const rimA = (0.18 + 0.72 * p.dark) * (1 - p.flat * 0.6);
+    this.rim.visible = rimA > 0.03;
+    if (this.rim.visible) {
+      this.rim.alpha = rimA;
+      this.tailRim.position.copyFrom(this.tail.position);
+      this.tailRim.rotation = this.tail.rotation;
+      this.tailRim.scale.copyFrom(this.tail.scale);
+      this.dorsalRim.pivot.copyFrom(this.dorsal.pivot);
+      this.dorsalRim.position.copyFrom(this.dorsal.position);
+      this.dorsalRim.rotation = this.dorsal.rotation;
+      this.dorsalRim.scale.copyFrom(this.dorsal.scale);
+      this.bodyRim.scale.copyFrom(this.puff.scale);
+      this.pecRim.position.copyFrom(this.pec.position);
+      this.pecRim.rotation = this.pec.rotation;
+    }
     this.eye.set(p.eye, p.lookX, p.lookY, p.lidTop, p.lidBot, p.angry * 0.55 - p.worry * 0.4, p.worry * 2, p.t, p.rage);
   }
 }
