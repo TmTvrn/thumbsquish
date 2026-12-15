@@ -81,7 +81,7 @@ const SCENARIOS = [
   {
     id: '00',
     name: 'title',
-    what: 'Title screen with the attract demo behind it, 3 s after load.',
+    what: 'Title screen, 3 s after load.',
     query: 'seed=7',
     async run(page) {
       await step(page, 3);
@@ -101,9 +101,10 @@ const SCENARIOS = [
   {
     id: '02',
     name: 'gameplay',
-    what: 'Round 2 (Coral Reef) mid-play, the bot driving: 0.25 s after a bubble launch once fish are swimming.',
+    what: 'Round 2 (Coral Reef) mid-play in a real game with the bot as the player: 0.1 s after a bubble starts moving once 2+ fish swim.',
     query: 'round=2&autoplay=1&seed=11&cards=0',
     async run(page) {
+      await realGame(page);
       await step(page, 9);
       const t = await until(page, `(g) => g.state.enemies.length >= 2 && g.state.bubbles.some((b) => b.moving)`, 40, 30);
       await step(page, 0.1);
@@ -148,9 +149,10 @@ const SCENARIOS = [
   {
     id: '06',
     name: 'finale_climax',
-    what: 'Round 8 (Abyssal Finale), the bot driving: the busiest moment found, 0.1 s after a squish or blast once 3+ fish swim (else at 45 s).',
+    what: 'Round 8 (Abyssal Finale) in a real game with the bot as the player: 0.1 s after the first squish, blast or kill once 3+ fish swim (else at 45 s).',
     query: 'round=8&autoplay=1&seed=3&cards=0',
     async run(page) {
+      await realGame(page);
       await step(page, 6);
       const t = await until(
         page,
@@ -165,9 +167,10 @@ const SCENARIOS = [
   {
     id: '07',
     name: 'round_clear',
-    what: 'Round 1 cleared by the bot: 2.2 s into the clear (bonus tally running).',
+    what: 'Round 1 cleared in a real game with the bot as the player: 2.2 s into the clear (bonus tally running).',
     query: 'round=1&autoplay=1&seed=21&cards=0',
     async run(page) {
+      await realGame(page);
       const t = await until(page, `(g) => g.state.phase === 'clear'`, 240, 30);
       await step(page, 2.2);
       return { waitedS: t };
@@ -179,10 +182,9 @@ const SCENARIOS = [
     what: 'A real (non-demo) game from round 7 with 1 life, the bot playing: the game-over screen 2.5 s after it opens (falls back to an idle player after 150 s).',
     query: 'round=7&autoplay=1&seed=9&cards=0',
     async run(page) {
+      await realGame(page);
       await page.evaluate(() => {
-        const g = window.__game;
-        g.game.setDemo(false);
-        g.game.state.lives = 1;
+        window.__game.game.state.lives = 1;
       });
       let t = await until(page, `(g) => g.mode === 'over'`, 150, 30);
       if (t < 0) {
@@ -196,7 +198,51 @@ const SCENARIOS = [
       return { waitedS: t };
     },
   },
+  {
+    id: '09',
+    name: 'fuse_telegraph',
+    what: 'Staged big dynamite (fuse lit at GO, player standing still): 1.0 s into the 2.2 s fuse, before the blast.',
+    query: 'scenario=boom&autoplay=0&seed=7&cards=0',
+    async run(page) {
+      const t = await until(page, `(g) => g.state.phase === 'play' && g.state.phaseT >= 1.0`, 8, 60);
+      await step(page, 1 / 60);
+      return { waitedS: t };
+    },
+  },
+  {
+    id: '10',
+    name: 'enemy_tell',
+    what: 'Round 4 (Spitz Shelf) in a real game with the bot as the player: 0.25 s into the first enemy wind-up or trap charge (an enemy tell).',
+    query: 'round=4&autoplay=1&seed=4&cards=0',
+    async run(page) {
+      await realGame(page);
+      const t = await until(page, `(g) => (g.eventCounts.windup ?? 0) + (g.eventCounts.trapCharge ?? 0) >= 1`, 60, 60);
+      await step(page, 0.25);
+      return { waitedS: t };
+    },
+  },
+  {
+    id: '11',
+    name: 'hurry',
+    what: 'Round 5 (Rebound Reef) in a real game with the bot as the player; staged: after 8 s the time bonus is drained to 0, which starts HURRY. 1.5 s after hurryStart.',
+    query: 'round=5&autoplay=1&seed=5&cards=0',
+    async run(page) {
+      await realGame(page);
+      await step(page, 8);
+      await page.evaluate(() => {
+        window.__game.game.bonusF = 0.01; // staged: run the bonus out now
+      });
+      const t = await until(page, `(g) => (g.eventCounts.hurryStart ?? 0) >= 1`, 5, 60);
+      await step(page, 1.5);
+      return { waitedS: t };
+    },
+  },
 ];
+
+/** Bot-driven scenarios play a REAL game (lives, best score), not the attract demo. */
+async function realGame(page) {
+  await page.evaluate(() => window.__game.game.setDemo(false));
+}
 
 async function step(page, seconds, fps = 60) {
   return page.evaluate(([s, f]) => window.__game.qa.step(s, f), [seconds, fps]);
