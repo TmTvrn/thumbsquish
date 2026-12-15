@@ -30,32 +30,15 @@
 import { BlurFilter, Container, FillGradient, Graphics, Point, Rectangle, RenderTexture, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
 import { CELL, ENEMY_INFO, EXTRA_COLORS, FIELD_H, FIELD_W, FIELD_X, FIELD_Y, PALETTE, ROUND_COUNT, VIEW_H, VIEW_W } from '../../sim/constants';
 import type { SimEventOf } from '../../sim/events';
+import { lerpPos } from '../../sim/grid';
 import type { BiomeId, BubbleKind, Dir, EnemyKind, GameState, PrizeKind, Vec2 } from '../../sim/types';
 import { canvasTexture, lerpColor, pixelTexture, prng, setBakeRenderer, smoothstep } from '../bubbles/raster';
 import type { RenderContext, RenderModule } from '../context';
 import * as E from './effects';
 import { getParticles, Particles, rand, TAU } from './particles';
 import { MAX_WAVES, ShockwaveFilter } from './shockwave';
+import { pickClearLayout } from '../ui/clearlayout';
 
-/**
- * Round-clear geometry as drawn by ui (mirrors clearLayout() in
- * src/render/ui/banners.ts), in arena px: candidate layouts as [band centre y,
- * tally centre y], the band's extent around its centre, and the tally panel's
- * box. ui picks the layout (and a sideways tally shift) that keeps Clawd and
- * live pickups in view; fx makes the same pick so celebration fireworks burst
- * in open water, never under the headline or the panel.
- */
-const CLEAR_LAYOUTS: ReadonlyArray<readonly [number, number]> = [
-  [120, 356], [96, 540], [532, 300], [532, 136], [300, 540], [300, 136], [390, 136],
-];
-const FINALE_LAYOUTS: ReadonlyArray<readonly [number, number]> = [
-  [140, 396], [140, 540], [530, 136], [530, 270], [310, 540], [390, 136], [270, 540],
-];
-const CLEAR_BAND = { up: 62, down: 96 };
-const FINALE_BAND = { up: 128, down: 100 };
-const TALLY_W = 472;
-const TALLY_BOX = { up: 102 + 26, down: 102 + 2 };
-const TALLY_XS = [0, -190, 190];
 const GOLD = 0xffd166;
 /** White-hot colour of a big blast's first flash frame (the sim sends it). */
 const WHITE_HOT = 0xfff1dc;
@@ -702,38 +685,11 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     spots.length = 0;
     recentSpots.length = 0;
     const s = state();
-    const area = (a: Box, b: Box) => {
-      const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
-      const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-      return w > 0 && h > 0 ? w * h : 0;
-    };
-    // The same pick as ui (see CLEAR_LAYOUTS): weighted overlap with Clawd and pickups, then preference order.
-    const keep: Array<{ r: Box; w: number }> = [];
-    const p = s.player.pos;
-    if (s.player.state !== 'dead') keep.push({ r: { x0: p.x - 46, x1: p.x + 46, y0: p.y - 50, y1: p.y + 42 }, w: 3 });
-    for (const a of s.airs) keep.push({ r: { x0: a.pos.x - 36, x1: a.pos.x + 36, y0: a.pos.y - 36, y1: a.pos.y + 36 }, w: 2 });
-    const B = finale ? FINALE_BAND : CLEAR_BAND;
-    const list = finale ? FINALE_LAYOUTS : CLEAR_LAYOUTS;
-    let band: Box = { x0: 0, x1: FIELD_W, y0: 0, y1: 0 };
-    let panel: Box = band;
-    let bestScore = Infinity;
-    list.forEach(([by, ty], i) => {
-      const b: Box = { x0: 40, x1: FIELD_W - 40, y0: by - B.up, y1: by + B.down };
-      let bandHit = 0;
-      for (const k of keep) bandHit += area(b, k.r) * k.w;
-      for (const tx of TALLY_XS) {
-        const cx = FIELD_W / 2 + tx;
-        const t: Box = { x0: cx - TALLY_W / 2 - 8, x1: cx + TALLY_W / 2 + 8, y0: ty - TALLY_BOX.up, y1: ty + TALLY_BOX.down };
-        let hit = bandHit;
-        for (const k of keep) hit += area(t, k.r) * k.w;
-        const score = hit + i * 60 + (tx === 0 ? 0 : 400);
-        if (score < bestScore) {
-          bestScore = score;
-          band = b;
-          panel = t;
-        }
-      }
-    });
+    // ui places its band and tally with the same pick (src/render/ui/clearlayout.ts).
+    const p = lerpPos(s.player, ctx.time.alpha, { x: 0, y: 0 });
+    const L = pickClearLayout(finale, s.player.state !== 'dead' ? p : null, s.airs.map((a) => lerpPos(a, ctx.time.alpha, { x: 0, y: 0 })));
+    const band = L.band;
+    const panel = L.tally;
     // Shells burst ~115 px wide: keep their centres off the arena frame.
     for (let y = 90; y <= FIELD_H - 100; y += 44) {
       for (let x = 105; x <= FIELD_W - 105; x += 50) {

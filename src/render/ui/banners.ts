@@ -34,6 +34,7 @@ import { lerpPos } from '../../sim/grid';
 import type { BiomeId, GameState } from '../../sim/types';
 import type { RenderContext } from '../context';
 import { type Rect, createCallouts } from './callouts';
+import { CLEAR_BAND, FINALE_BAND, TALLY_BOX as SHARED_TALLY_BOX, TALLY_H, TALLY_W, pickClearLayout } from './clearlayout';
 import { glass, mixHex, pill, softBandTexture, softDiscTexture } from './draw';
 import { Sparks } from './sparks';
 import {
@@ -132,8 +133,8 @@ const toRect = (b: Band): Rect => ({ x0: b.x0 ?? ARENA.x, x1: b.x1 ?? ARENA.x + 
 // ---------------------------------------------------------------- round-clear geometry
 
 /** Tally panel size and line rows (panel-local y). */
-const PW = 472;
-const PH = 204;
+const PW = TALLY_W;
+const PH = TALLY_H;
 const ROW1 = -62;
 const ROW2 = -8;
 const RULE_Y = 26;
@@ -141,32 +142,8 @@ const ROW3 = 62;
 const LBL_X = -PW / 2 + 30;
 const VAL_X = PW / 2 - 30;
 
-/** Screen extents (around the centre y) of the ROUND CLEAR band, the finale banner and the tally panel. */
-const CLEAR_BAND = { up: 62, down: 96 };
-const FINALE_BAND = { up: 128, down: 100 };
-const TALLY_BOX = { up: PH / 2 + 26, down: PH / 2 + 2 };
-
-/** Candidate layouts (band centre y, tally centre y), in order of preference. */
-const CLEAR_LAYOUTS: Array<[number, number]> = [
-  [ARENA.y + 120, ARENA.y + 356],
-  [ARENA.y + 96, ARENA.y + 540],
-  [ARENA.y + 532, ARENA.y + 300],
-  [ARENA.y + 532, ARENA.y + 136],
-  [ARENA.y + 300, ARENA.y + 540],
-  [ARENA.y + 300, ARENA.y + 136],
-  [ARENA.y + 390, ARENA.y + 136],
-];
-const FINALE_LAYOUTS: Array<[number, number]> = [
-  [ARENA.y + 140, ARENA.y + 396],
-  [ARENA.y + 140, ARENA.y + 540],
-  [ARENA.y + 530, ARENA.y + 136],
-  [ARENA.y + 530, ARENA.y + 270],
-  [ARENA.y + 310, ARENA.y + 540],
-  [ARENA.y + 390, ARENA.y + 136],
-  [ARENA.y + 270, ARENA.y + 540],
-];
-/** The tally may slide sideways to clear Clawd or a pickup. */
-const TALLY_XS = [0, -190, 190];
+/** Band/tally extents and the layout pick live in clearlayout.ts (shared with fx). */
+const TALLY_BOX = SHARED_TALLY_BOX;
 
 /** Cascade beats (seconds after the tally opens; the finale adds FIN_DELAY). */
 const PANEL_IN = 0.42;
@@ -550,12 +527,6 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
 
   // ------------------------------------------------------------ round clear
 
-  const overlap = (a: Rect, b: Rect): number => {
-    const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
-    const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-    return w > 0 && h > 0 ? w * h : 0;
-  };
-
   /**
    * Pick the round-clear layout (band row, tally row, tally x shift) that keeps
    * Clawd and every pickup (air bubble) in view. Air bubbles do not move
@@ -563,40 +534,11 @@ export function createBanners(ctx: RenderContext, kit: TextKit): Banners {
    */
   function clearLayout(finale: boolean): { band: number; tally: number; tx: number } {
     const s = ctx.getState();
-    const keep: Array<{ r: Rect; w: number }> = [];
-    if (s.player.state !== 'dead') {
-      lerpPos(s.player, ctx.time.alpha, playerAt);
-      const px = FIELD_X + playerAt.x;
-      const py = FIELD_Y + playerAt.y;
-      keep.push({ r: { x0: px - 46, x1: px + 46, y0: py - 50, y1: py + 42 }, w: 3 });
-    }
-    for (const a of s.airs) {
-      lerpPos(a, ctx.time.alpha, airAt);
-      const ax = FIELD_X + airAt.x;
-      const ay = FIELD_Y + airAt.y;
-      keep.push({ r: { x0: ax - 36, x1: ax + 36, y0: ay - 36, y1: ay + 36 }, w: 2 });
-    }
-    const B = finale ? FINALE_BAND : CLEAR_BAND;
-    const list = finale ? FINALE_LAYOUTS : CLEAR_LAYOUTS;
-    let best = { band: list[0][0], tally: list[0][1], tx: 0 };
-    let bestScore = Infinity;
-    list.forEach(([by, ty], i) => {
-      const band: Rect = { x0: ARENA.x + 40, x1: ARENA.x + ARENA.w - 40, y0: by - B.up, y1: by + B.down };
-      let bandHit = 0;
-      for (const k of keep) bandHit += overlap(band, k.r) * k.w;
-      for (const tx of TALLY_XS) {
-        const cx = ARENA.cx + tx;
-        const tr: Rect = { x0: cx - PW / 2 - 8, x1: cx + PW / 2 + 8, y0: ty - TALLY_BOX.up, y1: ty + TALLY_BOX.down };
-        let hit = bandHit;
-        for (const k of keep) hit += overlap(tr, k.r) * k.w;
-        const score = hit + i * 60 + (tx === 0 ? 0 : 400);
-        if (score < bestScore) {
-          bestScore = score;
-          best = { band: by, tally: ty, tx };
-        }
-      }
-    });
-    return best;
+    let player: { x: number; y: number } | null = null;
+    if (s.player.state !== 'dead') player = { ...lerpPos(s.player, ctx.time.alpha, playerAt) };
+    const airs = s.airs.map((a) => ({ ...lerpPos(a, ctx.time.alpha, airAt) }));
+    const L = pickClearLayout(finale, player, airs);
+    return { band: FIELD_Y + L.bandY, tally: FIELD_Y + L.tallyY, tx: L.tallyX };
   }
 
   let clearT = -1;
