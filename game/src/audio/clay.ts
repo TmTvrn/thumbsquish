@@ -41,6 +41,7 @@ function voice(f0: number, m: [number, number, number, number][], seed = 1, roug
 }
 const V = 262;
 /** Every noise by name, each in a few versions so that nothing repeats itself exactly. */
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const NOISES: Record<string, () => Snd[]> = {
   hop: () => seeds(3, (k) => done(mix([bubble(250 + 30 * k, 1.1, 0.03), 1], [squelch(0.07, 500, 1900, 11 + k, 0.4), 0.35]), 0.5)),
   spring: () => seeds(2, (k) => done(mix([tone(0.5, (t) => (130 + 12 * k) * (1 + 2.1 * Math.min(1, t / 0.22) + 0.16 * Math.sin(t * 74) * Math.exp(-t / 0.2)), (t) => Math.min(1, t / 0.006) * Math.exp(-t / 0.14), [1, 0.35, 0.16, 0.07])], [squelch(0.1, 400, 1600, 21 + k), 0.4]), 0.65)),
@@ -75,6 +76,12 @@ export const NOISES: Record<string, () => Snd[]> = {
   slideUp: () => [done(tone(0.42, (t) => 520 * 2 ** ((t / 0.42) ** 1.4), (t) => Math.min(1, t / 0.02) * Math.min(1, (0.42 - t) / 0.05), [1, 0.12, 0.05]), 0.4)],
   slideDown: () => [done(tone(0.5, (t) => 980 * 2 ** (-1.3 * (t / 0.5) ** 0.8), (t) => Math.min(1, t / 0.02) * Math.min(1, (0.5 - t) / 0.06), [1, 0.12, 0.05]), 0.4)],
   paper: () => seeds(3, (k) => { const r = dice(270 + k), w: [number, number][] = []; for (let t = 0; t < 0.3; t += 0.018) w.push([t, r() ** 2]); return done(mix([hiss(0.3, () => 1700 + 500 * k, (t) => line(...w)(t), 0.8, 1, 271 + k), 1], [tone(0.3, (t) => 1180 + 260 * k + 420 * t, (t) => line(...w)(t) * 0.5, [1]), 0.5]), 0.3); }),
+  /** Over the lip: a long slow stretch, and it lets go. */
+  pour: () => [done(mix([squelch(0.62, 150, 800, 285, 2.2), 1], [tone(0.62, (t) => 210 - 150 * t, (t) => Math.sin(Math.min(1, t / 0.62) * Math.PI), [1, 0.3]), 0.5], [bubble(240, 2.4, 0.04), 1.1, 0.56]), 0.55)],
+  /** A twine running fast through two clay hands. */
+  zip: () => [done(mix([tone(0.95, (t) => 150 + 620 * (t / 0.95) ** 1.5, (t) => Math.min(1, t / 0.03) * clamp01((0.95 - t) / 0.08) * (0.7 + 0.3 * Math.sin(t * 180)), [1, 0.6, 0.45, 0.3, 0.2]), 0.3], [hiss(0.95, (t) => 900 + 2600 * t, (t) => Math.min(1, t / 0.05) * clamp01((0.95 - t) / 0.1), 2.4, 1, 280), 0.9], [squelch(0.2, 300, 1400, 281, 1), 0.6]), 0.42)],
+  /** A small china pebble: struck, falls, hops, rolls away. */
+  tink: () => seeds(2, (k) => { const f = hz(100 + 2 * k), p: [Snd, number?, number?][] = [[ring(0.9, [[f, 1, 0.7], [f * 2.7, 0.5, 0.35], [f * 4.3, 0.2, 0.18]]), 1]]; for (let i = 0, s = 0.24, d = 0.18; i < 8; i++, s += d, d *= 0.77) p.push([ring(0.12, [[f * (i % 2 ? 0.84 : 0.8), 1, 0.09], [f * 2.2, 0.5, 0.05]]), 0.5 * 0.82 ** i, s]); return done(mix(...p), 0.4); }),
   // the lump himself
   ask: () => seeds(2, (k) => voice(V, [[0, 0, 0.3, 0], [0.04, 1, 0.5, 1], [0.16, 2, 0.6, 1], [0.34, 8 + k, 0.8, 0.8], [0.42, 9 + k, 0.5, 0]], 301 + k)),
   oh: () => seeds(2, (k) => voice(V, [[0, 5, 0.5, 0], [0.04, 6, 0.55, 1], [0.24, 1 - k, 0.4, 0.8], [0.4, -2, 0.2, 0]], 311 + k)),
@@ -87,6 +94,8 @@ export const NOISES: Record<string, () => Snd[]> = {
 };
 // ---- things that go on and on
 export const LOOPS: Record<string, () => Snd> = {
+  /** The cutting wire: taut steel drawn to and fro through clay. It sings before it bites. */
+  saw: () => loop(done(mix([hiss(2.4, (t) => 4300 + 900 * Math.sin(t * 5.2), (t) => 0.6 + 0.4 * Math.sin(t * 67), 2.2, 1, 435), 0.9], [tone(2.4, (t) => hz(86) * (1 + 0.004 * Math.sin(t * 31)), (t) => 0.6 + 0.4 * Math.sin(t * 11), [1, 0.5, 0.35, 0.2]), 0.16], [hiss(2.4, () => 900, (t) => 0.5 + 0.5 * Math.sin(t * 29), 3, 1, 436), 0.4]), 0.4), 0.3),
   wheel: () => { const r = dice(400), p: [Snd, number?, number?][] = [[hiss(4.4, () => 130, () => 1, 0.8, 0, 401), 2.2], [tone(4.4, () => 41, (t) => 0.8 + 0.2 * Math.sin(t * 9), [1, 0.4, 0.2]), 0.18]]; for (let i = 0; i < 6; i++) p.push([filt(ring(0.2, [[240 + 200 * r(), 1, 0.12], [610 + 90 * r(), 0.5, 0.08]]), 900), 0.12, 4 * r()]); return loop(done(mix(...p), 0.6)); },
   rain: () => { const r = dice(410), p: [Snd, number?, number?][] = [[hiss(7.4, () => 2600, () => 1, 0.5, 1, 411), 0.5], [hiss(7.4, () => 420, () => 1, 0.6, 0, 412), 0.35]]; for (let i = 0; i < 120; i++) p.push([ring(0.03, [[1700 + 3300 * r(), 1, 0.012]]), 0.05 + 0.16 * r() ** 3, 7.3 * r()]); return loop(done(mix(...p), 0.4)); },
   rub: () => loop(done(mix([hiss(2.4, (t) => 640 + 120 * Math.sin(t * 13), (t) => 0.7 + 0.3 * Math.sin(t * 41), 7, 1, 420), 1.6], [tone(2.4, (t) => 318 * (1 + 0.01 * Math.sin(t * 31)), (t) => 0.6 + 0.4 * Math.sin(t * 23), [1, 0.4, 0.25]), 0.35], [squelch(2.4, 200, 900, 421, 5), 0.3]), 0.5), 0.3),

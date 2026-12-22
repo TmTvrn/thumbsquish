@@ -76,6 +76,10 @@ type Say = (type: string, l: Lump, more?: { clay?: Clay; power?: number; id?: st
 /** One step of flight, until it takes hold somewhere. Touches nothing but the lump. */
 function flight(w: World, l: Lump, a: LumpMind, dt: number, say: Say): Fate {
   const s = shellOf(w, l.shell), R = walkR(s, l.y), rising = a.g > 0;
+  if (!l.china && !w.flags.ask) for (const t of w.things) if (t.def.kind === 'finial' && t.shell === l.shell && l.y < t.y + T.tink[1] && l.y > t.y - 0.2 && Math.abs(delta(s, l.u, t.u)) * R < T.tink[0]) { // she is harder than he is. What touches her is glazed
+    const side = Math.sign(delta(s, l.u, t.u) || -l.vx) || 1, hard = clamp(Math.hypot(l.vx, l.vy) / 12, 0.2, 1); l.china = true; l.vx = side * 1.7; l.vy = Math.min(2.2, Math.max(l.vy, 1.4)); a.g = 0; a.end = 0; l.on = null; say('tink', l, { clay: 'glazed', power: hard });
+  }
+  if (l.china) return pebble(w, l, a, dt, say);
   if (l.on && l.on !== 'wall') { // sliding along glaze
     a.slide += dt; const under = groundAt(w, l.shell, l.u, 0.15, l.y - 0.12, l.y + 0.12); if (under && under.id === l.on) { l.vx -= clamp(under.slope, -1, 1) * 16 * dt; if (Math.abs(l.vx) < 1.4) l.vx = 1.4 * (Math.sign(l.vx) || 1); l.vy = 0; l.y = under.y; if (blockAt(w, l.shell, l.u + (l.vx * dt) / R, l.y, 0.2, 0.3)) l.vx *= -1; else l.u += (l.vx * dt) / R; return a.slide > 2.5 ? 'lost' : 'fly'; }
     l.on = null;
@@ -103,6 +107,15 @@ function flight(w: World, l: Lump, a: LumpMind, dt: number, say: Say): Fate {
     return rest(l, a, land.id, land.clay, say);
   }
   l.u = nu; l.y = ny; return l.y < s.floor ? 'lost' : 'fly';
+}
+/** A lump in its shell: holds on to nothing, bounces off walls, rolls a little on the ground and lies there. */
+function pebble(w: World, l: Lump, a: LumpMind, dt: number, say: Say): Fate {
+  const s = shellOf(w, l.shell), R = walkR(s, l.y), step = (l.vx * dt) / R; if (blockAt(w, l.shell, l.u + step, l.y + 0.03, 0.2, 0.25)) l.vx *= -0.4; else l.u += step;
+  const v0 = l.vy, on = l.on ? groundAt(w, l.shell, l.u, 0.1, l.y - 0.12, l.y + 0.12) : null;
+  if (on) { l.y = on.y; l.vy = 0; l.on = on.id; l.vx -= clamp(on.slope, -1, 1) * (on.clay === 'glazed' ? 12 : 3) * dt; l.vx -= clamp(l.vx, -(on.clay === 'glazed' ? 0.6 : 4) * dt, (on.clay === 'glazed' ? 0.6 : 4) * dt); a.slide += dt; if (Math.abs(l.vx) < 0.06 || a.slide > 2.5) return rest(l, a, on.id, 'glazed', say); return 'fly'; }
+  l.on = null; l.vy = Math.max(l.vy - T.lumpG * dt, -14); let y = l.y + ((v0 + l.vy) / 2) * dt; if (l.vy > 0 && blockAt(w, l.shell, l.u, y, 0.18, 0.28)) { y = l.y; l.vy = 0; }
+  const land = l.vy < 0 ? groundAt(w, l.shell, l.u, 0.1, y - 0.02, l.y + 0.06) : null; if (land) { l.y = land.y; if (l.vy < -3) { l.vy *= -0.28; l.vx *= 0.7; say('clink', l, { clay: 'glazed', power: clamp(-l.vy / 4, 0, 1), id: land.id }); return 'fly'; } l.vy = 0; l.on = land.id; a.slide = 0; return 'fly'; }
+  l.y = y; return l.y < s.floor ? 'lost' : 'fly';
 }
 const rest = (l: Lump, a: LumpMind, id: string, clay: Clay, say: Say): Fate => { l.on = id; a.sink = 0; l.vx = l.vy = 0; say('stick', l, { clay, power: 0.4, id }); return 'stuck'; };
 const wallClay = (w: World, l: Spot): Clay => { const s = shellOf(w, l.shell); return s.bands.some((b) => l.y >= b.y0 && l.y <= b.y1 && within(s, b.u0, b.u1, l.u) !== null) ? 'wet' : w.clay[s.id] ?? s.clay; };
@@ -141,7 +154,7 @@ export function moveLumps(w: World, m: Mind, dt: number) {
       if ((a.delay -= dt) > 0) { lumpOut(w, l, a, dt); continue; } if (h.mode === 'lost' || h.mode === 'door') continue;
       if (l.shell !== h.shell) { if (l.t < 0.25 + a.delay) continue; const d = w.level.doors.flatMap((d) => [d.a, d.b]).find((q) => q.shell === h.shell && Math.abs(q.y - h.y) < 5 && Math.abs(delta(shellOf(w, h.shell), q.u, h.u)) < 1.2); l.shell = h.shell; l.u = d ? d.u : h.u + 0.25 * (l.id % 2 ? 1 : -1); l.y = d ? d.y + 0.3 : h.y + 2.5; a.o = d ? 0 : WALK; l.t = 0.25; continue; } // it comes through the hole he came through
       const dx = delta(s, h.u, l.u) * R, dy = h.y + 0.4 * k - l.y, d = Math.hypot(dx, dy) || 1, v = T.homeSpeed * clamp(0.25 + l.t * 1.4, 0, 1.8);
-      if (d < 0.35 + v * dt || a.seen < 0) { if (h.mode !== 'held' && grow(w, m)) { l.on = 'home'; gone = true; emit(w, 'absorb', h, { n: h.size, id: String(l.id) }); } else { a.seen = 0; l.u = h.u - (h.face * 0.5) / R * Math.cos(l.t * 3 + l.id); l.y = h.y + 0.35 + 0.15 * Math.abs(Math.sin(l.t * 7 + l.id)); lumpOut(w, l, a, dt); } continue; } // no room to grow: it waits at his heels
+      if (d < 0.35 + v * dt || a.seen < 0) { l.china = false; if (h.mode !== 'held' && grow(w, m)) { l.on = 'home'; gone = true; emit(w, 'absorb', h, { n: h.size, id: String(l.id) }); } else { a.seen = 0; l.u = h.u - (h.face * 0.5) / R * Math.cos(l.t * 3 + l.id); l.y = h.y + 0.35 + 0.15 * Math.abs(Math.sin(l.t * 7 + l.id)); lumpOut(w, l, a, dt); } continue; } // no room to grow: it waits at his heels
       l.vx = (dx / d) * v; l.vy = (dy / d) * v; l.u += (l.vx * dt) / R; l.y += (l.vy + Math.sin(l.t * 16) * 1.6) * dt; lumpOut(w, l, a, dt); continue;
     }
     if (l.state === 'stuck') { keep(w, m, l, a, dt); lumpOut(w, l, a, dt); continue; }
@@ -170,8 +183,8 @@ function keep(w: World, m: Mind, l: Lump, a: LumpMind, dt: number) {
       if (it?.block) y = (it.item as { y1: number }).y1 + (g?.dy ?? 0); else if (it || r) y = ledgeY(s, (it?.item ?? r) as never, l.u, 0.2 / R, l.y + a.sink + (g ? g.vy * dt : 0), g); else { const t = w.things.find((t) => t.def.id === l.on); y = t?.def.kind === 'sponge' ? t.y + T.spongeTop : null; }
       if (it) clay = clayOf(w, it.item);
     }
-    if (y === null || slip) return off(); if (clay === 'glazed') { l.state = 'fly'; l.t = 0; a.slide = 0; l.vx = h.face; emit(w, 'slide', l, { clay, id: l.on, n: l.id }); return; } // the ground turned to glaze under it
-    if (clay === 'wet') a.sink = Math.min(T.sinkMax, a.sink + T.sink * (borne ? 3 : 1) * dt); l.y = y - a.sink; l.wet = clay === 'wet';
+    if (y === null || slip) return off(); if (clay === 'glazed' && !l.china) { l.state = 'fly'; l.t = 0; a.slide = 0; l.vx = h.face; emit(w, 'slide', l, { clay, id: l.on, n: l.id }); return; } // the ground turned to glaze under it
+    if (clay === 'wet' && !l.china) a.sink = Math.min(T.sinkMax, a.sink + T.sink * (borne ? 3 : 1) * dt); l.y = y - a.sink; l.wet = clay === 'wet';
   }
   shove(w, m, l, a);
 }

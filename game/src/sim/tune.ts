@@ -29,6 +29,7 @@ export const T = {
   // ---- his clay
   throwFwd: [6.95, 5.4] as const, throwDown: [3, -3] as const, lumpG: 24, throwUp: [1.15, 2.05] as const, throwUpT: 0.28, // up: where the step lands, and when
   tear: 0.05, throwTime: 0.26, whistle: 0.33, homeSpeed: 15,
+  tink: [0.42, 1.4] as const, // Finial, for a lump that hits her: half width with the lump's own, height
   lumpHalf: 0.44, lumpTop: 0.22, lumpR: 0.26,
   hold: { wet: 0.9, firm: 2.6, dry: 1.1, fired: 3.2, glazed: 0 }, // seconds a lump on the wall bears him (at four pinches) before it peels
   bear: [0.4, 0.15] as const, // how fast that time runs: this, plus this per pinch
@@ -44,6 +45,11 @@ export const T = {
   crumble: 0.75, regrow: 3.5,
   splatFall: 6, splat: 0.85, peel: 0.3,
   bounce: 4, bounceBig: 5.2, spongeTop: 0.35, spongeHalf: 0.6,
+  haul: 0.6, haulLate: 0.2, haulTime: 0.22, haulOver: 0.12, haulOff: 2.4, // an edge this little above his feet he hauls himself over; steering there counts this long; up, across, and off at this speed
+  pourAfter: 0.5, pour: [0.22, 0.24] as const, // lying still on the rim this long; out over the lip, then down
+  stringUp: 5, string: [0.16, 1.15] as const, stringOut: 2.3, // the string of tags: only for tags this much higher; when it starts and ends; how far from the wall
+  doorR: 1.1, wish: 0.25, // how near a hole he must be; `up` counts this long after it was let go
+  freed: 0.3, // a jump pressed this shortly before a scene lets him go still happens
   under: 0.12, // pressed flat by a ledge from above: this long, then up on top of it
   kept: 0.6, // a jump pressed while he cannot answer (knocked, in a hole) waits this long, or as long as it is held
   frost: [0.28, 0.6, 0.22] as const, // glaze: creeps up him this fast, goes again this fast, a full squash cracks off this much

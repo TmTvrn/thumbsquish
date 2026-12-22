@@ -2,7 +2,7 @@
  * src/view/pot/ledges.ts: everything he can stand on. Clay flanges squeezed out of the wall by a hand, and tools left sticking in it.
  * All of them that are near each other are one mesh; what a ledge is doing (its clay, moving, cracking, gone) lives in a small table on the graphics card.
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardNodeMaterial, Vector4 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshStandardNodeMaterial, Vector4 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { TAU, clamp, clayOf, damp, mix, smooth, wrap, type Block, type Clay, type Frame, type Ledge, type Shell, type World } from '../../types';
 import { WALK, wallR as wallOf } from '../../geom';
@@ -12,18 +12,19 @@ import { ENV } from '../stage';
 import { holesOf, mapOf, reliefOf, type WallMap } from './map';
 import { noise, ring, rng, seedOf } from './util';
 import { REF, wallSkin } from './wall';
-const { Fn, attribute, cos, cross, float, int, mix: tmix, normalize, sin, smoothstep, texture, uniformArray, varying, vec2, vec3, vec4 } = TSL as any; // node types are more trouble than help here
+const { Fn, attribute, cos, cross, float, frontFacing, int, mix: tmix, normalize, sin, smoothstep, texture, uniformArray, varying, vec2, vec3, vec4 } = TSL as any; // node types are more trouble than help here
 
 const wallR = (s: Shell, y: number) => (s.flat ? 0 : wallOf(s, y));
 /** One point of a swept shape. r: out from the axis. off: how far that is from the wall. at: place on its skin. */
 export interface Pt { a: number; r: number; y: number; off: number; u: number; v: number; root: number; occ: number; ground: number; c: ArrayLike<number> | null; /** how sure we are that it is not clay: between, the edge is torn finely */ cw: number; rough: number; metal: number }
 export class Build {
   pos: number[] = []; nor: number[] = []; lk: number[] = []; pl: number[] = []; thing: number[] = []; hard: number[] = []; idx: number[] = [];
+  grids: { id: number; n: number; k: number; base: number; tube: boolean }[] = [];
   constructor(public s: Shell) {}
   private p: Pt = { a: 0, r: 0, y: 0, off: 0, u: 0, v: 0, root: 0, occ: 1, ground: 0, c: null, cw: 1, rough: 0.7, metal: 0 };
   /** A net of n+1 by k points. loop: the first and last column are the same place. tube: the first and last row are. */
   grid(id: number, n: number, k: number, f: (p: Pt, i: number, j: number) => void, loop = false, tube = false) {
-    const s = this.s, base = this.pos.length / 3, X = new Float32Array((n + 1) * k * 3), root: number[] = [], p = this.p;
+    const s = this.s, base = this.pos.length / 3; this.grids.push({ id, n, k, base, tube }); const X = new Float32Array((n + 1) * k * 3), root: number[] = [], p = this.p;
     for (let i = 0; i <= n; i++) for (let j = 0; j < k; j++) { p.root = 0; p.occ = 1; p.ground = 0; p.c = null; p.cw = 1; p.rough = 0.7; p.metal = 0; f(p, i, j); const o = (i * k + j) * 3; if (s.flat) { X[o] = s.flat.x + p.a; X[o + 2] = s.flat.z + p.r; } else { X[o] = p.r * Math.sin(p.a); X[o + 2] = p.r * Math.cos(p.a); } X[o + 1] = p.y; this.pos.push(X[o], X[o + 1], X[o + 2]); this.lk.push(id, p.root, p.occ, p.ground); this.pl.push(p.a, p.y, p.u, p.v); this.hard.push(p.off, p.rough, p.metal); const c = p.c; if (c) this.thing.push(c[0] * p.cw, c[1] * p.cw, c[2] * p.cw, p.cw); else this.thing.push(0, 0, 0, 0); root.push(p.root); }
     for (let i = 0; i <= n; i++) for (let j = 0; j < k; j++) {
       const i0 = i > 0 ? i - 1 : loop ? n - 1 : 0, i1 = i < n ? i + 1 : loop ? 1 : n, j0 = j > 0 ? j - 1 : tube ? k - 2 : 0, j1 = j < k - 1 ? j + 1 : tube ? 1 : k - 1, A = (i0 * k + j) * 3, B = (i1 * k + j) * 3, C = (i * k + j0) * 3, D = (i * k + j1) * 3, ax = X[B] - X[A], ay = X[B + 1] - X[A + 1], az = X[B + 2] - X[A + 2], bx = X[D] - X[C], by = X[D + 1] - X[C + 1], bz = X[D + 2] - X[C + 2];
@@ -50,7 +51,7 @@ export function flange(b: Build, id: number, l: Ledge, map: WallMap | null) {
     const u = A.u(i), y0 = A.y(i), arc = A.arc(i), q = clamp(A.end(i) / 0.78, 0, 1), e = Math.sqrt(1 - (1 - q) ** 2), a = u * side, slow = nz(u, 0.28, 0, 1), mid = nz(u, 0.8, 0, 2), quick = nz(u, 1.9, 0, 3);
     // squeezes: a row of thumb dents near the lip, none quite like the next
     const t = (arc + 0.35 * mid) / beat, c = Math.floor(t), f = t - c - 0.5, pinch = Math.exp(-f * f * 14) * smooth(0.25, 0.75, noise(c * 1.7, sd)), out = Math.max(0.02, D * e * (1 + 0.2 * slow + 0.1 * mid) - 0.05 + 0.045 * quick - 0.05 * pinch), thick = th * (0.4 + 0.6 * e) * (1 + 0.5 * slow + 0.35 * mid) - 0.07 * pinch;
-    const drag = 0.5 - 0.5 * Math.cos((arc / (beat * 1.25) + 0.7 * mid) * TAU), L = (0.85 + 0.3 * drag * (0.3 + noise(c * 2.3 + 5, sd)) + 0.7 * slow + 0.25 * mid) * (0.4 + 0.6 * e) * (side < 0 ? 0.6 : 1) + thick, U = (up + 0.18 * mid + 0.12 * smooth(0.2, 0.9, drag) * noise(c * 3.1, sd + 3)) * (0.5 + 0.5 * e);
+    const drag = 0.5 - 0.5 * Math.cos((arc / (beat * 1.25) + 0.7 * mid) * TAU), L = (0.85 + 0.3 * drag * (0.3 + noise(c * 2.3 + 5, sd)) + 0.7 * slow + 0.25 * mid) * (0.4 + 0.6 * e) * (side < 0 ? 0.6 : 1) + thick, Lr = 0.62 + 0.13 * Math.sin(u * 5 + 1) + 0.7 * Math.pow(0.5 + 0.5 * Math.cos(u * 13 + 1.7 * Math.sin(u * 4)), 4) * (0.45 + 0.55 * Math.sin(u * 3 + 2) ** 2) + th, U = (up + 0.18 * mid + 0.12 * smooth(0.2, 0.9, drag) * noise(c * 3.1, sd + 3)) * (0.5 + 0.5 * e);
     let o = 0, v = 0, root = 0, occ = 1, gr = 0;
     switch (j) {
       case 0: o = -0.035; v = U; root = 1; break; case 1: o = 0.02; v = U * 0.5; root = 0.82; occ = 0.86; break; case 2: o = 0.08; v = U * 0.2; root = 0.45; occ = 0.76; break; case 3: o = 0.18; v = 0.035; root = 0.12; occ = 0.8; gr = 0.5; break;
@@ -60,9 +61,11 @@ export function flange(b: Build, id: number, l: Ledge, map: WallMap | null) {
     }
     if (j > 0 && j < 4) o = Math.min(o, out * 0.17 * j); // at the very ends it all closes into a tip
     if (onRim && j < 4) { o = [-0.3, -0.18, -0.02, 0.16][j]; v = [0.02, 0.05, 0.035, 0.01][j]; root = 0; occ = 1; gr = 1; }
+    if (onRim && j > 13) { v = j === 14 ? mix(-0.2 - thick * 1.6, -Lr, 0.35) : j === 15 ? -Lr + 0.09 : -Lr - 0.03; o = j === 14 ? 0.2 : j === 15 ? 0.15 : -0.03; root = j === 16 ? 0.4 : 0; } /* the rim has run a little and stopped: a few fat drops, each with a round end */
     if (j > 3 && j < 13) { o += (j > 7 ? 0.055 : 0.02) * nz(u, 2.6, j * 0.7, 4); v += (gr ? 0.035 * nz(u, 1.5, j * 0.6, 5) : 0.09 * nz(u, 1.7, j * 0.55, 6)); } if (!onRim) o = Math.max(o, -0.035);
+    if (side < 0) p.metal = Math.max(j > 3 && j < 10 ? smooth(0.5, 0.06, A.end(i)) : 0, j > 6 && j < 9 ? 0.4 : 0); /* the moon catches the lip, and most of all the two ends of it: he must see where it stops */
     p.a = a; p.y = y0 + v; const w = wallR(s, p.y); p.r = (s.flat ? 0 : w) + side * (rel(a, p.y) * smooth(0.9, 0.1, o) + o); p.off = o; p.root = root; p.occ = occ; p.ground = gr;
-    p.u = a * REF; p.v = y0 + U - ((U + L) * j) / (K - 1); if (j === 0) p.v = y0 + U; if (j === K - 1) p.v = y0 - L;
+    p.u = a * REF; p.v = y0 + U - ((U + (onRim ? Lr : L)) * j) / (K - 1);
   }, A.loop);
 }
 
@@ -129,9 +132,34 @@ function mouth(b: Build, id: number, u: number, y: number, map: WallMap | null) 
 // ---------------------------------------------------------------- the table and the mesh
 const STATE: Record<Clay, number> = { wet: 0, firm: -1, dry: 1, fired: 2, glazed: 3 };
 interface Row { id: string; l: { id: string; clay: Clay; group?: string }; y: number; st: Vector4; mv: Vector4; gl: Vector4; lean: Vector4; gone: number; home: number; white: boolean }
+/** Inside, the near side of the pot is cut away with all that hangs on it. Where a ledge runs into that cut, we see what it is made of: solid clay, dragged by the wire. */
+const SPAN = 1.74;
+class Cuts {
+  mesh: Mesh; private secs: { id: number; a0: number; a1: number; n: number; k: number; tube: boolean; a: Float32Array; r: Float32Array; y: Float32Array }[] = []; private at: BufferAttribute; private skin: BufferAttribute; private last = 9;
+  private static MAX = 2600;
+  constructor(private s: Shell, map: WallMap, builds: Build[]) {
+    for (const b of builds) for (const g of b.grids) { // only what is swept along the wall has a section: every row of it at one angle
+      const { n, k, base } = g; let ok = true; for (let i = 0; i <= n && ok; i += 3) for (let j = 1; j < k; j++) if (Math.abs(b.pl[(base + i * k + j) * 4] - b.pl[(base + i * k) * 4]) > 1e-5) { ok = false; break; } if (!ok) continue;
+      const a = new Float32Array(n + 1), r = new Float32Array((n + 1) * k), y = new Float32Array((n + 1) * k); for (let i = 0; i <= n; i++) { a[i] = b.pl[(base + i * k) * 4]; for (let j = 0; j < k; j++) { const o = (base + i * k + j) * 3; r[i * k + j] = Math.hypot(b.pos[o], b.pos[o + 2]); y[i * k + j] = b.pos[o + 1]; } } this.secs.push({ id: g.id, a0: Math.min(a[0], a[n]), a1: Math.max(a[0], a[n]), n, k, tube: g.tube, a, r, y }); }
+    const g = new BufferGeometry(); this.at = new BufferAttribute(new Float32Array(Cuts.MAX * 3), 3); this.skin = new BufferAttribute(new Float32Array(Cuts.MAX * 4), 4); this.at.setUsage(DynamicDrawUsage); this.skin.setUsage(DynamicDrawUsage); g.setAttribute('position', this.at); g.setAttribute('skin', this.skin); // skin: angle, height, which end of the cut, how deep in the clay
+    const m = new MeshStandardNodeMaterial(), q: any = varying(attribute('skin', 'vec4')), P: any = varying(attribute('position', 'vec3')), T = normalize(vec3(cos(q.x), 0, sin(q.x).negate())), N = T.mul(q.z), r = P.xz.length(); m.side = DoubleSide; void map;
+    dress(m, { N, T: vec3(sin(q.x), 0, cos(q.x)), B: vec3(0, 1, 0), at: vec2(r, q.y.add(q.x.mul(3))), slope: vec2(sin(q.y.mul(21).add(sin(r.mul(5)).mul(1.4))).mul(0.16), sin(r.mul(11).add(sin(q.y.mul(6)))).mul(0.18)), cav: sin(q.y.mul(21).add(sin(r.mul(5)).mul(1.4))).mul(0.3), tone: float(0.25), occ: smoothstep(-0.25, 0.3, q.w).mul(0.45).add(0.55), state: vec4(0.12, 0, 0, 0), env: ENV.well });
+    m.emissiveNode = (m.emissiveNode as any).add(vec3(0.03, 0.042, 0.056)).add(vec3(0.05, 0.075, 0.1).mul(smoothstep(0.1, 0.0, q.w))); this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; g.setDrawRange(0, 0);
+  }
+  update(cam: number, rows: Row[], camY: number, reach: number) {
+    let o = 0; const moving = rows.some((q) => q.mv.y !== 0 || q.mv.x !== 0 || (q.gone > 0 && q.gone < 1)); if (!moving && Math.abs(cam - this.last) < 1e-5) return; this.last = cam; const P = this.at.array as Float32Array, S = this.skin.array as Float32Array;
+    const put = (a: number, r: number, y: number, e: number, w: number) => { P[o * 3] = Math.sin(a) * r; P[o * 3 + 1] = y; P[o * 3 + 2] = Math.cos(a) * r; S[o * 4] = a; S[o * 4 + 1] = y; S[o * 4 + 2] = e; S[o * 4 + 3] = w; o++; };
+    for (const c of this.secs) { const row = rows[c.id], mv = row.mv; if (row.gone > 0.02 || Math.abs(row.y + mv.y - camY) > reach + 3) continue;
+      for (const e of [-1, 1]) for (let turn = -1; turn <= 1; turn++) { const cut = cam + e * (SPAN + 0.002), th = cut - mv.x + turn * TAU; if (th <= c.a0 || th >= c.a1 || o + c.k * 6 > Cuts.MAX) continue;
+        const dir = c.a[c.n] > c.a[0] ? 1 : -1; let i = 0, j = c.n; while (j - i > 1) { const m = (i + j) >> 1; if ((c.a[m] - th) * dir <= 0) i = m; else j = m; } const f = clamp((th - c.a[i]) / (c.a[j] - c.a[i] || 1), 0, 1), k = c.k, r = (q: number) => mix(c.r[i * k + q], c.r[j * k + q], f), y = (q: number) => mix(c.y[i * k + q], c.y[j * k + q], f), in1 = (yy: number) => wallR(this.s, yy) + 0.3; let mr = 0, my = 0; if (c.tube) for (let q = 0; q < k - 1; q++) { mr += r(q) / (k - 1); my += y(q) / (k - 1); }
+        for (let q = 0; q < k - 1; q++) { const r0 = r(q) + mv.z, y0 = y(q), r1 = r(q + 1) + mv.z, y1 = y(q + 1), dy = mv.y; if (c.tube) { put(cut, r0, y0 + dy, e, 0); put(cut, r1, y1 + dy, e, 0); put(cut, mr + mv.z, my + dy, e, 0.2); } else { const w0 = Math.max(r0, in1(y0 + dy)), w1 = Math.max(r1, in1(y1 + dy)); put(cut, r0, y0 + dy, e, 0); put(cut, r1, y1 + dy, e, 0); put(cut, w0, y0 + dy, e, w0 - r0); put(cut, r1, y1 + dy, e, 0); put(cut, w1, y1 + dy, e, w1 - r1); put(cut, w0, y0 + dy, e, w0 - r0); } } } }
+    this.mesh.geometry.setDrawRange(0, o); this.at.needsUpdate = this.skin.needsUpdate = true;
+  }
+}
 export class Ledges {
   rows: Row[] = []; meshes: { mesh: Mesh; lo: number; hi: number; moves: boolean; rim: boolean; a: number; half: number }[] = []; mat: MeshStandardNodeMaterial; private table: Vector4[] = [];
   private pours: { group: string; v: Vector4 }[] = [];
+  private cuts: Cuts | null = null;
   constructor(public s: Shell, w: World) {
     const map = s.flat ? null : mapOf(s), all: { l: Ledge | Block; y: number; make(b: Build, id: number): void }[] = [];
     // glaze spilt over the rim is no ledge of its own: it is a skin on the rim's clay, with an edge that runs
@@ -144,6 +172,7 @@ export class Ledges {
       const long = 'path' in q.l && q.l.path[q.l.path.length - 1][0] - q.l.path[0][0] > 2.4, um = 'path' in q.l ? (q.l.path[0][0] + q.l.path[q.l.path.length - 1][0]) / 2 : 'u0' in q.l ? (q.l.u0 + q.l.u1) / 2 : 0, key = s.flat ? 'flat' : q.l.group ? (q.l.group === 'rim' ? 'move-rim' : 'move') : long || q.l.id.startsWith('hole') ? `long${Math.floor(q.y / 9)}` : `${Math.floor(q.y / 9)}/${Math.floor((wrap(um) / TAU + 0.5) * 2.999)}`, b = chunks.get(key) ?? new Build(s), n0 = b.pos.length; chunks.set(key, b); q.make(b, id); const sp = spans.get(key) ?? [1e9, -1e9]; for (let k = n0 + 1; k < b.pos.length; k += 3) { sp[0] = Math.min(sp[0], b.pos[k]); sp[1] = Math.max(sp[1], b.pos[k]); } spans.set(key, sp); });
     if (!this.table.length) for (let k = 0; k < 4; k++) this.table.push(new Vector4(0, 0, 0, 0));
     this.mat = ledgeMaterial(s, map, uniformArray(this.table as any), this.pours.length ? uniformArray(this.pours.map((p) => p.v) as any) : null, this.pours.length);
+    if (s.side < 0 && map) this.cuts = new Cuts(s, map, [...chunks.values()]);
     for (const [key, b] of chunks) { const mesh = new Mesh(b.geometry(), this.mat), sp = spans.get(key)!; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = !key.startsWith('move'); if (mesh.frustumCulled) mesh.geometry.boundingSphere!.radius += 0.3; const third = /^-?\d+\/(\d)$/.exec(key); this.meshes.push({ mesh, lo: sp[0], hi: sp[1], moves: key.startsWith('move'), rim: key === 'move-rim', a: third ? ((Number(third[1]) + 0.5) / 3 - 0.5) * TAU * s.side : 0, half: third ? TAU / 6 + 0.75 : 9 }); }
   }
   /** Is anything that travels in the picture just now? The rim is a net of its own. */
@@ -158,7 +187,10 @@ export class Ledges {
       q.gone = gone ? 1 : damp(q.gone, 0, 5, f.dt); const st = now === 'dry' ? strain(w, q.id) : 0; q.gl.w = damp(q.gl.w, gone ? 1 : st, st > q.gl.w ? 30 : 6, f.dt);
       const dy = g?.dy ?? 0; q.lean.x = dy && !s.flat ? wallR(s, q.y + dy) - wallR(s, q.y + dy - 1) - (q.home - wallR(s, q.y - 1)) : 0; /* where the wall slopes otherwise, the skirt still hugs it */ q.mv.set((g?.du ?? 0) * s.side, dy - (st > 0 ? st * 0.05 + 0.018 * st * Math.sin(f.beat * 2.4) : 0), dy && !s.flat ? wallR(s, q.y + dy) - q.home : 0, smooth(0, 1, q.gone));
     }
+    this.cuts?.update(cam.a, this.rows, cam.y, reach);
   }
+  /** A net for each cut face, or nothing. It hangs on the first of the ledge nets, so it comes and goes with the inside of the pot. */
+  get extra(): Mesh | null { return this.cuts?.mesh ?? null; }
 }
 function ledgeMaterial(s: Shell, map: WallMap | null, table: any, pours: any = null, nPours = 0): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial(); m.side = DoubleSide; const side = s.side, lk: any = attribute('lk', 'vec4'), pl: any = attribute('pl', 'vec4'), hd: any = attribute('hard', 'vec3'), P: any = attribute('position', 'vec3'), N0: any = attribute('normal', 'vec3');
@@ -167,9 +199,11 @@ function ledgeMaterial(s: Shell, map: WallMap | null, table: any, pours: any = n
     const i = int(lk.x.add(0.5)).mul(4).toVar(), le: any = table.element(i.add(3)).toVar(), mv: any = table.element(i.add(1)).toVar(), g: any = table.element(i.add(2)).toVar(); vS.assign(table.element(i)); vG.assign(g); vR.assign(vec4(le.zy, mv.xy)); vK.assign(vec4(lk.yzw, mv.w)); vA.assign(vec4(pl.x, pl.y, pl.zw));
     const c = cos(mv.x).toVar(), n = sin(mv.x).toVar(), turn = (v: any) => vec3(v.x.mul(c).add(v.z.mul(n)), v.y, v.z.mul(c).sub(v.x.mul(n))), rad = s.flat ? vec3(0, 0, 1) : vec3(sin(pl.x), 0, cos(pl.x)), pull = mv.z.add(P.y.sub(le.y).min(0).mul(le.x).mul(lk.y.mul(0.5).add(0.5))).sub(hd.x.add(0.09).mul(mv.w).mul(side));
     const p: any = P.add(rad.mul(pull)).add(vec3(0, mv.y.mul(lk.y.mul(mv.w.lessThan(0.001).select(0, 1)).oneMinus()), 0)); vN.assign(turn(N0)); vT.assign(turn(s.flat ? vec3(1, 0, 0) : vec3(cos(pl.x), 0, sin(pl.x).negate()))); return turn(p); })();
-  const N: any = normalize(vN).toVar(), T = normalize(vT), B = cross(N, T).mul(side), root = vK.x;
-  if (side < 0) m.maskNode = cos(vA.x.sub(WELL.a)).greaterThan(Math.cos(1.74)); // the near wall is cut away, and what hangs on it
-  if (map) { const a = vA.x, spill = (st: any) => { if (!pours) return st; let f: any = float(0); const R = 4.65, wv = weave(), n: any = texture(wv, vec2(a.mul(R / 6), 0.37)).w, n2: any = texture(wv, vec2(a.mul(R / 4), vA.y.mul(0.12))).w.sub(0.5), run = n.sub(0.4).max(0).mul(2.6).pow(1.6).mul(1.9).add(0.14), down = vR.y.sub(vA.y); for (let i = 0; i < nPours; i++) { const p: any = pours.element(i), d = a.sub(p.x), x = sin(d.mul(0.5)).abs().mul(2 * R).add(n2.mul(0.35)); f = f.max(smoothstep(p.y.mul(p.z.mul(0.7).add(0.3)).add(0.3), p.y.mul(p.z.mul(0.7).add(0.3)).sub(0.3), x).mul(smoothstep(0.18, -0.12, down.sub(run.mul(p.z)).add(n2.mul(0.25)))).mul(smoothstep(0, 0.25, p.z))); } return vec4(st.xyz, st.w.max(f.mul(1.05).mul(vR.x))); }, k = wallSkin(map, a, vA.y, vA.w.min(map.m0 + map.high)), far = root.mul(0.4).add(0.6), blend = root.mul(root); dress(m, { N, T, B, at: vA.zw, cloud: vec2(a.mul(REF), vA.y), slope: k.slope.mul(far), cav: k.cav.mul(far), tone: k.tone, occ: vK.y.mul(tmix(float(1), k.occ, root)), state: spill(tmix(vS, vec4(k.wet, k.dry, 0, 0), blend)), glow: side < 0 ? k.paint : undefined, frost: { side, a: a.add(vR.z), y: vA.y.add(vR.w) }, glaze: vG.xyz, strain: vG.w.mul(root.oneMinus()), paint: s.id === 'out' ? k.paint.mul(root) : undefined, thing, hard: vH, ground: vK.z, env: side < 0 ? ENV.well : undefined }); }
+  // inside, the near wall was cut away with everything that hung on it. Where we see into a ledge from behind its own skin, we are looking at the cut: solid raw clay
+  const over: any = vA.x.sub(WELL.a), cut: any = side < 0 ? frontFacing.select(float(0), float(1)).toVar() : null, whole: any = cut ? cut.oneMinus() : float(1), T = normalize(vT), N: any = (cut ? normalize(tmix(normalize(vN), T.mul(sin(over).sign()), cut)) : normalize(vN)).toVar(), B = cut ? tmix(cross(N, T).mul(side), vec3(0, 1, 0), cut) : cross(N, T).mul(side), root = vK.x;
+  if (side < 0) m.maskNode = cos(over).greaterThan(Math.cos(SPAN)); // the near wall is cut away, and what hangs on it
+  if (map) { const a = vA.x, spill = (st: any) => { if (!pours) return st; let f: any = float(0); const R = 4.65, wv = weave(), n: any = texture(wv, vec2(a.mul(R / 6), 0.37)).w, n2: any = texture(wv, vec2(a.mul(R / 4), vA.y.mul(0.12))).w.sub(0.5), run = n.sub(0.4).max(0).mul(2.6).pow(1.6).mul(1.9).add(0.14), down = vR.y.sub(vA.y); for (let i = 0; i < nPours; i++) { const p: any = pours.element(i), d = a.sub(p.x), x = sin(d.mul(0.5)).abs().mul(2 * R).add(n2.mul(0.35)); f = f.max(smoothstep(p.y.mul(p.z.mul(0.7).add(0.3)).add(0.3), p.y.mul(p.z.mul(0.7).add(0.3)).sub(0.3), x).mul(smoothstep(0.18, -0.12, down.sub(run.mul(p.z)).add(n2.mul(0.25)))).mul(smoothstep(0, 0.25, p.z))); } return vec4(st.xyz, st.w.max(f.mul(1.05).mul(vR.x))); }, k = wallSkin(map, a, vA.y, vA.w.min(map.m0 + map.high)), far = root.mul(0.4).add(0.6), blend = root.mul(root); dress(m, { N, T, B, at: vA.zw, cloud: vec2(a.mul(REF), vA.y), slope: k.slope.mul(far), cav: k.cav.mul(far), tone: k.tone, occ: cut ? tmix(vK.y.mul(tmix(float(1), k.occ, root)), float(1), cut) : vK.y.mul(tmix(float(1), k.occ, root)), state: spill(tmix(vS, vec4(k.wet, k.dry, 0, 0), blend)), glow: side < 0 ? k.paint : undefined, frost: { side, a: a.add(vR.z), y: vA.y.add(vR.w) }, glaze: vG.xyz, strain: vG.w.mul(root.oneMinus()), paint: s.id === 'out' ? k.paint.mul(root) : undefined, thing: cut ? thing.mul(whole) : thing, hard: vH, ground: vK.z.mul(whole), env: side < 0 ? ENV.well : undefined });
+    if (cut) m.emissiveNode = (m.emissiveNode as any).add(vec3(0.1, 0.155, 0.21).mul(vH.y).mul(thing.w.oneMinus()).mul(whole)).add(vec3(0.02, 0.026, 0.034).mul(cut)); }
   else dress(m, { N, T, B, at: vA.zw, slope: vec2(0), cav: float(0), tone: float(0), occ: vK.y, state: vS, glaze: vG.xyz, thing, hard: vH, ground: vK.z });
   return m;
 }

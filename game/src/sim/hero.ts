@@ -6,6 +6,7 @@ import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, waiting, type Mind, 
 import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, shelvesNear, swing, topAt, unstick, type Ground } from './space';
 import { endPull, pullBand, raise } from './pull';
 import { handleClay } from './clay';
+import { grab, pourOver } from './ways';
 
 const STILL: Input = { x: 0, y: 0, jump: false, squash: false, throw: false, call: false };
 /** How tall he is right now. */
@@ -44,13 +45,14 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   if (m.splat > 0) { m.splat -= dt; m.splatT += dt; m.poke ||= tapped; if ((m.poke && m.splatT > 0.05) || !h.on) { m.splat = 0; m.peel = m.poke ? 0 : T.peel; emit(w, 'peel', h, { power: 1 }); } else if (m.splat <= 0) { m.peel = T.peel; emit(w, 'peel', h, { power: 0 }); } }
   const down = m.splat > 0, free = !hurt && !down; m.peel = Math.max(0, m.peel - dt);
   if (!free && waiting(m, i)) m.buffer = T.buffer; // nothing eats a jump pressed while he cannot answer: it comes as soon as he can
-  const x = !free ? 0 : Math.abs(i.x) > 0.2 ? clamp(i.x, -1, 1) : 0, grounded = h.on !== null;
+  const x = !free ? 0 : Math.abs(i.x) > 0.2 ? clamp(i.x, -1, 1) : 0, grounded = h.on !== null; if (x !== 0) { m.leanX = x > 0 ? 1 : -1; m.leanT = 0; } else m.leanT += dt; if (grounded) m.noHaul = null;
 
   // ---- pressing flat. With no room to stand he stays flat, whatever is pressed
   const room = headroom(w, h.shell, h.u, h.y, half - 0.01), noStand = room < tall, was = h.squash;
   if (h.mode === 'slam') h.squash = Math.min(0.6, h.squash + 8 * dt);
   else h.squash = clamp(h.squash + (grounded && ((i.squash && free) || noStand || down) ? T.press : m.peel > 0 ? -4 : -T.press) * dt, 0, 1);
   h.squash = Math.max(h.squash, clamp((tall - Math.min(room, under)) / (tall - low), 0, 1));
+  m.dent = Math.max(0, m.dent - 2.6 * dt); if (!grounded) h.squash = Math.max(h.squash, m.dent); // his head has met something hard: it goes in, and comes out again
   if (was < 1 && h.squash >= 1 && !down && under === Infinity) m.cracks = true, emit(w, 'squash', h, { power: k, clay: h.onClay ?? undefined });
   if (h.squash >= 1 && i.squash && grounded) { m.charge += dt; m.grace = T.grace; } else if ((m.grace -= dt) <= 0) m.charge = 0;
   const flat = h.squash > 0.5 && grounded, H = mix(tall, low, h.squash);
@@ -85,6 +87,8 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
     m.kept = 9; m.buffer = m.coyote = m.charge = m.grace = 0; m.jumping = true; m.bounce = spring; airborne(w, m); setMode(h, 'air'); emit(w, spring ? 'spring' : 'jump', h, { power: spring ? 1 : 0.5, id: from ?? undefined });
   }
 
+  if (h.on === null && free && !m.climbing && !m.swimming && grab(w, m, half, low, tall, H, g)) { handleClay(w, m, i, false, dt); return; }
+
   // ---- up and down
   const water = waterIn(w, h.shell), floatY = water ? water.y - T.sunk * tall - (i.squash && free ? 0.22 : 0) : -Infinity; m.swimming = false;
   if (m.climbing) { h.vy = 0; }
@@ -103,7 +107,7 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
     if (t > T.crumble) { m.gone[id] = T.regrow; delete m.standing[id]; delete m.cracked[id]; emit(w, 'crumble', h, { id, clay: 'dry' }); if (h.on === id) leave(w, m); }
   }
 
-  handleClay(w, m, i, free, dt);
+  handleClay(w, m, i, free, dt); if (free) pourOver(w, m, i, dt);
   m.step = Math.abs(m.step) < 0.004 || !h.on ? 0 : damp(m.step, 0, 20, dt); h.y += m.step; if (m.step !== 0 && blockAt(w, h.shell, h.u, h.y, half - 0.01, heightOf(w))) { h.y -= m.step; m.step = 0; }
 }
 
@@ -118,7 +122,7 @@ function across(w: World, m: Mind, du: number, half: number, H: number, low: num
   for (let n = 0; n < 2; n++) {
     const hit = blockAt(w, h.shell, h.u + du, h.y, half - 0.005, H); if (!hit) break;
     const top = hit.b.y1 + hit.dy, side: 1 | -1 = delta(s, h.u + du, (hit.b.u0 + hit.b.u1) / 2 + hit.du) > 0 ? -1 : 1, edge = clearOf(s, hit, half, h.y, side > 0 ? -1 : 1) + du;
-    if (top - h.y <= T.step && x === side && (h.on !== null || h.vy <= 1.5) && fits(w, h.shell, h.u + du, top, half, low) && fits(w, h.shell, h.u, h.y + T.stepUp * dt, half, H)) { h.y = Math.min(top, h.y + T.stepUp * dt); m.climbing = h.y < top - 0.02; if (!m.climbing) break; du = clamp(edge, -Math.abs(du), Math.abs(du)); break; }
+    if (top - h.y <= (h.on !== null ? T.step : 0.15) && x === side && (h.on !== null || h.vy <= 1.5) && fits(w, h.shell, h.u + du, top, half, low) && fits(w, h.shell, h.u, h.y + T.stepUp * dt, half, H)) { h.y = Math.min(top, h.y + T.stepUp * dt); m.climbing = h.y < top - 0.02; if (!m.climbing) break; du = clamp(edge, -Math.abs(du), Math.abs(du)); break; }
     du = Math.abs(edge) <= Math.abs(du) + 0.02 / walkR(s, h.y) ? edge : 0; if (Math.sign(h.vx) === side) h.vx = 0;
     if (x === side && hit.b.y1 + hit.dy > h.y + 0.4 && (w.clay[hit.b.id] ?? hit.b.clay) !== 'glazed') h.wall = side;
   }
@@ -150,11 +154,11 @@ function fly(w: World, m: Mind, i: Input, f: Fly, dt: number) {
   let y1 = h.y + ((h.mode === 'slam' ? h.vy : (v0 + h.vy) / 2) * dt); m.peak = Math.max(m.peak, y1); if (f.slip) m.peak = y1;
   if (h.vy > 0) {
     // round the corner: a shoulder that only clips a block from below slips past it, starting just before it touches
-    const early = blockAt(w, h.shell, h.u, h.y + h.vy * 0.05, f.half - 0.005, f.H), hit = blockAt(w, h.shell, h.u, y1, f.half - 0.005, f.H);
+    const HP = f.H + 0.06, early = blockAt(w, h.shell, h.u, h.y + h.vy * 0.05, f.half - 0.005, HP), hit = blockAt(w, h.shell, h.u, y1, f.half - 0.005, HP); // his eyes stand a little higher than he is
     if (early) {
       let e = Infinity; for (const side of [1, -1] as const) { const c = clearOf(s, early, f.half, h.y, side); if (Math.abs(c) < Math.abs(e) && Math.abs(c) * R <= T.corner && fits(w, h.shell, h.u + c, y1, f.half, f.H) && fits(w, h.shell, h.u + c, h.y, f.half, f.H)) e = c; }
       if (e !== Infinity) h.u += hit ? e : clamp(e, (-6 * dt) / R, (6 * dt) / R);
-      else if (hit) { if (h.vy > 3) emit(w, 'bump', h, { power: clamp(h.vy / 12, 0, 1), id: hit.b.id }); y1 = Math.max(h.y, hit.b.y0 + hit.dy - f.H); h.vy = 0; m.jumping = m.bounce = false; }
+      else if (hit) { if (h.vy > 3) emit(w, 'bump', h, { power: clamp(h.vy / 12, 0, 1), id: hit.b.id }); m.dent = Math.max(m.dent, 0.45 * clamp(h.vy / 7, 0, 1)); y1 = Math.max(h.y, hit.b.y0 + hit.dy - HP); h.vy = 0; m.jumping = m.bounce = false; }
     }
     if (blockAt(w, h.shell, h.u, y1, f.half - 0.01, f.H)) { y1 = h.y; h.vy = 0; }
   }
@@ -203,7 +207,7 @@ function float(w: World, m: Mind, floatY: number, half: number, H: number, dt: n
 export function standOut(w: World, m: Mind, dt: number) {
   const h = w.hero, s = shellOf(w, h.shell), k = scaleOf(h.size), H = m.over.near && h.on && m.over.t === 0 ? T.low * scaleOf(h.size) : heightOf(w), body = T.body * k * (1 + 0.15 * h.squash), g = gravityFor(jumpOf(h.size)), grounded = h.on !== null, over = grounded ? T.step + 0.03 : 0.12;
   let rest = WALK; const lump = h.on?.startsWith('lump') ? w.lumps.find((l) => `lump${l.id}` === h.on) : undefined; if (lump) rest = clamp(lumpMind(m, lump).o + 0.12, 0.44, WALK);
-  if (h.mode === 'door') rest = h.modeT < 0.42 ? -0.35 : WALK;
+  if (h.mode === 'door') rest = h.modeT < 0.42 ? -0.35 : WALK; if (m.way?.kind === 'pour') rest = 1.45; if (m.way?.kind === 'string') rest = m.way.t < T.string[1] - 0.2 ? T.stringOut : WALK;
   const R = walkR(s, h.y), vy = grounded ? h.slope * h.vx : h.vy, up = m.jumping || m.bounce || h.mode === 'hurt' ? 1 : T.cut, ride = groupOf(w, h.on);
   // where he will come down, so that landing on a shelf does not look like falling past it
   const ax = grounded ? 0 : (h.vx * 0.12) / R, high = vy > 0 ? h.y + (vy * vy) / (2 * g * up) : h.y + 0.12, bed = grounded ? null : groundAt(w, h.shell, h.u + ax, T.half * k, h.y - 3, high), soon = !grounded && Math.abs(h.vx) > 1 ? groundAt(w, h.shell, h.u + 2 * ax, T.half * k, h.y - 3, high) : bed, floor = bed && soon ? Math.max(bed.y, soon.y) : -Infinity;
@@ -216,5 +220,5 @@ export function standOut(w: World, m: Mind, dt: number) {
     const own = itemOf(w, h.on!)?.item.depth ?? T.ridgeDepth, low = clearance(w, h.shell, h.u, h.y + 0.65, H, body, over + 0.1); if (low > 0) rest = Math.max(rest, Math.min(low, own - 0.35));
   }
   shelves = shelvesNear(w, h.shell, h.u, h.y, 7);
-  swing(m, rest, h.mode === 'door' || h.mode === 'lost' ? () => 0 : path, dt); h.r = R + s.side * (m.o - WALK);
+  swing(m, rest, h.mode === 'door' || h.mode === 'lost' || m.way?.kind === 'string' ? () => 0 : path, dt); h.r = R + s.side * (m.o - WALK);
 }

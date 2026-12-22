@@ -4,14 +4,22 @@
 export const DEG = Math.PI / 180;
 export const REF_YAW = 22 * DEG;
 
-export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-export const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+// Small vectors. While a pose is being drawn (between lease() and release()) they come out of two notebooks that are used in turn and written over again,
+// so a drawing leaves no rubbish behind. Whatever has to outlive the next drawing must be copied out of them.
+const book = () => ({ three: [], four: [], i: 0, j: 0 }), BOOKS = [book(), book()]; let page = 0, B_ = null;
+export const lease = () => { page ^= 1; B_ = BOOKS[page]; B_.i = B_.j = 0; }, release = () => { B_ = null; };
+export const new3 = () => { if (B_ === null) return [0.5, 0.5, 0.5]; const T = B_.three; if (B_.i === T.length) T.push([0.5, 0.5, 0.5]); return T[B_.i++]; };
+export const new4 = () => { if (B_ === null) return [0.5, 0.5, 0.5, 0.5]; const T = B_.four; if (B_.j === T.length) T.push([0.5, 0.5, 0.5, 0.5]); return T[B_.j++]; };
+// (each writes its numbers straight into the page: a number handed to a function that is not flattened goes on the heap first)
+export const v3 = (x, y, z) => { const v = new3(); v[0] = x; v[1] = y; v[2] = z; return v; }, v4 = (x, y, z, w) => { const v = new4(); v[0] = x; v[1] = y; v[2] = z; v[3] = w; return v; };
+export const add = (a, b) => { const o = new3(); o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; return o; };
+export const sub = (a, b) => { const o = new3(); o[0] = a[0] - b[0]; o[1] = a[1] - b[1]; o[2] = a[2] - b[2]; return o; };
+export const mul = (a, s) => { const o = new3(); o[0] = a[0] * s; o[1] = a[1] * s; o[2] = a[2] * s; return o; };
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-export const len = (a) => Math.hypot(a[0], a[1], a[2]);
-export const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const len = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+export const unit = (a) => { const o = new3(), l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; o[0] = a[0] / l; o[1] = a[1] / l; o[2] = a[2] / l; return o; };
+export const cross = (a, b) => { const o = new3(); o[0] = a[1] * b[2] - a[2] * b[1]; o[1] = a[2] * b[0] - a[0] * b[2]; o[2] = a[0] * b[1] - a[1] * b[0]; return o; };
+export const mix3 = (a, b, t) => { const o = new3(); o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
