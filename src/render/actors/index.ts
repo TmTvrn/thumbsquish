@@ -8,8 +8,7 @@
  * sort just in front of the bubble they are stuck to), decals (own contact
  * shadows). The aim line lives in entities at a very low zIndex so it sits
  * on the floor under every bubble and character; the enemy tells that touch
- * a bubble (target highlight + crosshair, nibble marks, lane chevrons and
- * the impact marker, with their additive glows) live in entities at a very
+ * a bubble (target ring, lane dashes) live in entities at a very
  * high zIndex so a bubble never hides them.
  *
  * Readability on every floor: `dark` (0 sunlit shallows → 1 abyss) from the
@@ -131,8 +130,6 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       v = new FishView(e.id, e.kind, e.phase);
       fish.set(e.id, v);
       entities.addChild(v.root);
-      v.marks.zIndex = 1000001;
-      entities.addChild(v.marks);
       shadows.addChild(v.shadow);
     }
     lerpPos(e, alpha, at);

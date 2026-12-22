@@ -59,7 +59,6 @@ export interface BubbleTextures {
   invincible: Texture;
   bouncy: Texture;
   coin(value: number): Texture;
-  stripes: Texture;
   streak: Texture;
   beam: Texture;
   /** Optional generated film (art/source/bubble_film) blended into the procedural one. */
@@ -896,15 +895,6 @@ function coinTexture(value: number): Texture {
   });
 }
 
-/** Tileable diagonal hazard stripes (white, tint at use). 24 logical px. */
-function stripesTexture(): Texture {
-  return pixelTexture(24, 24, (x, y, acc) => {
-    const s = ((((x + y) / 12) % 1) + 1) % 1;
-    const a = smoothstep(0.0, 0.08, s) * (1 - smoothstep(0.42, 0.5, s));
-    acc[0] = acc[1] = acc[2] = acc[3] = a;
-  }, 4);
-}
-
 /** Speed line: transparent tail (left) → bright head (right). */
 function streakTexture(): Texture {
   return pixelTexture(64, 8, (x, y, acc) => {
@@ -1009,7 +999,6 @@ export function buildBubbleTextures(filmImage: ImageData | null): BubbleTextures
       }
       return t;
     },
-    stripes: stripesTexture(),
     streak: streakTexture(),
     beam: beamTexture(),
   };

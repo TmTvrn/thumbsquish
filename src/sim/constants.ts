@@ -196,7 +196,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   },
   voltz: {
     name: 'VOLTZ', species: 'electric eel', color: 0x8a63d2, accent: 0xffe04f,
-    tip: 'A quick pause means a pop. A crackling coil means a push is coming!',
+    tip: 'When it crackles, it is about to shove a bubble your way. Move!',
   },
   spitz: {
     name: 'SPITZ', species: 'puffer shark', color: 0x6f8fae, accent: 0xeef4f7,

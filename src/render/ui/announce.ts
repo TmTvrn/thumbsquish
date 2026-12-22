@@ -137,7 +137,7 @@ export function createAnnouncer(ctx: RenderContext, kit: TextKit): Announcer {
     say('GO!', '', UI.gold, 0.6, { x: ARENA.w / 2, y: 290 }, 84);
   });
   ctx.events.on('hurryStart', () => {
-    showRibbon({ h: 64, rows: [ARENA.y + 34, ARENA.y + ARENA.h - 34], color: UI.danger, head: 'HURRY UP!', size: 38, dur: 1.5 });
+    showRibbon({ h: 64, rows: [ARENA.y + 34, ARENA.y + ARENA.h - 34], color: UI.danger, head: 'HURRY UP!', size: 38, dur: 1.1 });
   });
   ctx.events.on('callout', (e) => {
     if (SILENT.test(e.text)) return;

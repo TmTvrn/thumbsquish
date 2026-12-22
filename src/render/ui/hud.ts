@@ -115,7 +115,7 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
   });
 
   // ------------------------------------------------------------ right
-  const bonusLbl = label('TIME BONUS', RX, 62);
+  label('TIME BONUS', RX, 62);
   const bonus = num(34, RX, 96);
   const bar = new Graphics();
   root.addChild(bar);
@@ -227,7 +227,6 @@ export function createHud(ctx: RenderContext, kit: TextKit): Hud {
       setText(bonus, s.hurry ? 'HURRY!' : fmt(s.bonus));
       bonus.tint = low || s.hurry ? mix(UI.danger, 0xffd2c4, beat) : 0xffffff;
       fit(bonus, INNER, 1 + 0.05 * beat);
-      bonusLbl.tint = s.hurry ? UI.danger : 0xffffff;
       const f = clamp01(s.bonusStart > 0 ? s.bonus / s.bonusStart : 0);
       bar.clear();
       bar.roundRect(R.x + 24, 134, L.w - 48, 8, 4).fill({ color: UI.inkDeep, alpha: 0.7 });

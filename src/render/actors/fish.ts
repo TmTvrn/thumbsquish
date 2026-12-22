@@ -3,7 +3,7 @@
  * EnemyState into a FishPose for the per-kind art and draws everything that
  * is common to all fish: facing flip/tilt, swim bob, squash spring, blink,
  * hatching from the egg, stunned stars, capture/trap shells, the push
- * wind-up badge, Whirl's dizzy bubbles, squished pancake with googly eyes,
+ * Whirl's dizzy bubbles, squished pancake with googly eyes,
  * and the contact shadow (decals).
  *
  * Separation from the floor (every kind): a dark ink outline (per-kind art),
@@ -16,20 +16,16 @@
  * ever crosses the arena frame (see clampToArena).
  *
  * Colour: a kind's body colour is never tinted (any biome, any state).
- * Hurry berserk shows as red glaring eyes, an anger mark and steam puffs
- * over the head, speed streaks behind and a red glow around the body.
+ * Hurry berserk shows as red glaring eyes, an anger mark and a red glow.
  *
- * Tells, one beat ahead and readable from across the room. Every wind-up:
- * the fish swells and glows in the tell colour, and the bubble it is about
- * to hit gets a bright filled pulsing highlight with a crosshair
- * (drawTell, above every entity).
- *   pop wind-up   red: rapid lunging bites + crunch marks at the contact point.
- *   push wind-up  orange (Voltz: electric yellow, wrapped in lightning):
- *                 brace + "!" badge, chevrons marching down the whole lane
- *                 to an impact marker where the bubble will stop; right
- *                 after the launch the fish lunges after it.
- *   Spitz charge  cyan: puffed-up spiny ball + a bright marching dashed aim
- *                 line along its row to an impact marker (drawAim, floor).
+ * Tells, one beat ahead. Every wind-up: the fish swells and glows in the tell
+ * colour and a ring closes in on the bubble it is about to hit (drawTell).
+ *   pop wind-up   red ring; rapid lunging bites.
+ *   push wind-up  orange ring (Voltz: electric yellow, wrapped in lightning)
+ *                 and dashes down the lane the bubble will cross; right after
+ *                 the launch the fish lunges after it.
+ *   Spitz charge  cyan: puffed-up spiny ball and dashes down its lane to
+ *                 where the trap bubble lands (drawAim, on the floor).
  *   Whirl rest    pale, curled, heaving, breath puffs, sweat.
  */
 
@@ -99,18 +95,6 @@ const SHOVE_TIME = 0.32;
 let shared: Record<string, GraphicsContext> | null = null;
 function sharedCtx(): Record<string, GraphicsContext> {
   if (shared) return shared;
-  const badge = new GraphicsContext();
-  badge.circle(0, 0, 12.5).fill(0x0d1b26).circle(0, 0, 10.6).fill(grad([
-    [0, 0xffd27a],
-    [1, 0xff5a2e],
-  ]));
-  badge.roundRect(-2.1, -7.6, 4.2, 9.2, 1.8).fill(0xffffff).circle(0, 5, 2.2).fill(0xffffff);
-  const badgePop = new GraphicsContext();
-  badgePop.circle(0, 0, 12.5).fill(0x1f0508).circle(0, 0, 10.6).fill(grad([
-    [0, 0xff9a9a],
-    [1, 0xd4102c],
-  ]));
-  badgePop.roundRect(-2.1, -7.6, 4.2, 9.2, 1.8).fill(0xffffff).circle(0, 5, 2.2).fill(0xffffff);
   const star = new GraphicsContext();
   drawStar(star, 0, 0, 4.6, 0xffe066, 0x7a4a00);
   const sweat = new GraphicsContext();
@@ -150,7 +134,7 @@ function sharedCtx(): Record<string, GraphicsContext> {
     vein.moveTo(p0x, p0y).quadraticCurveTo(c * 2.6, s * 2.6, p1x, p1y);
   }
   vein.stroke({ width: 2.8, color: 0xff2d3a, cap: 'round', join: 'round' });
-  shared = { badge, badgePop, star, sweat, bub, googly, pupil, puff, vein };
+  shared = { star, sweat, bub, googly, pupil, puff, vein };
   return shared;
 }
 
@@ -171,12 +155,6 @@ export interface FishFrame {
 export class FishView {
   readonly root = new Container();
   readonly shadow: Sprite;
-  /**
-   * Wind-up "!" badges, hosted by index.ts in entities just above the tells
-   * (arena coordinates, follows root) so no neighbouring bubble or tell
-   * graphic ever covers them.
-   */
-  readonly marks = new Container();
   private readonly squashC = new Container();
   private readonly rig = new Container();
   private readonly art: FishArt;
@@ -185,8 +163,6 @@ export class FishView {
   private googly: Container | null = null;
   private googlyPupils: Graphics[] = [];
   private readonly stars: Graphics[] = [];
-  private readonly badge: Graphics;
-  private readonly badgePop: Graphics;
   private readonly sweat: Graphics;
   private readonly bubs: Graphics[] = [];
   /** Additive rim glow (dark floors) and soft drop shadow (light floors). */
@@ -250,10 +226,6 @@ export class FishView {
     this.drop = new Sprite(softTexture());
     this.drop.anchor.set(0.5);
     this.drop.tint = 0x00121c;
-    this.badge = new Graphics(c.badge);
-    this.badge.visible = false;
-    this.badgePop = new Graphics(c.badgePop);
-    this.badgePop.visible = false;
     this.sweat = new Graphics(c.sweat);
     this.sweat.visible = false;
     for (let i = 0; i < 3; i++) {
@@ -276,8 +248,6 @@ export class FishView {
     this.rig.addChild(this.art.root);
     this.squashC.addChild(this.rig);
     this.overlay.addChild(...this.puffs, ...this.bubs, ...this.stars, this.sweat, this.vein);
-    this.marks.addChild(this.badge, this.badgePop);
-    this.marks.visible = false;
     this.root.addChild(this.drop, this.aura, this.glow, this.squashC, this.overlay);
     this.blinkT = 1 + hash01(id) * 3;
     this.spin = phase * 6;
@@ -416,8 +386,6 @@ export class FishView {
     let shadowDY = 21;
     this.sq.tx = 0;
     this.sq.ty = 0;
-    let badge = false;
-    let badgePop = false;
     let starsOn = false;
     let sweatOn = false;
     let bubsOn = false;
@@ -473,13 +441,11 @@ export class FishView {
         } else {
           this.sq.tx = -ax * 0.2 * kb + ay * 0.12 * kb;
           this.sq.ty = -ay * 0.2 * kb + ax * 0.12 * kb;
-          badge = true;
           const shake = Math.sin(t * 55) * 1.6 * kb;
           ox += shake * (1 - ax);
           oy += shake * ax;
         }
       } else if (isVoltz) {
-        badgePop = true;
         // Voltz pop = a short, dead-still pause (head drawn back, eyes
         // narrowed), then one snap: unlike the crackling push coil.
         const snap = smooth(0.62, 0.78, k) * (1 - smooth(0.9, 1, k));
@@ -495,7 +461,6 @@ export class FishView {
       } else if (this.kind === 'spitz') {
         // Spitz pop: rears back and puffs up, sighting down its aim line,
         // then snaps forward at the very end.
-        badgePop = true;
         const snap = smooth(0.82, 0.92, k) * (1 - smooth(0.95, 1, k));
         const rear = smooth(0, 0.2, k) * (1 - snap);
         P.charge = 0.35 * rear;
@@ -507,7 +472,6 @@ export class FishView {
       } else {
         // Pop: rapid lunging bites at the bubble (open wide while pulling
         // back, then snap shut against the film).
-        badgePop = true;
         const bites = Math.max(1, Math.round(total * 3.6));
         const u = (k * bites) % 1;
         const back = smooth(0, 0.45, u) * (1 - smooth(0.55, 0.7, u));
@@ -790,17 +754,6 @@ export class FishView {
     }
 
     // Overlays.
-    this.badge.visible = badge;
-    this.badgePop.visible = badgePop;
-    this.marks.visible = badge || badgePop;
-    if (badge || badgePop) {
-      const bg = badge ? this.badge : this.badgePop;
-      const pop = Math.min(1, this.stT / 0.08);
-      const pulse2 = (1 + 0.2 * Math.abs(Math.sin(t * 14))) * easeOutBack(pop, 3);
-      bg.scale.set(pulse2);
-      this.marks.position.copyFrom(this.root.position);
-      this.placeBadge(bg, e.windup ? e.windup.dir : e.facing, bx, by, headY, flipSign, f.pos, look.box);
-    }
     for (let i = 0; i < 3; i++) {
       const s = this.stars[i];
       s.visible = starsOn;
@@ -866,39 +819,6 @@ export class FishView {
       sh.height = 14 * shadowK * (1 - hover * 0.01);
       sh.alpha = 0.42 * (1 - hover * 0.02) * ap;
     }
-  }
-
-  /**
-   * Put the "!" badge clear of the body and of the target: over the head
-   * (shifted away from the target) when there is room, else behind the
-   * body, else under it, else over the head on the side away from the
-   * target: always toward open board, never over the fish or its target.
-   */
-  private placeBadge(bg: Graphics, wd: Vec2, bx: number, by: number, headY: number, flipSign: number, pos: Vec2, box: readonly [number, number, number, number]): void {
-    const R = 15;
-    const fits = (x: number, y: number) => pos.x + x - R >= EDGE && pos.x + x + R <= FIELD_W - EDGE && pos.y + y - R >= EDGE && pos.y + y + R <= FIELD_H - EDGE;
-    const half = (this.kind === 'whirl' ? box[0] : flipSign > 0 ? box[0] : box[1]) * 0.9;
-    // Candidates (relative to root): never on the target's side.
-    if (wd.y >= 0) {
-      const x = bx - wd.x * 12, y = headY - 12;
-      if (fits(x, y)) return void bg.position.set(x, y);
-    }
-    if (wd.x !== 0) {
-      const x = bx - wd.x * (half + R + 2), y = by - 6;
-      if (fits(x, y)) return void bg.position.set(x, y);
-    } else {
-      const x = bx - flipSign * (half + R + 2), y = by - 6;
-      if (fits(x, y)) return void bg.position.set(x, y);
-    }
-    if (wd.y <= 0) {
-      const x = bx - wd.x * 12, y = by + box[3] + R - 2;
-      if (fits(x, y)) return void bg.position.set(x, y);
-    }
-    // Last resort (corner, target on the open side): diagonally off the
-    // body on the side away from the target.
-    const x = clamp(bx - (wd.x || flipSign) * (half + 4), EDGE + R - pos.x, FIELD_W - EDGE - R - pos.x);
-    const y = clamp(wd.y > 0 ? headY - 12 : by + box[3] + R - 2, EDGE + R - pos.y, FIELD_H - EDGE - R - pos.y);
-    bg.position.set(x, y);
   }
 
   /**
@@ -1015,9 +935,6 @@ export class FishView {
     r.set(clamp(r.x + (horiz ? 0 : fan), mx, FIELD_W - mx), clamp(r.y + (horiz ? fan : 0), myTop, FIELD_H - myBot));
     this.shadow.visible = false;
     this.drop.visible = false;
-    this.badge.visible = false;
-    this.badgePop.visible = false;
-    this.marks.visible = false;
     this.vein.visible = false;
     this.aura.visible = false;
   }
@@ -1050,7 +967,6 @@ export class FishView {
 
   destroy(): void {
     destroyTree(this.root);
-    destroyTree(this.marks);
     this.shadow.destroy();
   }
 }

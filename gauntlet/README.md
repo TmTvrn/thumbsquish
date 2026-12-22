@@ -18,21 +18,11 @@ Every round had 0 console errors and 0 page errors. Each verdict is in `round-N/
 
 **Round 6 passed the bar:** 86 ≥ 85, every dimension ≥ 80 %, and 0 errors. It cleared by one point. Successive critics also differed by a point or two on similar builds (R4 84, R5 83), so read 86 as "at the bar", not comfortably above it.
 
-## Open items
+## After round 6: the overhaul
 
-These are the remaining defects the round 6 critic listed ([round-6/VERDICT.md](round-6/VERDICT.md)):
+The loop judged stills, so each round added something a still could show, and the game ended up shouting. The overhaul removed about 7,000 lines of that and rebuilt the game around one idea: a dive that only goes down, from 10 m to Rock Bottom at 1,000 m, with an ending. The rules it follows are in [DESIGN.md](../DESIGN.md) under "Taste".
 
-- **The finale tally looks thin in scenario 12.** That run starts at round 8, so it honestly shows one round cleared and nothing banked yet at 0.35 s.
-- **The squish flash washes the hero out** at the finale kill.
-- **A warm band sits inside the abyss board frame.**
-- **Wreck bubbles have low contrast**, and the hatching egg is faint.
-- **The second-visit biome looks don't register.** The critic still reads rounds 4 and 5 as repeats of rounds 1 and 2, despite the lighting variants added in round 6.
-
-Also:
-
-- **The finale banner never covers Clawd's centre;** `tests/clearlayout.test.ts` pins this.
-- **Floor art is baked on each biome change.** It costs up to about 50 ms on software GL.
-- **The main bundle grew** from 745 kB to about 850 kB (gzip about 285 kB).
+**The scores above describe the round 6 build, not the current one.** The overhaul has not been scored against the rubric. Its captures (scenarios 00-13) are in `overhaul/`.
 
 ## Running it
 

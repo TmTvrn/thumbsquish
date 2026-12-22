@@ -158,9 +158,9 @@ export const LOOKS: Record<BiomeId, BiomeLook> = {
  */
 const DIVE: ReadonlyArray<Partial<BiomeLook>> = [
   // 1 Kelp Shallows: noon light on pale sand.
-  { waterTop: 0x6fdde6, waterBottom: 0x1b7f9b, floorTop: 0x72cdd3, floorBottom: 0x4cadc2, floorCrest: 0xf4e6ba, floorCrestMix: 0.5, floorTexMix: 0.05, floorChroma: 0.1, causticStrength: 0.18, rayStrength: 0.13 },
+  { waterTop: 0x6fdde6, waterBottom: 0x1b7f9b, floorTop: 0x72cdd3, floorBottom: 0x4cadc2, floorCrest: 0xf4e6ba, floorCrestMix: 0.34, floorDetail: 0.16, floorTexMix: 0.03, floorChroma: 0.08, causticStrength: 0.12, rayStrength: 0.13 },
   // 2 Tidepool Commons: the same lagoon, a breath deeper.
-  { waterTop: 0x4cc3d8, waterBottom: 0x126684, floorTop: 0x4fb2c6, floorBottom: 0x3190ae, floorCrest: 0xa4d6cc, floorCrestMix: 0.3, floorTexMix: 0.05, floorChroma: 0.1, causticStrength: 0.13, rayStrength: 0.13, rim: 0x3fb4cb },
+  { waterTop: 0x4cc3d8, waterBottom: 0x126684, floorTop: 0x4fb2c6, floorBottom: 0x3190ae, floorCrest: 0xa4d6cc, floorCrestMix: 0.22, floorDetail: 0.17, floorTexMix: 0.03, floorChroma: 0.08, causticStrength: 0.11, rayStrength: 0.13, rim: 0x3fb4cb },
   // 3 Voltage Alley: open reef blue.
   { waterTop: 0x359bd6, waterBottom: 0x0d3f70, floorTop: 0x2f7fb0, floorBottom: 0x1e5a8e, causticStrength: 0.17 },
   // 4 Spitz Shelf: the reef's shadow side.

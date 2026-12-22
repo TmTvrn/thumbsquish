@@ -21,7 +21,7 @@
  * fx particle system (fx/particles.ts).
  */
 
-import { Container, Graphics, Sprite, TilingSprite, type Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import {
   BUBBLE_R,
   CELL,
@@ -184,9 +184,7 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
   ctx.layers.decals.addChild(shadowRoot);
   const dangerRoot = new Container({ label: 'bubbles.danger' });
   const dangerG = new Graphics({ label: 'bubbles.danger.floor' });
-  const stripePool: TilingSprite[] = [];
-  const stripeRoot = new Container({ label: 'bubbles.danger.stripes' });
-  dangerRoot.addChild(dangerG, stripeRoot);
+  dangerRoot.addChild(dangerG);
   const hint = new Graphics({ label: 'bubbles.hint' });
   ctx.layers.danger.addChild(dangerRoot, hint);
   const overlay = new Container({ label: 'bubbles.overlay' });
@@ -1117,25 +1115,12 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
   // on the grid). While lit dynamite slides it hops cell to cell with a short
   // ease, so it never shows cells that cannot be hit. It reads as DANGER: red /
   // orange tiles throbbing outwards from the bomb (faster and hotter as the
-  // fuse burns down), a marching caution-tape edge and white corner brackets.
+  // fuse burns down) inside one clean edge.
   // It lies under the bubbles and fish, so they always show on top.
   const dangerAt = new Map<number, { x: number; y: number; ph: number }>();
-  const TAPE = 11;
-  function tape(i: number): TilingSprite {
-    let st = stripePool[i];
-    if (!st) {
-      st = new TilingSprite({ texture: tex.stripes, width: 10, height: 10 });
-      st.tileScale.set(0.9);
-      stripePool.push(st);
-      stripeRoot.addChild(st);
-    }
-    st.visible = true;
-    return st;
-  }
   function updateDanger(state: Readonly<GameState>, now: number, dt: number): void {
     const g = dangerG;
     g.clear();
-    let si = 0;
     const ease = 1 - Math.exp(-dt / 0.06);
     for (const id of dangerAt.keys()) {
       if (!state.bubbles.some((b) => b.id === id && b.fuse >= 0)) dangerAt.delete(id);
@@ -1189,53 +1174,11 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
           const a = Math.min(0.9, (0.36 + 0.12 * prog + (0.1 + 0.2 * prog) * tb) * darkK) * intro;
           const fill = mixColor(col, DANGER_HOT, tb * hotK * 0.6);
           g.roundRect(tx - hs, ty - hs, hs * 2, hs * 2, 8).fill({ color: fill, alpha: ring === 0 ? a * 0.6 : a });
-          // Dark heat seams between the tiles, and a hot rim that flashes as the wave passes.
-          g.roundRect(tx - hs, ty - hs, hs * 2, hs * 2, 8).stroke({ width: 2, color: 0x8a1206, alpha: 0.45 * intro });
-          g.roundRect(tx - hs + 2.5, ty - hs + 2.5, hs * 2 - 5, hs * 2 - 5, 6).stroke({ width: 2, color: 0xffe2a0, alpha: (0.12 + 0.6 * tb * hotK) * intro });
         }
       }
-      // Caution-tape edge: a dark band with marching yellow stripes around the whole footprint.
-      const inset = 2;
-      const bx0 = x0 + inset;
-      const by0 = y0 + inset;
-      const bx1 = x1 - inset;
-      const by1 = y1 - inset;
-      const ink = PALETTE.ink;
-      g.rect(bx0, by0, bx1 - bx0, TAPE).rect(bx0, by1 - TAPE, bx1 - bx0, TAPE)
-        .rect(bx0, by0 + TAPE, TAPE, by1 - by0 - TAPE * 2).rect(bx1 - TAPE, by0 + TAPE, TAPE, by1 - by0 - TAPE * 2)
-        .fill({ color: ink, alpha: 0.62 * intro });
-      const tapeA = (0.75 + 0.25 * beat) * intro;
-      const tapeCol = mixColor(DANGER_HOT, 0xffffff, 0.25 * beat * prog);
-      const edges: Array<[number, number, number, number]> = [
-        [bx0, by0, bx1 - bx0, TAPE],
-        [bx0, by1 - TAPE, bx1 - bx0, TAPE],
-        [bx0, by0 + TAPE, TAPE, by1 - by0 - TAPE * 2],
-        [bx1 - TAPE, by0 + TAPE, TAPE, by1 - by0 - TAPE * 2],
-      ];
-      const march = now * (16 + 30 * prog);
-      for (const [ex, ey, ew, eh] of edges) {
-        const st = tape(si++);
-        st.position.set(ex, ey);
-        st.width = Math.max(0, ew);
-        st.height = Math.max(0, eh);
-        st.tilePosition.set(march, 0);
-        st.tint = tapeCol;
-        st.alpha = tapeA;
-      }
-      // Outer glow line just outside the tape, pulsing with the beat.
-      g.roundRect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, 6).stroke({ width: 2.5 + 2.5 * beat * hotK, color: col, alpha: (0.45 + 0.45 * beat) * intro });
-      // White corner brackets.
-      const cl = 18;
-      for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]] as const) {
-        g.moveTo(x + sx * 2, y + sy * (2 + cl)).lineTo(x + sx * 2, y + sy * 2).lineTo(x + sx * (2 + cl), y + sy * 2);
-      }
-      g.stroke({ width: 6.5, color: ink, alpha: 0.5 * intro, cap: 'round', join: 'round' });
-      for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]] as const) {
-        g.moveTo(x + sx * 2, y + sy * (2 + cl)).lineTo(x + sx * 2, y + sy * 2).lineTo(x + sx * (2 + cl), y + sy * 2);
-      }
-      g.stroke({ width: 3.5, color: 0xffffff, alpha: (0.55 + 0.45 * beat) * intro, cap: 'round', join: 'round' });
+      // One clean edge, beating with the fuse.
+      g.roundRect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2, 8).stroke({ width: 3 + 1.5 * beat * hotK, color: col, alpha: (0.6 + 0.4 * beat) * intro });
     }
-    for (let i = si; i < stripePool.length; i++) stripePool[i].visible = false;
   }
 
   // Clawd's push / pop target hint.
@@ -1470,9 +1413,9 @@ export async function createBubbles(ctx: RenderContext): Promise<RenderModule> {
       // Re-render the seabed snapshot the lenses sample. The danger floor goes
       // in faint, so a white bubble inside a lit footprint keeps its colour
       // (bubble kinds are told apart by tint).
-      dangerG.alpha = stripeRoot.alpha = 0.3;
+      dangerG.alpha = 0.3;
       snapshot.render(ctx.app.renderer, snapSources());
-      dangerG.alpha = stripeRoot.alpha = 1;
+      dangerG.alpha = 1;
 
       seenIds.clear();
       for (const b of state.bubbles) {

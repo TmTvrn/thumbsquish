@@ -5,7 +5,7 @@
  * eventMode 'static' only while visible.
  */
 
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { AppView } from '../../app/types';
 import { GAME_OVER_INPUT_DELAY } from '../../sim/constants';
 import type { GameState } from '../../sim/types';
@@ -215,7 +215,7 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   root.visible = false;
   root.eventMode = 'none';
   ctx.layers.overlays.addChild(root);
-  const scrim = new Scrim(ctx, 0.86, 0.78, 0.9);
+  const scrim = new Scrim(ctx, 0.94, 0.9, 0.95);
   scrim.g.eventMode = 'static';
   const titleRoot = new Container();
   titleRoot.position.set(640, 170);
@@ -256,6 +256,22 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   };
 }
 
+/** A disc that is clear in the middle and solid at its rim: where a bubble shows its film. */
+function rimTexture(): Texture {
+  const n = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(n / 2, n / 2, n * 0.24, n / 2, n / 2, n / 2);
+  r.addColorStop(0, 'rgba(255,255,255,0)');
+  r.addColorStop(0.55, 'rgba(255,255,255,0.12)');
+  r.addColorStop(0.97, 'rgba(255,255,255,0.9)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, n, n);
+  return Texture.from(c);
+}
+
 /** Rock Bottom is cleared: the dive is done. The sim waits; diving on is a choice. */
 export function createEnding(ctx: RenderContext, kit: TextKit): Screen {
   const root = new Container({ label: 'ui.ending' });
@@ -263,7 +279,8 @@ export function createEnding(ctx: RenderContext, kit: TextKit): Screen {
   root.visible = false;
   root.eventMode = 'none';
   ctx.layers.overlays.addChild(root);
-  const scrim = new Scrim(ctx, 0.93, 0.86, 0.97);
+  // Opaque: nothing of the board or the panels shows through the payoff.
+  const scrim = new Scrim(ctx, 1, 1, 1);
   scrim.g.eventMode = 'static';
   const bubbles = new Sparks();
 
@@ -276,19 +293,34 @@ export function createEnding(ctx: RenderContext, kit: TextKit): Screen {
   glow.tint = 0x2fd8cf;
   glow.alpha = 0.3;
   const face = new Sprite();
+  let faceK = 1;
   face.anchor.set(0.5);
   void ctx.assets.get('portrait_clawd').then((tex) => {
     if (!tex) return;
     face.texture = tex;
-    face.scale.set(250 / Math.max(tex.width, tex.height));
+    faceK = 250 / Math.max(tex.width, tex.height);
+  });
+  // The title's iridescent soap film, slowly turning on the glass.
+  const film = new Sprite();
+  film.anchor.set(0.5);
+  film.blendMode = 'add';
+  film.alpha = 0.7;
+  const filmMask = new Sprite(rimTexture());
+  filmMask.anchor.set(0.5);
+  filmMask.width = filmMask.height = 378;
+  film.mask = filmMask;
+  void ctx.assets.get('bubble_film').then((tex) => {
+    if (!tex) return;
+    film.texture = tex;
+    film.width = film.height = 540;
   });
   const ball = new Graphics();
-  ball.circle(0, 0, 188).fill({ color: 0x9ffcf2, alpha: 0.07 }).stroke({ width: 9, color: 0x9ffcf2, alpha: 0.16 });
+  ball.circle(0, 0, 184).stroke({ width: 12, color: 0x9ffcf2, alpha: 0.1 });
   ball.circle(0, 0, 190).stroke({ width: 2.5, color: 0xdffffb, alpha: 0.85 });
-  ball.ellipse(-92, -108, 46, 20).fill({ color: 0xffffff, alpha: 0.5 });
-  ball.circle(-138, -58, 9).fill({ color: 0xffffff, alpha: 0.45 });
+  ball.moveTo(Math.cos(Math.PI * 1.16) * 160, Math.sin(Math.PI * 1.16) * 160).arc(0, 0, 160, Math.PI * 1.16, Math.PI * 1.36).stroke({ width: 22, color: 0xffffff, alpha: 0.75, cap: 'round' });
+  ball.circle(-153, -14, 9).fill({ color: 0xffffff, alpha: 0.7 });
   ball.moveTo(Math.cos(0.35) * 172, Math.sin(0.35) * 172).arc(0, 0, 172, 0.35, 1.05).stroke({ width: 5, color: 0xffffff, alpha: 0.3, cap: 'round' });
-  hero.addChild(glow, face, ball);
+  hero.addChild(glow, face, film, filmMask, ball);
 
   const X = 604;
   const left = (text: string, size: number, y: number, o: { fill?: number; weight?: '500' | '600' | '700'; plain?: boolean } = {}): Text => {
@@ -319,7 +351,12 @@ export function createEnding(ctx: RenderContext, kit: TextKit): Screen {
       const k = easeOutBack(clamp01((t - 0.1) / 0.7), 1.3);
       hero.scale.set(0.7 + 0.3 * k);
       hero.y = 372 + Math.sin(t * 1.3) * 10;
-      face.rotation = Math.sin(t * 0.9) * 0.06;
+      film.rotation = t * 0.12;
+      // Happy hops: up with a stretch, down with a squash.
+      const hop = Math.abs(Math.sin(t * 2.6));
+      face.y = 14 - hop * 26;
+      face.rotation = Math.sin(t * 2.6) * 0.07;
+      face.scale.set(faceK * (1 + 0.05 * (0.5 - hop)), faceK * (1 - 0.07 * (0.5 - hop)));
       setText(line, `${fmtDepth(s.round)}etres down. Nowhere to go but up.`);
       setText(score, fmt(s.score));
       setText(best, app.newBest ? 'New best!' : `Best ${fmt(app.hiScore)}`);
