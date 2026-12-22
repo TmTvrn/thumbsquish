@@ -130,7 +130,7 @@ function mouth(b: Build, id: number, u: number, y: number, map: WallMap | null) 
 const STATE: Record<Clay, number> = { wet: 0, firm: -1, dry: 1, fired: 2, glazed: 3 };
 interface Row { id: string; l: { id: string; clay: Clay; group?: string }; y: number; st: Vector4; mv: Vector4; gl: Vector4; lean: Vector4; gone: number; home: number; white: boolean }
 export class Ledges {
-  rows: Row[] = []; meshes: { mesh: Mesh; lo: number; hi: number; moves: boolean; a: number; half: number }[] = []; mat: MeshStandardNodeMaterial; private table: Vector4[] = [];
+  rows: Row[] = []; meshes: { mesh: Mesh; lo: number; hi: number; moves: boolean; rim: boolean; a: number; half: number }[] = []; mat: MeshStandardNodeMaterial; private table: Vector4[] = [];
   constructor(public s: Shell, w: World) {
     const map = s.flat ? null : mapOf(s), all: { l: Ledge | Block; y: number; make(b: Build, id: number): void }[] = [];
     for (const l of s.ledges) all.push({ l, y: l.path.reduce((q, p) => q + p[1], 0) / l.path.length, make: (b, id) => { if (!tool(b, id, l, map)) flange(b, id, l, map); } });
@@ -138,14 +138,16 @@ export class Ledges {
     if (!s.flat) for (const d of w.level.doors) for (const q of [d.a, d.b]) if (q.shell === s.id) all.push({ l: { id: `hole-${d.id}`, clay: s.clay } as any, y: q.y, make: (b, id) => mouth(b, id, q.u, q.y, map) });
     const chunks = new Map<string, Build>(), spans = new Map<string, [number, number]>();
     all.forEach((q, id) => { const st = new Vector4(0, 0, 0, 0), mv = new Vector4(0, 0, 0, 0), gl = new Vector4(...GLAZE[(['celadon', 'honey', 'cobalt'] as const)[seedOf(q.l.id) % 3]], 0); const lean = new Vector4(0, q.y, 0, 0); this.table.push(st, mv, gl, lean); this.rows.push({ id: q.l.id, l: q.l, y: q.y, st, mv, gl, lean, gone: 0, home: s.flat ? 0 : wallR(s, q.y), white: false }); const c = STATE[clayOf(w, q.l)]; if (c >= 0) st.setComponent(c, 1);
-      const long = 'path' in q.l && q.l.path[q.l.path.length - 1][0] - q.l.path[0][0] > 2.4, um = 'path' in q.l ? (q.l.path[0][0] + q.l.path[q.l.path.length - 1][0]) / 2 : 'u0' in q.l ? (q.l.u0 + q.l.u1) / 2 : 0, key = s.flat ? 'flat' : q.l.group ? `move-${q.l.group}` : long || q.l.id.startsWith('hole') ? `long${Math.floor(q.y / 9)}` : `${Math.floor(q.y / 9)}/${Math.floor((wrap(um) / TAU + 0.5) * 2.999)}`, b = chunks.get(key) ?? new Build(s), n0 = b.pos.length; chunks.set(key, b); q.make(b, id); const sp = spans.get(key) ?? [1e9, -1e9]; for (let k = n0 + 1; k < b.pos.length; k += 3) { sp[0] = Math.min(sp[0], b.pos[k]); sp[1] = Math.max(sp[1], b.pos[k]); } spans.set(key, sp); });
+      const long = 'path' in q.l && q.l.path[q.l.path.length - 1][0] - q.l.path[0][0] > 2.4, um = 'path' in q.l ? (q.l.path[0][0] + q.l.path[q.l.path.length - 1][0]) / 2 : 'u0' in q.l ? (q.l.u0 + q.l.u1) / 2 : 0, key = s.flat ? 'flat' : q.l.group ? (q.l.group === 'rim' ? 'move-rim' : 'move') : long || q.l.id.startsWith('hole') ? `long${Math.floor(q.y / 9)}` : `${Math.floor(q.y / 9)}/${Math.floor((wrap(um) / TAU + 0.5) * 2.999)}`, b = chunks.get(key) ?? new Build(s), n0 = b.pos.length; chunks.set(key, b); q.make(b, id); const sp = spans.get(key) ?? [1e9, -1e9]; for (let k = n0 + 1; k < b.pos.length; k += 3) { sp[0] = Math.min(sp[0], b.pos[k]); sp[1] = Math.max(sp[1], b.pos[k]); } spans.set(key, sp); });
     if (!this.table.length) for (let k = 0; k < 4; k++) this.table.push(new Vector4(0, 0, 0, 0));
     this.mat = ledgeMaterial(s, map, uniformArray(this.table as any));
-    for (const [key, b] of chunks) { const mesh = new Mesh(b.geometry(), this.mat), sp = spans.get(key)!; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; const third = /^-?\d+\/(\d)$/.exec(key); this.meshes.push({ mesh, lo: sp[0], hi: sp[1], moves: key.startsWith('move'), a: third ? ((Number(third[1]) + 0.5) / 3 - 0.5) * TAU * s.side : 0, half: third ? TAU / 6 + 0.75 : 9 }); }
+    for (const [key, b] of chunks) { const mesh = new Mesh(b.geometry(), this.mat), sp = spans.get(key)!; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = !key.startsWith('move'); if (mesh.frustumCulled) mesh.geometry.boundingSphere!.radius += 0.3; const third = /^-?\d+\/(\d)$/.exec(key); this.meshes.push({ mesh, lo: sp[0], hi: sp[1], moves: key.startsWith('move'), rim: key === 'move-rim', a: third ? ((Number(third[1]) + 0.5) / 3 - 0.5) * TAU * s.side : 0, half: third ? TAU / 6 + 0.75 : 9 }); }
   }
+  /** Is anything that travels in the picture just now? The rim is a net of its own. */
+  private near(w: World, f: Frame, rim: boolean) { for (const q of this.rows) { if (!q.l.group || (q.l.group === 'rim') !== rim) continue; const g = w.groups[q.l.group]; if (Math.abs(q.y + (g?.dy ?? 0) - f.cam.y) < f.cam.view * 0.72 + 2.5) return true; } return false; }
   update(w: World, f: Frame) {
     const s = this.s, cam = f.cam, reach = cam.view * 0.72 + 1.5;
-    for (const c of this.meshes) c.mesh.visible = c.moves || !!s.flat || (c.lo < cam.y + reach && c.hi > cam.y - reach && Math.abs(wrap(c.a - cam.a)) < c.half + (s.side > 0 ? 1.75 : 1.85));
+    for (const c of this.meshes) c.mesh.visible = c.moves ? this.near(w, f, c.rim) : !!s.flat || (c.lo < cam.y + reach && c.hi > cam.y - reach && Math.abs(wrap(c.a - cam.a)) < c.half + (s.side > 0 ? 1.75 : 1.85));
     for (const q of this.rows) {
       const g = q.l.group ? w.groups[q.l.group] : undefined, now = clayOf(w, q.l), c = STATE[now], gone = isGone(w, q.id); if (w.clay[q.id] === 'glazed' && !q.white) { q.white = true; q.gl.set(...GLAZE.white, q.gl.w); }
       const v = q.st, slow = 1 - Math.exp(-f.dt * 1.6); v.x += ((c === 0 ? 1 : 0) - v.x) * slow; v.y += ((c === 1 ? 1 : 0) - v.y) * slow; v.z += ((c === 2 ? 1 : 0) - v.z) * slow; v.w += ((c === 3 ? 1.05 : 0) - v.w) * slow;

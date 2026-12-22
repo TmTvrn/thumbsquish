@@ -24,7 +24,7 @@ export class Kit {
     for (const { g, look } of this.parts) { const p = g.getAttribute('position'), n = g.getAttribute('normal'), base = pos.length / 3, ix = g.getIndex(); for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); const c = typeof look.c === 'number' ? tmp.set(look.c) : look.c(p.getX(i), p.getY(i), p.getZ(i)); col.push(c.r, c.g, c.b); st.push(look.rough ?? 0.6, look.metal ?? 0, look.grain ?? 0.3); } if (ix) for (let i = 0; i < ix.count; i++) idx.push(base + ix.getX(i)); else for (let i = 0; i < p.count; i++) idx.push(base + i); }
     const G = new BufferGeometry(); G.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); G.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); G.setAttribute('color', new BufferAttribute(new Float32Array(col), 3)); G.setAttribute('stuff', new BufferAttribute(new Float32Array(st), 3)); G.setIndex(idx); return G;
   }
-  mesh() { const m = new Mesh(this.geometry(), thingMat()); m.castShadow = m.receiveShadow = true; return m; }
+  mesh() { const m = new Mesh(this.geometry(), thingMat()); m.receiveShadow = true; m.geometry.computeBoundingSphere(); m.castShadow = m.geometry.boundingSphere!.radius > 0.4; return m; }
 }
 /** A box with worn edges. */
 export function rounded(w: number, h: number, d: number, r: number): BufferGeometry {

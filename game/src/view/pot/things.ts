@@ -104,8 +104,8 @@ export class Things {
     for (const c of this.frame) c.o.visible = w.level.shells[cam.shell].side > 0 && cam.y - cam.view * 0.7 < c.hi && cam.y + cam.view * 0.7 > c.lo;
     for (const q of this.waters) { q.m.visible = q.face.visible = q.t.shell === cam.shell; if (!q.m.visible) continue; q.m.position.y = q.t.y; q.lvl.value = wallR(q.s, q.t.y); const g = q.face.geometry.getAttribute('position') as BufferAttribute, floor = Math.max(q.s.profile[0][0], q.t.y - 6), H = q.t.y - floor; q.face.position.y = q.t.y; q.face.rotation.y = cam.a; for (let i = 0; i < g.count; i++) { const y = (-H * (i >> 1)) / (g.count / 2 - 1), R = wallR(q.s, q.t.y + y) + 0.1; g.setXYZ(i, (i & 1 ? 1 : -1) * R * Math.sqrt(1 - CUT * CUT), y, R * CUT); } g.needsUpdate = true; }
     for (const q of this.items) {
-      const t = q.t, s = q.s, vis = t.shell === cam.shell && (!!s.flat || (Math.abs(t.y - cam.y) < cam.view * 0.7 + q.reach && Math.abs(wrap((t.u - 0) * s.side - cam.a)) < 1.95)); q.o.visible = vis; if (!vis) continue;
-      if (!q.o.userData.free) { const a = t.u * s.side, R = wallR(s, t.y) + q.r; q.o.position.set(...place(s, t.u, t.y, R)); q.o.rotation.y = s.flat ? 0 : a + (s.side < 0 ? Math.PI : 0); } q.tick?.(w, f);
+      const t = q.t, s = q.s, vis = t.shell === cam.shell && (!!s.flat || (Math.abs(t.y - cam.y) < cam.view * 0.7 + q.reach && Math.abs(wrap((t.u - 0) * s.side - cam.a)) < 1.8)); q.o.visible = vis; if (!vis) continue;
+      if (!q.o.userData.free) { const a = t.u * s.side, R = wallR(s, t.y) + q.r; if (s.flat) q.o.position.set(s.flat.x + t.u, t.y, s.flat.z + R); else q.o.position.set(R * Math.sin(a), t.y, R * Math.cos(a)); q.o.rotation.y = s.flat ? 0 : a + (s.side < 0 ? Math.PI : 0); } q.tick?.(w, f);
     }
   }
 }
