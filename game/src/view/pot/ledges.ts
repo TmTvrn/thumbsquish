@@ -148,7 +148,7 @@ export class Ledges {
     for (const q of this.rows) {
       const g = q.l.group ? w.groups[q.l.group] : undefined, now = clayOf(w, q.l), c = STATE[now], gone = isGone(w, q.id); if (w.clay[q.id] === 'glazed' && !q.white) { q.white = true; q.gl.set(...GLAZE.white, q.gl.w); }
       const v = q.st, slow = 1 - Math.exp(-f.dt * 1.6); v.x += ((c === 0 ? 1 : 0) - v.x) * slow; v.y += ((c === 1 ? 1 : 0) - v.y) * slow; v.z += ((c === 2 ? 1 : 0) - v.z) * slow; v.w += ((c === 3 ? 1.05 : 0) - v.w) * slow;
-      q.gone = gone ? Math.min(1, q.gone + f.dt * 9) : damp(q.gone, 0, 5, f.dt); const st = now === 'dry' ? strain(w, q.id) : 0; q.gl.w = damp(q.gl.w, gone ? 1 : st, st > q.gl.w ? 30 : 6, f.dt);
+      q.gone = gone ? 1 : damp(q.gone, 0, 5, f.dt); const st = now === 'dry' ? strain(w, q.id) : 0; q.gl.w = damp(q.gl.w, gone ? 1 : st, st > q.gl.w ? 30 : 6, f.dt);
       const dy = g?.dy ?? 0; q.mv.set((g?.du ?? 0) * s.side, dy - (st > 0 ? st * 0.05 + 0.018 * st * Math.sin(f.beat * 2.4) : 0), dy && !s.flat ? wallR(s, q.y + dy) - q.home : 0, smooth(0, 1, q.gone));
     }
   }

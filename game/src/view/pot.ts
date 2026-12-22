@@ -16,7 +16,7 @@ export function createPotView(stage: Stage, w: World) {
     if (!s.flat) { const wall = (walls[s.id] = makeWall(makeMap(stage.renderer, w.level, s))); stage.pot.add(wall.mesh); if (wall.rim) stage.pot.add(wall.rim); }
     const l = (ledges[s.id] = new Ledges(s, w)); for (const c of l.meshes) (s.flat ? stage.scene : stage.pot).add(c.mesh);
   }
-  const things = new Things(stage, w), out = w.level.shells.out, ridges = out && !out.flat ? new Ridges(out, mapOf(out)) : null; if (ridges) stage.pot.add(ridges.mesh);
+  const things = new Things(stage, w), ridges = Object.values(w.level.shells).filter((s) => !s.flat && s.bands.length).map((s) => new Ridges(s, mapOf(s), (m) => stage.pot.add(m)));
   let grown = 0, wob = 0, shine = 0;
   return {
     update(w: World, f: Frame) {
@@ -26,7 +26,7 @@ export function createPotView(stage: Stage, w: World) {
         if (wall) { wall.mesh.visible = on; if (wall.rim) wall.rim.visible = on; if (on) wall.update(f.cam, w.grow, wob, f.t); }
         if (on) ledges[id].update(w, f); else for (const c of ledges[id].meshes) c.mesh.visible = false;
       }
-      WELL.y.value = f.cam.y; WELL.a.value = f.cam.a; things.update(w, f); ridges?.update(w, f);
+      WELL.y.value = f.cam.y; WELL.a.value = f.cam.a; things.update(w, f); for (const r of ridges) r.update(w, f);
     },
   };
 }

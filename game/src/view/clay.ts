@@ -48,7 +48,7 @@ export function clay(o: ClayLook = {}): MeshStandardNodeMaterial {
 /** Studio things of any stuff. Vertex attributes `color` (vec3) and `stuff` (vec3: roughness, metal, how deep the grain is). */
 export function stuff(size = 1.4): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial(), s: any = varying(attribute('stuff', 'vec3')), c: any = varying(attribute('color', 'vec3')), { n, height, mottle, slope } = pressed(size);
-  m.colorNode = vec4(c.mul(mottle.mul(0.2).add(1)).mul(height.mul(s.z).mul(0.7).add(1)), 1); m.roughnessNode = clamp(s.x.add(mottle.mul(0.09)), 0.05, 1); m.metalnessNode = s.y; m.normalNode = dent(n, slope, s.z); return m;
+  m.colorNode = vec4(c.mul(mottle.mul(s.z.min(0.5)).mul(0.4).add(1)).mul(height.mul(s.z).mul(0.7).add(1)), 1); m.roughnessNode = clamp(s.x.add(mottle.mul(s.z.min(0.5)).mul(0.2)), 0.05, 1); m.metalnessNode = s.y; m.normalNode = dent(n, slope, s.z); return m;
 }
 
 /** Clay that is not on the wall but goes through the same five states. Needs vertex attributes `clay` (vec4: how wet, dry, fired, glazed) and `occ` (float: 1 open, 0 deep in a corner). */
@@ -101,7 +101,7 @@ export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
   const thick = clamp(float(0.62).sub(cav.mul(0.55)).sub(up.mul(0.1)), 0, 1), lip = smoothstep(n0.mul(0.85).add(0.32), n0.mul(0.85).add(0.06), g0), gc = s.glaze ?? vec3(...GLAZE.celadon), lum = dot(gc, vec3(0.3, 0.6, 0.1)), milk = smoothstep(0.5, 0.7, lum);
   const glass = tmix(tmix(tmix(gc.mul(1.35).add(0.02), vec3(0.4, 0.2, 0.09), high.mul(0.5)), gc.mul(0.62), thick), tmix(gc.mul(vec3(1, 0.93, 0.84)), gc.mul(vec3(0.93, 0.98, 1.02)), thick), milk); alb = tmix(alb, glass.mul(lip.mul(0.35).mul(milk.mul(0.6).oneMinus()).oneMinus()), glz);
   if (s.env) { // down in the pot: colours drain to moonlight, which falls in one broad slanting beam from the open top
-    const w = positionWorld, bx = w.x.sub(w.y.sub(WELL.y).mul(0.24)).sub(0.4).div(2.7), beam = bx.mul(bx).negate().exp(); alb = tmix(alb.mul(1.5), vec3(1.15, 1.62, 2.05).mul(dot(alb, vec3(0.35, 0.55, 0.1))).add(vec3(0.004, 0.009, 0.015)), 0.62).mul(beam.mul(1.35).add(0.3)).mul(up.mul(0.5).oneMinus()); }
+    const w = positionWorld, bx = w.x.sub(w.y.sub(WELL.y).mul(0.24)).sub(0.4).div(2.7), beam = bx.mul(bx).negate().exp(); alb = tmix(alb.mul(1.5), vec3(1.15, 1.62, 2.05).mul(dot(alb, vec3(0.35, 0.55, 0.1))).add(vec3(0.004, 0.009, 0.015)), 0.62).mul(beam.mul(1.35).add(0.3).max(ground.min(1).mul(1.15))).mul(up.mul(0.4).oneMinus()); }
   m.colorNode = vec4(clamp(alb.mul(pow(s.occ, 0.85)), 0, 1), 1); m.aoNode = s.occ.mul(low.mul(0.45).oneMinus()).mul(crack.mul(0.7).oneMinus());
   let rough: any = float(0.74).add(grit.mul(-0.08)).add(n0.sub(0.5).mul(0.14)).sub(clamp(s.tone, 0, 1).mul(0.05)); rough = tmix(rough, 0.95, dry); rough = tmix(rough, float(0.2).add(n0.sub(0.5).mul(0.26)).add(high.mul(0.1)).add(grit.mul(-0.04)), wet); rough = tmix(rough, float(0.42).add(n0.sub(0.5).mul(0.2)), fired); if (s.hard) rough = tmix(rough, s.hard.x.add(n0.sub(0.5).mul(0.15)), thing);
   rough = tmix(rough, 0.05, pud); rough = tmix(rough, 0.09, glz); m.roughnessNode = clamp(rough, 0.05, 1); m.metalnessNode = s.hard ? s.hard.y.mul(thing).mul(glz.oneMinus()) : float(0);
