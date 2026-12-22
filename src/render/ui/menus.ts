@@ -247,7 +247,7 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
       const isNew = app.newBest && s.score > 0;
       setText(best, isNew ? 'New best!' : app.hiScore > 0 ? `Best ${fmt(app.hiScore)}` : 'Squish a fish to get on the board');
       best.tint = isNew ? UI.gold : UI.foam;
-      setText(how, `${fmtDepth(s.round)} down, in ${s.roundName}  ·  ${plural(app.run.fish, 'fish', 'fish')}`);
+      setText(how, `${s.roundName}, ${fmtDepth(s.round)} down  ·  ${plural(app.run.fish, 'fish', 'fish')}`);
       cascade([score, best, how], t, 0.35);
       if (isNew) best.scale.set(1 + 0.04 * Math.sin(t * 5));
       else best.scale.set(1);

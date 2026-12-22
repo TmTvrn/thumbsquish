@@ -107,7 +107,7 @@ export function createAnnouncer(ctx: RenderContext, kit: TextKit): Announcer {
     const py = FIELD_Y + pos.y;
     shout.x = clamp(px, ARENA.x + w, ARENA.x + ARENA.w - w);
     // Above the action and its score popup; below when there is no room.
-    const above = py - (anchored ? 104 : 60) - bottom;
+    const above = py - (anchored ? 146 : 60) - bottom;
     shout.y = above - top >= ARENA.y ? above : py + 44 + top;
     // Never over Clawd.
     const c = ctx.getState().player.pos;
