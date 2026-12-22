@@ -1,6 +1,6 @@
 # What makes it look like real clay
 
-Notes from people who do this well, set against our first model. Techniques only: everything here is written from scratch, and no add-on's code or textures are copied.
+Notes from people who do this well, set against our first model. Based on project documentation where it was readable, and on search excerpts for the Aardman, Creative Bloq, Clay Doh and Midnight Walk rows. Techniques only: everything here is written from scratch, and no add-on's code or textures are copied.
 
 ## What the good ones do
 
@@ -14,8 +14,8 @@ Notes from people who do this well, set against our first model. Techniques only
 | **Don't overdo or repeat prints** | [Creative Bloq's clay tutorial](https://www.creativebloq.com/3d/4-steps-digitally-perfecting-look-clay-111413374) | A few clear ones where fingers would really press. No tiling |
 | **Low-angle light** | Procedural Clay's own tip | Raking light is what reveals clay |
 | **Details stick, then change with the pose** | Procedural Clay and [Clay Doh](https://superhivemarket.com/products/claydoh) both do sticky textures plus a stop-motion "boil" | Fixed to the body during a hold, a few prints reworked when the pose changes |
-| **Don't polish the life out** | [Aardman](https://www.shortlist.com/entertainment/aardmans-sir-peter-lord-on-his-journey-from-a-kitchen-table-to-hollywood-rocket-packs-and-how-the-studio-favours-thumbiness-over-ai) once smoothed too much and brought the marks back. They call it "thumbiness" | When unsure, leave the mark |
-| **Scan the real thing** | [The Midnight Walk](https://store.steampowered.com/app/2863640/The_Midnight_Walk/) scanned 700+ real clay models | Photograph real thumbprints and use those |
+| **Don't polish the life out** | [Aardman](https://www.shortlist.com/entertainment/aardmans-sir-peter-lord-on-his-journey-from-a-kitchen-table-to-hollywood-rocket-packs-and-how-the-studio-favours-thumbiness-over-ai) treats visible fingerprints as part of the warmth and charm. They call it "thumbiness" | When unsure, leave the mark |
+| **Scan the real thing** | [The Midnight Walk](https://en.wikipedia.org/wiki/The_Midnight_Walk) scanned 700+ real clay models | Photograph real thumbprints and use those |
 
 ## Our first model against the reference
 
