@@ -4,7 +4,7 @@
  */
 import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshStandardNodeMaterial, type Object3D } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { place, wallR } from '../geom';
+import { wallR } from '../geom';
 import { clamp, type Shell } from '../types';
 import { detail } from '../view/clay';
 import * as Pot from '../view/pot';
@@ -14,7 +14,8 @@ const { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp: tclamp, floa
 export interface Stroke { p: number[]; w: number; /** how hard it was pressed, 0..1 */ d?: number; /** when it is drawn, 0..1 */ o?: number; /** which way the ends thin out: both (default), none, start, end */ e?: 0 | 1 | 2 | 3 }
 export type Drawing = Stroke[];
 
-export const hash = (x: number, y = 0) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const TABLE = Float32Array.from({ length: 4096 }, (_, i) => { const s = Math.sin(i * 127.1 + 3.3) * 43758.5453; return s - Math.floor(s); });
+const hash = (x: number, y = 0) => TABLE[(Math.floor(x) * 57 + Math.floor(y * 131.7)) & 4095];
 export const noise = (x: number, y = 0) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i, y) * (1 - u) + hash(i + 1, y) * u; };
 
 /** A smooth line through a few points (centripetal enough for hands). `close` joins the ends. */
@@ -60,20 +61,26 @@ export function scratchMaterial(): MeshStandardNodeMaterial {
 }
 
 const relief: (a: number, y: number) => number = (Pot as any).relief ?? (() => 0);
+const GX = 420, GY = 60, GY0 = 20;
 /** A patch of wall to draw on: strokes and slip given in units from (u, y). */
 export class Plate {
-  mesh: Mesh; private n = 0; private k = 0; private pos: Float32Array; private nor: Float32Array; private mark: Float32Array; private side: Float32Array; private at: Float32Array; private fresh: Float32Array; private idx: Uint32Array; private keepN = 0; private keepK = 0; private R: number;
+  mesh: Mesh; private n = 0; private k = 0; private pos: Float32Array; private nor: Float32Array; private mark: Float32Array; private side: Float32Array; private at: Float32Array; private fresh: Float32Array; private idx: Uint32Array; private keepN = 0; private keepK = 0; private R: number; private lean: number;
   constructor(parent: Object3D, private s: Shell, private u: number, private y: number, public max = 6000) {
-    this.pos = new Float32Array(max * 3); this.nor = new Float32Array(max * 3); this.mark = new Float32Array(max * 4); this.side = new Float32Array(max * 3); this.at = new Float32Array(max * 2); this.fresh = new Float32Array(max); this.idx = new Uint32Array(max * 3); this.R = s.flat ? 1 : wallR(s, y);
+    this.pos = new Float32Array(max * 3); this.nor = new Float32Array(max * 3); this.mark = new Float32Array(max * 4); this.side = new Float32Array(max * 3); this.at = new Float32Array(max * 2); this.fresh = new Float32Array(max); this.idx = new Uint32Array(max * 3); this.R = s.flat ? 1 : wallR(s, y); this.lean = s.flat ? 0 : (wallR(s, y + 1.2) - wallR(s, y - 0.2)) / 1.4;
     const g = new BufferGeometry(), add = (n: string, a: Float32Array, k: number) => g.setAttribute(n, new BufferAttribute(a, k).setUsage(DynamicDrawUsage)); add('position', this.pos, 3); add('normal', this.nor, 3); add('mark', this.mark, 4); add('side', this.side, 3); add('at', this.at, 2); add('fresh', this.fresh, 1); g.setIndex(new BufferAttribute(this.idx, 1).setUsage(DynamicDrawUsage)); g.setDrawRange(0, 0);
     this.mesh = new Mesh(g, scratchMaterial()); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 1; parent.add(this.mesh);
   }
+  /** How far out the lumpy wall is at (x, y), remembered in a grid of tenths: asking it afresh for every point of every line is too slow. */
+  private grid = new Float32Array(GX * GY).fill(NaN);
+  private lump(i: number, j: number) { const k = clamp(j, 0, GY - 1) * GX + clamp(i, 0, GX - 1); let r = this.grid[k]; if (r !== r) { const s = this.s, Y = this.y + (j - GY0) * 0.1, a = (this.u + this.ang((i - GX / 2) * 0.1)) * s.side; r = this.grid[k] = wallR(s, Y) + relief(a, Y) * (s.side > 0 ? 1 : 0.8) + s.side * 0.01; } return r; }
+  private wall(x: number, y: number) { const X = x * 10 + GX / 2, Y = y * 10 + GY0, i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j; return (this.lump(i, j) * (1 - f) + this.lump(i + 1, j) * f) * (1 - g) + (this.lump(i, j + 1) * (1 - f) + this.lump(i + 1, j + 1) * f) * g; }
   /** Units along the wall to radians. */
   ang(x: number) { return this.s.flat ? x : x / this.R; }
   private vert(x: number, y: number, sx: number, sy: number, v: number, along: number, depth: number, kind: number, fresh: number) {
-    const i = this.n++, s = this.s, u = this.u + this.ang(x), Y = this.y + y, a = u * s.side, r = s.flat ? 0.01 : wallR(s, Y) + relief(a, Y) * (s.side > 0 ? 1 : 0.8) + s.side * 0.01, p = place(s, u, Y, r); this.pos.set(p, i * 3);
+    const i = this.n++, s = this.s, u = this.u + this.ang(x), Y = this.y + y, a = u * s.side, r = s.flat ? 0.01 : this.wall(x, y);
     // the wall's own directions here: right, up, out
-    const c = s.flat ? 1 : Math.cos(a), q = s.flat ? 0 : Math.sin(a), k = s.flat ? 1 : s.side, dr = s.flat ? 0 : (wallR(s, Y + 0.2) - wallR(s, Y - 0.2)) / 0.4, nl = Math.hypot(1, dr);
+    const c = s.flat ? 1 : Math.cos(a), q = s.flat ? 0 : Math.sin(a), k = s.flat ? 1 : s.side, dr = s.flat ? 0 : this.lean, nl = Math.hypot(1, dr);
+    if (s.flat) { this.pos[i * 3] = s.flat.x + u; this.pos[i * 3 + 2] = s.flat.z + r; } else { this.pos[i * 3] = r * q; this.pos[i * 3 + 2] = r * c; } this.pos[i * 3 + 1] = Y;
     this.nor[i * 3] = (q * k) / nl; this.nor[i * 3 + 1] = (-dr * k) / nl; this.nor[i * 3 + 2] = (c * k) / nl; this.side[i * 3] = sx * c * k; this.side[i * 3 + 1] = sy; this.side[i * 3 + 2] = -sx * q * k;
     this.mark[i * 4] = v; this.mark[i * 4 + 1] = along; this.mark[i * 4 + 2] = depth; this.mark[i * 4 + 3] = kind; this.at[i * 2] = this.u * 7 + x; this.at[i * 2 + 1] = Y; this.fresh[i] = fresh; return i;
   }

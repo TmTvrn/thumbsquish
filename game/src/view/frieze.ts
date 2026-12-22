@@ -23,7 +23,7 @@ export function createFriezes(stage: Stage, w: World) {
     const def = t.def, s = w.level.shells[t.shell];
     if (def.kind === 'frieze') {
       const R = rad(s, t.y), sc = SCENES[def.art ?? 'goat'] ?? SCENES.goat, span = s.flat ? def.span ?? 8 : Math.min(TAU, def.span ?? 1.8), n = Math.max(1, def.frames ?? sc.frames), L = span * R, d = L / n, k = (def.s ?? 1) * clamp(d / (sc.how === 'travel' ? 1.5 : 1.45), 0.45, 1), H = sc.height * k, ring = !s.flat && span > 6.2;
-      const bg = new Plate(home(s), s, t.u, t.y, 1200 + Math.ceil(L * 520)), fg = new Plate(home(s), s, t.u, t.y, 3400 * (n + 1)); fg.mesh.renderOrder = 2;
+      const bg = new Plate(home(s), s, t.u, t.y, 1200 + Math.ceil(L * 520)), fg = new Plate(home(s), s, t.u, t.y, 1300 * (n + 1)); fg.mesh.renderOrder = 2;
       bg.slip(0, H * 0.5 - 0.1, L + (ring ? 0 : 1.0), H + 0.4); bg.keep(); strips.push({ t, s, sc, n, d, R, span, k, bg, fg, alive: 0, pos: 0, at: 0, dir: 1, built: '', lastU: null });
     } else if (def.kind === 'hint') { const h = HINTS[def.art ?? 'run'] ?? HINTS.run, k = def.s ?? 1, pl = new Plate(home(s), s, t.u, t.y, 5200); pl.slip(0, (h.h * k) / 2 - 0.06, h.w * k + 0.5, h.h * k + 0.42); pl.keep(); hints.push({ t, s, h, k, pl, built: '', near: 0, t0: 0 });
     } else if (def.kind === 'print') { const pl = new Plate(home(s), s, t.u, t.y + 0.56, 5200); prints.push({ t, s, k: def.s ?? 1, pl, built: '', shown: 0, art: def.art && MEMORIES[def.art] ? def.art : ORDER[nth % ORDER.length] }); nth++; }
