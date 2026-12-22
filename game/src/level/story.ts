@@ -66,7 +66,7 @@ function* waking(w: World): Scene {
   shot(w, { ...h, y: 1.4 }, 7, { cut: true }); yield 0.9; shot(w, { ...h, y: 0.7 }, 3.2, { rate: 0.9 }); yield 2.1; // and, far below, a lump
   act(w, 'wake'); cue(w, 'wake'); yield 4.4;
   act(w, 'wonder'); h.look = up; yield 0.9; shot(w, { shell: 'out', u: 0, y: 12 }, 26, { rate: 1.1 }); cue(w, 'look-up'); yield 2.6; // so far up
-  shot(w, { ...h, y: 1.5 }, 7.2, { rate: 1.6 }); yield 1.5; free(w); cue(w, 'begin');
+  shot(w, { ...h, y: 1.5 }, 7.2, { rate: 1.6 }); yield 0.9; h.face = 1; h.look = thing(w, 'check-pan'); act(w, 'peek'); yield 0.35; yield* hop(w, h, { u: h.u + 0.4 / walkR(w.level.shells.out, 0), y: h.y }, 0.3, 0.3); yield 0.3; free(w); cue(w, 'begin'); // his first step wakes the first label
 }
 /** Something white, very still, a long way up. Then she is only there. */
 function* farOff(w: World, tale: Tale): Scene {

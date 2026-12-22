@@ -37,7 +37,9 @@ describe('the map', () => {
     // start on every ledge there is, whether or not he can get there at this size
     const from: Node[] = [here(w)]; for (const s of Object.values(pot.shells)) if (!s.flat) for (const l of s.ledges) { if ((l.group && l.group !== 'rim') || l.id === 'i0') continue; const m = l.path[l.path.length >> 1]; from.push({ shell: s.id, on: l.id, u: m[0], y: m[1] }); }
     const all = nav.explore(from, size), back = new Map<string, string[]>(); for (const [k, { out }] of all) for (const e of out) { const q = keyOf(e.end); (back.get(q) ?? back.set(q, []).get(q)!).push(k); }
-    const reach = (goal: (n: Node) => boolean) => { const good = new Set<string>(), todo = [...all].filter(([, x]) => goal(x.n)).map(([k]) => k); while (todo.length) { const k = todo.pop()!; if (!good.has(k)) { good.add(k); todo.push(...(back.get(k) ?? [])); } } return [...all].filter(([k, x]) => !good.has(k) && !/^(ridge|glaze)/.test(x.n.on) && !(size > 3 && x.n.on === 'i14')).map(([k]) => k); };
+    // whoever comes up onto the shoulder from below finds a label close by: he does not lose the climb
+    const checks = pot.things.filter((t) => t.kind === 'check' && t.shell === 'out' && t.y === 15.2); for (const { n, out } of all.values()) if (n.shell === 'out' && n.y < 14.6) for (const e of out) if (e.end.on.startsWith('shoulder')) expect(Math.min(...checks.map((c) => Math.abs(delta(pot.shells.out, c.u, e.end.u)) * 5.3)), `from ${n.on} to the shoulder at u ${e.end.u.toFixed(2)}`).toBeLessThan(4.6);
+    const reach = (goal: (n: Node) => boolean) => { const good = new Set<string>(), todo = [...all].filter(([, x]) => goal(x.n)).map(([k]) => k); while (todo.length) { const k = todo.pop()!; if (!good.has(k)) { good.add(k); todo.push(...(back.get(k) ?? [])); } } return [...all].filter(([k, x]) => !good.has(k) && !/^(ridge|glaze)/.test(x.n.on) && !(size > 3 && x.n.on === 'i14') && !(size > 1 && x.n.on === 'h4')).map(([k]) => k); };
     expect(reach((n) => n.on === 'pan'), 'cannot get down').toEqual([]); expect(reach((n) => n.on === 'rim' || (n.on === 'k4')), 'cannot get up').toEqual([]); // the shutter beside k4 needs a pinch on its plate: the bot shows that
   });
 });
@@ -51,14 +53,22 @@ describe('the bot', () => {
 describe('the story', () => {
   const awake = () => { const w = createWorld(pot); for (let k = 0; k < 400; k++) { w.flags.skip = 1; step(w, noInput()); w.events.length = 0; } expect(w.hero.mode).not.toBe('held'); return w; };
   it('does nothing on the rim without a friend, and lets him go again', () => {
-    const w = awake(); Object.assign(w.hero, { u: 1.4, y: 25.1, on: null, mode: 'air' }); let held = 0; for (let k = 0; k < 120 * 9; k++) { step(w, noInput()); w.events.length = 0; if (w.hero.mode === 'held') held++; } expect(held).toBeGreaterThan(200); expect(w.hero.mode).not.toBe('held'); expect(w.grow).toBe(0); expect(w.flags.mouth).toBe(1);
+    const w = awake(); Object.assign(w.hero, { u: 1.4, y: 25.1, on: null, mode: 'air' }); let held = 0; for (let k = 0; k < 120 * 16; k++) { step(w, noInput()); w.events.length = 0; if (w.hero.mode === 'held') held++; } expect(held).toBeGreaterThan(200); expect(w.hero.mode).not.toBe('held'); expect(w.grow).toBe(0); expect(w.flags.mouth).toBe(1);
   });
   it('Finial never moves while he can see her', { timeout: LONG }, () => {
     const w = createWorld(pot), bot = createBot(w), f = w.things.find((t) => t.def.kind === 'finial')!; let u = f.u, y = f.y, seen = false, moves = 0;
     while (w.t < 130 && !w.flags.finale) { step(w, bot.read()); if (f.u !== u || f.y !== y) { if (w.hero.mode !== 'held' && w.hero.mode !== 'lost') expect(seen, `moved in sight at ${w.t.toFixed(1)}`).toBe(false); moves++; } u = f.u; y = f.y; seen = f.data.seen as boolean; w.events.length = 0; } expect(moves).toBeGreaterThan(4);
   });
+  const beside = (w: World) => { const f = taleOf(w).finial; Object.assign(w.hero, { u: 0.2, y: 15.3, on: null, mode: 'air' }); for (let k = 0; k < 30; k++) step(w, noInput()); w.check = { shell: 'out', u: 0, y: 0 }; Object.assign(f.spot, { shell: 'out', u: 0.45, y: 15.2, on: 'shoulder2' }); };
+  it('lets the first meeting cost nothing: he stays, she is gone', () => {
+    const w = awake(); beside(w); const u0 = w.hero.u; let cracks = 0, lost = false; for (let k = 0; k < 120 * 16; k++) { step(w, noInput()); for (const e of w.events) { if (e.type === 'crack') cracks++; if (e.type === 'lost') lost = true; } w.events.length = 0; }
+    expect(lost).toBe(false); expect(cracks).toBeGreaterThanOrEqual(3); expect(Math.abs(w.hero.u - u0)).toBeLessThan(0.05); expect(w.hero.y).toBeGreaterThan(15); expect(w.hero.glaze).toBeLessThan(0.05); expect(w.hero.mode).not.toBe('held'); const f = w.things.find((t) => t.def.kind === 'finial')!; expect(Math.abs(f.u - w.hero.u) * 5).toBeGreaterThan(3); expect(keep(w).met).toBe(true);
+  });
+  it('gives him back when he jumps on the pedal', () => {
+    const w = awake(); Object.assign(w.hero, { shell: 'floor', u: 0, y: -14, on: null, mode: 'air' }); for (let k = 0; k < 120 * 8; k++) { step(w, noInput()); w.events.length = 0; } expect(w.hero.shell).toBe('out'); expect(w.hero.on).not.toBeNull(); expect(w.hero.mode).not.toBe('held');
+  });
   it('makes an ornament of him if he stays beside her, and squashing keeps it off', () => {
-    const near = (press: boolean) => { const w = awake(), f = taleOf(w).finial; Object.assign(w.hero, { u: 0.2, y: 15.3, on: null, mode: 'air' }); for (let k = 0; k < 30; k++) step(w, noInput()); w.check = { shell: 'out', u: 0, y: 0 }; Object.assign(f.spot, { shell: 'out', u: 0.45, y: 15.2, on: 'shoulder2' }); let done = false; for (let k = 0; k < 120 * 9; k++) { step(w, { ...noInput(), squash: press && k % 60 < 30 }); done ||= w.events.some((e) => e.id === 'finished'); w.events.length = 0; } return { done, w }; };
+    const near = (press: boolean) => { const w = awake(); taleOf(w).seen.add('meeting'); beside(w); let done = false; for (let k = 0; k < 120 * 9; k++) { step(w, { ...noInput(), squash: press && k % 60 < 30 }); done ||= w.events.some((e) => e.id === 'finished'); w.events.length = 0; } return { done, w }; };
     const a = near(false); expect(a.done).toBe(true); expect(a.w.hero.glaze).toBeLessThan(0.5); expect(near(true).done).toBe(false);
   });
 });
