@@ -3,6 +3,7 @@ import { damp, type Frame, type World } from '../types';
 import type { Stage } from './stage';
 import { makeMap, mapOf } from './pot/map';
 import { makeWall, wetFix, type Wall } from './pot/wall';
+import { WELL } from './clay';
 import { Ledges } from './pot/ledges';
 import { Things } from './pot/things';
 import { Ridges } from './pot/ridges';
@@ -25,7 +26,7 @@ export function createPotView(stage: Stage, w: World) {
         if (wall) { wall.mesh.visible = on; if (wall.rim) wall.rim.visible = on; if (on) wall.update(f.cam, w.grow, wob, f.t); }
         if (on) ledges[id].update(w, f); else for (const c of ledges[id].meshes) c.mesh.visible = false;
       }
-      things.update(w, f); ridges?.update(w, f);
+      WELL.y.value = f.cam.y; WELL.a.value = f.cam.a; things.update(w, f); ridges?.update(w, f);
     },
   };
 }

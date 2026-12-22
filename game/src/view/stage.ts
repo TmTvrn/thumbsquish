@@ -56,6 +56,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   { // what shiny clay sees: a dark room, a window with its four panes, a lamp under its shade; or from inside, only the round opening far above
     const room = new Scene(); room.background = new Color(0.006, 0.007, 0.012); const card = (s: Scene, x: number, y: number, z: number, w: number, h: number, c: number[], ox = 0, oy = 0) => { const m = new MeshBasicNodeMaterial(); m.color.setRGB(c[0], c[1], c[2]); const q = new Mesh(new PlaneGeometry(w, h).translate(ox, oy, 0), m); q.position.set(x, y, z); q.lookAt(0, 0, 0); s.add(q); };
     card(room, -6.5, 5.5, 5.5, 3.2, 2.2, [26, 18, 10]); card(room, -7, 6, 5.8, 7, 5, [1.6, 1.0, 0.5]); for (const [x, y] of [[-1, 1.25], [1, 1.25], [-1, -1.25], [1, -1.25]]) { card(room, 9, 3.5, -2.2, 1.7, 2.2, [3.4, 5.2, 10], x, y); card(room, 6.5, 3, 7, 1.0, 1.4, [0.55, 0.85, 1.6], x * 0.6, y * 0.65); }
+    card(room, -8.5, -0.5, 4.2, 1.1, 9, [5.2, 3.2, 1.6]); card(room, 9, -1.5, 1.2, 1.5, 7, [1.3, 2.1, 4.2]); // tall soft strips: whatever is wet or glazed carries a long highlight down its side
     card(room, 0, -8, 0, 16, 16, [0.1, 0.055, 0.035]); card(room, -3, 0.5, 10, 9, 4, [0.16, 0.12, 0.1]); card(room, 2, 5, 9, 12, 0.5, [0.35, 0.26, 0.2]);
     const well = new Scene(); well.background = new Color(0.002, 0.003, 0.006); card(well, 0.8, 9, 1.5, 5, 5, [2.2, 3.4, 7]); card(well, 0, 0, -10, 14, 8, [0.03, 0.03, 0.05]);
     const gen = new PMREMGenerator(renderer); ENV.room = gen.fromScene(room, 0.012).texture; ENV.well = gen.fromScene(well, 0.02).texture; scene.environment = ENV.room; scene.environmentIntensity = 0.6;
@@ -77,7 +78,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   /** Lamp and moon as seen from height y. He climbs toward the lamp, passes it, and then it shines from below. */
   const light = (inside: number, y: number, dawn: number) => {
     const d = LAMP.y - y, key = LIGHT.key, rim = LIGHT.rim, night = 1 - smooth(0, 0.45, dawn), day = smooth(0.45, 1, dawn), high = smooth(35, 43, y);
-    if (inside > 0.5) { const down = smooth(-2, 16, y); key.dir.set(0.2, 0.84, 0.5).normalize(); key.color.setRGB(0.5, 0.68, 1.0); key.power = mix(2.2, 4.4, down) * (1 + dawn); rim.dir.set(-0.72, 0.3, -0.55).normalize(); rim.color.setRGB(0.5, 0.62, 1); rim.power = mix(0.8, 1.7, down); LIGHT.fill = mix(0.2, 0.42, down) + dawn * 0.4; }
+    if (inside > 0.5) { const down = smooth(-2, 16, y); key.dir.set(0.2, 0.84, 0.5).normalize(); key.color.setRGB(0.55, 0.8, 1.0); key.power = mix(3.2, 5.0, down) * (1 + dawn); rim.dir.set(-0.72, 0.3, -0.55).normalize(); rim.color.setRGB(0.5, 0.62, 1); rim.power = mix(0.8, 1.7, down); LIGHT.fill = mix(0.2, 0.42, down) + dawn * 0.4; }
     else {
       if (dawn < 0.45) { key.dir.set(-12.5, 11 * Math.tanh(d / 13), 8.5).normalize(); key.color.setRGB(1.0, 0.77, 0.5); key.power = (4.9 + 1.5 * Math.exp(-((d / 7) ** 2)) - 1.6 * high) * night; } else { key.dir.set(0.55, 0.5, 0.62).normalize(); key.color.setRGB(1.0, 0.86, 0.7); key.power = 4.6 * day; }
       rim.dir.set(mix(0.78, 0.7, high), clamp((27 - y) * 0.022, 0.12, 0.42), mix(-0.5, -0.05, high)).normalize(); rim.color.setRGB(mix(0.4, 0.8, dawn), mix(0.57, 0.82, dawn), 1.0); rim.power = mix(3.0, 4.2, high) * (1 - 0.5 * dawn); LIGHT.fill = 1 + 0.25 * high + 2.4 * dawn;

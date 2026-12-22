@@ -7,7 +7,7 @@ import * as TSL from 'three/tsl';
 import { TAU, clamp, clayOf, damp, mix, smooth, wrap, type Block, type Clay, type Frame, type Ledge, type Shell, type World } from '../../types';
 import { WALK, wallR as wallOf } from '../../geom';
 import { isGone, strain } from '../../sim';
-import { GLAZE, dress } from '../clay';
+import { GLAZE, WELL, dress } from '../clay';
 import { ENV } from '../stage';
 import { mapOf, reliefOf, type WallMap } from './map';
 import { noise, ring, rng, seedOf } from './util';
@@ -50,7 +50,7 @@ export function flange(b: Build, id: number, l: Ledge, map: WallMap | null) {
     const u = A.u(i), y0 = A.y(i), arc = A.arc(i), q = clamp(A.end(i) / 0.78, 0, 1), e = Math.sqrt(1 - (1 - q) ** 2), a = u * side, slow = nz(u, 0.28, 0, 1), mid = nz(u, 0.8, 0, 2), quick = nz(u, 1.9, 0, 3);
     // squeezes: a row of thumb dents near the lip, none quite like the next
     const t = (arc + 0.35 * mid) / beat, c = Math.floor(t), f = t - c - 0.5, pinch = Math.exp(-f * f * 14) * smooth(0.25, 0.75, noise(c * 1.7, sd)), out = Math.max(0.02, D * e * (1 + 0.2 * slow + 0.1 * mid) - 0.05 + 0.045 * quick - 0.05 * pinch), thick = th * (0.4 + 0.6 * e) * (1 + 0.5 * slow + 0.35 * mid) - 0.07 * pinch;
-    const drag = 0.5 - 0.5 * Math.cos((arc / (beat * 1.25) + 0.7 * mid) * TAU), L = (0.85 + 0.3 * drag * (0.3 + noise(c * 2.3 + 5, sd)) + 0.7 * slow + 0.25 * mid) * (0.4 + 0.6 * e) + thick, U = (up + 0.18 * mid + 0.12 * smooth(0.2, 0.9, drag) * noise(c * 3.1, sd + 3)) * (0.5 + 0.5 * e);
+    const drag = 0.5 - 0.5 * Math.cos((arc / (beat * 1.25) + 0.7 * mid) * TAU), L = (0.85 + 0.3 * drag * (0.3 + noise(c * 2.3 + 5, sd)) + 0.7 * slow + 0.25 * mid) * (0.4 + 0.6 * e) * (side < 0 ? 0.6 : 1) + thick, U = (up + 0.18 * mid + 0.12 * smooth(0.2, 0.9, drag) * noise(c * 3.1, sd + 3)) * (0.5 + 0.5 * e);
     let o = 0, v = 0, root = 0, occ = 1, gr = 0;
     switch (j) {
       case 0: o = -0.035; v = U; root = 1; break; case 1: o = 0.02; v = U * 0.5; root = 0.82; occ = 0.86; break; case 2: o = 0.08; v = U * 0.2; root = 0.45; occ = 0.76; break; case 3: o = 0.18; v = 0.035; root = 0.12; occ = 0.8; gr = 0.5; break;
@@ -161,6 +161,7 @@ function ledgeMaterial(s: Shell, map: WallMap | null, table: any): MeshStandardN
     const c = cos(mv.x).toVar(), n = sin(mv.x).toVar(), turn = (v: any) => vec3(v.x.mul(c).add(v.z.mul(n)), v.y, v.z.mul(c).sub(v.x.mul(n))), rad = s.flat ? vec3(0, 0, 1) : vec3(sin(pl.x), 0, cos(pl.x)), pull = mv.z.sub(hd.x.add(0.09).mul(mv.w).mul(side));
     const p: any = P.add(rad.mul(pull)).add(vec3(0, mv.y.mul(lk.y.mul(mv.w.lessThan(0.001).select(0, 1)).oneMinus()), 0)); vN.assign(turn(N0)); vT.assign(turn(s.flat ? vec3(1, 0, 0) : vec3(cos(pl.x), 0, sin(pl.x).negate()))); return turn(p); })();
   const N: any = normalize(vN).toVar(), T = normalize(vT), B = cross(N, T).mul(side), root = vK.x;
+  if (side < 0) m.maskNode = cos(vA.x.sub(WELL.a)).greaterThan(Math.cos(1.74)); // the near wall is cut away, and what hangs on it
   if (map) { const a = vA.x, k = wallSkin(map, a, vA.y, vA.w.min(map.m0 + map.high)), far = root.mul(0.4).add(0.6), blend = root.mul(root); dress(m, { N, T, B, at: vA.zw, cloud: vec2(a.mul(REF), vA.y), slope: k.slope.mul(far), cav: k.cav.mul(far), tone: k.tone, occ: vK.y.mul(tmix(float(1), k.occ, root)), state: tmix(vS, vec4(k.wet, k.dry, 0, 0), blend), glaze: vG.xyz, strain: vG.w.mul(root.oneMinus()), paint: s.id === 'out' ? k.paint.mul(root) : undefined, thing, hard: vH, ground: vK.z, env: side < 0 ? ENV.well : undefined }); }
   else dress(m, { N, T, B, at: vA.zw, slope: vec2(0), cav: float(0), tone: float(0), occ: vK.y, state: vS, glaze: vG.xyz, thing, hard: vH, ground: vK.z });
   return m;

@@ -21,7 +21,7 @@ export class Ridges {
     // it swells up under his feet, overshoots a little and settles
     m.positionNode = Fn(() => { const t = this.clock.sub(B.x).max(0).toVar(), up = float(1).sub(exp(t.mul(-9)).mul(cos(t.mul(13)))).clamp(0, 1.12), a = I.x, rad = vec3(sin(a), 0, cos(a)); vI.assign(I); vN.assign(attribute('normal', 'vec3')); vP.assign(P); age.assign(t); return P.sub(rad.mul(B.y.mul(float(1).sub(up)).mul(s.side))).sub(vec3(0, float(1).sub(up).mul(B.y).mul(0.25), 0)); })();
     const N = normalize(vN), T = vec3(cos(vI.x), 0, sin(vI.x).negate()), k = wallSkin(map, vI.x, vI.y, vI.y), root = vI.z, fresh = exp(age.mul(-0.09)).mul(0.45).add(0.55);
-    dress(m, { N, T, B: cross(N, T).mul(s.side), at: TSL.vec2(vI.x.mul(REF) as any, vI.y as any), slope: k.slope.mul(root.mul(0.6).add(0.4)), cav: k.cav.mul(root.mul(0.6).add(0.3)), tone: k.tone, occ: vI.w.mul(tmix(float(1), k.occ, root)), state: vec4(tmix(fresh, k.wet, root.mul(root)), k.dry.mul(root), 0, 0), ground: root.oneMinus().mul(N.y.max(0)) });
+    dress(m, { N, T, B: cross(N, T).mul(s.side), at: TSL.vec2(vI.x.mul(REF) as any, vI.y as any), slope: k.slope.mul(root.mul(0.6).add(0.4)), cav: k.cav.mul(root.mul(0.6).add(0.3)), tone: k.tone, occ: vI.w.mul(tmix(float(1), k.occ, root)), state: vec4(tmix(fresh, k.wet, root.mul(root)), k.dry.mul(root), 0, 0), ground: root.oneMinus().mul(N.y.max(0)).mul(1.9) });
     this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.visible = false;
   }
   private column(c: number, u: number, y: number, depth: number, end: number, t: number) {
@@ -43,6 +43,6 @@ export class Ridges {
       if (r.still >= 0 && r.cols.length > 2 && w.hero.on !== l.id && ++r.still > 2) { r.still = -1e9; const wide = 0.4 / wallR(this.s, tip[1]); for (let i = 1; i <= 6 && this.next < MAX; i++) { const c = this.next++, k = r.cols.length, e = Math.sqrt(Math.max(0, 1 - (i / 6) ** 2)); this.column(c, tip[0] + r.dir * (0.05 + (i / 6) * wide), tip[1], l.depth, e, f.t); this.link(r.cols[k - 1], c, r.dir); this.normals(c, r.cols[k - 1], c, r.dir); this.normals(r.cols[k - 1], r.cols[Math.max(0, k - 2)], c, r.dir); r.cols.push(c); this.lo = Math.min(this.lo, r.cols[k - 1]); this.hi = Math.max(this.hi, c); } }
       far = this.next;
     }
-    if (this.hi >= 0) { for (const b of this.at) { b.clearUpdateRanges(); b.addUpdateRange(this.lo * K * b.itemSize, (this.hi - this.lo + 1) * K * b.itemSize); b.needsUpdate = true; } this.ix.clearUpdateRanges(); this.ix.addUpdateRange(this.lo * (K - 1) * 6, (this.hi - this.lo + 1) * (K - 1) * 6); this.ix.needsUpdate = true; this.mesh.geometry.setDrawRange(0, far * (K - 1) * 6); }
+    if (this.hi >= 0) { for (const b of this.at) { b.addUpdateRange(this.lo * K * b.itemSize, (this.hi - this.lo + 1) * K * b.itemSize); b.needsUpdate = true; } this.ix.addUpdateRange(this.lo * (K - 1) * 6, (this.hi - this.lo + 1) * (K - 1) * 6); this.ix.needsUpdate = true; this.mesh.geometry.setDrawRange(0, far * (K - 1) * 6); }
   }
 }
