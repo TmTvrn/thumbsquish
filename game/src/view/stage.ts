@@ -1,7 +1,10 @@
-/** src/view/stage.ts: renderer, camera, lamp, moon. The studio stands still; the pot turns. */
-import { ACESFilmicToneMapping, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, SRGBColorSpace, Vector3, WebGPURenderer } from 'three/webgpu';
-import { clamp, damp, wrap, type CamState, type Shell, type World } from '../types';
+/** src/view/stage.ts: renderer, camera, lamp, moon, finishing. The studio stands still; the pot turns. */
+import { ACESFilmicToneMapping, Color, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearSRGBColorSpace, Mesh, MeshBasicNodeMaterial, NodeMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, QuadMesh, RenderTarget, Scene, SRGBColorSpace, Vector3, WebGPURenderer, type Texture } from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { clamp, damp, mix, smooth, wrap, type CamState, type Shell, type World, type Zone } from '../types';
+import { loadPrints } from './clay';
 import { place, wallAngle, wallR, WALK } from '../geom';
+const { Fn, If, float, fract, renderOutput, screenUV, smoothstep, texture, uniform, vec2, vec4, dot, sin } = TSL as any;
 
 /**
  * The light in the room right now. The stage keeps it up to date; characters with their own shading read it every frame.
@@ -13,6 +16,10 @@ export const LIGHT = {
   /** The soft light from everywhere, 1 = the studio at night, near 0 = deep inside the pot. */
   fill: 1,
 };
+/** The hanging lamp: where its bulb is in the room. */
+export const LAMP = { y: 33 };
+/** What shiny things see outside, and down inside the pot. */
+export const ENV: { room: Texture; well: Texture } = {} as any;
 
 export interface Stage {
   renderer: WebGPURenderer; scene: Scene; camera: PerspectiveCamera; cam: CamState;
@@ -22,38 +29,85 @@ export interface Stage {
   follow(w: World, dt: number, snap?: boolean): void;
   /** Where a place is in the room right now, after the pot has turned. */
   onStage(shell: Shell, u: number, y: number, r: number): Vector3;
+  /** Triangles and draw calls of the last picture, shadows and finishing included. */
+  cost: { triangles: number; calls: number };
+}
+
+/** Picture sharpness follows the machine: two slow stretches in a row and it draws fewer pixels; a long good run and it tries again. */
+class Governor {
+  level = 0; private acc = 0; private n = 0; private strikes = 0; private good = 0; private wait = 20; private since = 0; private warm = 3; private last = 0;
+  static SCALE = [1, 0.8, 0.64, 0.5];
+  tick(now: number): boolean {
+    const dt = (now - this.last) / 1000; this.last = now; if (dt <= 0 || dt > 0.4) { this.warm = 1; this.acc = this.n = 0; return false; } if (this.warm > 0) { this.warm -= dt; return false; }
+    this.since += dt; this.acc += dt; this.n++; if (this.acc < 2.5) return false; const mean = this.acc / this.n, capped = Math.abs(mean - 1 / 30) < 0.0012; this.acc = this.n = 0; // steady 30 is a battery saver, not a slow phone
+    if (mean > 1 / 48 && !(capped && this.level > 0)) { this.good = 0; if (++this.strikes >= 2 && this.level < 3) { if (this.since < this.wait) this.wait = Math.min(600, this.wait * 2); this.level++; this.strikes = 0; this.since = 0; this.warm = 1; return true; } }
+    else { this.strikes = 0; if (mean < 1 / 57) this.good++; else this.good = 0; if (this.good > 5 && this.level > 0 && this.since > this.wait) { this.level--; this.good = 0; this.since = 0; this.warm = 1; return true; } }
+    return false;
+  }
 }
 
 export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
-  const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL: !new URLSearchParams(location.search).has('webgpu'), powerPreference: 'high-performance' });
-  await renderer.init();
-  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95; renderer.outputColorSpace = SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
-  const scene = new Scene(), pot = new Group(), camera = new PerspectiveCamera(24, 1, 1, 160); scene.background = new Color(0x0d1018); scene.add(pot);
-  const sun = new DirectionalLight(LIGHT.key.color, LIGHT.key.power); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5; Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 50 });
-  const moon = new DirectionalLight(LIGHT.rim.color, LIGHT.rim.power), sky = new HemisphereLight(0x30405e, 0x3a2418, 1.1); scene.add(sun, sun.target, moon, sky);
-  { // what shiny clay sees: a dark room, a window, a lamp
-    const room = new Scene(); room.background = new Color(0x0b0d14); const card = (x: number, y: number, z: number, w: number, h: number, c: number[]) => { const m = new MeshBasicNodeMaterial(); m.color.setRGB(c[0], c[1], c[2]); const q = new Mesh(new PlaneGeometry(w, h), m); q.position.set(x, y, z); q.lookAt(0, 0, 0); room.add(q); };
-    card(-6, 7, 5, 4, 3, [14, 10, 6]); card(9, 4, -4, 3, 5, [2.2, 3.4, 6.5]); card(9, 4, 0.5, 2.4, 5, [1.6, 2.6, 5]); card(0, -8, 0, 14, 14, [0.1, 0.06, 0.04]); card(-4, 1, 10, 8, 5, [0.25, 0.2, 0.18]);
-    scene.environment = new PMREMGenerator(renderer).fromScene(room, 0.03).texture; scene.environmentIntensity = 0.55;
+  const Q = new URLSearchParams(location.search), renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL: !Q.has('webgpu'), powerPreference: 'high-performance' });
+  await renderer.init(); await loadPrints();
+  renderer.toneMapping = NoToneMapping; renderer.outputColorSpace = LinearSRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
+  const scene = new Scene(), pot = new Group(), camera = new PerspectiveCamera(24, 1, 1, 260); scene.background = new Color(0.003, 0.004, 0.009); scene.add(pot);
+  const sun = new DirectionalLight(LIGHT.key.color, LIGHT.key.power); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035; sun.shadow.radius = 3.2; Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 50 });
+  const moon = new DirectionalLight(LIGHT.rim.color, LIGHT.rim.power), sky = new HemisphereLight(0x30405e, 0x3a2418, 1.1); scene.add(sun, sun.target, moon, sky); const skyN = new Color(0x30405e), skyD = new Color(0x9db4d6), gndN = new Color(0x3a2418), gndD = new Color(0x8a6a50);
+  { // what shiny clay sees: a dark room, a window with its four panes, a lamp under its shade; or from inside, only the round opening far above
+    const room = new Scene(); room.background = new Color(0.006, 0.007, 0.012); const card = (s: Scene, x: number, y: number, z: number, w: number, h: number, c: number[], ox = 0, oy = 0) => { const m = new MeshBasicNodeMaterial(); m.color.setRGB(c[0], c[1], c[2]); const q = new Mesh(new PlaneGeometry(w, h).translate(ox, oy, 0), m); q.position.set(x, y, z); q.lookAt(0, 0, 0); s.add(q); };
+    card(room, -6.5, 5.5, 5.5, 3.2, 2.2, [26, 18, 10]); card(room, -7, 6, 5.8, 7, 5, [1.6, 1.0, 0.5]); for (const [x, y] of [[-1, 1.25], [1, 1.25], [-1, -1.25], [1, -1.25]]) { card(room, 9, 3.5, -2.2, 1.7, 2.2, [3.4, 5.2, 10], x, y); card(room, 6.5, 3, 7, 1.0, 1.4, [0.55, 0.85, 1.6], x * 0.6, y * 0.65); }
+    card(room, 0, -8, 0, 16, 16, [0.1, 0.055, 0.035]); card(room, -3, 0.5, 10, 9, 4, [0.16, 0.12, 0.1]); card(room, 2, 5, 9, 12, 0.5, [0.35, 0.26, 0.2]);
+    const well = new Scene(); well.background = new Color(0.002, 0.003, 0.006); card(well, 0.8, 9, 1.5, 5, 5, [2.2, 3.4, 7]); card(well, 0, 0, -10, 14, 8, [0.03, 0.03, 0.05]);
+    const gen = new PMREMGenerator(renderer); ENV.room = gen.fromScene(room, 0.012).texture; ENV.well = gen.fromScene(well, 0.02).texture; scene.environment = ENV.room; scene.environmentIntensity = 0.6;
   }
-  const cam: CamState = { shell: 'out', a: 0, y: 2, view: 7.2, cut: 0 }, fixed = Number(new URLSearchParams(location.search).get('view')) || 0;
-  let lead = 0, aspect = 1;
+  // ---- finishing: a miniature's soft top and bottom, a dimmer edge, film grain. It takes the place of the plain copy to the screen, so it costs next to nothing.
+  const film = new RenderTarget(4, 4, { type: HalfFloatType, samples: 4, depthBuffer: true }), uPix = uniform(new Vector3(1, 1, 0)), uSoft = uniform(1), uGain = uniform(0.98), uSeed = uniform(0), quad = new QuadMesh(new NodeMaterial()); { const m = quad.material as NodeMaterial; m.depthTest = m.depthWrite = false;
+    m.fragmentNode = Fn(() => {
+      const p = screenUV.toVar(), c = texture(film.texture, p).rgb.toVar(), y = p.y.sub(0.5), r = smoothstep(0.27, 0.56, y.abs()).mul(0.0105).mul(uSoft).toVar();
+      If(r.greaterThan(0.0009), () => { const sum = c.toVar(); for (let i = 1; i < 14; i++) { const a = i * 2.39996, q = Math.sqrt(i / 13.5); sum.addAssign(texture(film.texture, p.add(vec2(Math.cos(a) * q, Math.sin(a) * q).mul(vec2(r.mul(uPix.y).div(uPix.x), r)))).rgb.min(6)); } c.assign(sum.div(14)); });
+      const d = p.sub(0.5).mul(vec2(uPix.x.div(uPix.y).min(1.5).max(0.8), 1)), v = float(1).sub(smoothstep(0.3, 0.98, d.length()).mul(0.62)); c.mulAssign(v.mul(uGain));
+      const o = renderOutput(vec4(c, 1), ACESFilmicToneMapping, SRGBColorSpace).rgb, g = fract(sin(dot(p.mul(uPix.xy).floor(), vec2(12.9898, 78.233)).add(uSeed)).mul(43758.5453)).sub(0.5); return vec4(o.add(g.mul(0.022)), 1); })(); }
+  const raw = renderer.render.bind(renderer), cost = { triangles: 0, calls: 0 }, gov = new Governor(), measure = !Q.has('still') && !Q.has('sharp'); let W = 4, H = 4, dpr = 1;
+  const fit = () => { const k = dpr * Governor.SCALE[gov.level]; renderer.setPixelRatio(k); renderer.setSize(W, H, false); const pw = Math.max(1, Math.floor(W * k)), ph = Math.max(1, Math.floor(H * k)); film.setSize(pw, ph); uPix.value.set(pw, ph, 0); };
+  (renderer as any).render = (s: any, c: any) => { if (s !== scene || c !== camera) return raw(s, c); /* shadows come through here too */ if (measure && gov.tick(performance.now())) fit(); renderer.info.reset(); renderer.setRenderTarget(film); raw(s, c); renderer.setRenderTarget(null); uSeed.value = (uSeed.value + 1.37) % 61; quad.render(renderer); cost.triangles = renderer.info.render.triangles; cost.calls = renderer.info.render.drawCalls; };
+
+  const cam: CamState = { shell: 'out', a: 0, y: 2, view: 7.2, cut: 0 }, fixed = Number(Q.get('view')) || 0, T = new Vector3(), L = { y: 0, in: 0, dawn: 0 }, dir = new Vector3();
+  let lead = 0, aspect = 1, shake = 0, shakeT = 9, wasSlam = false, dip = 0, front = 0, lookY = 0;
+  const zoneAt = (w: World): Zone | null => { const h = w.hero; let best: Zone | null = null; for (const z of w.level.zones) if (z.shell === h.shell && z.zoom && h.y >= z.y0 && h.y <= z.y1) { const s = w.level.shells[z.shell], mid = (z.u0 + z.u1) / 2, d = s.flat ? h.u - mid : wrap(h.u - mid); if (Math.abs(d) <= (z.u1 - z.u0) / 2 + 1e-6 || z.u1 - z.u0 > 6.28) best = z; } return best; };
+  /** Lamp and moon as seen from height y. He climbs toward the lamp, passes it, and then it shines from below. */
+  const light = (inside: number, y: number, dawn: number) => {
+    const d = LAMP.y - y, key = LIGHT.key, rim = LIGHT.rim, night = 1 - smooth(0, 0.45, dawn), day = smooth(0.45, 1, dawn), high = smooth(35, 43, y);
+    if (inside > 0.5) { const down = smooth(-2, 16, y); key.dir.set(0.2, 0.84, 0.5).normalize(); key.color.setRGB(0.5, 0.68, 1.0); key.power = mix(2.2, 4.4, down) * (1 + dawn); rim.dir.set(-0.72, 0.3, -0.55).normalize(); rim.color.setRGB(0.5, 0.62, 1); rim.power = mix(0.8, 1.7, down); LIGHT.fill = mix(0.2, 0.42, down) + dawn * 0.4; }
+    else {
+      if (dawn < 0.45) { key.dir.set(-12.5, 11 * Math.tanh(d / 13), 8.5).normalize(); key.color.setRGB(1.0, 0.77, 0.5); key.power = (4.9 + 1.5 * Math.exp(-((d / 7) ** 2)) - 1.6 * high) * night; } else { key.dir.set(0.55, 0.5, 0.62).normalize(); key.color.setRGB(1.0, 0.86, 0.7); key.power = 4.6 * day; }
+      rim.dir.set(mix(0.78, 0.7, high), clamp((27 - y) * 0.022, 0.12, 0.42), mix(-0.5, -0.05, high)).normalize(); rim.color.setRGB(mix(0.4, 0.8, dawn), mix(0.57, 0.82, dawn), 1.0); rim.power = mix(3.0, 4.2, high) * (1 - 0.5 * dawn); LIGHT.fill = 1 + 0.25 * high + 2.4 * dawn;
+    }
+  };
   return {
-    renderer, scene, camera, pot, cam,
-    size(w, h, dpr) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); aspect = w / h; },
+    renderer, scene, camera, pot, cam, cost,
+    size(w, h, k) { W = w; H = h; dpr = k; aspect = w / h; fit(); },
     follow(w, dt, snap = false) {
-      const h = w.hero, shot = w.shot, at = shot ?? h, s = w.level.shells[at.shell], wide = clamp(1.35 / aspect, 1, 1.75);
-      lead = snap ? h.face * 0.8 : damp(lead, h.face * 0.8 + h.vx * 0.1, 1.6, dt); // units ahead of him, so we see where he is going
-      const u = shot ? shot.u : w.front ?? h.u + (s.flat ? lead : lead / Math.max(4, wallR(s, h.y))), a = s.flat ? u : wallAngle(s, u), y = shot ? shot.y : h.y + 1.5, view = fixed || (shot ? shot.view : 7.2) * wide;
+      const h = w.hero, shot = w.shot, at = shot ?? h, s = w.level.shells[at.shell], wide = clamp(1.35 / aspect, 1, 1.75), z = shot ? null : zoneAt(w);
+      lead = snap ? h.face * 0.8 : damp(lead, h.mode === 'held' ? 0 : h.face * 0.8 + h.vx * 0.13, 1.6, dt); // units ahead of him, so we see where he is going
+      dip = damp(dip, h.on || shot ? 0 : clamp((h.vy + 6) * 0.26, -2, 0), h.on ? 3 : 4, dt); // falling: look at where he will land
+      const u = shot ? shot.u : w.front ?? h.u + (s.flat ? lead : lead / Math.max(4, wallR(s, h.y))), a = s.flat ? u : wallAngle(s, u), zoom = z?.zoom ? (z.zoom > 3 ? z.zoom : 7.2 / z.zoom) : 7.2, view = fixed || (shot ? shot.view : zoom) * wide, y = shot ? shot.y : h.y + 1.5 * Math.min(1.3, view / 7.2 / Math.max(1, wide * 0.8)) + dip;
       const jump = snap || cam.shell !== at.shell || !!shot?.cut, rate = shot ? shot.rate ?? 2 : 7; cam.shell = at.shell;
-      if (jump) { cam.a = a; cam.y = y; cam.view = view; } else { const d = s.flat ? a - cam.a : wrap(a - cam.a); cam.a += d * (1 - Math.exp(-dt * rate)); cam.y = damp(cam.y, y, shot ? rate : h.on ? 4 : 2.2, dt); cam.view = damp(cam.view, view, shot ? rate : 2, dt); }
+      if (jump) { cam.a = a; cam.y = y; cam.view = view; } else { const d = s.flat ? a - cam.a : wrap(a - cam.a); cam.a += d * (1 - Math.exp(-dt * rate)); cam.y = damp(cam.y, y, shot ? rate : h.on ? 4 : h.vy < -4 ? 2.2 - (h.vy + 4) * 0.55 : 2.2, dt); if (!shot && h.mode !== 'lost') cam.y = clamp(cam.y, h.y - cam.view * 0.3, h.y + cam.view * 0.42); cam.view = damp(cam.view, view, shot ? rate : 1.6, dt); }
       cam.cut = s.side < 0 ? 1 : 0;
-      const front = s.flat ? s.flat.z + WALK : wallR(s, cam.y) * s.side + WALK, x = s.flat ? s.flat.x + cam.a : 0, d = cam.view / 2 / Math.tan((camera.fov * Math.PI) / 360), pitch = 0.13;
-      camera.position.set(x, cam.y + Math.sin(pitch) * d, front + Math.cos(pitch) * d); camera.lookAt(x, cam.y, front); camera.aspect = aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      // a slam lands with weight: the picture drops a little and settles
+      if (wasSlam && h.on) { shake = 0.05 + 0.016 * h.size; shakeT = 0; } wasSlam = h.mode === 'slam'; shakeT += dt; const jolt = shakeT < 0.6 ? -shake * Math.exp(-shakeT * 9) * Math.cos(shakeT * 34) : 0;
+      const f = s.flat ? s.flat.z + WALK : wallR(s, cam.y) * s.side + WALK; front = jump ? f : damp(front, f, 4, dt); lookY = cam.y + jolt;
+      const x = s.flat ? s.flat.x + cam.a : 0, d = cam.view / 2 / Math.tan((camera.fov * Math.PI) / 360), pitch = 0.13;
+      camera.position.set(x, lookY + Math.sin(pitch) * d, front + Math.cos(pitch) * d); camera.lookAt(x, lookY, front); camera.aspect = aspect; camera.near = Math.max(0.5, d * 0.2); camera.far = d + 160; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       if (!s.flat) pot.rotation.y = -cam.a + (s.side < 0 ? Math.PI : 0); pot.updateMatrixWorld();
-      sun.color.copy(LIGHT.key.color); sun.intensity = LIGHT.key.power; moon.color.copy(LIGHT.rim.color); moon.intensity = LIGHT.rim.power; sky.intensity = 1.1 * LIGHT.fill;
-      sun.target.position.set(x, cam.y, front - 1); sun.position.copy(sun.target.position).addScaledVector(LIGHT.key.dir, 24); sun.target.updateMatrixWorld(); moon.position.copy(LIGHT.rim.dir).multiplyScalar(20);
+      L.in = s.side < 0 ? 1 : 0; L.dawn = w.dawn; L.y = jump ? h.y : damp(L.y, shot ? cam.y : h.y, 3, dt); light(L.in, L.y, w.dawn);
+      sun.color.copy(LIGHT.key.color); sun.intensity = LIGHT.key.power; moon.color.copy(LIGHT.rim.color); moon.intensity = LIGHT.rim.power; sky.intensity = 1.15 * LIGHT.fill; sky.color.lerpColors(skyN, skyD, w.dawn); sky.groundColor.lerpColors(gndN, gndD, w.dawn); scene.environmentIntensity = L.in ? 0.5 : 0.6 + 0.5 * w.dawn; uGain.value = 0.98 + 0.12 * w.dawn; uSoft.value = clamp(9 / cam.view, 0.35, 1.1);
+      // one shadow map, wrapped round what is in the picture. It moves in whole steps of its own grain, so that shadow edges do not crawl.
+      const half = clamp(cam.view * 0.62 * Math.max(1, Math.min(aspect, 1.45)), 5, 34), sc = sun.shadow.camera; if (Math.abs(sc.right - half) > half * 0.12) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.far = 24 + half * 2 + 12; sc.updateProjectionMatrix(); }
+      T.set(x, cam.y, front - 1.5); dir.copy(LIGHT.key.dir); snapTo(T, dir, (sc.right * 2) / 2048); sun.target.position.copy(T); sun.position.copy(T).addScaledVector(dir, 24 + half * 0.5); sun.target.updateMatrixWorld(); moon.position.copy(LIGHT.rim.dir).multiplyScalar(20);
     },
     onStage(shell, u, y, r) { const v = new Vector3(...place(shell, u, y, r)); return shell.flat ? v : v.applyMatrix4(pot.matrixWorld); },
   };
 }
+const R = new Vector3(), U = new Vector3(), UP = new Vector3(0, 1, 0);
+function snapTo(p: Vector3, d: Vector3, grain: number) { R.crossVectors(UP, d).normalize(); U.crossVectors(d, R); const a = p.dot(R), b = p.dot(U); p.addScaledVector(R, Math.round(a / grain) * grain - a).addScaledVector(U, Math.round(b / grain) * grain - b); }
