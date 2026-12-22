@@ -2,8 +2,6 @@
 
 *Working title. A platformer about a worried lump of modelling clay on a very big potter's wheel.*
 
-![The world is a pot](art/pot.jpg)
-
 ## Where this is going now (the owner's notes on the first place, 22 December)
 
 **These notes come before everything below them.** What follows describes the game as built.
@@ -25,8 +23,9 @@
 - **The title screen**: he jumps about, a big old animal squishes him, he pulls himself together, and the game begins.
 - **How a level teaches (fundamental):** one thing at a time, easy first; then harder; then combined; then everything together in a last stretch; then a boss who uses all of it.
 - **Every stage is its own biome**: near photoreal materials, its own colours, and he always stands out. The colours of the cutaway picture (W2) are the ones to aim for underground.
-- **Music:** the inside piece stays. The climb stops being a waltz and goes folk, Celtic and New Age, catchier. Big moments go folktronica, with pans and tins.
+- **Music:** the inside piece stays. **Chosen for the climb: "The long view"** (`air` in `tools/tunes.ts`), the new tune slowed down, instead of the waltz. Big moments go folktronica, with pans and tins.
 - **Nothing from Earth:** creatures and plants belong to this world.
+- **The look comes first.** Before a level is built, its look is settled with pictures: grey block scenes (`tools/greybox.ts`) painted over by ChatGPT. The brief is `art/thumbsquish/START-HERE.md`.
 - The owner has been through the whole gallery. Every note is in `NOTES.md`.
 
 The owner's notes card by card are in `NOTES.md`.
