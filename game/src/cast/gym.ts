@@ -20,8 +20,8 @@ export const castGym: Level = {
     ...['making', 'forgotten', 'shelf', 'wheel'].map((art, i) => ({ id: art, kind: 'frieze', art, shell: 'out', u: i * 1.57, y: 10.5, span: 1.4 })),
     ...['fish', 'birds', 'runner', 'hands'].map((art, i) => ({ id: art, kind: 'frieze', art, shell: 'out', u: i * 1.57, y: 15.5, span: 1.4 })),
     ...['friends', 'finial', 'night', 'herd'].map((art, i) => ({ id: 'z' + art, kind: 'frieze', art, shell: 'out', u: i * 1.57, y: 20.5, span: 1.4 })),
-    ...['run', 'jump', 'press', 'crawl', 'spring', 'slam'].map((art, i) => ({ id: 'h' + art, kind: 'hint', art, shell: 'out', u: 1.7 + i * 0.6, y: 7.6 })),
-    ...['throw', 'throwUp', 'call', 'plate', 'gift', 'pull', 'door'].map((art, i) => ({ id: 'h' + art, kind: 'hint', art, shell: 'out', u: -1.5 - i * 0.62, y: 7.6 })),
+    ...['run', 'jump', 'press', 'crawl', 'spring', 'slam'].map((art, i) => ({ id: 'h' + art, kind: 'hint', art, shell: 'out', u: 0.35 + i * 1.0, y: 12.6 })),
+    ...['throw', 'throwUp', 'call', 'plate', 'gift', 'pull', 'door'].map((art, i) => ({ id: 'h' + art, kind: 'hint', art, shell: 'out', u: 0.4 + i * 0.88, y: 7.6 })),
     ...ORDER.map((art, i) => ({ id: 'p' + art, kind: 'print', art, shell: 'out', u: i * 0.68, y: 1.9 })),
   ],
 };

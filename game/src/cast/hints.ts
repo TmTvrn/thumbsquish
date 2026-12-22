@@ -5,7 +5,7 @@ import { clamp, mix, smooth } from '../types';
 
 export interface Hint { /** seconds for one round */ time: number; /** the moment that says it best, shown while nobody is near */ still: number; w: number; h: number; draw(t: number): Drawing }
 const floor = (a: number, b: number, y = 0): Drawing => [{ p: line(a, y - 0.03, b, y - 0.03), w: W * 1.1 }, ...Array.from({ length: Math.floor((b - a) / 0.17) }, (_, i) => ({ p: line(a + 0.12 + i * 0.17, y - 0.045, a + 0.04 + i * 0.17, y - 0.13), w: W * 0.6, d: 0.6 }))];
-const S = 0.62, hop = (x: number) => Math.sin(clamp(x, 0, 1) * Math.PI), up = [-0.52, 0.78, 0.52, 0.78] as [number, number, number, number];
+const S = 0.68, hop = (x: number) => Math.sin(clamp(x, 0, 1) * Math.PI), up = [-0.52, 0.78, 0.52, 0.78] as [number, number, number, number];
 /** A big plain arrow, scratched twice over: which way things go. */
 const arrow = (x: number, y: number, X: number, Y: number, w = W * 1.5): Drawing => { const a = Math.atan2(Y - y, X - x), r = 0.13; return [{ p: line(x, y, X, Y), w, e: 2 }, { p: line(X + Math.cos(a + 2.55) * r, Y + Math.sin(a + 2.55) * r, X, Y, X + Math.cos(a - 2.55) * r, Y + Math.sin(a - 2.55) * r), w }]; };
 

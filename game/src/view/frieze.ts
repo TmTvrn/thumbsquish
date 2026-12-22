@@ -57,7 +57,7 @@ export function createFriezes(stage: Stage, w: World) {
       }
       for (const q of prints) {
         const show = seen(q.t, q.s, 0.35, f); q.pl.mesh.visible = show; if (q.t.on >= 1 && q.shown < 1) q.shown = show ? Math.min(1, q.shown + f.dt / 2.8) : 1; if (!show) continue; // whatever he found while we were not looking is simply there
-        const fresh = q.t.on >= 1 && q.shown < 1, key = q.t.on < 1 ? 'print' : fresh ? `${f.beat}` : 'done'; if (key === q.built) continue; q.built = key; q.pl.clear(); q.pl.draw(sized(print(), q.k), 0, 0, { depth: q.t.on < 1 ? 0.34 : 0.95, boil: fresh ? 1 + (f.beat % 5) : 0, fresh: q.t.on < 1 ? 0 : 1 }); if (q.t.on >= 1) q.pl.draw(sized(memory(q.art), q.k), 0, 0, { shown: fresh ? q.shown * 1.12 : 1, depth: 0.95, fresh: fresh ? 1 : 0.6 }); q.pl.done();
+        const fresh = q.t.on >= 1 && q.shown < 1, key = q.t.on < 1 ? 'print' : fresh ? `${f.beat}` : 'done'; if (key === q.built) continue; q.built = key; q.pl.clear(); q.pl.draw(sized(print(), q.k), 0, 0, { depth: q.t.on < 1 ? 0.24 : 0.95, boil: fresh ? 1 + (f.beat % 5) : 0, fresh: q.t.on < 1 ? 0 : 1 }); if (q.t.on >= 1) q.pl.draw(sized(memory(q.art), q.k), 0, 0, { shown: fresh ? q.shown * 1.12 : 1, depth: 0.95, fresh: fresh ? 1 : 0.6 }); q.pl.done();
       }
     },
   };
