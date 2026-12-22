@@ -21,19 +21,21 @@ export function trialLevel(w: World): Level {
 /** Only what is near a place: trials run several times faster. */
 function nearLevel(l: Level, n: Node): Level {
   const s = l.shells[n.shell]; if (s.flat) return l; const R = walkR(s, n.y), ok = (u0: number, u1: number, y0: number, y1: number) => y1 > n.y - 12 && y0 < n.y + 7 && within(s, u0, u1, n.u, 8 / R) !== null;
-  return { ...l, shells: { ...l.shells, [n.shell]: { ...s, ledges: s.ledges.filter((x) => x.group || ok(x.path[0][0], x.path[x.path.length - 1][0], Math.min(x.path[0][1], x.path[x.path.length - 1][1]), Math.max(x.path[0][1], x.path[x.path.length - 1][1]))), blocks: s.blocks.filter((b) => ok(b.u0, b.u1, b.y0, b.y1)) } }, things: l.things.filter((t) => t.shell === n.shell) };
+  return { ...l, shells: { ...l.shells, [n.shell]: { ...s, ledges: s.ledges.filter((x) => (x.group && x.group !== 'rim' && !x.id.startsWith('glaze')) || ok(x.path[0][0], x.path[x.path.length - 1][0], Math.min(x.path[0][1], x.path[x.path.length - 1][1]), Math.max(x.path[0][1], x.path[x.path.length - 1][1]))), blocks: s.blocks.filter((b) => ok(b.u0, b.u1, b.y0, b.y1)) } }, things: l.things.filter((t) => t.shell === n.shell) };
 }
 export function trialWorld(w: World, level: Level, at: Node, size: number, vx = 0): World {
   const t = createWorld(level); t.t = w.t; t.clay = { ...w.clay }; t.grow = w.grow; t.ridges = [...w.ridges]; for (const g in w.groups) t.groups[g] = { ...w.groups[g], vu: 0, vy: 0 };
-  Object.assign(t.hero, { shell: at.shell, u: at.u, y: at.y + 0.03, size, max: w.hero.max, vx, safe: 1e9, on: null, mode: 'air' }); for (let k = 0; k < 6; k++) step(t, noInput()); return t;
+  Object.assign(t.hero, { shell: at.shell, u: at.u, y: at.y + 0.03, size, max: w.hero.max, vx, safe: 1e9, on: null, mode: 'air' }); for (let k = 0; k < 6 || (k < 120 && at.on === 'water' && t.hero.on !== 'water'); k++) step(t, noInput()); return t;
 }
 
+/** Trials take bigger steps than the game does. Whatever is chosen is tried once more from exactly where he stands before he does it. */
+const COARSE = DT * 2;
 /** Carries out one move by watching what happens. `over` once it has ended, well or not. */
 export class Doing {
   t = 0; over = false; private phase = 0; private wait = 0; private lump = 0; private lastU = 0; private slow = 0; private dir: 1 | -1;
-  constructor(readonly m: Move) { this.dir = m.dir ?? 1; }
+  constructor(readonly m: Move, private dt = DT) { this.dir = m.dir ?? 1; }
   read(w: World): Input {
-    const i = noInput(), h = w.hero, s = w.level.shells[h.shell], m = this.m; this.t += DT; this.wait += DT; if (h.shell !== m.to.shell && m.kind !== 'door') { this.over = true; return i; }
+    const i = noInput(), h = w.hero, s = w.level.shells[h.shell], m = this.m; this.t += this.dt; this.wait += this.dt; if (h.shell !== m.to.shell && m.kind !== 'door') { this.over = true; return i; }
     const R = walkR(s, h.y), d = delta(s, m.to.u, h.u) * R, next = (p: number) => { this.phase = p; this.wait = 0; };
     const steer = (x: number, soft = 0.1) => { const ahead = x - (h.vx * Math.abs(h.vx)) / 60; i.x = Math.abs(ahead) < soft ? 0 : Math.sign(ahead); }, dir = (Math.abs(d) < 0.05 ? this.dir : Math.sign(d)) as 1 | -1;
     if (this.t > 7) this.over = true;
@@ -43,7 +45,7 @@ export class Doing {
     if (m.kind === 'jump' || m.kind === 'spring') {
       if (this.phase === 0) { // on the ground: a run-up, or a good press
         if (m.kind === 'spring') { i.squash = true; if (this.wait > 0.32) next(1); }
-        else if (!m.run) next(1); else { i.x = dir; const ahead = h.u + (dir * 0.3 + h.vx * DT * 2) / R; if (this.wait > 0.32 || !footing(w, ahead)) next(1); }
+        else if (!m.run) next(1); else { i.x = dir; const ahead = h.u + (dir * 0.3 + h.vx * this.dt * 2) / R; if (this.wait > 0.32 || !footing(w, ahead)) next(1); }
       }
       if (this.phase === 1) { i.squash = m.kind === 'spring'; i.jump = true; if (m.run) i.x = dir; if (!h.on || this.wait > 0.12) next(2); return i; }
       if (this.phase === 2) { i.jump = h.vy > 0; steer(d); if (h.on && this.wait > 0.05) { i.x = 0; if (Math.abs(h.vx) < 0.8 || this.wait > 3) this.over = true; } }
@@ -63,7 +65,7 @@ export class Doing {
     // pull: run and press; at a dead end hop over it or turn round; jump off when the place is in reach
     const l = s.ledges.find((x) => x.id === m.to.on), g = l?.group ? w.groups[l.group] : undefined, y = l ? ledgeY(s, l, h.u + (this.dir * 1.0) / R, 0, h.y + 1.5, g) : null;
     if (this.phase === 0) {
-      i.x = this.dir; i.squash = true; const moved = Math.abs(delta(s, h.u, this.lastU)) * R; this.lastU = h.u; this.slow = moved < 0.012 && this.wait > 0.25 ? this.slow + DT : 0;
+      i.x = this.dir; i.squash = true; const moved = Math.abs(delta(s, h.u, this.lastU)) * R; this.lastU = h.u; this.slow = moved < 1.44 * this.dt && this.wait > 0.25 ? this.slow + this.dt : 0;
       if (h.on && y !== null && y - h.y > 0.1 && y - h.y < jumpOf(h.size) * 0.82 && this.t > 0.3) { next(1); return i; }
       if (this.slow > 0.1) { this.slow = 0; if (h.wall) next(3); else { this.dir = -this.dir as 1 | -1; this.wait = 0; } }
       if (h.mode !== 'pull' && this.wait > 0.5 && h.on && !h.wall) { this.dir = -this.dir as 1 | -1; this.wait = 0; }
@@ -82,10 +84,11 @@ export const here = (w: World): Node => ({ shell: w.hero.shell, on: w.hero.on ??
 
 /** Tries a move from a place. Null if it ends in nothing (still in the air, lost). */
 export function attempt(w: World, level: Level, from: Node, size: number, m: Move): Edge | null {
-  const t = trialWorld(w, level, from, size); if (t.hero.on !== from.on) return null; const d = new Doing(m); let n = 0;
-  while (!d.over && n++ < 900) { step(t, d.read(t)); t.events.length = 0; if (t.hero.mode === 'lost') return null; }
-  for (let k = 0; k < 300 && !t.hero.on; k++) { step(t, noInput()); if (t.hero.mode === 'lost') return null; } // walked off something: see where he lands
-  if (!t.hero.on || t.hero.on.startsWith('lump')) return null; return { move: m, end: here(t), cost: n * DT };
+  const t = trialWorld(w, level, from, size); if (t.hero.on !== from.on) return null; const d = new Doing(m, COARSE); let n = 0;
+  while (!d.over && n++ < 450) { step(t, d.read(t), COARSE); t.events.length = 0; if (t.hero.mode === 'lost') return null; }
+  for (let k = 0; k < 150 && !t.hero.on; k++) { step(t, noInput(), COARSE); if (t.hero.mode === 'lost') return null; } // walked off something: see where he lands
+  const pool = level.things.find((x) => x.kind === 'water' && x.shell === t.hero.shell); if (pool && t.hero.y < pool.y - 0.35) for (let k = 0; k < 150 && t.hero.on !== 'water'; k++) step(t, noInput(), COARSE); // he bobs up again
+  if (!t.hero.on || t.hero.on.startsWith('lump')) return null; return { move: m, end: here(t), cost: n * COARSE };
 }
 
 export class Nav {
@@ -109,8 +112,9 @@ export class Nav {
     const w = this.w, s = w.level.shells[n.shell], out: Edge[] = [], R = walkR(s, n.y), jump = jumpOf(size), tryIt = (m: Move) => { if (!this.allow.has(m.kind)) return false; this.tried++; const e = attempt(w, local, n, size, m); if (e?.end.on.startsWith('ridge') && !w.ridges.some((r) => r.id === e.end.on)) return false; if (e && keyOf(e.end) !== keyOf(n)) out.push(e); return !!e && e.end.on === m.to.on; };
     const tile = s.blocks.find((b) => b.id === n.on), own = tile ? { id: tile.id, group: tile.group, path: [[tile.u0, tile.y1], [tile.u1, tile.y1]] as [number, number][], depth: 1, clay: tile.clay } : [...s.ledges, ...w.ridges].find((l) => l.id === n.on), gOf = (l: { group?: string }) => (l.group ? w.groups[l.group] : undefined);
     if (own) for (const dir of [-1, 1] as const) { // along
-      const a = own.path[0][0] + (gOf(own)?.du ?? 0) + 0.25 / R, b = own.path[own.path.length - 1][0] + (gOf(own)?.du ?? 0) - 0.25 / R, ring = b - a > 6 && !tile, k = ring ? n.u : within(s, a, b, n.u, 0.4 / R); if (k === null) continue; if (!ring && Math.abs((dir > 0 ? b : a) - k) * R < 0.9) tryIt({ kind: 'walk', to: { ...n, u: n.u + (dir * 1.7) / R } }); const to = ring ? n.u + (dir * 1.2) / R : Math.min(b, Math.max(a, k + (dir * 1.0) / R)); if (Math.abs(to - k) * R < 0.12) continue; const y = ledgeY(s, own, to, 0, n.y, gOf(own)); if (y !== null) { const m: Move = { kind: 'walk', to: { shell: n.shell, on: n.on, u: to, y } }; const past = n.u + (dir * 2.7) / R; if (blocked(w, n, past)) { const low = s.blocks.filter((q) => q.y0 > n.y + 0.1 && q.y0 < n.y + 0.9); if (low.length) tryIt({ kind: 'crawl', to: { ...m.to, u: ring ? past : Math.min(b, Math.max(a, past)) } }); } if (blocked(w, n, to)) tryIt(m); else out.push({ move: m, end: m.to, cost: (Math.abs(to - k) * R) / 5 + 0.02 }); }
+      const a = own.path[0][0] + (gOf(own)?.du ?? 0) + 0.25 / R, b = own.path[own.path.length - 1][0] + (gOf(own)?.du ?? 0) - 0.25 / R, ring = b - a > 6 && !tile, k = ring ? n.u : within(s, a, b, n.u, 0.75 / R); if (k === null) continue; if (!ring && Math.abs((dir > 0 ? b : a) - k) * R < 0.9) tryIt({ kind: 'walk', to: { ...n, u: n.u + (dir * 1.7) / R } }); const to = ring ? n.u + (dir * 1.2) / R : Math.min(b, Math.max(a, k + (dir * 1.0) / R)); if (Math.abs(to - k) * R < 0.12) continue; const y = ledgeY(s, own, to, 0, n.y, gOf(own)); if (y !== null) { const m: Move = { kind: 'walk', to: { shell: n.shell, on: n.on, u: to, y } }; const past = n.u + (dir * 2.7) / R; if (blocked(w, n, past)) { const low = s.blocks.filter((q) => q.y0 > n.y + 0.1 && q.y0 < n.y + 0.9); if (low.length) tryIt({ kind: 'crawl', to: { ...m.to, u: ring ? past : Math.min(b, Math.max(a, past)) } }); } if (blocked(w, n, to)) tryIt(m); else out.push({ move: m, end: m.to, cost: (Math.abs(to - k) * R) / 5 + 0.02 }); }
     }
+    if (n.on === 'water') for (const dir of [-1, 1] as const) tryIt({ kind: 'walk', to: { ...n, u: n.u + (dir * 1.4) / R } });
     const spots: { l: { id: string }; u: number; y: number }[] = []; // somewhere on everything near
     for (const l of s.ledges) { if (l.id === n.on || isGone(w, l.id) || l.id.startsWith('glaze')) continue; const g = gOf(l), a = l.path[0][0] + (g?.du ?? 0) + 0.45 / R, b = l.path[l.path.length - 1][0] + (g?.du ?? 0) - 0.45 / R; if (g && (Math.abs(g.vy) > 0.02 || Math.abs(g.vu) > 0.02)) continue; const mid = (a + b) / 2, v = s.flat ? n.u : mid + delta(s, n.u, mid), ring = b - a > 6, u = ring ? n.u : Math.min(b, Math.max(a, v)), y = ledgeY(s, l, u, 0, n.y + 1, g); if (y !== null) spots.push({ l, u, y }); if (!ring && u === v) for (const x of [-1.5, 1.5]) { const q = Math.min(b, Math.max(a, v + x / R)), yq = ledgeY(s, l, q, 0, n.y + 1, g); if (yq !== null && Math.abs(q - u) * R > 0.8 && (y === null || y < n.y)) spots.push({ l, u: q, y: yq }); } }
     for (const b of s.blocks) { if (b.id === n.on) continue; const mid = (b.u0 + b.u1) / 2, v = mid + delta(s, n.u, mid), p = Math.min(0.3 / R, (b.u1 - b.u0) / 2); spots.push({ l: b, u: Math.min(b.u1 - p, Math.max(b.u0 + p, v)), y: b.y1 }); }

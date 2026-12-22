@@ -8,8 +8,8 @@ import type { World } from '../types';
 import { clamp } from '../types';
 import { act, bump, cue, drop, face, far, free, hold, hop, hops, say, shot, tween, type Scene } from './play';
 import { play, track, type Friend, type Tale } from './tale';
-import { DOOR, DRY, HANDLE, SLIP, kit } from './kit';
-import { walkR } from '../geom';
+import { DRY, HANDLE, kit } from './kit';
+import { delta, walkR } from '../geom';
 
 const mode = (f: Friend, m: string) => { if (f.mode !== m) { f.mode = m; f.modeT = 0; } };
 const hides = (w: World) => { const o = kit(w.level.shells.out); return [o.at(HANDLE, -0.7, 9.4), o.at(HANDLE, 2.5, 12.4), o.at(HANDLE, 0.9, 5.2)]; };
@@ -57,7 +57,9 @@ function flee(w: World, tale: Tale, f: Friend, wait: number) {
 /** The part all three share: the pinch goes in, and it takes its time. */
 function* gift(w: World, f: Friend): Scene {
   hold(w, 'gift'); face(w, f); mode(f, 'gift'); const mid = { shell: f.shell, u: f.u - (f.u - w.hero.u) * 0.4, y: f.y + 0.9 }; shot(w, mid, 4.2, { rate: 2.6 }); cue(w, `gift-${f.who}`, f);
-  yield 2.9; mode(f, 'glad'); say(w, f.who, 'glad', f); yield 1.1;
+  const h = w.hero, s = w.level.shells[f.shell], R = walkR(s, f.y), l = s.ledges.find((x) => x.id === h.on), d = delta(s, h.u, f.u) * R, du = l && l.group ? w.groups[l.group].du : 0; // room between them, so that we see both faces
+  if (l && Math.abs(d) < 1.45) { const u0 = h.u, side = Math.sign(d) || 1, to = f.u + (side * 1.45) / R, a = l.path[0][0] + du + 0.3 / R, b = l.path[l.path.length - 1][0] + du - 0.3 / R, u1 = u0 + delta(s, clamp(a + delta(s, to, a), a, b), u0); yield { dur: 0.4, f: (k: number) => { h.u = u0 + (u1 - u0) * k; } }; } else yield 0.4;
+  yield 2.5; mode(f, 'glad'); say(w, f.who, 'glad', f); yield 1.1;
 }
 /** Down on the pan, on their own feet, to their place by the wheel. */
 function* goHome(w: World, f: Friend): Scene { mode(f, 'leave'); f.y = 0; yield* hops(w, f, f.home, 1.0, f.who === 'crust' ? 0.42 : 0.28); mode(f, 'idle'); f.busy = false; }
@@ -83,5 +85,5 @@ function* slice(w: World, tale: Tale, f: Friend): Scene {
   say(w, 'slice', 'whee', f); mode(f, 'leave'); yield* hop(w, f, { u: u0 + 0.7, y: 12.6 }, 1.0, 2.6); // over the front of the pot in two halves...
   shot(w, { shell: 'out', u: HANDLE - 0.7, y: 3.4 }, 8, { rate: 2.6 }); const u1 = f.u, y1 = f.y, end = kit(w.level.shells.out).U(HANDLE - 0.68, 0, 1);
   yield { dur: 1.3, f: (k: number) => { f.u = u1 + (end - u1) * k; f.y = y1 + (0.4 - y1) * k * k; } }; w.flags.slice = 1; bump(w, 'slam', f, 0.7, 'slice'); cue(w, 'slice-hoist', f); yield 1.4; // ...and down onto the ruler, which goes up and down ever after
-  void DOOR; void SLIP; free(w); track(tale, goHome(w, f));
+  free(w); track(tale, goHome(w, f));
 }

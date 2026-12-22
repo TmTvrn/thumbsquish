@@ -58,12 +58,16 @@ export function createBot(w: World, opt: BotOptions = {}) {
   function* friend(t: Thing): Think {
     if (t.def.who === 'crust') { yield* go('a place to leave clay', (n) => n.on === 'b0' || n.on === 'b3', { guess: guess([t]) }); if (w.hero.on === 'b0') yield* shed(3); yield* go('crust', (n) => n.on === 'b3', { keep: true }); }
     else if (t.def.who === 'slice') {
-      const plate = w.things.find((x) => x.def.id === 'plate2')!; if (!w.flags.scale) { yield* go('the scales', at(plate, 0.5)); yield* shed(2); for (let s = 0; s < 3 && w.groups.scale.dy > -4.9; s += DT) yield i(); } yield* go('slice', (n) => n.on === 'scale', { keep: true });
-    } else for (let n = 0; n < 9 && (t.data.shy as number) > 0 && !t.on; n++) { const near = () => far(w, w.hero, t) < 3.3 && Math.abs(w.hero.y - t.y) < 1 && !!w.hero.on; yield* go('cutout', (n) => at(t, 3.3)(n), { until: near, guess: guess([t]) }); for (let s = 0; s < 3 && near() && !busy(); s += DT) yield i({ squash: true }); }
+      const plate = w.things.find((x) => x.def.id === 'plate2')!; if (!w.flags.scale) { yield* go('the scales', at(plate, 0.5)); yield* shed(2); for (let s = 0; s < 3 && w.groups.scale.dy > -4.5; s += DT) yield i(); } yield* go('slice', (n) => n.on === 'scale', { keep: true });
+    } else for (let n = 0; n < 9 && (t.data.shy as number) > 0 && !t.on; n++) { for (let y = NaN; y !== t.y; ) { y = t.y; yield* idle(0.1); } const near = () => far(w, w.hero, t) < 3.3 && Math.abs(w.hero.y - t.y) < 1 && !!w.hero.on; yield* go('cutout', (n) => at(t, 3.3)(n), { until: near, guess: guess([t]) }); for (let s = 0; s < 3 && near() && !busy(); s += DT) yield i({ squash: true }); }
     yield* offer(t); yield* free(); log(`${t.def.who} ${t.on ? 'mended' : 'NOT mended'}`);
   }
+  /** Through the shutter: some clay on the plate, up the inside, out, and whistle. */
+  function* neck(): Think {
+    if (w.hero.y < 18) { const k = w.level.shells.in.ledges.find((l) => l.id === 'k4')!.path[3]; const p = things('plate').find((t) => t.def.id === 'plate3')!; yield* go('the shutter', at(p, 0.5), { guess: guess([p]) }); yield* shed(w.hero.size - 1); log('the shutter is up'); yield* go('the way out above', (n) => n.on === 'k4', { keep: true, guess: guess([{ shell: 'in', u: k[0], y: k[1] }]) }); yield* go('outside', (n) => n.shell === 'out', { keep: true }); }
+  }
   function* rim(): Think {
-    bar.clear(); if (w.hero.y < 18) { const k = w.level.shells.in.ledges.find((l) => l.id === 'k4')!.path[3]; yield* go('the way out above', (n) => n.on === 'k4', { guess: guess([{ shell: 'in', u: k[0], y: k[1] }]) }); } yield* go('the rim', (n) => n.on === 'rim', { guess: (n) => Math.max(0, 25 - n.y) / 5 }); log('on the rim'); yield* free();
+    bar.clear(); yield* go('the rim', (n) => n.on === 'rim', { guess: (n) => Math.max(0, 25 - n.y) / 5 }); log('on the rim'); yield* free();
     for (let t = 0; t < 200 && w.hero.shell === 'out'; t += DT) {
       const h = w.hero; if (busy()) { yield i(); continue; }
       if (w.flags.ask) { const f = things('finial')[0]; yield* turn(f); yield* idle(0.06, { throw: true }); yield* idle(1); continue; } // she needs something soft
@@ -72,8 +76,8 @@ export function createBot(w: World, opt: BotOptions = {}) {
   }
   function* brain(): Think {
     yield* free(); log('awake');
-    for (;;) {
-      const f = things('friend').filter(wantsFriend), p = things('print').filter(wantsPrint).filter((t) => !missed.has(t.def.id)), all = [...f, ...p]; if (!all.length) break;
+    for (let high = false; ; ) {
+      const f = things('friend').filter(wantsFriend), p = things('print').filter(wantsPrint).filter((t) => !missed.has(t.def.id) && (high || t.shell === 'in' || t.y < 18)), all = [...f, ...p]; if (!all.length) { if (high) break; high = true; yield* neck(); continue; }
       const ok = (t: Thing) => (t.def.who === 'crust' ? (n: Node) => n.on === 'b0' || n.on === 'b3' : t.def.who === 'slice' ? (n: Node) => n.on === 's5' || n.on === 'scale' : t.def.who === 'cutout' ? at(t, 3.3) : at(t, t.def.id === 'print-small' ? 3 : 1.2));
       if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n)), { guess: guess(all.map((t) => (t.def.who === 'slice' ? w.things.find((x) => x.def.id === 'plate2')! : t))) }))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (t.def.id === 'print-small' && w.hero.on === 'i14' && units(t.u) < -1.2) { yield* shed(3); yield* go('the small room', at(t, 0.8), { keep: true }); yield* print(t); yield* go('out again', (n) => n.on !== 'i14', { keep: true }); } else if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
     }

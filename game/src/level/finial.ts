@@ -12,7 +12,7 @@ import { play, type Tale } from './tale';
 import { FINIAL_RIM } from './kit';
 
 /** Not on these: the way in, the friends' places, what moves, and what a puzzle needs. */
-const NEVER = new Set(['pan', 'd5', 'b3', 'b1', 'b4', 'h2', 'h3', 's5', 's4', 'i5', 'i0', 'np', 'h1', 'm0', 'm1', 'm2', 'handle', 'rim', 'boards']);
+const NEVER = new Set(['pan', 'd5', 'b3', 'b1', 'b4', 'h2', 'h3', 's5', 's4', 'i5', 'i0', 'i12', 'np', 'h1', 'b0', 'h0', 'handle', 'rim', 'boards']);
 const KEEP = 4;
 interface Place { shell: string; u: number; y: number; on: string; ring: boolean }
 const places = new WeakMap<object, Place[]>();
@@ -22,7 +22,7 @@ function placesOf(w: World): Place[] {
   places.set(w.level, p); return p;
 }
 /** Could he (or the player) see this place now? Half the pot faces us. */
-const inSight = (w: World, p: { shell: string; u: number; y: number }, pad = 0) => { const s = w.level.shells[p.shell], at = w.shot ?? w.hero, u = w.shot ? w.shot.u : w.front ?? w.hero.u; return at.shell === p.shell && Math.abs(delta(s, p.u, u)) < 1.62 + pad && Math.abs(p.y - (w.shot ? w.shot.y : w.hero.y + 1.5)) < (w.shot ? w.shot.view / 2 + 1 : 5) + pad * 3; };
+const inSight = (w: World, p: { shell: string; u: number; y: number }, pad = 0) => { const s = w.level.shells[p.shell], at = w.shot ?? w.hero, u = w.shot ? w.shot.u : w.front ?? w.hero.u; return at.shell === p.shell && Math.abs(delta(s, p.u, u)) < 1.62 + pad && Math.abs(p.y - (w.shot ? w.shot.y : w.hero.y + 1.5)) < (w.shot ? w.shot.view / 2 + 1 : 6.6) + pad * 3; };
 
 export function finial(w: World, tale: Tale, dt: number) {
   const f = tale.finial, h = w.hero, t = f.t; if (f.done) return;
@@ -36,7 +36,7 @@ export function finial(w: World, tale: Tale, dt: number) {
   if (seen && d < 9) h.look ??= { shell: f.spot.shell, u: f.spot.u, y: f.spot.y + 0.8 }; else if (h.mode !== 'held') h.look = null;
   if (h.mode === 'held' || h.mode === 'lost') return;
   if (w.events.some((e) => e.type === 'squash') && h.glaze > 0.04) { h.glaze = Math.max(0, h.glaze - 0.22); bump(w, 'crack', h, 0.6); }
-  h.glaze = clamp(h.glaze + dt * (near > 0.02 ? 0.3 * near : -0.16), 0, 1);
+  h.glaze = clamp(h.glaze + dt * (near > 0.02 ? 0.3 * near * (h.squash > 0.9 ? 0.25 : 1) : -0.16), 0, 1);
   if (h.glaze >= 1 && h.on) play(tale, finished(w, tale));
 }
 
@@ -45,7 +45,7 @@ function move(w: World, tale: Tale, area: string) {
   const f = tale.finial, h = w.hero, s = w.level.shells[h.shell], R = walkR(s, h.y), dir = Math.abs(h.vx) > 1 ? Math.sign(h.vx) : h.face, low = { far: 5.5, in: 2.2, neck: 3.4, rim: 0 }[area]!; let best: Place | null = null, score = Infinity;
   for (const p of placesOf(w)) {
     if (p.shell !== h.shell || inSight(w, p, 0.06) || p.on === h.on && !p.ring || p.on === f.spot.on && !p.ring || (area === 'neck') !== (p.y > 14.9) && h.shell === 'out' && area !== 'far') continue;
-    const du = delta(s, p.u, h.u), d = Math.hypot(du * R, p.y - h.y); if (d < low) continue;
+    const du = delta(s, p.u, h.u), d = Math.hypot(du * R, p.y - h.y); if (d < low || w.things.some((t) => t.def.kind === 'friend' && !t.on && far(w, t, p) < 4)) continue; // she never spoils a meeting
     const q = Math.abs(d - f.want) + (Math.sign(du) === dir ? 0 : 1.6) + (p.y < h.y - 1.5 ? 2 : 0) + (tale.finial.glazed.includes(p.on) ? 1.2 : 0); if (q < score) { score = q; best = p; }
   }
   if (!best) return; const old = f.spot;

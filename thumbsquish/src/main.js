@@ -6,6 +6,7 @@ import { clayMaterial, U, upload } from "./clay.js";
 import { solve, eyeInfo, tailAxis, skinPoint, spheres } from "./rig.js";
 import { softShadow, makeSet, makePipeline, L } from "./look.js";
 import { perform, camera, cadence, mood, handled, fill, base, LOOP, REACT } from "./act.js";
+import { flatness } from "./flat.js";
 import { EYES, REF_YAW, DEG, clamp, sstep } from "./rigdef.js";
 
 const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d), $ = (id) => document.getElementById(id);
@@ -26,7 +27,7 @@ async function start() {
 	const S = await loadSculpt(), geo = new BufferGeometry(), at = (n, a, s, norm = false) => geo.setAttribute(n, new BufferAttribute(a, s, norm));
 	/** Four-wide streams of one type share a buffer: WebGPU promises only eight. */
 	const weave = (Type, list) => { const k = list.length, a = new Type(S.nv * 4 * k), b = new InterleavedBuffer(a, 4 * k); list.forEach(([n, src, norm], j) => { for (let i = 0; i < S.nv; i++) for (let c = 0; c < 4; c++) a[(i * k + j) * 4 + c] = src[i * 4 + c]; geo.setAttribute(n, new InterleavedBufferAttribute(b, 4, j * 4, !!norm)); }); };
-	at("position", S.position, 3); at("normal", S.normal, 3); weave(Uint8Array, [["data", S.data, true], ["ids", S.ids], ["boneA", S.boneA], ["boneB", S.boneB], ["limb", S.limb]]); weave(Uint16Array, [["wA", S.wA, true], ["wB", S.wB, true], ["mark", S.mark, true]]);
+	at("position", S.position, 3); at("normal", S.normal, 3); weave(Uint8Array, [["data", S.data, true], ["ids", S.ids], ["boneA", S.boneA], ["boneB", S.boneB], ["limb", S.limb]]); weave(Uint16Array, [["wA", S.wA, true], ["wB", S.wB, true], ["mark", S.mark, true], ["pat", S.pat, true], ["patN", S.patN, true]]);
 	geo.setIndex(new BufferAttribute(S.index, 1)); geo.boundingSphere = new Sphere(new Vector3(0, 3, 0), 9);
 	const scene = new Scene(), cam = new PerspectiveCamera(12.2, 1, 8, 90), guy = new Mesh(geo, clayMaterial(makeDetail(), await makePrints()));
 	scene.background = new Color(0x808080);
@@ -63,7 +64,7 @@ async function start() {
 		U.boil.value.set(h(12.9898), h(78.233), h(37.719), st.match ? 0 : 0.0026);
 		if (!st.match && !st.twos) U.boil.value.set(1, 2, 3, 0.0026);
 		U.redo.value = st.match || !st.twos || reduce ? 0 : handled(t); // between poses somebody's thumbs have been at him
-		U.contact.value.set(P.x, P.z, 1.12 * P.sy ** -0.5 * (1 + P.belly * 0.7), Math.exp(-P.y * 9)); U.fist.value.set(...P.spread.map((s) => clamp(1 - (s + 0.45) / 0.5, 0, 1)), 0); U.wet.value = st.match ? 0 : clamp((Math.max(P.eye[1].pupil, 0)) * 3, 0, 1); U.poke.value = live.poke; U.tail.value.set(...tailAxis, clamp(P.curl * 1.6 - 0.6, 0, 1)); L.time.value = tick % 97;
+		U.flat.value = flatness(P.sy); U.contact.value.set(P.x, P.z, 1.12 * P.sy ** -0.5 * (1 + P.belly * 0.7) * (1 + 0.12 * U.flat.value), Math.exp(-P.y * 9)); U.fist.value.set(...P.spread.map((s) => clamp(1 - (s + 0.45) / 0.5, 0, 1)), 0); U.wet.value = st.match ? 0 : clamp((Math.max(P.eye[1].pupil, 0)) * 3, 0, 1); U.poke.value = live.poke; U.tail.value.set(...tailAxis, clamp(P.curl * 1.6 - 0.6, 0, 1)); L.time.value = tick % 97;
 		{ const m = st.match || st.flat ? 0 : mood(t), d = Math.max(0, -m), w = Math.max(0, m); L.mood.value = m; U.keyC.value.set(1 - 0.07 * d, 0.972 - 0.02 * d + 0.004 * w, 0.93 + 0.05 * d - 0.05 * w); U.fillI.value = 0.24 * (1 - 0.35 * d + 0.25 * w); }
 		upload(eyeInfo, COS.map((c, i) => c + (-0.1 - c) * clamp((P.eye[i].ball - 1) * 2.2, 0, 1)), P.eye.map((e) => 1 + clamp(e.pupil, -0.84, 0.65)), P.eye.map((e) => e.ball));
 		{ // the shadow's own camera widens for the leap; its softness keeps its size on the table
@@ -72,11 +73,16 @@ async function start() {
 		sun.shadow.needsUpdate = true;
 	}
 	/** A long lens, square on. Fits the whole performance, standing or stretched, into any window. */
-	const view = () => { const R = st.react ?? live.react, c = camera(st.t), k = R && R.k === 0 ? sstep(0.1, 0.22, R.u) * (1 - sstep(1.0, 1.5, R.u)) : 0; return [c[0] + (Math.max(c[0], 9.2) - c[0]) * k, c[1]]; };
+	const view = () => { // [height, least width, the width he really needs, a step aside]; a poke needs more of both
+		const R = st.react ?? live.react, c = camera(st.t), on = (a, b, y, z) => sstep(a, b, R.u) * (1 - sstep(y, z, R.u)), more = (v, to, k) => v + (Math.max(v, to) - v) * k;
+		if (!R) return c; const w = [on(0, 0.07, 1.0, 1.5), on(0, 0.08, 2.2, 2.5), 0][R.k];
+		return [more(c[0], 9.2, R.k === 0 ? on(0.1, 0.22, 1.0, 1.5) : 0), c[1], more(c[2], 8.4, w), c[3] + (-0.2 - c[3]) * w * (c[2] < 8.4 ? 1 : 0)];
+	};
 	function frame() {
-		const w = innerWidth, h = innerHeight, a = w / h, [tall, wide] = st.match ? [6.4, 6.5] : st.t0 >= 0 ? [7.5, 6.5] : view(), bar = still ? 0 : 66, room = h / (h - Math.min(bar, h * 0.3)), need = st.match ? tall : Math.max(tall * room, wide / a), d = 34; // the controls get their own strip under his feet
+		const w = innerWidth, h = innerHeight, a = w / h, [tall, least, slim = 0, aside = 0] = st.match ? [6.4, 6.5] : st.t0 >= 0 ? [7.5, 6.5] : view(), wide = Math.max(least, slim), bar = still ? 0 : 66, room = h / (h - Math.min(bar, h * 0.3)), need = st.match ? tall : Math.max(tall * room, wide / a), d = 34; // the controls get their own strip under his feet
 		cam.aspect = a; cam.fov = (2 * Math.atan(need / st.zoom / 2 / d)) / DEG;
-		const x = st.match ? 0.3 : st.cx, y = st.match ? num("cy", 2.77) : (st.cy ?? tall / 2 - 0.55 - (tall * (room - 1)) / 2);
+		const x = st.match ? 0.3 : st.cx + aside * clamp((wide / a / (tall * room) - 0.9) * 10, 0, 1), // only where the width decides
+			 y = st.match ? num("cy", 2.77) : (st.cy ?? tall / 2 - 0.55 - (tall * (room - 1)) / 2);
 		cam.position.set(st.match ? num("cx", x) : x, y + Math.sin(st.pitch) * d, Math.cos(st.pitch) * d); cam.lookAt(cam.position.x, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 	}
 	let dpr = Math.min(devicePixelRatio || 1, 2), tier = 1;

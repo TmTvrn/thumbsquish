@@ -29,14 +29,14 @@ const out: Shell = {
     o.arc('lift', HANDLE + 0.56, HANDLE + 0.9, 0.14, 0.14, 'fired', { group: 'lift', look: 'shard' }), o.arc('hoist', HANDLE - 0.86, HANDLE - 0.5, 0.22, 0.22, 'fired', { group: 'hoist', look: 'ruler' }),
     o.arc('handle', HANDLE_FROM[0], HANDLE_TO[0], HANDLE_FROM[1], HANDLE_TO[1], 'firm', { depth: 1.7, look: 'handle' }),
     o.ledge('h1', HANDLE, 0.4, 3.6, 5.2), o.ledge('h2', HANDLE, -3.7, -0.2, 9.4), o.ledge('h3', HANDLE, -0.4, 3.0, 12.4), o.ledge('h0', HANDLE, -1.7, -0.3, 6.5),
-    o.ledge('brush', HANDLE, 5.6, 7.8, 13.6, 13.6, 'fired', { group: 'brush', look: 'brush' }),
+    o.ledge('brush', HANDLE, 5.6, 7.8, 13.5, 13.5, 'fired', { group: 'brush', look: 'brush' }),
     // ---- DRY: a safe place to leave clay, then nothing that holds a big lump
-    o.ledge('b0', DRY, -4.6, -3.1, 5.5), o.ledge('b1', DRY, -2.4, 2.2, 6.1, 6.1, 'dry', { depth: 1.25 }), o.ledge('b2', DRY, 2.9, 4.0, 7.6, 7.6, 'dry'), o.ledge('b4', DRY, -1.9, 2.3, 9.0, 9.0, 'dry', { depth: 1.25 }), o.ledge('b3', DRY, -1.6, 0.1, 10.6, 10.6, 'fired', { look: 'shard' }),
+    o.ledge('b0', DRY, -4.6, -3.1, 5.5), o.ledge('b1', DRY, -2.4, 2.2, 6.1, 6.1, 'dry', { depth: 1.25 }), o.ledge('b2', DRY, 2.9, 4.0, 7.6, 7.6, 'dry'), o.ledge('b4', DRY, -1.9, 2.3, 9.0, 9.0, 'dry', { depth: 1.25 }), o.ledge('b3', DRY, -2.0, 0.9, 10.6, 10.6, 'fired', { look: 'shard' }),
     o.ledge('b5', DRY, 0.9, 3.0, 12.4), o.ledge('bs', DRY, -2.7, 2.4, 3.6),
     ...[0, 1, 2].map((k) => o.arc(`shard${k}`, DRY + 0.24 + k * 0.18, DRY + 0.4 + k * 0.18, 0.12 + 0.04 * k, 0.12 + 0.04 * k, 'fired', { group: `shard${k}`, look: 'shard', depth: 1 })),
     // ---- SLIP: the Potter's tools
     o.ledge('s1', SLIP, -2.0, -0.1, 1.7), o.ledge('s2', SLIP, -0.6, 1.8, 3.4), o.ledge('s3', SLIP, 2.4, 3.9, 5.0, 5.0, 'firm', { look: 'rib' }), o.ledge('s4', SLIP, -2.9, 1.5, 6.5, 6.5, 'firm', { look: 'ruler' }),
-    o.ledge('s5', SLIP, -3.6, -0.6, 8.3), o.ledge('scale', SLIP, 1.9, 3.8, 13.9, 13.9, 'fired', { group: 'scale', look: 'string' }), o.ledge('s6', SLIP, -5.4, -4.2, 9.9), o.ledge('s7', SLIP, -3.8, -0.6, 11.7), o.ledge('s8', SLIP, -3.8, -2.2, 4.5),
+    o.ledge('s5', SLIP, -3.6, -0.6, 8.3), o.ledge('scale', SLIP, 1.7, 4.3, 13.5, 13.5, 'fired', { group: 'scale', look: 'string' }), o.ledge('s6', SLIP, -5.4, -4.2, 9.9), o.ledge('s7', SLIP, -3.8, -0.6, 11.7), o.ledge('s8', SLIP, -3.8, -2.2, 4.5),
     // ---- shoulder, neck, rim
     // two bites out of the ring, so there is always a way back down: over the handle, and over the scales
     o.arc('shoulder', HANDLE + 0.16, SLIP - 1.16 + TAU, 15.2, 15.2, 'firm', { depth: 0.95 }), o.arc('shoulder2', SLIP - 0.86, HANDLE - 0.14, 15.2, 15.2, 'firm', { depth: 0.95 }),
@@ -86,14 +86,15 @@ const things: ThingDef[] = [
     ['throw', DRY, -3.8, 5.95], ['spring', DRY, 1.9, 12.8], ['plate', SLIP, -2.6, 8.7], ['gift', SLIP, -1.4, 12.2], ['pull', SLIP, -3.0, 12.2], ['slam', SLIP, -4.3, 0.3], ['door', DOOR, -2.9, 15.6], ['pull', DOOR, -5.6, 15.6], ['pull', OUT, -1.7, 18.6],
   ] as [string, number, number, number][]).map(([art, side, x, y], k): ThingDef => ({ id: `hint-${art}${k}`, kind: 'hint', art, ...o.at(side, x, y) })),
   // ---- drawings that run when he runs
+  { id: 'hint-shade', kind: 'hint', art: 'plate', ...n.at(4.65, 0, 18.7) }, { id: 'hint-shade2', kind: 'hint', art: 'plate', ...n.at(-2.75, 0, 8.4), s: 0.8 },
   // early: a child's hands make a small lump with three eyes. Late: it is left behind. In between, whatever is going on
   { id: 'making', kind: 'frieze', art: 'making', span: 0.62, ...o.at(DOOR, 0.35, 0.95) }, { id: 'goats', kind: 'frieze', art: 'goat', span: 1.45, ...o.at(HANDLE, 0.4, 2.3) }, { id: 'runner', kind: 'frieze', art: 'runner', span: 0.95, ...o.at(DRY, 0.0, 4.1), s: 0.9 },
   { id: 'wheels', kind: 'frieze', art: 'wheel', span: 0.5, ...o.at(DOOR, -0.6, 6.6) }, { id: 'fish', kind: 'frieze', art: 'fish', span: 0.36, ...o.at(SLIP, 0.7, 6.95) }, { id: 'hands', kind: 'frieze', art: 'hands', span: 0.7, ...o.at(HANDLE, 1.4, 13.0) },
   { id: 'herd', kind: 'frieze', art: 'herd', span: 1.7, ...o.at(DRY, 0.6, 15.75) }, { id: 'shelves', kind: 'frieze', art: 'shelf', span: 1.0, ...o.at(DOOR, 3.4, 15.75) },
-  { id: 'dark', kind: 'frieze', art: 'night', span: 0.8, ...n.at(3.6, 0, 13.6) }, { id: 'her', kind: 'frieze', art: 'finial', span: 0.6, ...n.at(1.6, 0, 12.6) }, { id: 'deep', kind: 'frieze', art: 'fish', span: 1.4, ...n.at(4.6, 0, 3.6) },
-  { id: 'left', kind: 'frieze', art: 'forgotten', span: 0.9, ...o.at(3.05, 0, 18.75) }, { id: 'birds', kind: 'frieze', art: 'birds', span: 1.3, ...o.at(0.1, 0, 19.0) }, { id: 'three', kind: 'frieze', art: 'friends', span: 1.3, ...o.at(2.5, 0, 22.3) },
+  { id: 'dark', kind: 'frieze', art: 'night', span: 0.8, ...n.at(3.6, 0, 13.6) }, { id: 'her', kind: 'frieze', art: 'finial', span: 0.6, ...n.at(1.6, 0, 12.6) }, { id: 'deep', kind: 'frieze', art: 'fish', span: 1.4, ...n.at(4.6, 0, 3.8) },
+  { id: 'left', kind: 'frieze', art: 'forgotten', span: 0.9, ...o.at(3.17, 0, 18.75) }, { id: 'birds', kind: 'frieze', art: 'birds', span: 1.3, ...o.at(0.1, 0, 19.0) }, { id: 'three', kind: 'frieze', art: 'friends', span: 1.3, ...o.at(2.5, 0, 22.3) },
   // ---- doors and checkpoints
-  { id: 'check-pan', kind: 'check', ...o.at(DOOR, -0.2, 0) }, { id: 'check-porch', kind: 'check', ...o.at(DOOR, 0.9, 9.4) }, { id: 'check-in', kind: 'check', ...n.at(0, 1.0, 9.4) }, { id: 'check-in2', kind: 'check', ...n.at(3.55, 0, 13.0) },
+  { id: 'check-pan', kind: 'check', ...o.at(DOOR, 1.5, 0) }, { id: 'check-porch', kind: 'check', ...o.at(DOOR, 0.9, 9.4) }, { id: 'check-in', kind: 'check', ...n.at(0, 1.0, 9.4) }, { id: 'check-in2', kind: 'check', ...n.at(3.55, 0, 13.0) },
   { id: 'check-shoulder', kind: 'check', ...o.at(DOOR, 0, 15.2) }, { id: 'check-shoulder2', kind: 'check', ...o.at(DRY, 0, 15.2) }, { id: 'check-neck', kind: 'check', ...o.at(OUT, 0.8, 18.2) }, { id: 'check-neck2', kind: 'check', ...o.at(BITE, 1.9, 21.7) },
   // ---- HANDLE: the plate that lifts the way up
   { id: 'plate1', kind: 'plate', ...o.at(HANDLE, 0.8, 0), need: 1, flag: 'lift', w: 1.8 }, { id: 'lifter', kind: 'mover', ...o.at(HANDLE, 3.4, 0), group: 'lift', flag: 'lift', dy: 5.1 },
@@ -104,13 +105,14 @@ const things: ThingDef[] = [
   { id: 'wire1', kind: 'wire', ...o.at(SLIP, -0.7, 6.95), span: 0.3, period: 3.4 },
   { id: 'slip1', kind: 'slip', ...o.at(SLIP, 0.6, 6.2), y1: 0, w: 1.1 }, { id: 'slip2', kind: 'slip', ...o.at(SLIP, 4.6, 10.8), y1: 0, w: 0.9 },
   { id: 'sponge1', kind: 'sponge', ...o.at(SLIP, -2.9, 0) }, { id: 'sponge2', kind: 'sponge', ...n.at(4.0, 0, 2.4) },
-  { id: 'plate2', kind: 'plate', ...o.at(SLIP, -2.4, 8.3), need: 3, flag: 'scale', w: 2.0 }, { id: 'scaler', kind: 'mover', ...o.at(SLIP, 2.8, 13.9), group: 'scale', flag: 'scale', dy: -5.0 },
+  { id: 'plate2', kind: 'plate', ...o.at(SLIP, -2.4, 8.3), need: 3, flag: 'scale', w: 2.0 }, { id: 'scaler', kind: 'mover', ...o.at(SLIP, 2.8, 13.5), group: 'scale', flag: 'scale', dy: -4.6 },
   
   { id: 'slip3', kind: 'slip', ...o.at(3.75, 0, 21.3), y1: 18.2, w: 0.9 }, { id: 'slip4', kind: 'slip', ...o.at(1.75, 0, 21.3), y1: 18.2, w: 0.9 }, { id: 'wire2', kind: 'wire', ...o.at(0.1, 0, 22.15), span: 0.32, period: 3.4 }, { id: 'needle1', kind: 'needle', ...o.at(4.4, 0, 22.8) },
-  // ---- inside
-  { id: 'water', kind: 'water', shell: 'in', u: 0, y: 3.1 }, { id: 'moonbeam', kind: 'prop', model: 'moonbeam', ...n.at(Math.PI, 0, 2.4) },
+  // ---- inside. The way out at the top is shuttered; the weight that lifts the shutter hangs by the plate, on the other side, straight below the climb
+  { id: 'plate3', kind: 'plate', ...n.at(-2.42, 0, 8), need: 1, flag: 'shade', w: 1.6 },
+  { id: 'water', kind: 'water', shell: 'in', u: 0, y: 3.5 }, { id: 'moonbeam', kind: 'prop', model: 'moonbeam', ...n.at(Math.PI, 0, 2.4) },
   // ---- who is here
-  { id: 'crust', kind: 'friend', who: 'crust', ...o.at(DRY, -0.9, 10.6) }, { id: 'cutout', kind: 'friend', who: 'cutout', ...o.at(HANDLE, -0.7, 9.4) }, { id: 'slice', kind: 'friend', who: 'slice', ...o.at(SLIP, 3.0, 13.9), group: 'scale' },
+  { id: 'crust', kind: 'friend', who: 'crust', ...o.at(DRY, -1.2, 10.6) }, { id: 'cutout', kind: 'friend', who: 'cutout', ...o.at(HANDLE, -0.7, 9.4) }, { id: 'slice', kind: 'friend', who: 'slice', ...o.at(SLIP, 3.5, 13.5), group: 'scale' },
   { id: 'finial', kind: 'finial', ...o.at(DOOR, 2.2, 15.2) },
   // ---- thumbprints: each can be noticed from somewhere you will be anyway
   { id: 'print-rib', kind: 'print', ...o.at(DOOR, 2.75, 2.9), art: 'sun' }, // on top of the thing you just crawled under
@@ -118,7 +120,7 @@ const things: ThingDef[] = [
   { id: 'print-fall', kind: 'print', ...o.at(SLIP, 0.6, 3.4), art: 'cat' }, // the fall parts round something
   { id: 'print-sponge', kind: 'print', ...o.at(SLIP, -3.0, 4.5), art: 'whale' }, // straight above the sponge
   { id: 'print-small', kind: 'print', ...n.at(-0.93, 0, 6.5), art: 'hedgehog' }, // under the lid: only for a small him
-  { id: 'print-moon', kind: 'print', ...n.at(Math.PI, 0, 2.4), art: 'balloon' }, // the moon shows it, at the bottom of the water
+  { id: 'print-moon', kind: 'print', ...n.at(Math.PI, 0, 2.55), art: 'balloon' }, // the moon shows it, at the bottom of the water
   { id: 'print-shard', kind: 'print', ...n.at(-1.25, 0, 12.2), art: 'flower' }, // you see it the moment you come in
   { id: 'print-neck', kind: 'print', ...o.at(0.72, 0, 23.3), art: 'snowman' }, // all the birds fly up to it
   // ---- the floor and the shelf
@@ -129,7 +131,7 @@ const things: ThingDef[] = [
 
 export const pot: Level = {
   id: 'pot', name: 'The Unfinished Pot', start: o.at(DOOR, -0.2, 0.02), shells: { out, in: inn, shelf, floor },
-  doors: [{ id: 'hole', a: o.at(DOOR, 0, 9.4), b: n.at(0, 0, 9.4), r: 0.8 }, { id: 'window', a: o.at(DOOR, -1.6, 15.2), b: n.at(6.2, 0, 15.2), r: 0.8 }, { id: 'window2', a: o.at(OUT, 0, 18.2), b: n.at(TAU - OUT, 0, 18.2), r: 0.8 }, { id: 'mouth', a: { shell: 'out', u: 0.9, y: 25 }, b: { shell: 'in', u: 1.1, y: 8.6 }, r: 0.8, flag: 'mouth' }],
+  doors: [{ id: 'hole', a: o.at(DOOR, 0, 9.4), b: n.at(0, 0, 9.4), r: 0.8 }, { id: 'window', a: o.at(DOOR, -1.6, 15.2), b: n.at(6.2, 0, 15.2), r: 0.8 }, { id: 'window2', a: o.at(OUT, 0, 18.2), b: n.at(TAU - OUT, 0, 18.2), r: 0.8, flag: 'shade' }, { id: 'mouth', a: { shell: 'out', u: 0.9, y: 25 }, b: { shell: 'in', u: 1.1, y: 8.6 }, r: 0.8, flag: 'mouth' }],
   things,
   zones: [
     { id: 'inside', shell: 'in', u0: 0, u1: TAU, y0: 0, y1: 26, music: 'inside', mood: 0.8 },
