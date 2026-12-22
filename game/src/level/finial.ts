@@ -22,7 +22,7 @@ function placesOf(w: World): Place[] {
   places.set(w.level, p); return p;
 }
 /** Could he (or the player) see this place now? Half the pot faces us. */
-const inSight = (w: World, p: { shell: string; u: number; y: number }, pad = 0) => { const s = w.level.shells[p.shell], at = w.shot ?? w.hero, u = w.shot ? w.shot.u : w.front ?? w.hero.u; return at.shell === p.shell && Math.abs(delta(s, p.u, u)) < 1.62 + pad && Math.abs(p.y - (w.shot ? w.shot.y : w.hero.y + 1.5)) < (w.shot ? w.shot.view / 2 + 1 : 5) + pad * 3; };
+const inSight = (w: World, p: { shell: string; u: number; y: number }, pad = 0) => { const s = w.level.shells[p.shell], at = w.shot ?? w.hero, u = w.shot ? w.shot.u : w.front ?? w.hero.u; return at.shell === p.shell && Math.abs(delta(s, p.u, u)) < 1.62 + pad && Math.abs(p.y - (w.shot ? w.shot.y : w.hero.y + 1.5)) < (w.shot ? w.shot.view / 2 + 1 : 6.6) + pad * 3; };
 
 export function finial(w: World, tale: Tale, dt: number) {
   const f = tale.finial, h = w.hero, t = f.t; if (f.done) return;
