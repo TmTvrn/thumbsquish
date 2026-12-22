@@ -14,8 +14,8 @@ export const CLIPS = [
   { id: 'hero-call', ...gym('goat', 0), still: true, cam: ['me', 2.4, 1.1, 7], pre: 't0.12 w0.6 t0.12 w0.6 t0.12 w0.8', do: 'w0.3 c0.1 w2.4' },
   { id: 'hero-sizes', ...gym('goat', 0), cam: ['me', 0, 0.5, 2.4], do: 'w0.4', each: `const n=5-Math.min(4,Math.floor(k/0.9));w.hero.size=n;`, do: 'w5.2' },
   { id: 'hero-small', ...gym('goat', 0), size: 1, cam: ['me', 0.2, 0.75, 3], pre: 'w0.4', do: 'w0.7 r1.1 r+j0.25 r0.6 w0.8' },
-  { id: 'hero-ow', at: ['wire1', -2.2], cam: ['wire1', -0.6, 0.7, 3.6], do: 'w0.3 r1.1 w1.9' },
-  { id: 'hero-splat', level: 'cast', at: ['goat', 1.2, 13], still: true, cam: [{ shell: 'out', u: 0.24, y: 5 }, 0, 0.8, 3.4], do: 'w3.4', js: `Object.assign(w.hero,{y:16,vy:0,on:null,mode:'air'});` },
+  { id: 'hero-ow', at: ['wire1', -1.7], cam: ['me', 0, 0.6, 3.4], pre: 'w0.9', do: 'w0.2 r0.5 w1.9' },
+  { id: 'hero-splat', bot: [118.2, 121] },
   // ---- Thumbsquish: acting
   act('act-asleep', 'asleep'), act('act-wake', 'wake', 4.2), act('act-wonder', 'wonder'), act('act-peek', 'peek', 3.4), act('act-cheer', 'cheer', 2.9), act('act-sad', 'sad'), act('act-effort', 'effort', 2.7), act('act-pretend', 'pretend'), act('act-thumb', 'thumb', 3), act('act-squished', 'squished', 3.6),
   // ---- the offcuts and the white one

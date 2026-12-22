@@ -8,7 +8,7 @@ const [dir = 'shots/gallery'] = argv, S = 480, jobs = Number(opt.jobs ?? 2), FPS
 const only = opt.only?.split(','), todo = CLIPS.filter((c) => (only ? only.includes(c.id) : !existsSync(join(dir, `${c.id}.mp4`))));
 if (opt.worker === undefined) {
   await Promise.all(Array.from({ length: jobs }, (_, n) => new Promise((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), dir, '--worker', String(n), '--jobs', String(jobs), '--only', todo.map((c) => c.id).join(',')], { stdio: 'inherit' }).on('exit', ok))));
-  if (opt.sheet) { const have = todo.filter((c) => existsSync(join(dir, `${c.id}.mp4`))), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1500, height: 400 } }), fs = await import('node:fs'), pic = (f) => `data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}`;
+  if (opt.sheet) { const have = todo.filter((c) => existsSync(join(dir, `${c.id}.mp4`))), b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }), p = await b.newPage({ viewport: { width: 1500, height: 400 } }), fs = await import('node:fs'), pic = (f) => `data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}`;
     for (const c of have) spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(dir, `${c.id}.mp4`), '-vf', 'thumbnail=1,scale=180:-1,select=not(mod(n\\,8)),tile=8x1', '-frames:v', '1', join(dir, `_${c.id}.jpg`)]);
     await p.setContent(`<body style="margin:0;background:#111;color:#fff;font:11px sans-serif">${have.map((c) => `<div>${c.id}</div><img style="width:1500px;display:block" src="${pic(join(dir, `_${c.id}.jpg`))}">`).join('')}`); await p.screenshot({ path: opt.sheet, fullPage: true }); await b.close(); for (const c of have) rmSync(join(dir, `_${c.id}.jpg`), { force: true }); }
   process.exit(0);
