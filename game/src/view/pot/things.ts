@@ -1,9 +1,9 @@
 /** src/view/pot/things.ts: what the potter left about: plates, sponges, needles, the wire, tags, falls of slip, water, the pedal, and the wheel itself. */
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardNodeMaterial, PlaneGeometry, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Vector3 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { TAU, clamp, damp, mix, smooth, wrap, type Frame, type Shell, type Thing, type World } from '../../types';
 import { WALK, place, wallR as wallOf } from '../../geom';
-import { dress, weave } from '../clay';
+import { WELL, dress, weave } from '../clay';
 import { ENV, type Stage } from '../stage';
 import { potShape } from '../studio';
 import { relief } from './map';
@@ -33,7 +33,7 @@ const PROPS: Record<string, (k: Kit, r: () => number) => void> = {
 interface Item { o: Group; t: Thing; s: Shell; tick?(w: World, f: Frame): void; r: number; reach: number }
 
 export class Things {
-  items: Item[] = []; private clock = uniform(0); private waters: { m: Mesh; t: Thing; s: Shell; lvl: any }[] = [];
+  items: Item[] = []; private clock = uniform(0); private waters: { m: Mesh; t: Thing; s: Shell; lvl: any; face: Mesh }[] = [];
   constructor(private stage: Stage, w: World) { for (const t of w.things) this.make(t, w); this.wheel(w); }
   private put(t: Thing, o: Group, tick?: Item['tick'], back = 0, reach = 3) { const s = this.stage, sh = this.shells[t.shell]; (sh.flat ? s.scene : s.pot).add(o); this.items.push({ o, t, s: sh, tick, r: sh.side * (WALK - back), reach }); return o; }
   private shells: Record<string, Shell> = {};
@@ -76,7 +76,7 @@ export class Things {
     const thick = (x: any, y: any) => { const n = texture(wv, vec2(x.mul(W * 0.16).add(sd), y.mul(0.045).add(clk.mul(0.012)))).level(0).w, n2 = texture(wv, vec2(x.mul(W * 0.1).add(sd * 0.37), y.mul(0.16).add(clk.mul(0.075)))).level(0).w, e = float(1).sub(x.abs().pow(2.5)).max(0), foot = smoothstep(y1 + 0.8, y1 + 0.15, y), fold = sin(y.mul(2.6).add(clk.mul(1.9)).add(n.mul(9)).add(x.mul(x).mul(-2.2))).mul(0.5).add(0.5); return e.mul(n.mul(0.34).add(n2.mul(0.1)).add(fold.mul(fold).mul(0.06)).add(foot.mul(0.17)).sub(0.05)).sub(0.03); };
     m.positionNode = Fn(() => { const r = q.z.add(thick(fl.x, fl.y).mul(s.side)); return vec3(r.mul(sin(q.x)), q.y, r.mul(cos(q.x))); })();
     const e = 0.05, th = thick(fx.x, fx.y).toVar(), dx = thick(fx.x.add(e), fx.y).sub(thick(fx.x.sub(e), fx.y)).div(e * W), dy = thick(fx.x, fx.y.add(e)).sub(thick(fx.x, fx.y.sub(e))).div(2 * e), T = vec3(cos(fx.z), 0, sin(fx.z).negate()).mul(s.side), N = vec3(sin(fx.z), 0, cos(fx.z)).mul(s.side), n = normalize(N.sub(T.mul(dx.clamp(-1.5, 1.5))).sub(vec3(0, dy.clamp(-1.2, 1.2), 0)));
-    m.normalNode = cameraViewMatrix.transformDirection(modelWorldMatrix.transformDirection(n)); m.colorNode = vec4(tmix(vec3(0.075, 0.03, 0.017), vec3(0.27, 0.135, 0.08), smoothstep(-0.01, 0.2, th)).mul(s.side < 0 ? vec3(0.8, 1.5, 2.4) : vec3(1)), 1); m.roughnessNode = tmix(float(0.12), float(0.24), smoothstep(0.02, 0.2, th)); m.side = 2; if (s.side < 0) m.envNode = pmremTexture(ENV.well);
+    m.normalNode = cameraViewMatrix.transformDirection(modelWorldMatrix.transformDirection(n)); m.colorNode = vec4(tmix(vec3(0.075, 0.03, 0.017), vec3(0.27, 0.135, 0.08), smoothstep(-0.01, 0.16, th)).mul(1.15).mul(s.side < 0 ? vec3(0.8, 1.5, 2.4) : vec3(1)), 1); m.roughnessNode = tmix(float(0.1), float(0.2), smoothstep(0.02, 0.2, th)); m.side = 2; m.envNode = pmremTexture(s.side < 0 ? ENV.well : ENV.room).mul(1.9);
     const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; const o = new Group(); o.add(mesh); o.userData.free = true; this.put(t, o, undefined, 0, H + 3);
   }
   /** Black water at the bottom of the pot, with the round moonlit opening lying in it. */
@@ -85,7 +85,10 @@ export class Things {
     const m = new MeshStandardNodeMaterial(), lvl = uniform(wallR(s, t.y)), p: any = positionGeometry, x = varying(p.x.mul(lvl)), z = varying(p.z.mul(lvl)), clk = this.clock; m.positionNode = vec3(p.x.mul(lvl.add(0.25)), 0, p.z.mul(lvl.add(0.25)));
     const w1 = sin(x.mul(1.7).add(clk.mul(0.7)).add(sin(z.mul(1.1).sub(clk.mul(0.4))))), w2 = sin(z.mul(2.3).sub(clk.mul(0.9)).add(x.mul(0.8))), n = normalize(vec3(w1.mul(0.02).add(w2.mul(0.012)), 1, w2.mul(0.022).add(w1.mul(0.01)))); m.normalNode = (TSL as any).cameraViewMatrix.transformDirection((TSL as any).modelWorldMatrix.transformDirection(n));
     m.colorNode = vec4(0.006, 0.008, 0.012, 1); m.roughnessNode = float(0.05); m.envNode = pmremTexture(ENV.well); const rad = x.mul(x).add(z.mul(z)).sqrt().div(lvl), wob = w1.mul(0.06).add(w2.mul(0.05)); m.emissiveNode = vec3(0.004, 0.007, 0.011).mul(smoothstep(0.35, 1.0, rad.add(wob))).mul(smoothstep(1.02, 0.9, rad).mul(0.6).add(0.4)).add(vec3(0.022, 0.04, 0.06).mul(smoothstep(0.42, 0.22, vec2(x.sub(0.3), z.add(0.5).mul(0.7)).length().div(lvl).add(wob)))); // the wall stands in it upside down, and the sky lies in the middle
-    const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = false; this.stage.pot.add(mesh); this.waters.push({ m: mesh, t, s, lvl });
+    m.maskNode = x.mul(sin(WELL.a)).add(z.mul(cos(WELL.a))).greaterThan(lvl.mul(CUT));
+    // where the pot is cut open the water is cut too: we look into it from the side, and it is black a hand below
+    const F = 10, fp = new Float32Array((F + 1) * 6), fg = new PlaneGeometry(1, 1, 1, F); fg.setAttribute('position', new BufferAttribute(fp, 3)); const fm = new MeshBasicNodeMaterial(), deep = varying(positionGeometry.y.negate()); fm.transparent = true; fm.depthWrite = false; fm.side = 2; fm.fragmentNode = vec4(tmix(vec3(0.01, 0.022, 0.036), vec3(0.0015, 0.003, 0.006), smoothstep(0, 1.3, deep)).add(vec3(0.03, 0.05, 0.075).mul(smoothstep(0.07, 0, deep))), smoothstep(-0.2, 2.2, deep).mul(0.45).add(0.5));
+    const face = new Mesh(fg, fm), mesh = new Mesh(g, m); face.renderOrder = 3; face.frustumCulled = false; mesh.frustumCulled = false; mesh.receiveShadow = false; this.stage.pot.add(mesh, face); this.waters.push({ m: mesh, t, s, lvl, face });
   }
   /** What carries it all: the shaft and the splash pan; the floor and the high shelf, where the level has them. */
   private frame: { o: Mesh; lo: number; hi: number }[] = [];
@@ -99,13 +102,14 @@ export class Things {
   update(w: World, f: Frame) {
     this.clock.value = f.t; const cam = f.cam;
     for (const c of this.frame) c.o.visible = w.level.shells[cam.shell].side > 0 && cam.y - cam.view * 0.7 < c.hi && cam.y + cam.view * 0.7 > c.lo;
-    for (const q of this.waters) { q.m.visible = q.t.shell === cam.shell; if (!q.m.visible) continue; q.m.position.y = q.t.y; q.lvl.value = wallR(q.s, q.t.y); }
+    for (const q of this.waters) { q.m.visible = q.face.visible = q.t.shell === cam.shell; if (!q.m.visible) continue; q.m.position.y = q.t.y; q.lvl.value = wallR(q.s, q.t.y); const g = q.face.geometry.getAttribute('position') as BufferAttribute, floor = Math.max(q.s.profile[0][0], q.t.y - 6), H = q.t.y - floor; q.face.position.y = q.t.y; q.face.rotation.y = cam.a; for (let i = 0; i < g.count; i++) { const y = (-H * (i >> 1)) / (g.count / 2 - 1), R = wallR(q.s, q.t.y + y) + 0.1; g.setXYZ(i, (i & 1 ? 1 : -1) * R * Math.sqrt(1 - CUT * CUT), y, R * CUT); } g.needsUpdate = true; }
     for (const q of this.items) {
       const t = q.t, s = q.s, vis = t.shell === cam.shell && (!!s.flat || (Math.abs(t.y - cam.y) < cam.view * 0.7 + q.reach && Math.abs(wrap((t.u - 0) * s.side - cam.a)) < 1.95)); q.o.visible = vis; if (!vis) continue;
       if (!q.o.userData.free) { const a = t.u * s.side, R = wallR(s, t.y) + q.r; q.o.position.set(...place(s, t.u, t.y, R)); q.o.rotation.y = s.flat ? 0 : a + (s.side < 0 ? Math.PI : 0); } q.tick?.(w, f);
     }
   }
 }
+const CUT = Math.cos(1.74);
 const r01 = (i: number) => (Math.sin(i * 12.9) * 437.5) % 1;
 const cone = (r: number, h: number) => { const g = new BufferGeometry(), N = 12, p: number[] = [], n: number[] = [], ix: number[] = []; for (let i = 0; i <= N; i++) { const a = (i / N) * TAU; p.push(Math.sin(a) * r, -h / 2, Math.cos(a) * r, Math.sin(a) * r * 0.12, h / 2, Math.cos(a) * r * 0.12); n.push(Math.sin(a), 0.05, Math.cos(a), Math.sin(a), 0.05, Math.cos(a)); if (i < N) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); } g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(n), 3)); g.setIndex(ix); return g; };
 const tagShape = () => { const g = new PlaneGeometry(0.52, 0.74, 6, 8), p = g.getAttribute('position') as BufferAttribute; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), c = smooth(0.18, 0.37, y); p.setXYZ(i, x * (1 - 0.42 * c), y, 0.05 * Math.sin(y * 5) * Math.abs(x) * 3); } g.computeVertexNormals(); const b = g.clone(), n = b.getAttribute('normal') as BufferAttribute, ix = b.getIndex()!, a = Array.from(ix.array).reverse(); b.setIndex(a); for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); return g; };

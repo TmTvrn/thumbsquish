@@ -74,7 +74,7 @@ export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
   const d = detail(), wv = weave(), big: any = texture(d, s.at.div(6)).toVar(), fine: any = texture(d, s.at.yx.div(2.5).add(0.31)).toVar(), wide: any = texture(wv, (s.cloud ?? s.at).div(15)).w.toVar(), cr: any = texture(wv, s.at.div(5)).toVar();
   const n0 = wide.sub(0.5).mul(0.9).add(cr.w.sub(0.5).mul(0.6)).add(big.w.sub(0.5).mul(0.35)).add(0.5).clamp(0.06, 1).toVar(); // which bits change first
   const front = (v: any) => smoothstep(n0.mul(0.62), n0.mul(0.62).add(0.34), v), wet = front(s.state.x).toVar(), dry = front(s.state.y).toVar(), fired = front(s.state.z).toVar(), g0 = s.state.w, glz = smoothstep(n0.mul(0.85), n0.mul(0.85).add(0.09), g0).toVar();
-  const thing = s.thing ? s.thing.w.toVar() : float(0), soft = thing.oneMinus(), strain = s.strain ?? float(0), up = clamp(s.N.y, 0, 1), ground = s.ground ?? float(0);
+  const thing = s.thing ? smoothstep(0.42, 0.58, s.thing.w.add(n0.sub(0.5).mul(0.7)).add(big.z.sub(0.5).mul(0.25))).toVar() : float(0), soft = thing.oneMinus(), strain = s.strain ?? float(0), up = clamp(s.N.y, 0, 1), ground = s.ground ?? float(0);
   if (s.env) m.envNode = pmremTexture(s.env);
   const cav = clamp(s.cav.add(big.z.sub(0.5).mul(0.9)), -1, 1).toVar(), grit = fine.z.sub(0.5).mul(2).toVar();
   // ---- cracks: hairlines on dry clay that open as it gives way
@@ -96,12 +96,13 @@ export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
   const low = clamp(cav.negate(), 0, 1), high = clamp(cav, 0, 1);
   alb = tmix(alb, pow(alb.max(1e-4), vec3(1.28)).mul(0.62), low.mul(0.85)); alb = tmix(alb, alb.mul(1.16).add(0.035), high.mul(dry.mul(0.2).add(0.6)).mul(wet.mul(0.7).oneMinus())); alb = alb.mul(grit.mul(0.2).mul(glz.oneMinus()).add(1)); // hollows are the same clay, deeper; crests dry first
   alb = tmix(alb, alb.mul(vec3(0.3, 0.22, 0.17)), crack); alb = tmix(alb, alb.mul(1.12).add(0.02), curl.mul(0.5)); alb = alb.mul(pud.mul(0.4).oneMinus());
-  if (s.thing) alb = tmix(alb, s.thing.xyz.mul(grit.mul(0.12).add(1)).mul(big.w.sub(0.5).mul(0.3).add(1)), thing);
+  if (s.thing) alb = tmix(alb, s.thing.xyz.div(s.thing.w.max(0.1)).mul(grit.mul(0.12).add(1)).mul(big.w.sub(0.5).mul(0.3).add(1)), thing);
   // ---- glaze: runs off the crests and lies thick in the hollows, darkest along its own edge
   const thick = clamp(float(0.62).sub(cav.mul(0.55)).sub(up.mul(0.1)), 0, 1), lip = smoothstep(n0.mul(0.85).add(0.32), n0.mul(0.85).add(0.06), g0), gc = s.glaze ?? vec3(...GLAZE.celadon), lum = dot(gc, vec3(0.3, 0.6, 0.1)), milk = smoothstep(0.5, 0.7, lum);
   const glass = tmix(tmix(tmix(gc.mul(1.35).add(0.02), vec3(0.4, 0.2, 0.09), high.mul(0.5)), gc.mul(0.62), thick), tmix(gc.mul(vec3(1, 0.93, 0.84)), gc.mul(vec3(0.93, 0.98, 1.02)), thick), milk); alb = tmix(alb, glass.mul(lip.mul(0.35).mul(milk.mul(0.6).oneMinus()).oneMinus()), glz);
   if (s.env) { // down in the pot: colours drain to moonlight, which falls in one broad slanting beam from the open top
     const w = positionWorld, bx = w.x.sub(w.y.sub(WELL.y).mul(0.24)).sub(0.4).div(2.7), beam = bx.mul(bx).negate().exp(); alb = tmix(alb.mul(1.5), vec3(1.15, 1.62, 2.05).mul(dot(alb, vec3(0.35, 0.55, 0.1))).add(vec3(0.004, 0.009, 0.015)), 0.62).mul(beam.mul(1.35).add(0.3).max(ground.min(1).mul(1.15))).mul(up.mul(0.4).oneMinus()); }
+  if (s.env) m.emissiveNode = alb.mul(vec3(0.045, 0.06, 0.085)).mul(up.oneMinus()).mul(s.occ); // the wet walls throw a little light back at each other
   m.colorNode = vec4(clamp(alb.mul(pow(s.occ, 0.85)), 0, 1), 1); m.aoNode = s.occ.mul(low.mul(0.45).oneMinus()).mul(crack.mul(0.7).oneMinus());
   let rough: any = float(0.74).add(grit.mul(-0.08)).add(n0.sub(0.5).mul(0.14)).sub(clamp(s.tone, 0, 1).mul(0.05)); rough = tmix(rough, 0.95, dry); rough = tmix(rough, float(0.2).add(n0.sub(0.5).mul(0.26)).add(high.mul(0.1)).add(grit.mul(-0.04)), wet); rough = tmix(rough, float(0.42).add(n0.sub(0.5).mul(0.2)), fired); if (s.hard) rough = tmix(rough, s.hard.x.add(n0.sub(0.5).mul(0.15)), thing);
   rough = tmix(rough, 0.05, pud); rough = tmix(rough, 0.09, glz); m.roughnessNode = clamp(rough, 0.05, 1); m.metalnessNode = s.hard ? s.hard.y.mul(thing).mul(glz.oneMinus()) : float(0);
