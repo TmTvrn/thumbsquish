@@ -1,5 +1,11 @@
 # Thumbsquish batch 1
 
+## Selected cast studies
+
+Keep the full images for C02, C05b, C07 and C09. C10 and C13 are face references only. Their crops preserve the original pixels. C10 uses 420 × 417 at (476, 155) and C13 uses 610 × 428 at (426, 166), measured from the top left.
+
+[Original generation prompts for the cast](https://github.com/stevencasteel/bubble-trouble/blob/6203a09/art/thumbsquish/batch-1/NOTES.md)
+
 ## T1a
 
 Reference attached — thumbsquish.jpg
@@ -135,12 +141,3 @@ Reference attached — thumbsquish.jpg
 ```text
 Wide landscape 16:9 full bleed high resolution. The Drum. Through the round open end of a huge slowly rolling wooden drum, fixed axial camera looking along its length. The circular inner wall is the running track. Little hero sprinting up the inner left curve in terror, reaching for a bright lime ball coming loose from the ceiling. His other small spent green wads plug the tips of dangerous inward copper teeth around the right inside rim, weighing that side down. Huge clear circular negative space. Warm russet and plum tones.. Real-time game screenshot look, photoreal miniature stop-motion set, everything hand-modelled from plasticine on a real workbench, visible fingerprints, soft window light, shallow depth of field, strong readable silhouettes, limited colour palette so the lime-green hero stands out. The hero is the exact creature in the reference image. No text, no HUD, no interface. Only one hero. Low, wide, slumped lime clay body with rough purple patches, striped spiral tail and three uneven purple rimmed stalk eyes. His spent clay is lime with purple patches and no face. All surfaces have irregular thumb-pressed planes of very different sizes. Compose as a playable moment with clear paths and legible action.
 ```
-
-## W8b
-
-Reference attached — thumbsquish.jpg
-
-```text
-Wide landscape 16:9 full bleed high resolution. The Drum. Through the round open end of a huge slowly rolling wooden drum, fixed axial camera looking along its length. The circular inner wall is the running track. Little hero sliding up the inner left curve in terror, reaching for a bright lime ball coming loose from the ceiling. His other small spent green wads plug the tips of dangerous inward copper teeth around the right inside rim, weighing that side down. Huge clear circular negative space. Warm russet and plum tones.. Real-time game screenshot look, photoreal miniature stop-motion set, everything hand-modelled from plasticine on a real workbench, visible fingerprints, soft window light, shallow depth of field, strong readable silhouettes, limited colour palette so the lime-green hero stands out. The hero is the exact creature in the reference image. No text, no HUD, no interface. Only one hero. Low, wide, slumped lime clay body with rough purple patches, striped spiral tail and three uneven purple rimmed stalk eyes. His spent clay is lime with purple patches and no face. All surfaces have irregular thumb-pressed planes of very different sizes. Compose as a playable moment with clear paths and legible action. Absolutely legless and footless slug blob as in reference. Slide on a single skirt of clay touching wood. No shoes, toes, legs, feet or knees. Two arms grabbing upward, fat flattened slug belly dragging with a green smear behind.
-```
-
