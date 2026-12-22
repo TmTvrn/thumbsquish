@@ -1,14 +1,15 @@
 /**
  * src/cast/scratch.ts: a line scratched into clay with a point, and the brushed dark slip it is scratched through.
- * A drawing is a list of strokes in units (x to the right, y up). A Plate turns drawings into one mesh lying on the wall.
+ * A drawing is a list of strokes in units (x to the right, y up). ink() makes it ready once; after that it is only laid down.
+ * Every drawing we can see is in one mesh (a Book, one draw); each has its own Plate in it, and only what changed is laid down again.
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshStandardNodeMaterial, type Object3D } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshStandardNodeMaterial, Vector4, type Object3D } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { wallR } from '../geom';
 import { clamp, type Shell } from '../types';
-import { detail } from '../view/clay';
-import * as Pot from '../view/pot';
-const { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp: tclamp, float, max: tmax, mix: tmix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, sin: tsin, smoothstep, texture, varying, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
+import { detail, frostAt } from '../view/clay';
+import { relief } from '../view/pot/map';
+const { atan, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp: tclamp, cos: tcos, float, int, length, max: tmax, mix: tmix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionLocal, sin: tsin, smoothstep, texture, uniformArray, varying, vec2, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
 
 /** p: x, y, x, y ... already smooth enough to join with straight lines. w: how wide the point is, in units. */
 export interface Stroke { p: number[]; w: number; /** how hard it was pressed, 0..1 */ d?: number; /** when it is drawn, 0..1 */ o?: number; /** which way the ends thin out: both (default), none, start, end */ e?: 0 | 1 | 2 | 3 }
@@ -35,13 +36,21 @@ export const put = (d: Drawing, x: number, y: number, k = 1, flip = 1, o0 = 0, o
 /** Give strokes their turn in the drawing-out, one after the other by length. */
 export const inTurn = (d: Drawing): Drawing => { const L = d.map((s) => { let l = 0.05; for (let i = 2; i < s.p.length; i += 2) l += Math.hypot(s.p[i] - s.p[i - 2], s.p[i + 1] - s.p[i - 1]); return l; }), all = L.reduce((a, b) => a + b, 0); let t = 0; return d.map((s, i) => { const o = t / all; t += L[i]; return { ...s, o }; }); };
 
+/** Travelling drawings slide smoothly from beat to beat without being laid down again: by how much, for each of a few at a time. 0 stands still. */
+export const SLIDE = Array.from({ length: 8 }, () => new Vector4()); const slides: any = uniformArray(SLIDE as any);
+
+/** Lets a thing win from whatever is less than `by` in front of it, without moving it. */
+export function nearer(m: MeshStandardNodeMaterial, by: number) { const view: any = modelViewMatrix.mul(vec4(positionLocal, 1)), near = view.xyz.mul(float(1).sub(float(by).div(view.xyz.length()))), c0: any = cameraProjectionMatrix.mul(view), c1: any = cameraProjectionMatrix.mul(vec4(near, 1)); m.vertexNode = vec4(c0.xy, c1.z.div(c1.w).mul(c0.w), c0.w); }
 /** One material for everything scratched, brushed or pressed into the wall. */
 let mat: MeshStandardNodeMaterial | null = null;
-export function scratchMaterial(): MeshStandardNodeMaterial {
+function scratchMaterial(): MeshStandardNodeMaterial {
   if (mat) return mat; const m = (mat = new MeshStandardNodeMaterial()), map = detail();
-  // mark: across the line -1..1, how far along in units, how deep, what it is (0 slip, 1 scratch, 2 thumb press). pen: when it is drawn, how fresh, spare
-  const mark: any = varying(attribute('mark', 'vec4')), side: any = varying(attribute('side', 'vec3')), nrm: any = attribute('normal', 'vec3'), p: any = varying(positionGeometry), v = mark.x, s = mark.y, depth = mark.z, fresh = varying(attribute('fresh', 'float')) as any;
-  const uv = attribute('at', 'vec2') as any, at = varying(uv) as any, g1: any = texture(map, at.div(2.3)).toVar(), g2: any = texture(map, at.mul(1.7)).toVar(), isLine = smoothstep(0.5, 0.6, mark.w).toVar();
+  // mark: across the line -1..1, how far along in units, how deep, what it is (0 slip, 1 scratch)
+  // pen: which way is across the line, how far along the wall, how fresh. wall: how it leans, which side of it we see (0: flat), which slide moves it
+  const mark: any = varying(attribute('mark', 'vec4')), pen: any = attribute('pen', 'vec4'), wall: any = attribute('wall', 'vec3'), v = mark.x, s = mark.y, depth = mark.z, fresh = varying(pen.w) as any;
+  const go: any = slides.element(int(wall.z)).x, P0: any = positionGeometry, flat = wall.y.abs().lessThan(0.5), sn = tsin(go), cs = tcos(go), round = vec3(P0.x.mul(cs).add(P0.z.mul(sn)), P0.y, P0.z.mul(cs).sub(P0.x.mul(sn))), P: any = flat.select(vec3(P0.x.add(go), P0.y, P0.z), round).toVar(), rr = length(P.xz).max(0.01), q = P.x.div(rr), c = P.z.div(rr), k = wall.y;
+  const nrm: any = flat.select(vec3(0, 0, 1), normalize(vec3(q.mul(k), wall.x.negate().mul(k), c.mul(k)))), side: any = varying(flat.select(vec3(pen.x, pen.y, 0), vec3(pen.x.mul(c).mul(k), pen.y, pen.x.mul(q).mul(k).negate())));
+  m.positionNode = P; const at = varying(vec2(pen.z, P0.y)) as any, g1: any = texture(map, at.div(2.3)).toVar(), g2: any = texture(map, at.mul(1.7)).toVar(), isLine = smoothstep(0.5, 0.6, mark.w).toVar();
   // --- the slip: brushed on in long strokes, thin and streaky where the brush ran dry (v: 0 middle .. 1 edge, s: 0 middle .. 1 end, both 1 = the end of the paint)
   const streak: any = texture(map, at.mul(vec3(0.05, 1.3, 0).xy)).w.sub(0.5).mul(2.2).toVar(), rag = streak.mul(0.26).add(g1.z.sub(0.5).mul(0.2)), left = float(1).sub(tmax(v.abs().add(rag.mul(0.5)), s.abs().add(rag))), slipA = smoothstep(0.0, 0.1, left).mul(tclamp(streak.mul(0.25).add(0.96), 0.6, 1)).mul(depth);
   const slip = vec3(0.058, 0.026, 0.017).mul(streak.mul(0.35).add(g1.z.mul(0.3)).add(0.85));
@@ -50,65 +59,108 @@ export function scratchMaterial(): MeshStandardNodeMaterial {
   const burr = smoothstep(edge, edge.add(0.12), a).mul(float(1).sub(smoothstep(0.72, 0.98, a))).toVar();
   const light = tmix(vec3(0.5, 0.29, 0.17), vec3(0.86, 0.66, 0.46), depth.mul(0.75).add(fresh.mul(0.25))).mul(g2.z.mul(0.5).add(0.74));
   const lineCol = tmix(slip.mul(1.5).add(vec3(0.02, 0.011, 0.007)), light, core), lineA = tmax(core.mul(tclamp(skip.oneMinus().add(depth).sub(0.3), 0.3, 1)), burr.mul(0.92)).mul(smoothstep(0, 0.12, depth));
-  m.colorNode = vec4(tmix(slip, lineCol, isLine), 1); m.opacityNode = tmix(slipA, lineA, isLine);
+  m.colorNode = vec4(tmix(slip, lineCol, isLine), 1);
+  // Finial's glaze runs over it like over everything else: over the slip at once, into the scratches a little later. What it leaves when it goes is a thin milky skin
+  const on: any = varying(P), turn: any = varying(wall.y), an: any = (atan as any)(on.x, on.z), ice: any = turn.greaterThan(0).select(frostAt(1, an, on.y), frostAt(-1, an, on.y)).mul(turn.abs().greaterThan(0.5).select(1, 0)).toVar(), sunk = tmix(ice.x, smoothstep(0.75, 1, ice.x).mul(smoothstep(0.5, 0, ice.w)).mul(0.88), isLine);
+  m.opacityNode = tmix(slipA, lineA, isLine).mul(sunk.oneMinus());
   const slope = v.sign().mul(burr.mul(1.1).sub(core.mul(smoothstep(0.1, 0.5, a)).mul(1.5))).mul(isLine).mul(depth.mul(0.6).add(0.5)), grain = side.mul(g1.x.sub(0.5)).mul(0.5).add(vec3(0, 1, 0).mul(g1.y.sub(0.5)).mul(0.5));
   m.normalNode = normalize(cameraViewMatrix.transformDirection((modelWorldMatrix as any).transformDirection(normalize((varying(nrm) as any).add(side.mul(slope)).sub(grain)))));
   m.roughnessNode = tmix(float(0.62).sub(streak.mul(0.1)), tmix(float(0.42), float(0.9), core), isLine); m.metalnessNode = float(0);
-  // it lies on the wall, but the wall is lumpy: draw it a hand's breadth nearer than it is, so no lump can swallow it
-  const view: any = modelViewMatrix.mul(vec4(positionGeometry, 1)), near = view.xyz.mul(float(1).sub(float(0.34).div(view.xyz.length()))), c0: any = cameraProjectionMatrix.mul(view), c1: any = cameraProjectionMatrix.mul(vec4(near, 1));
-  m.vertexNode = vec4(c0.xy, c1.z.div(c1.w).mul(c0.w), c0.w); void p;
+  nearer(m, 0.34); // it lies on the wall, but the wall is lumpy: draw it a hand's breadth nearer than it is, so no lump can swallow it
   m.transparent = true; m.depthWrite = false; m.side = DoubleSide; m.envMapIntensity = 0.6; return m;
 }
 
-const relief: (a: number, y: number) => number = (Pot as any).relief ?? (() => 0);
-const GX = 420, GY = 60, GY0 = 20;
+/** A drawing made ready: every point with its direction and how far along its line it is. Five numbers a point: x, y, tx, ty, l. */
+export interface Ink { n: number; from: Int32Array; p: Float32Array; w: Float32Array; d: Float32Array; o: Float32Array; e: Uint8Array }
+const BUF = new Float32Array(0);
+/** k scales it, about (x, y) = (0, 0). */
+export function ink(D: Drawing, k = 1): Ink {
+  D = D.filter((s) => s.p.length >= 4); const n = D.length, from = new Int32Array(n + 1), kept: number[] = [], I: Ink = { n, from, p: BUF, w: new Float32Array(n), d: new Float32Array(n), o: new Float32Array(n), e: new Uint8Array(n) };
+  D.forEach((s, i) => {
+    const q = s.p, m = q.length / 2; I.w[i] = s.w * (k === 1 ? 1 : 0.4 + 0.6 * k); I.d[i] = s.d ?? 1; I.o[i] = s.o ?? 0; I.e[i] = s.e ?? 0; let L = 0; for (let j = 1; j < m; j++) L += Math.hypot(q[j * 2] - q[j * 2 - 2], q[j * 2 + 1] - q[j * 2 - 1]) * k;
+    // where it runs straight, fewer points will do; its ends, where it thins out, keep all of theirs
+    let l = 0, last = -9, lx = 0, ly = 0; for (let j = 0; j < m; j++) { const a = Math.max(0, j - 1), b = Math.min(m - 1, j + 1), dx = q[b * 2] - q[a * 2], dy = q[b * 2 + 1] - q[a * 2 + 1], tl = Math.hypot(dx, dy) || 1, tx = dx / tl, ty = dy / tl; if (j) l += Math.hypot(q[j * 2] - q[j * 2 - 2], q[j * 2 + 1] - q[j * 2 - 1]) * k; if (j && j < m - 1 && l - last < (l < 0.1 || L - l < 0.1 ? 0.024 : tx * lx + ty * ly > 0.985 ? 0.13 : 0.03)) continue; last = l; lx = tx; ly = ty; kept.push(q[j * 2] * k, q[j * 2 + 1] * k, tx, ty, l); }
+    from[i + 1] = kept.length / 5;
+  });
+  I.p = new Float32Array(kept);
+  return I;
+}
+
+/** How a hand shakes, worked out once: -0.5..0.5, fifty steps to a unit. */
+const SHAKE = Float32Array.from({ length: 4096 }, (_, i) => (noise(i * 0.0625, 3) - 0.5) * 0.75 + (noise(i * 0.1875, 7) - 0.5) * 0.35);
+const CELL = 0.12;
+/** One mesh for every drawing in the same room. */
+export class Book {
+  mesh: Mesh; plates: Plate[] = []; dirty = true; private max: number; private n = 0; private at: [Float32Array, Float32Array, Float32Array, Float32Array]; private idx: Uint32Array; private attrs: BufferAttribute[] = []; private ia!: BufferAttribute;
+  constructor(parent: Object3D, max = 32000) {
+    this.max = max; this.at = [new Float32Array(max * 3), new Float32Array(max * 4), new Float32Array(max * 4), new Float32Array(max * 3)]; this.idx = new Uint32Array(max * 3); const g = new BufferGeometry();
+    ['position', 'mark', 'pen', 'wall'].forEach((name, i) => { const a = new BufferAttribute(this.at[i], [3, 4, 4, 3][i]).setUsage(DynamicDrawUsage); this.attrs.push(a); g.setAttribute(name, a); }); g.setIndex((this.ia = new BufferAttribute(this.idx, 1).setUsage(DynamicDrawUsage))); g.setDrawRange(0, 0);
+    this.mesh = new Mesh(g, scratchMaterial()); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 1; this.mesh.visible = false; parent.add(this.mesh);
+  }
+  /** Puts together what can be seen: slip first, then what is scratched into it, and then the same for whatever was brushed on later. Does nothing if nothing changed. */
+  bind() {
+    if (!this.dirty) return; this.dirty = false; let n = 0, k = 0; const [P, M, E, W] = this.at;
+    for (const p of this.plates) { p.base = -1; if (!p.on || !p.n || n + p.n > this.max) continue; p.base = n; P.set(p.pos.subarray(0, p.n * 3), n * 3); M.set(p.mark.subarray(0, p.n * 4), n * 4); E.set(p.pen.subarray(0, p.n * 4), n * 4); W.set(p.wall.subarray(0, p.n * 3), n * 3); n += p.n; }
+    for (let layer = 0; layer < 4; layer++) for (const p of this.plates) if (p.base >= 0 && p.over === layer >= 2) { const q = p.idx, to = this.idx, base = p.base; for (let i = layer & 1 ? p.under : 0, e = layer & 1 ? p.k : p.under; i < e; i++) to[k++] = q[i] + base; }
+    for (const a of this.attrs) this.sent(a, n * a.itemSize); this.sent(this.ia, k); this.mesh.geometry.setDrawRange(0, k); this.mesh.visible = k > 0; this.n = n;
+  }
+  private sent(a: BufferAttribute, n: number) { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; }
+  get size() { return this.n; }
+}
 /** A patch of wall to draw on: strokes and slip given in units from (u, y). */
 export class Plate {
-  mesh: Mesh; private n = 0; private k = 0; private pos: Float32Array; private nor: Float32Array; private mark: Float32Array; private side: Float32Array; private at: Float32Array; private fresh: Float32Array; private idx: Uint32Array; private keepN = 0; private keepK = 0; private R: number; private lean: number;
-  constructor(parent: Object3D, private s: Shell, private u: number, private y: number, public max = 6000) {
-    this.pos = new Float32Array(max * 3); this.nor = new Float32Array(max * 3); this.mark = new Float32Array(max * 4); this.side = new Float32Array(max * 3); this.at = new Float32Array(max * 2); this.fresh = new Float32Array(max); this.idx = new Uint32Array(max * 3); this.R = s.flat ? 1 : wallR(s, y); this.lean = s.flat ? 0 : (wallR(s, y + 1.2) - wallR(s, y - 0.2)) / 1.4;
-    const g = new BufferGeometry(), add = (n: string, a: Float32Array, k: number) => g.setAttribute(n, new BufferAttribute(a, k).setUsage(DynamicDrawUsage)); add('position', this.pos, 3); add('normal', this.nor, 3); add('mark', this.mark, 4); add('side', this.side, 3); add('at', this.at, 2); add('fresh', this.fresh, 1); g.setIndex(new BufferAttribute(this.idx, 1).setUsage(DynamicDrawUsage)); g.setDrawRange(0, 0);
-    this.mesh = new Mesh(g, scratchMaterial()); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 1; parent.add(this.mesh);
+  n = 0; k = 0; base = -1; on = false; /** where the lower layer ends */ under = 0; /** its slip covers whatever others have drawn there */ over = false; /** nothing is drawn above this (units from y): the wall ends there */ cap = 99; /** which slide moves what is drawn now */ slot = 0;
+  pos = new Float32Array(0); mark = this.pos; pen = this.pos; wall = this.pos; idx = new Uint32Array(0); private room = 0; private keepN = 0; private keepK = 0; private R: number; private lean: number; private grid: Float32Array | null = null; private gx: number; private gy: number; private y0: number;
+  /** wide, tall: how far from (u, y) anything will ever be drawn: half the width, and the height above. */
+  constructor(private book: Book, private s: Shell, private u: number, private y: number, wide: number, tall: number) {
+    this.R = s.flat ? 1 : wallR(s, y); this.lean = s.flat ? 0 : (wallR(s, y + 1.2) - wallR(s, y - 0.2)) / 1.4; this.gx = Math.ceil((wide + 0.6) / CELL) * 2 + 1; this.y0 = -1.1; this.gy = Math.ceil((tall + 1.9) / CELL); book.plates.push(this);
   }
-  /** How far out the lumpy wall is at (x, y), remembered in a grid of tenths: asking it afresh for every point of every line is too slow. */
-  private grid = new Float32Array(GX * GY).fill(NaN);
-  private lump(i: number, j: number) { const k = clamp(j, 0, GY - 1) * GX + clamp(i, 0, GX - 1); let r = this.grid[k]; if (r !== r) { const s = this.s, Y = this.y + (j - GY0) * 0.1, a = (this.u + this.ang((i - GX / 2) * 0.1)) * s.side; r = this.grid[k] = wallR(s, Y) + relief(a, Y) * (s.side > 0 ? 1 : 0.8) + s.side * 0.01; } return r; }
-  private wall(x: number, y: number) { const X = x * 10 + GX / 2, Y = y * 10 + GY0, i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j; return (this.lump(i, j) * (1 - f) + this.lump(i + 1, j) * f) * (1 - g) + (this.lump(i, j + 1) * (1 - f) + this.lump(i + 1, j + 1) * f) * g; }
-  /** Units along the wall to radians. */
-  ang(x: number) { return this.s.flat ? x : x / this.R; }
+  show(on: boolean) { if (on !== this.on) { this.on = on; this.book.dirty = true; } }
+  private need(n: number) { if (n <= this.room) return; const m = Math.ceil((n * 1.3) / 256) * 256, grow = (a: Float32Array, k: number) => { const b = new Float32Array(m * k); b.set(a); return b; }; this.pos = grow(this.pos, 3); this.mark = grow(this.mark, 4); this.pen = grow(this.pen, 4); this.wall = grow(this.wall, 3); const i = new Uint32Array(m * 3); i.set(this.idx); this.idx = i; this.room = m; }
+  /** How far out the lumpy wall is, remembered in a grid: asking it afresh for every point of every line is too slow. */
+  private lump(i: number, j: number) { const g = (this.grid ??= new Float32Array(this.gx * this.gy).fill(NaN)), I = i < 0 ? 0 : i >= this.gx ? this.gx - 1 : i, J = j < 0 ? 0 : j >= this.gy ? this.gy - 1 : j, k = J * this.gx + I; let r = g[k]; if (r !== r) { const s = this.s, Y = this.y + this.y0 + J * CELL, a = (this.u + ((I - (this.gx - 1) / 2) * CELL) / this.R) * s.side; r = g[k] = wallR(s, Y) + s.side * (relief(a, Y, s.id) + 0.01); } return r; }
   private vert(x: number, y: number, sx: number, sy: number, v: number, along: number, depth: number, kind: number, fresh: number) {
-    const i = this.n++, s = this.s, u = this.u + this.ang(x), Y = this.y + y, a = u * s.side, r = s.flat ? 0.01 : this.wall(x, y);
-    // the wall's own directions here: right, up, out
-    const c = s.flat ? 1 : Math.cos(a), q = s.flat ? 0 : Math.sin(a), k = s.flat ? 1 : s.side, dr = s.flat ? 0 : this.lean, nl = Math.hypot(1, dr);
-    if (s.flat) { this.pos[i * 3] = s.flat.x + u; this.pos[i * 3 + 2] = s.flat.z + r; } else { this.pos[i * 3] = r * q; this.pos[i * 3 + 2] = r * c; } this.pos[i * 3 + 1] = Y;
-    this.nor[i * 3] = (q * k) / nl; this.nor[i * 3 + 1] = (-dr * k) / nl; this.nor[i * 3 + 2] = (c * k) / nl; this.side[i * 3] = sx * c * k; this.side[i * 3 + 1] = sy; this.side[i * 3 + 2] = -sx * q * k;
-    this.mark[i * 4] = v; this.mark[i * 4 + 1] = along; this.mark[i * 4 + 2] = depth; this.mark[i * 4 + 3] = kind; this.at[i * 2] = this.u * 7 + x; this.at[i * 2 + 1] = Y; this.fresh[i] = fresh; return i;
+    const i = this.n++, s = this.s, Y = this.y + y, a3 = i * 3, a4 = i * 4;
+    if (s.flat) { this.pos[a3] = s.flat.x + this.u + x; this.pos[a3 + 2] = s.flat.z + 0.01; }
+    else { const X = x / CELL + (this.gx - 1) / 2, V = (y - this.y0) / CELL, I = Math.floor(X), J = Math.floor(V), f = X - I, g = V - J, r = (this.lump(I, J) * (1 - f) + this.lump(I + 1, J) * f) * (1 - g) + (this.lump(I, J + 1) * (1 - f) + this.lump(I + 1, J + 1) * f) * g, a = (this.u + x / this.R) * s.side; this.pos[a3] = r * Math.sin(a); this.pos[a3 + 2] = r * Math.cos(a); }
+    this.pos[a3 + 1] = Y; this.mark[a4] = v; this.mark[a4 + 1] = along; this.mark[a4 + 2] = depth; this.mark[a4 + 3] = kind; this.pen[a4] = sx; this.pen[a4 + 1] = sy; this.pen[a4 + 2] = this.u * 7 + x; this.pen[a4 + 3] = fresh; this.wall[a3] = this.lean; this.wall[a3 + 1] = s.flat ? 0 : s.side; this.wall[a3 + 2] = this.slot; return i;
   }
+  private quad(a: number, b: number, c: number, d: number) { const q = this.idx; let k = this.k; q[k++] = a; q[k++] = b; q[k++] = c; q[k++] = b; q[k++] = d; q[k++] = c; this.k = k; }
   /** Brush dark slip over a stretch `w` wide and `h` high around the middle (x, y). */
   slip(x: number, y: number, w: number, h: number, a = 1) {
-    const nx = Math.max(2, Math.ceil(w / 0.3)), ny = Math.max(2, Math.ceil(h / 0.4)), at = this.n; if (at + (nx + 1) * (ny + 1) > this.max) return;
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const e = (2 * i) / nx - 1, f = (2 * j) / ny - 1; this.vert(x + (e * w) / 2, y + (f * h) / 2, 1, 0, Math.max(0, 1 - ((1 - Math.abs(f)) * h) / 0.9), Math.max(0, 1 - ((1 - Math.abs(e)) * w) / 1.6), a, 0, 0); if (i < nx && j < ny) { const q = at + j * (nx + 1) + i; this.quad(q, q + 1, q + nx + 1, q + nx + 2); } }
+    const nx = Math.max(2, Math.ceil(w / 0.3)), ny = Math.max(2, Math.ceil(h / 0.4)), at = this.n; this.need(at + (nx + 1) * (ny + 1));
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const e = (2 * i) / nx - 1, f = (2 * j) / ny - 1; this.vert(x + (e * w) / 2, Math.min(this.cap, y + (f * h) / 2), 1, 0, Math.max(0, 1 - ((1 - Math.abs(f)) * h) / 0.9), Math.max(0, 1 - ((1 - Math.abs(e)) * w) / 1.6), a, 0, 0); if (i < nx && j < ny) { const q = at + j * (nx + 1) + i; this.quad(q, q + 1, q + nx + 1, q + nx + 2); } }
+    this.under = this.k; return this;
   }
-  private quad(a: number, b: number, c: number, d: number) { this.idx.set([a, b, c, b, d, c], this.k); this.k += 6; }
   /** Everything so far stays; clear() goes back to here. */
-  keep() { this.keepN = this.n; this.keepK = this.k; }
-  clear() { this.n = this.keepN; this.k = this.keepK; }
-  /** shown: how much of it has been drawn, 0..1. boil: which redrawing this is (0: at rest). depth: 0..1. */
-  draw(d: Drawing, x = 0, y = 0, o: { boil?: number; depth?: number; shown?: number; fresh?: number; only?: (x: number) => number } = {}) {
-    const boil = o.boil ?? 0, shown = o.shown ?? 1, D = o.depth ?? 1;
-    d.forEach((s, si) => {
-      const n = s.p.length / 2; if (n < 2 || this.n + n * 2 > this.max) return; let L = 0; for (let i = 1; i < n; i++) L += Math.hypot(s.p[i * 2] - s.p[i * 2 - 2], s.p[i * 2 + 1] - s.p[i * 2 - 1]);
-      const o0 = s.o ?? 0, len = shown >= 1 ? L : clamp((shown - o0) * 9, 0, 1) * L; if (len <= 0.001) return; // each line takes a ninth of the whole time
-      const seed = si * 7.31 + boil * 3.17, W = s.w * 2.1, jit = 0.012 + (boil ? 0.006 : 0); let l = 0, prev = -1, end = s.e ?? 0;
-      for (let i = 0; i < n; i++) {
-        const px = s.p[i * 2], py = s.p[i * 2 + 1]; if (i) l += Math.hypot(px - s.p[i * 2 - 2], py - s.p[i * 2 - 1]); if (l > len + 0.09) break;
-        const j = Math.min(n - 1, i + 1), k = Math.max(0, i - 1); let tx = s.p[j * 2] - s.p[k * 2], ty = s.p[j * 2 + 1] - s.p[k * 2 + 1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
-        const off = (noise(l * 3.1 + seed, si) - 0.5) * 2.2 * jit + (noise(l * 9 + seed, si + 40) - 0.5) * jit, thin = (e: number) => Math.sqrt(clamp(e / Math.min(0.16, L * 0.4), 0.02, 1)), a = end === 1 || end === 3 ? 1 : thin(l), b = end === 1 || end === 2 ? 1 : thin(L - l), hw = W * (0.78 + 0.44 * noise(l * 2.3 + seed, si + 9)) * (0.35 + 0.65 * Math.min(a, b));
-        const X = x + px - ty * off, Y = y + py + tx * off, fade = (o.only ? o.only(X) : 1) * (s.d ?? 1) * D * (l > len ? 0 : 1), q = this.vert(X - ty * hw, Y + tx * hw, -ty, tx, 1, l, fade, 1, o.fresh ?? 0); this.vert(X + ty * hw, Y - tx * hw, -ty, tx, -1, l, fade, 1, o.fresh ?? 0);
+  keep() { this.keepN = this.n; this.keepK = this.k; return this; }
+  clear() { this.n = this.keepN; this.k = this.under = this.keepK; return this; }
+  /** What was laid down since clear() is background: whatever comes next lies over it, and over its neighbours'. */
+  back() { this.under = this.k; }
+  /**
+   * boil: which redrawing this is (0: at rest). depth, fresh, shown (how much of it has been drawn): 0..1. ends: lines fade out this far from the middle (0: they do not).
+   */
+  draw(I: Ink, x = 0, y = 0, boil = 0, depth = 1, fresh = 0, shown = 1, ends = 0) {
+    const P = I.p; this.need(this.n + I.from[I.n] * 2); const jit = (0.012 + (boil ? 0.006 : 0)) * 2.2, T = SHAKE, sh = this.s, flat = !!sh.flat, pos = this.pos, mark = this.mark, pen = this.pen, wall = this.wall, side = flat ? 0 : sh.side, hx = (this.gx - 1) / 2, u7 = this.u * 7;
+    for (let si = 0; si < I.n; si++) {
+      const a = I.from[si], b = I.from[si + 1], L = P[b * 5 - 1], len = shown >= 1 ? L : clamp((shown - I.o[si]) * 9, 0, 1) * L; if (len <= 0.001) continue; // each line takes a ninth of the whole time
+      const seed = (si * 613 + boil * 1231) & 4095, W = I.w[si] * 2.1, e = I.e[si], D = I.d[si] * depth, soft = Math.min(0.16, L * 0.4), open0 = e === 1 || e === 3, open1 = e === 1 || e === 2; let prev = -1;
+      for (let i = a, o = a * 5; i < b; i++, o += 5) {
+        const tx = P[o + 2], ty = P[o + 3], l = P[o + 4]; if (l > len + 0.09) break;
+        let tip = 1; if (!open0 && l < soft) tip = Math.sqrt(Math.max(0.02, l / soft)); if (!open1 && L - l < soft) tip = Math.min(tip, Math.sqrt(Math.max(0.02, (L - l) / soft)));
+        const at = seed + ((l * 50) | 0), off = T[at & 4095] * jit, hw = W * (1 + 0.44 * T[(at + 1777) & 4095]) * (0.35 + 0.65 * tip), X = x + P[o] - ty * off, Y = y + P[o + 1] + tx * off, dx = ty * hw, dy = tx * hw, f = l > len || Y > this.cap ? 0 : ends ? D * clamp((ends + 0.35 - Math.abs(X)) / 0.45, 0, 1) : D, q = this.n; this.n += 2;
+        let i3 = q * 3, i4 = q * 4;
+        if (flat) { const px = sh.flat!.x + this.u + X, pz = sh.flat!.z + 0.01; pos[i3] = px - dx; pos[i3 + 2] = pz; pos[i3 + 3] = px + dx; pos[i3 + 5] = pz; }
+        else {
+          const gx = X / CELL + hx, gy = (Y - this.y0) / CELL, I0 = Math.floor(gx), J0 = Math.floor(gy), fx = gx - I0, fy = gy - J0, r = (this.lump(I0, J0) * (1 - fx) + this.lump(I0 + 1, J0) * fx) * (1 - fy) + (this.lump(I0, J0 + 1) * (1 - fx) + this.lump(I0 + 1, J0 + 1) * fx) * fy;
+          const an = (this.u + X / this.R) * side, sn = Math.sin(an), cs = Math.cos(an), da = (dx / this.R) * side; pos[i3] = r * (sn - cs * da); pos[i3 + 2] = r * (cs + sn * da); pos[i3 + 3] = r * (sn + cs * da); pos[i3 + 5] = r * (cs - sn * da);
+        }
+        pos[i3 + 1] = this.y + Y + dy; pos[i3 + 4] = this.y + Y - dy;
+        for (let j = 0, v = 1; j < 2; j++, v = -1, i3 += 3, i4 += 4) { mark[i4] = v; mark[i4 + 1] = l; mark[i4 + 2] = f; mark[i4 + 3] = 1; pen[i4] = -ty; pen[i4 + 1] = tx; pen[i4 + 2] = u7 + X - v * dx; pen[i4 + 3] = fresh; wall[i3] = this.lean; wall[i3 + 1] = side; wall[i3 + 2] = this.slot; }
         if (prev >= 0) this.quad(prev, prev + 1, q, q + 1); prev = q;
       }
-    });
+    }
     return this;
   }
-  done() { const g = this.mesh.geometry; for (const k in g.attributes) { const a = g.attributes[k] as BufferAttribute; a.clearUpdateRanges(); a.addUpdateRange(0, this.n * a.itemSize); a.needsUpdate = true; } g.index!.clearUpdateRanges(); g.index!.addUpdateRange(0, this.k); g.index!.needsUpdate = true; g.setDrawRange(0, this.k); return this; }
+  done() { if (this.on) this.book.dirty = true; return this; }
 }

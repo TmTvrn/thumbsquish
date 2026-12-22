@@ -4,7 +4,7 @@ import { clamp } from '../types';
 
 export type Mode = 'need' | 'see' | 'gift' | 'glad' | 'leave' | 'idle' | 'pedal' | 'cheer';
 /** What an actor knows when it picks its next pose. t: seconds in this mode. look: toward him, -1..1 (+x right, +y up). vx, vy: how fast the story is moving it, units a second. */
-export interface Cue { mode: Mode; t: number; beat: number; since: number; lookX: number; lookY: number; far: number; vx: number; vy: number; given: boolean; light: number }
+export interface Cue { mode: Mode; t: number; beat: number; since: number; lookX: number; lookY: number; far: number; vx: number; vy: number; given: boolean; light: number; /** he is about as high up as they are */ level: boolean }
 export interface Actor { root: Object3D; height: number; pose(c: Cue): void }
 
 /** Key poses: [when, value, how]. how: 0 ease (default), 1 snap to it at once, 2 overshoot. Holds after the last. */

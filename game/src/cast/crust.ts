@@ -7,15 +7,15 @@ import { Group, InstancedMesh, IcosahedronGeometry, MeshStandardNodeMaterial, Ma
 import * as TSL from 'three/tsl';
 import { clay, detail } from '../view/clay';
 import { LIME, Marks, cutInto, type Mark } from './marks';
-import { capsule, noise3, skin, smax } from './mesh';
-import { beatOf, cl, keys, rnd, wob, type Actor, type Cue } from './act';
-const { attribute, float, positionLocal, smoothstep, uniform, varying, vec4, positionGeometry, texture } = TSL as any; // shading sums, untyped on purpose
+import { noise3, skin, smax, toward } from './mesh';
+import { beatOf, cl, keys, rnd, type Actor, type Cue } from './act';
+const { attribute, positionLocal, smoothstep, uniform, varying, vec4, positionGeometry, texture } = TSL as any; // shading sums, untyped on purpose
 
 /** The split: a jagged way down from the crown, wide at the top. */
 const SPLIT = [[0.05, 0.98], [0.0, 0.79], [0.075, 0.7], [0.03, 0.6], [0.065, 0.53]], WIDE = [0.13, 0.082, 0.052, 0.026, 0.0];
 const cleft = (x: number, y: number, z: number, more = 0) => { let d = 9; for (let i = 0; i < 4; i++) { const a = SPLIT[i], b = SPLIT[i + 1], t = cl(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), 0, 1); d = Math.min(d, Math.hypot(x - a[0] - (b[0] - a[0]) * t, y - a[1] - (b[1] - a[1]) * t) - (WIDE[i] + (WIDE[i + 1] - WIDE[i]) * t) - more); } void z; return d; };
 const lump = (x: number, y: number, z: number) => {
-  const X = x / 0.52, Y = (y - 0.36) / 0.44, Z = z / 0.36, r = (Math.abs(X) ** 3.2 + Math.abs(Y) ** 3.4 + Math.abs(Z) ** 2.8) ** (1 / 3.1); let d = (r - 1) * 0.36;
+  const X = x / 0.52, Y = (y - 0.36) / 0.44, Z = z / 0.36, r = (Math.abs(X) ** 3.2 + Math.abs(Y) ** 3.4 + Math.abs(Z) ** 2.8) ** (1 / 3.1); let d = (r - 1) * 0.36; if (d > 0.25) return d; // nothing below brings it back from there
   d = smax(d, x * 0.93 + y * 0.36 - 0.66, 0.03); d = smax(d, -x * 0.82 + y * 0.55 - 0.655, 0.04); d = smax(d, -x * 0.95 - y * 0.3 - 0.485, 0.05); d = smax(d, z * 0.8 + y * 0.6 - 0.68, 0.06); d = smax(d, -z * 0.7 + x * 0.55 + y * 0.45 - 0.6, 0.03); // where it was hacked and snapped
   d -= 0.05 * Math.exp(-(((y - 0.655) / 0.075) ** 2)) * Math.max(0, 1 - Math.abs(z - 0.16) / 0.5) * (0.6 + 0.5 * noise3(x * 5, 3, z * 4)); // the brow: a dry rim, curled over
   d = smax(d, 0.13 - Math.hypot(x + 0.5, y - 0.13, z - 0.24), 0.02); d = smax(d, 0.1 - Math.hypot(x - 0.51, y - 0.6, z - 0.26), 0.02); // bites
@@ -28,16 +28,16 @@ let shape: { body: any; fill: any } | null = null;
 const crumbGeo = new IcosahedronGeometry(1, 0);
 
 export function createCrust(): Actor {
-  shape ??= { body: skin(BODY, [-0.64, -0.04, -0.46], [0.64, 0.92, 0.52], 0.029), fill: skin(FILL, [-0.3, 0.46, -0.46], [0.34, 0.94, 0.52], 0.029) };
+  shape ??= { body: skin(BODY, [-0.64, -0.04, -0.46], [0.64, 0.92, 0.52], 0.036), fill: skin(FILL, [-0.3, 0.46, -0.46], [0.34, 0.94, 0.52], 0.036) };
   const m = clay({ color: 0xcdb290, gloss: 0, bump: 0.55, size: 1.1 }), marks = new Marks(44), g: any = texture(detail(), (positionLocal as any).xy.mul(0.9)); // older on top, damper below
   { const b: any = (m.colorNode as any).rgb, y: any = varying((positionGeometry as any).y); m.colorNode = vec4(b.mul(smoothstep(-0.05, 0.55, y.add(g.w.sub(0.5).mul(0.5))).mul(0.34).add(0.7)), 1); }
   cutInto(m, marks, { inside: 0x5a3016, ragged: 0.0075, lip: 0.02, at: positionLocal, front: smoothstep(0.02, 0.25, varying((attribute('normal', 'vec3') as any).z)) });
   const lm = clay({ color: LIME, gloss: 0.25, bump: 0.25, size: 1.1 }), level = uniform(1); lm.opacityNode = smoothstep(level.sub(0.02), level, varying((positionGeometry as any).y).add(g.z.sub(0.5).mul(0.06))); lm.alphaTest = 0.5;
   const root = new Group(), tilt = new Group(), body = new Mesh(shape.body, m), fill = new Mesh(shape.fill, lm); for (const q of [body, fill]) { q.castShadow = q.receiveShadow = true; tilt.add(q); } root.add(tilt); fill.visible = false;
   // bits that fall off him
-  const NB = 26, cm = new MeshStandardNodeMaterial({ color: 0xbd9d78, roughness: 1, flatShading: true }), bits = new InstancedMesh(crumbGeo, cm, NB), P = Array.from({ length: NB }, (_, i) => ({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, s: 0.018 + 0.036 * rnd(i * 3.7) ** 2, a: 0, live: false })), M = new Matrix4(), Q = new Quaternion(), V = new Vector3(), S = new Vector3(), E = new Euler(); let nb = 0; bits.castShadow = bits.receiveShadow = true; bits.frustumCulled = false; root.add(bits);
-  const shed = (n: number, x = 0, y = 0.6, power = 1) => { for (let i = 0; i < n; i++) { const p = P[nb++ % NB], r = rnd(nb * 1.7), q = rnd(nb * 2.3); Object.assign(p, { x: x + (r - 0.5) * 0.5, y: y - q * 0.25, z: 0.3 + 0.1 * r, vx: (r - 0.5) * 2.2 * power, vy: (0.5 + q) * 1.6 * power, vz: 0.3 + 0.7 * q, a: r * 6, live: true }); } };
-  const F = { blink: 0, open: 0.2, brow: 0.5, tilt: 0, mouth: 0, curl: -1, gx: 0, gy: 0, lean: 0, sag: 0, x: 0, y: 0, rz: 0, rx: 0, one: 0, turn: 0 }, G = { ...F }; let was = '', acc = 0;
+  const NB = 26, cm = new MeshStandardNodeMaterial({ color: 0xbd9d78, roughness: 1, flatShading: true }), bits = new InstancedMesh(crumbGeo, cm, NB), P = Array.from({ length: NB }, (_, i) => ({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, s: 0.018 + 0.036 * rnd(i * 3.7) ** 2, a: 0, live: false, old: 0 })), M = new Matrix4(), Q = new Quaternion(), V = new Vector3(), S = new Vector3(), E = new Euler(); let nb = 0; bits.castShadow = bits.receiveShadow = true; bits.frustumCulled = false; bits.visible = false; root.add(bits);
+  const shed = (n: number, x = 0, y = 0.6, power = 1, big = 0) => { for (let i = 0; i < n; i++) { const p = P[nb++ % NB], r = rnd(nb * 1.7), q = rnd(nb * 2.3); Object.assign(p, { x: x + (r - 0.5) * (big ? 0 : 0.5), y: y - q * 0.25, z: 0.3 + 0.1 * r, vx: (r - 0.5) * 2.2 * power, vy: (0.5 + q) * 1.6 * power, vz: 0.3 + 0.7 * q, a: r * 6, live: true, old: 0, s: big || 0.018 + 0.036 * rnd(nb * 3.7) ** 2 }); bits.visible = true; } };
+  const F = { blink: 0, open: 0.2, brow: 0.5, tilt: 0, mouth: 0, curl: -1, gx: 0, gy: 0, lean: 0, sag: 0, x: 0, y: 0, rz: 0, rx: 0, one: 0, turn: 0 }, G = { ...F }, Z0 = { ...F, open: 0.35, brow: 0.6, mouth: 0.02, curl: -0.8 }, names = Object.keys(F) as (keyof typeof F)[]; let was = '', acc = 0;
   const face = (k: number, given: number) => {
     const L: Mark[] = [], j = (i: number, a = 0.007) => (rnd(i * 5.1 + (k % 3) * 0.7) - 0.5) * a, C = F.curl, O = F.mouth, mx = 0.02 + 0.02 * F.gx, my = 0.235;
     for (const s of [-1, 1]) { // the eyes
@@ -55,9 +55,10 @@ export function createCrust(): Actor {
   return {
     root, height: 0.86,
     pose(c: Cue) {
-      const { t, mode, beat } = c, fresh = mode !== was; was = mode; Object.assign(G, { blink: 0, open: 0.35, brow: 0.6, tilt: 0, mouth: 0.02, curl: -0.8, gx: cl(c.lookX, -1, 1), gy: cl(c.lookY, -1, 1), sag: 0, x: 0, y: 0, rz: 0, rx: 0, one: 0, turn: 0 }); let snap = 0.55, lime = c.given ? 1 : 0, jx = 0, stretch = 0;
-      if (mode === 'need') { // a sigh every five seconds, and a look at what has come off him this time
-        const s = t % 5.2; G.gx = keys(s, [0, -0.2], [2.6, -0.2], [2.75, 0.5], [4.2, 0.5], [4.4, -0.2]); G.gy = keys(s, [0, -0.6], [2.6, -1]); G.open = keys(s, [0, 0.12], [1.0, 0.12], [1.3, 0.34], [4.3, 0.34], [4.9, 0.1]); G.sag = keys(s, [0, 0.1], [1.0, 0], [1.4, -0.55], [1.75, 1, 2], [3.4, 0.7], [5, 0.1]); G.curl = -1; G.brow = keys(s, [0, -0.35], [1.4, -0.7], [2, -0.3]); G.mouth = keys(s, [1.4, 0.02], [1.7, 0.3], [2.2, 0.02]); G.rx = 0.05; if (Math.abs(s - 1.92) < 0.045) shed(3, 0.2, 0.7, 0.35);
+      const { t, mode, beat } = c, fresh = mode !== was; was = mode; Object.assign(G, Z0); G.gx = cl(c.lookX, -1, 1); G.gy = cl(c.lookY, -1, 1); let snap = 0.55, lime = c.given ? 1 : 0, jx = 0, stretch = 0;
+      if (mode === 'need') { // something comes off him. he watches it go. he breathes all the way in, and it all comes out again as a sigh
+        const s = t % 5, d = c.level && c.far < 10 ? Math.sign(c.lookX || 1) : 0; G.gx = keys(s, [0, -0.1], [0.45, 0.8, 1], [1.5, 0.9], [2, 0], [3.4, 0], [3.7, d], [4.6, d], [4.9, 0]); G.gy = keys(s, [0, -0.5], [0.45, 0.2, 1], [0.8, -1], [1.7, -1], [2, 0.3], [3, -0.8], [3.7, d ? 0 : -0.8]); G.open = keys(s, [0, 0.12], [0.45, 0.8, 1], [1.4, 0.55], [2.1, 0.15], [2.9, 0.1], [3.7, d ? 0.6 : 0.2], [4.8, 0.1]); G.turn = keys(s, [0.45, 0], [0.7, 0.22], [1.6, 0.22], [2, 0], [3.5, 0], [3.8, d * 0.4], [4.6, d * 0.4], [4.9, 0]);
+        G.sag = keys(s, [0, 0.4], [0.42, 0.4], [0.5, -0.5, 1], [0.9, 0.3], [1.6, 0.2], [2.45, -1.6], [2.65, -1.7], [3.0, 1.9, 2], [4.2, 1.2], [5, 0.4]); G.rx = keys(s, [1.6, 0.04], [2.5, -0.1], [3, 0.12], [4.6, 0.04]); G.curl = -1; G.brow = keys(s, [0, -0.35], [2.4, -0.8], [3, -0.3]); G.mouth = keys(s, [2.6, 0.02], [2.8, 0.5, 1], [3.3, 0.02]); snap = 0.7; if (Math.abs(s - 0.45) < 0.045) shed(1, 0.42, 0.95, 0.9, 0.085); if (Math.abs(s - 2.95) < 0.045) shed(4, 0.1, 0.75, 0.4);
       } else if (mode === 'see') { // one eye. then both. then he has something to say about it. then he turns away, and looks round again
         const s = t < 6 ? t : 2 + ((t - 2) % 4); G.one = keys(s, [0, 1], [0.9, 1], [1.0, 0, 1]); G.open = keys(s, [0, 0.05], [0.25, 0.75, 1], [0.9, 0.6], [1.1, 0.8, 1], [1.6, 0.42]); G.brow = keys(s, [0, 0.2], [1.1, -0.2], [1.6, 1.25, 2]); G.curl = -1;
         G.mouth = s > 1.8 && s < 3.1 ? [0.5, 0.1, 0.75, 0.3, 0.05, 0.6, 0.15][beat % 7] : 0.02; G.tilt = s > 1.8 && s < 3.1 ? [0.5, -0.2, 0.3, -0.6][beat % 4] : 0; G.turn = keys(s, [3.2, 0], [3.5, -0.5 * Math.sign(c.lookX || 1), 2], [4.9, -0.5 * Math.sign(c.lookX || 1)], [5.3, 0]); G.gx = s > 3.3 && s < 4.4 ? -Math.sign(c.lookX || 1) : s >= 4.4 && s < 5 ? Math.sign(c.lookX || 1) * 1.1 : G.gx; if (s > 3.3 && s < 4.4) G.open = 0.08; if (s > 1.9 && s < 2.8 && beat % 5 === 0) shed(1, 0.1, 0.35, 0.5);
@@ -69,15 +70,16 @@ export function createCrust(): Actor {
       } else if (mode === 'leave') { // too proud to hop. he topples over the edge like a stone and clonks all the way down, thinking about something else
         const v = Math.hypot(c.vx, c.vy), dir = Math.abs(c.vx) > 0.05 ? Math.sign(c.vx) : 1; G.curl = -0.25; G.open = 0.45; G.brow = 0.2; G.gx = 0; G.gy = v > 0.3 ? 0 : -1;
         if (v > 0.3) { acc += (v / 0.46) * c.since; G.rz = -acc * dir; snap = 1; G.y = 0.09 * Math.abs(Math.sin(acc * 2)); if (beat % 5 === 0) shed(2, 0, 0.5, 0.9); } else { acc = 0; G.rx = keys(t, [0, 0], [0.4, 0.13], [1, 0.13]); G.sag = beatOf(t, 0.6, 0.6); }
-      } else if (mode === 'idle') { const s = t % 6.5; G.curl = 0.35 - 0.5 * beatOf(s, 4, 1.4); G.brow = 0.25; G.open = s > 5.9 && s < 6.05 ? 0 : 0.4; G.one = s > 2 && s < 3.6 ? 1 : 0; G.sag = 0.25 * Math.sin(t * 1.3); G.mouth = 0.02 + 0.3 * beatOf(s, 4.1, 0.6);
+      } else if (mode === 'idle') { const s = t % 6.5, u = Math.max(0, c.lookY); G.curl = 0.35 - 0.5 * beatOf(s, 4, 1.4); G.brow = 0.25 - 0.6 * u; G.open = s > 5.9 && s < 6.05 ? 0 : 0.4 + 0.25 * u; G.one = s > 2 && s < 3.6 && !u ? 1 : 0; G.sag = 0.25 * Math.sin(t * 1.3) - 0.3 * u; G.rx = -0.16 * u; G.turn = 0.3 * c.lookX; G.mouth = 0.02 + 0.3 * beatOf(s, 4.1, 0.6); // he is only looking at the ceiling. there is nobody up there he is worried about
       } else if (mode === 'pedal') { // up on one corner like a wardrobe, a pause, and down with everything he has
         const s = t % 1; G.rz = keys(s, [0, 0], [0.42, -0.24, 2], [0.52, -0.26], [0.6, 0, 1]); G.sag = keys(s, [0.42, -0.5], [0.58, 1.5, 1], [1, 0]); G.curl = keys(s, [0, -0.3], [0.6, 0.7, 1], [1, -0.3]); G.brow = keys(s, [0, 0.8], [0.45, 1.3], [0.62, -0.2, 1], [1, 0.8]); G.open = keys(s, [0, 0.5], [0.45, 0.1], [0.62, 0.8, 1], [1, 0.5]); G.gy = -0.8; G.mouth = s < 0.55 ? 0.05 : 0.4; snap = 0.85; if (s > 0.57 && s < 0.66) shed(3, 0, 0.5, 0.9);
       } else if (mode === 'cheer') { const s = t % 1.5; G.curl = 1.15; G.brow = -0.6; G.open = 0.85; G.mouth = 0.55 + 0.25 * Math.sin(t * 13); G.y = 0.17 * Math.max(0, Math.sin(cl((s - 0.3) / 0.36, 0, 1) * Math.PI)); G.sag = keys(s, [0, 0], [0.26, 1.1], [0.33, -0.8, 1], [0.6, -0.4], [0.68, 1.3, 1], [1.1, 0]); G.rz = 0.06 * Math.sin(t * 4); snap = 0.8; if (s > 0.62 && s < 0.71) shed(4, 0, 0.6, 1); }
-      const e = fresh && mode !== 'gift' ? 0.4 : snap; for (const k of Object.keys(F) as (keyof typeof F)[]) F[k] += (G[k] - F[k]) * (k === 'rz' && mode === 'leave' ? 1 : k === 'blink' ? 1 : e); if (mode !== 'leave' && Math.abs(F.rz) > 0.5) F.rz = G.rz;
+      toward(F, G, names, fresh && mode !== 'gift' ? 0.4 : snap); F.blink = G.blink; if (mode === 'leave') F.rz = G.rz; if (mode !== 'leave' && Math.abs(F.rz) > 0.5) F.rz = G.rz;
       face(beat, lime > 0.9 ? 1 : 0); stretch = 1 - 0.05 * F.sag; fill.visible = lime > 0; level.value = 0.94 - 0.46 * lime; marks.light.value.setRGB(1.5 * c.light, 1.25 * c.light, 0.95 * c.light);
       // he turns over his own corners: whatever edge he tips on stays on the ground
       const a = F.rz, roll = mode === 'leave' && Math.abs(a) > 0.3; tilt.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch)); tilt.rotation.set(F.rx, F.turn, a); if (roll) tilt.position.set(0.4 * Math.sin(a), 0.4 - 0.4 * Math.cos(a) + F.y, 0); else { const px = a < 0 ? 0.42 : -0.42; tilt.position.set(F.x + jx + px - Math.cos(a) * px, F.y - Math.sin(a) * px, 0); }
-      let i = 0; for (const p of P) { if (p.live) { const dt = Math.min(0.12, c.since || 0.083); p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.s * 0.6 && c.vy > -0.5) { p.y = p.s * 0.6; if (p.vy < -0.8) p.vy *= -0.3; else p.vy = 0; p.vx *= 0.5; p.vz *= 0.5; } else p.a += dt * 9; } S.set(p.s, p.s * 0.75, p.s * 0.9); if (!p.live) S.setScalar(0); M.compose(V.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.a, p.a * 1.7, p.a * 0.6)), S); bits.setMatrixAt(i++, M); } bits.instanceMatrix.needsUpdate = true; void wob; void capsule; void float;
+      if (!bits.visible) return;
+      let i = 0, any = false; const dt0 = c.since || 0.083; for (const p of P) { if (p.live) { const dt = Math.min(0.12, c.since || 0.083); p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.s * 0.6 && c.vy > -0.5) { p.y = p.s * 0.6; if (p.vy < -0.8) p.vy *= -0.3; else p.vy = 0; p.vx *= 0.5; p.vz *= 0.5; } else p.a += dt * 9; } p.old += dt0; const k = p.live ? Math.min(1, Math.max(0, (3.4 - p.old) * 3)) : 0; if (k <= 0) p.live = false; else any = true; S.set(p.s * k, p.s * 0.75 * k, p.s * 0.9 * k); M.compose(V.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.a, p.a * 1.7, p.a * 0.6)), S); bits.setMatrixAt(i++, M); } bits.instanceMatrix.needsUpdate = true; bits.visible = any; // after a while the dust has settled
     },
   };
 }
