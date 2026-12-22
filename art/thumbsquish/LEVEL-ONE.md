@@ -19,3 +19,11 @@ Finish at the water after dark. Keep the cool moonlit wet stone, foam, shiny rop
 ## Suggested transition
 
 Let sunlight narrow as the eye moves across the opening. Introduce cool reflected water light deeper in the tunnel, then reveal the shoreline. Carry the rounded silhouettes and clear walking edges through all three sections.
+
+## Mechanic to prototype · Bring your mass home
+
+The owner proposes making the big spotted lump in L5 the central objective. Thumbsquish pushes his own mass through the level to the finish. He can take clay from the lump for puzzles or to fight the creatures trying to squish him. Getting himself across is only part of the job. The question is how much of himself he can bring with him.
+
+A first test could start with the lump beside him in the canyon. In the cave, let him push it through the low passage while the eye searches, peel off a piece to hold a route open, then decide when to call the piece back. Give the new shore greybox a route and a visible destination for the lump as well as the hero.
+
+**Design suggestions for testing.** Make the lump visibly shrink and swell. Count each piece once across hero, cargo and clay in use. Make a stranded lump recoverable. Try rewarding the amount delivered before choosing a hard minimum. The owner has left the finish rule open.
