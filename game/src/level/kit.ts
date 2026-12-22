@@ -11,6 +11,9 @@ export const BOARDS = [32, 38, 44] as const;
 /** Where Finial stands on the rim. */
 export const FINIAL_RIM = 3.4;
 
+/** The way up the inside, ledge by ledge, from the water to the door with the lid. The moth sits on the next one. (u, y) on the shell `in`. */
+export const WAY_IN: readonly (readonly [number, number])[] = [[1.15, 4.3], [2.3, 5.9], [1.15, 7.6], [0, 9.4], [1.2, 10.6], [2.4, 11.8], [3.55, 13.0], [4.7, 14.2], [6.05, 15.2], [1.03, 16.5], [2.06, 17.8], [3.02, 19.0], [3.9, 18.2]];
+
 export type Wall = Pick<Shell, 'id' | 'side' | 'profile' | 'flat'>;
 export const kit = (wall: Wall, prefix = '') => {
   const s = wall as Shell, U = (side: number, x: number, y: number) => side + x / walkR(s, y);

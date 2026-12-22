@@ -81,6 +81,8 @@ export interface ThingDef extends Spot {
     | (string & {});
   need?: number; flag?: string; group?: string; du?: number; dy?: number; period?: number;
   y1?: number; w?: number; who?: string; art?: string; frames?: number; span?: number; model?: string; s?: number; turn?: number;
+  /** hint 'where': the place this drawing speaks of (where the hole beside it comes out). */
+  to?: Spot;
 }
 
 /** A stretch of the level that means something to the camera, the music or the story. */
@@ -147,6 +149,8 @@ export interface Lump extends Spot {
   /** The mould it was pressed into, if any: it has this shape now. */
   shape?: string;
   wet?: boolean;
+  /** It touched Finial: glazed white, a pebble. Nothing stands on it, until he whistles it out of its shell. */
+  china?: boolean;
 }
 
 export interface Thing { def: ThingDef; shell: ShellId; u: number; y: number; /** 0..1: how pressed, open, awake or done. */ on: number; t: number; data: Record<string, unknown> }
