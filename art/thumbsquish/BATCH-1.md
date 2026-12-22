@@ -14,17 +14,31 @@ This is **image exploration only**. The game is not decided, and nothing here is
 
 ## The original prompt
 
-The design paragraph below is **verbatim** from our creature data (set 2, entry 14, "stop-motion style adventure"):
-
-> Style: claymation low poly, chunky hand-modelled plasticine facets, visible fingerprints and tool marks, slightly uneven surfaces, saturated modelling-clay colours. A lumpy lime-green blob with three eyes on thick stalks of different lengths, a sagging pressed-in groove for a mouth with two mismatched clay teeth, two thick sausage arms wringing together, and a fat rolled-clay spiral tail. Mood: anxious and fretting.
-
-The opening and the framing/background lines were **not** saved with it. The template below rebuilds them from the closely related prompts we used for another project, so if you have the original set-2 wrapper, use yours and tell me.
-
-### Character template
+This is the owner's exact prompt that made him:
 
 ```text
-3D game character model render of a single original made-up creature that resembles no real animal, no human and no existing character. Style: claymation low poly, chunky hand-modelled plasticine facets, visible fingerprints and tool marks, slightly uneven surfaces, saturated modelling-clay colours. <DESIGN>. Colours: <MAIN> with <ACCENT>, plus cream, near-black and dark red only where needed. Mood: <ONE CLEAR EMOTION>. The creature is centred and floating, entirely in frame, occupying the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front, slightly above. No text, no logos, no interface elements, no other objects. Square 1:1 image.
+A 3D render of a single original made-up creature, an enemy character from a stop-motion style adventure game.
+
+Style: claymation low poly, chunky hand-modelled plasticine facets, visible fingerprints and tool marks, slightly uneven surfaces, saturated modelling-clay colours. A lumpy lime-green blob with three eyes on thick stalks of different lengths, a sagging pressed-in groove for a mouth with two mismatched clay teeth, two thick sausage arms wringing together, and a fat rolled-clay spiral tail. Vivid purple clay spots are pressed into its body, the spiral tail is striped purple and lime, each cream eyeball sits in a thick purple clay rim with a black pupil and one small white dot, the teeth are blocky and cream, and the inside of the mouth is dark red. Mood: anxious and fretting.
+
+The creature is centred. Framing: the whole creature is visible with nothing cropped and an even margin on all sides, square 1:1 image. It faces the viewer, turned very slightly, with the spiral tail curling out on the right and its eyes glancing nervously in different directions. Plain flat neutral grey background, no floor, no scenery, no cast shadow. Soft, even studio lighting from the upper front, with gentle shading that shows the clay facets and fingerprints, matte surfaces, no glow. Straight-on camera at the creature's mid-height, long lens, minimal perspective distortion, everything in sharp focus. One creature only. No text, logo, watermark, border, props or extra characters.
 ```
+
+### Character template (the same prompt with the creature swapped out)
+
+Keep every fixed line word for word, so the whole cast shares his look, light, lens and grey background.
+
+```text
+A 3D render of a single original made-up creature, a character from a stop-motion style adventure game.
+
+Style: claymation low poly, chunky hand-modelled plasticine facets, visible fingerprints and tool marks, slightly uneven surfaces, saturated modelling-clay colours. <DESIGN>. <COLOURS: where the main colour, the accent, and any cream, black and dark red go, part by part>. Mood: <EMOTION>.
+
+The creature is centred. Framing: the whole creature is visible with nothing cropped and an even margin on all sides, square 1:1 image. It faces the viewer, turned very slightly, <WHAT THE POSE AND EYES ARE DOING>. Plain flat neutral grey background, no floor, no scenery, no cast shadow. Soft, even studio lighting from the upper front, with gentle shading that shows the clay facets and fingerprints, matte surfaces, no glow. Straight-on camera at the creature's mid-height, long lens, minimal perspective distortion, everything in sharp focus. One creature only. No text, logo, watermark, border, props or extra characters.
+```
+
+Exceptions: **C05** is one body with two faces, **C07** is a tower of seven (say "one group only"), **C04** holds its own missing piece, and **C10** is glossy on purpose, so change "matte surfaces" there.
+
+The colour sentence did a lot of work in the original, so please spell out colours part by part rather than just naming two.
 
 ## Why he works (the rules for his family)
 
