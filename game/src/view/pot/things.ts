@@ -2,12 +2,12 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, LatheGeometry, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Shape, ShapeGeometry, SplineCurve, Vector2, Vector3 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { TAU, clamp, damp, mix, smooth, wrap, type Frame, type Shell, type Thing, type World } from '../../types';
-import { WALK, place, wallR as wallOf } from '../../geom';
+import { WALK, delta, place, wallR as wallOf } from '../../geom';
 import { MIRROR } from '../mirror';
 import { WELL, dress, weave } from '../clay';
 import { ENV, type Stage } from '../stage';
 import { potShape } from '../studio';
-import { relief } from './map';
+import { holesOf, relief } from './map';
 import { Kit, thingMat, type Look } from './shapes';
 import { noise, rng, seedOf } from './util';
 const { Fn, fract, attribute, cameraViewMatrix, modelWorldMatrix, cos, float, mix: tmix, normalize, pmremTexture, positionGeometry, positionLocal, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } = TSL as any;
@@ -65,7 +65,7 @@ export class Things {
         for (const id in WHO) { const p = WHO[id](), o = new Group(), line = new Kit(), low = new Kit(), n = p.length; for (let i = 0; i < n; i++) { const A = p[i], B = p[(i + 1) % n], dx = B.x - A.x, dy = B.y - A.y; line.rod(0.026, 0.026, Math.hypot(dx, dy) + 0.02, CHALK, (A.x + B.x) / 2, (A.y + B.y) / 2, 0, 0, 0, Math.atan2(-dx, dy)); } low.hoop(0.34, 0.028, CHALK, 0, 0, 0, Math.PI / 2, 0, 0); if (id === 'cutout') low.hoop(0.2, 0.024, CHALK, 0, 0, 0, Math.PI / 2, 0, 0); const foot = low.mesh(); foot.scale.set(1.15, 1, id === 'cutout' ? 0.35 : 0.8); foot.position.set(0, -0.92 + 0.78, 1.0);
           const fg = new ShapeGeometry(new Shape(p)), N = fg.getAttribute('position').count; fg.setAttribute('color', new BufferAttribute(new Float32Array(N * 3).map((_, i) => [0.62, 0.42, 0.24][i % 3]), 3)); const f0 = new Mesh(fg, new MeshStandardNodeMaterial({ color: 0xb98a5a, roughness: 0.95 })); f0.position.z = -0.01; o.position.set(0, 0.92, -0.54); o.add(line.mesh(), foot, f0); board.add(o); marks[id] = { o, fill: f0 }; }
         g.add(board); let on = 0; this.put(t, g, (w, f) => { const gone = (t.data.missing as string[] | undefined) ?? ['crust', 'cutout', 'slice'].filter((id) => !w.friends.includes(id)), here = w.friends.length + gone.length > 3 ? w.friends.filter((id) => !gone.includes(id)) : w.friends; [...here, ...gone].forEach((id, k) => { const q = marks[id]; if (!q || k > 2) return; q.o.position.x = -1.1 + k * 1.1; q.fill.visible = !gone.includes(id); }); on = damp(on, t.on, 12, f.dt); plate.position.y = 0.21; board.position.y = -0.41; plate.rotation.x = 0.1 * on; rod.position.y = -0.35 * on; }, 0, 9); break; }
-      case 'slip': this.slip(t); break;
+      case 'slip': this.slip(t, w); break;
       case 'water': this.water(t); break;
       case 'prop': { if (d.model === 'mirror-vase') { this.looking(t); break; } if (d.model === 'moonbeam') { this.beam(t); break; } const k = new Kit(), f = PROPS[d.model ?? ''] ?? PROPS.offcut; if (d.model === 'handle') { this.ear(t); break; } f(k, r); const m = add(k); m.scale.setScalar(d.s ?? 1); m.rotation.y = d.turn ?? (r() - 0.5) * 0.8; m.geometry.computeBoundingBox(); const B = m.geometry.boundingBox!, deep = Math.max(B.max.z, B.max.x * 0.5) * (d.s ?? 1); this.put(t, g, undefined, Math.max(0.3, deep - 0.28), 4); break; }
     }
@@ -96,9 +96,11 @@ export class Things {
     const spot = new Mesh(new PlaneGeometry(2.6, 1.8).rotateX(-Math.PI / 2).translate(0, 0.05, 0), spotM), o = new Group(); shaft.renderOrder = 4; spot.renderOrder = 4; o.add(shaft, spot); this.put(t, o, undefined, 0.15, H);
   }
   /** Liquid clay creeping down the wall: folds that travel, a thick shining skin, a fat lower edge. */
-  private slip(t: Thing) {
-    const d = t.def, s = this.shells[d.shell], y1 = d.y1 ?? 0, W = d.w ?? 1, H = d.y - y1, NX = 14, NY = Math.max(8, Math.ceil(H / 0.16)), g = new PlaneGeometry(2, 1, NX, NY), p = g.getAttribute('position') as BufferAttribute, R0 = wallR(s, d.y), a0 = d.u * s.side, sd = seedOf(d.id) % 100, base = new Float32Array(p.count * 4);
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = p.getY(i) + 0.5, y = y1 + v * H, ww = (W / 2) * (0.82 + 0.4 * noise(y * 0.6, sd) + 0.35 * smooth(0.12, 0, v) - 0.25 * smooth(0.9, 1, v)), a = a0 + (x * ww * s.side) / R0; base.set([x, y, a, 0], i * 4); const r = wallR(s, y) + s.side * relief(a, y, s.id); p.setXYZ(i, a, y, r); }
+  private slip(t: Thing, w: World) {
+    const d = t.def, s = this.shells[d.shell], y1 = d.y1 ?? 0, W = d.w ?? 1, H = d.y - y1, NX = 20, NY = Math.max(8, Math.ceil(H / 0.16)), g = new PlaneGeometry(2, 1, NX, NY), p = g.getAttribute('position') as BufferAttribute, R0 = wallR(s, d.y), a0 = d.u * s.side, sd = seedOf(d.id) % 100, base = new Float32Array(p.count * 4);
+    // where there is a hole behind it, it spreads into a curtain and hangs clear of the rim: only somebody curious finds out
+    const behind = holesOf(w.level, s).filter((q) => q.y > y1 && q.y < d.y && Math.abs(delta(s, q.u, d.u)) * R0 < 1.2), veil = (y: number) => behind.reduce((m, q) => Math.max(m, smooth(q.y - 0.25, q.y + 0.35, y) * smooth(q.y + 2.75, q.y + 1.7, y)), 0);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = p.getY(i) + 0.5, y = y1 + v * H, hang = veil(y), ww = (1 + 0.8 * behind.reduce((m, q) => Math.max(m, smooth(q.y - 0.3, q.y + 0.2, y)), 0)) * (W / 2) * (0.82 + 0.4 * noise(y * 0.6, sd) + 0.35 * smooth(0.12, 0, v) - 0.25 * smooth(0.9, 1, v)), a = a0 + (x * ww * s.side) / R0; base.set([x, y, a, 0], i * 4); const r = wallR(s, y) + s.side * Math.max(relief(a, y, s.id), hang * (0.06 + 0.32 * behind.reduce((m, q) => Math.max(m, smooth(q.y + 0.95, q.y + 1.75, y)), 0) - 0.05 * x * x)); p.setXYZ(i, a, y, r); }
     g.setAttribute('flow', new BufferAttribute(base, 4)); const m = new MeshStandardNodeMaterial(), q: any = positionGeometry, fl: any = attribute('flow', 'vec4'), fx: any = varying(fl), clk = this.clock, wv = weave();
     // thin threads and fat tongues, each running at its own pace; where there is no slip the skin dips under the wall and is gone
     const thick = (x: any, y: any) => { // a smooth heavy sheet: a bead along each edge, a few rivulets that never leave their beds, and slow waves with a steep front
