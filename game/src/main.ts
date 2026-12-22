@@ -1,0 +1,48 @@
+/**
+ * src/main.ts: boot and the loop. Director-owned.
+ * ?still          stand still, driven from outside through window.__g (tools/shot.mjs)
+ * &u= &y= &shell= &size= &face=   put him somewhere    &wait= seconds of sim first    &view= units top to bottom    &t= clock
+ * &level=gym|cast try-out levels
+ * ?bot            the bot plays      ?fps  shows how fast it runs
+ */
+import { createWorld, step, DT } from './sim';
+import { noInput, type Ev, type Frame, type Input, type World } from './types';
+import { pot } from './level/pot';
+import { gym } from './sim/gym';
+import { castGym } from './cast/gym';
+import { createBot } from './level/bot';
+import { createInput } from './input';
+import { createStage } from './view/stage';
+import { createPotView } from './view/pot';
+import { createStudio } from './view/studio';
+import { createHeroView } from './view/hero';
+import { createFx } from './view/fx';
+import { createCast } from './view/cast';
+import { createFriezes } from './view/frieze';
+import { createAudio } from './audio';
+import { createUi } from './ui';
+
+const Q = new URLSearchParams(location.search), num = (k: string, d: number) => (Q.has(k) ? Number(Q.get(k)) : d);
+async function boot() {
+  const canvas = document.getElementById('c') as HTMLCanvasElement, stage = await createStage(canvas), w = createWorld({ pot, gym, cast: castGym }[Q.get('level') ?? 'pot'] ?? pot), input = Q.has('bot') ? createBot(w) : createInput(window), audio = createAudio(w), ui = createUi(w);
+  const views: { update(w: World, f: Frame): void }[] = [createStudio(stage), createPotView(stage, w), createFriezes(stage, w), await createCast(stage, w), await createHeroView(stage, w), createFx(stage, w), audio, ui];
+  const fit = () => stage.size(innerWidth, innerHeight, num('dpr', Math.min(devicePixelRatio || 1, 2))); fit(); addEventListener('resize', fit);
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock());
+  let t = num('t', 0), acc = 0, last = performance.now(), events: Ev[] = [];
+  const sim = (n: number, i: Input) => { for (let k = 0; k < n; k++) step(w, i); events.push(...w.events); w.events = []; };
+  const draw = (dt: number, snap = false) => { stage.follow(w, dt, snap); const f: Frame = { t, dt, beat: Math.floor(t * 12 + 1e-6), cam: stage.cam, events }; for (const v of views) v.update(w, f); events = []; stage.renderer.render(stage.scene, stage.camera); };
+  const set = (o: Partial<World['hero']>) => { Object.assign(w.hero, { on: null, vx: 0, vy: 0, mode: 'air' }, o); w.hero.r = 0; for (let k = 0; k < 40; k++) step(w, noInput()); draw(0, true); };
+  const o: Partial<World['hero']> = {}; for (const k of ['u', 'y', 'size'] as const) if (Q.has(k)) o[k] = num(k, 0); if (Q.has('shell')) o.shell = Q.get('shell')!; if (Q.has('face')) o.face = num('face', 1) as 1 | -1;
+  sim(Math.round(num('wait', 0.5) / DT), noInput()); if (Object.keys(o).length) set(o);
+  // for tools: moves the clock on in film frames so that acting, crumbs and camera all really play
+  const run = (s: number, i: Partial<Input> = {}) => { const n = Math.max(1, Math.round(s * 24)); for (let k = 0; k < n; k++) { sim(Math.round(s / n / DT), { ...noInput(), ...i }); t += s / n; stage.follow(w, s / n); const f: Frame = { t, dt: s / n, beat: Math.floor(t * 12 + 1e-6), cam: stage.cam, events }; for (const v of views) v.update(w, f); events = []; } draw(0); };
+  const g = ((window as any).__g = { w, stage, set, run, draw, ready: false }); draw(0, true);
+  if (Q.has('still')) { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); g.ready = true; return; }
+  const meter = Q.has('fps') ? document.body.appendChild(Object.assign(document.createElement('pre'), { style: 'position:fixed;left:8px;top:4px;margin:0;color:#fff;font:12px monospace' })) : null; let ms = 16;
+  const loop = (now: number) => {
+    requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; ms += (dt * 1000 - ms) * 0.05; if (meter) meter.textContent = `${(1000 / ms).toFixed(0)} fps  ${stage.renderer.info.render.triangles} tris  ${stage.renderer.info.render.drawCalls} calls`;
+    if (ui.paused) return draw(0); t += dt; acc += dt; const n = Math.floor(acc / DT); acc -= n * DT; if (n) sim(n, input.read()); draw(dt);
+  };
+  requestAnimationFrame(loop); g.ready = true;
+}
+boot().catch((e) => { console.error(e); (window as any).__g = { error: String(e?.stack ?? e) }; });

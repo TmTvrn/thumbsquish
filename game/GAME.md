@@ -1,0 +1,121 @@
+# Thumbsquish
+
+*Working title. A platformer about a worried lump of modelling clay on a very big potter's wheel.*
+
+![The world is a pot](art/pot.jpg)
+
+## In one breath
+
+**The world is a half-made pot, turning on a wheel at night.** You run, and the world turns under you. Climb it, go round the back, go inside. You are Thumbsquish, a leftover lump: tear bits off yourself to make steps, weights and gifts, and whistle them home again. Everyone else on the shelf is finished. You never will be. That turns out to be the best thing about you.
+
+## Why this and not another platformer
+
+1. **The camera.** He stays at the front of the picture and the world turns. In a normal 3D platformer you look at the hero's back. Our hero's whole charm is his face, so we *always* see his face, lit like a film. No camera buttons, one thumb to run.
+2. **He is the resource.** Steps, weights, bridges, friends' missing pieces: all made of him. Big is strong, small is nimble. Every use is a choice and nothing is ever lost for good.
+3. **What a surface looks like is its rule.** Real clay has five stages, and they are our whole rulebook. No icons, no tutorials: you can see it.
+4. **He makes the world.** On wet clay he can do what a potter's hands do: run and press, and a ridge rises under him. At the end he raises the whole pot, with himself on top.
+5. **One idea underneath it all.** Wheel, clay, hands, turning pictures, a hero who can be anything. Nothing is bolted on.
+
+*The oldest animation we know of may be a 5,200-year-old bowl from Shahr-e Sukhteh in Iran: a goat, drawn five times around the pot. Turn it and the goat leaps. (Scholars still argue whether it was meant to be spun.) A turning pot that brings drawings to life: that is this game.*
+
+Honest neighbours: *Nebulus* (1987) had towers that turned as you ran. Double Fine's *Kiln* (2026) is a multiplayer brawler about fighting as pots you made. We share a wheel with them and nothing else.
+
+## The rules of clay
+
+| Stage | Looks | Does |
+|---|---|---|
+| **Wet** | Dark, shining, dented by everything | Soft. Lumps sink slowly. Press and run, and a ridge rises under you |
+| **Firm** | Warm terracotta, satin, fingerprints | Honest ground. Lumps hold |
+| **Dry** | Pale, chalky, cracked | Gives way under weight. Small feet last longer |
+| **Fired** | Bright orange, hard, rings when hit | Never changes. Lumps hold |
+| **Glazed** | Glassy, coloured, perfect | Slippery. Nothing sticks. Beautiful and no help at all |
+
+## What he can do
+
+- **Run, jump.** Quick and forgiving, a little sticky.
+- **Press** (hold): goes flat. Slips under things, sticks to things. Jump out of it to **spring** higher. In the air it is a **slam**.
+- **Tear and throw.** Forward: an arc that lands and stays. Up: it takes hold on the wall in front of him, as a step. He gets smaller with each one: 5 pinches of clay, the last one is himself.
+- **Whistle.** Every lump he has left comes hopping home.
+- **Pull** (press and run on wet wall): a ridge rises under him and winds him up the pot.
+- *Later in the full game:* plant an **eye** somewhere and see what it sees. Take the **print** of a thing and be it for a while.
+
+As he shrinks, his eyes stay the same size. The smaller he is, the more he is eyes.
+
+## Who is here
+
+**Thumbsquish.** A child's modelling clay, left behind on the wheel. Not even the same kind of clay as everyone else: he can never be fired, he would only melt. Worried, kind, fidgets constantly, braver than he knows. Acts with his **eyes**: three of them, and they do not always agree.
+
+**The offcuts.** Scraps trimmed off better things, each missing something, each with one way to act.
+- **Crust**: dried out, cracked, grumpy. Moves as little as possible, and when he must, bits fall off. Acts with **cracks**.
+- **Cutout**: a flat sheet with a star-shaped hole where someone took the best part. Shy, always turning sideways to hide it. Acts by **folding**.
+- **Slice**: cut clean in half by the wire and determined to be cheerful about it. The top half keeps sliding off mid-sentence. Acts by **sliding**.
+
+Each needs one thing: a piece of you. Give it, and it is theirs for good: a lime star, a lime seam, lime-filled cracks. You are one pinch smaller from then on.
+
+> **Every friend costs you a piece of yourself. In the end, the pieces add up.**
+
+**Finial.** The knob off the lid of something very expensive. White porcelain, perfectly round, perfectly smooth, like a chess pawn dipped in milk, with a small painted sleeping face. **She never moves.** You run round the pot and she is standing on a ledge. You run round again, and she is on a nearer one. Where she has stood, the clay is white, glazed and slippery. She is not cruel. She thinks everyone would be happier *finished*.
+
+**The Potter.** Asleep at the bench, enormous and out of focus: a sleeve, a slow breath, sometimes a snore that shakes the ledges.
+
+**The child.** Never seen until the very end, and then only a thumb. But hidden all over the pot are small **thumbprints**, and he fits them exactly. (That thumb is what made him.) Find one, press yourself into it, and a scratched memory draws itself around you.
+
+## The map: four sides, five floors
+
+A pot is round, so it is easy to get lost on. Every side has its own face, its own clay and its own landmark you can recognise from far below.
+
+| Side | u | What it is |
+|---|---|---|
+| **The Door side** (front) | 0 | Where you start. Firm, honest clay. The hole into the inside, half way up. Leaping goats scratched into the wall |
+| **The Handle** (right) | π/2 | A huge ribbed clay handle arches out from the pot from low to high. You can run up it. Cobalt brush strokes |
+| **The Dry side** (back) | π | Turned to the heater all evening: pale, chalky, cracked. Everything gives way. Crust lives here |
+| **The Slip side** (left) | -π/2 | Dark and wet. Slow falls of liquid clay. The Potter left the tools here: sponge, brush, wooden rib, wire |
+
+Floors: the **pan** (y 0), the **foot**, the **belly**, the **shoulder** (a ring all the way round, y 15), the **neck** (soft wet wall, y 15 to 25), the **rim** (y 25). In the end the pot grows to y 44.
+
+Falling never kills. He lands flat, *splat*, looks at you, peels himself off. The pan catches everything.
+
+## The slice: The Unfinished Pot (10 to 15 minutes)
+
+1. **Waking.** Dark studio, rain on the window, a radio. A lime lump lies flat in the wheel's pan. *Bonk, bonk, bonk*: three eyes. High up on the shelf, a row of finished pots shines in the moonlight. He wants to be up there.
+2. **The pan and the foot.** Learn by doing: run, jump, press under a wooden rib, tear off a pinch to hold a plate down, whistle it back. Scratched pictures on the wall show each move.
+3. **The belly.** The middle of the game, open in every direction: terraces, tools left in the clay, dry shelves, things round the back you only see when you get there. Three offcuts to find, in any order. Eight hidden thumbprints. Drawings that come alive as you run past. And far above, something white, very still.
+4. **Inside.** Through a hole in the wall: dark, echoing, moonlight falling from the open top, black water at the bottom where only his three eyes show above the surface. This is where Finial gets close.
+5. **The neck.** Soft wet wall and nothing to stand on. Here he learns to **pull**: run, press, and a ridge rises under his feet. He winds his own road up to the rim.
+6. **The rim.** By now he is small. Far below, his friends climb onto the wheel's pedal, one, two, three, *thump*, and it is their weight, which is partly his, that sends the wheel round. Now the world is running and he has to keep up. He runs, he presses, and **the whole pot rises** under him: past the lamp, past the window, up into the moonlight. Finial stands on that rim too. She never moves, but the rim does: every time round she comes at him again, with more white glaze around her feet. Three friends reach the top shelf; fewer reach a lower one.
+7. **She moves.** The wheel stops. For the first time in her life Finial wobbles. She stands on the very edge, perfect, hard and round, and she cannot take a step to save herself. Nothing sticks to her. But something soft *under* her... He has one pinch left to give. (Five pinches: three friends, one for her, and the last one is himself.)
+8. **The shelf.** He steps out among the finished ones. Silent, still, perfect. He sees himself in a glaze: very small, very green. He looks back at the pot he made. Then the light changes. Morning. Footsteps. He does the only thing he can think of: he stands very still and tries to look like an ornament.
+9. **The thumb.** A child's hand comes into the light. It passes the vase. It passes the bowl. One small thumb stops above him. All three eyes look up. It comes down, gently, and it fits. *Squish.* Three eyes pop out of a flat lime pancake, look at each other, and grin.
+
+**THUMBSQUISH.**
+
+He spent the whole night trying to be finished, so that someone would pick him. He was picked because he wasn't.
+
+## Beyond the slice
+
+The studio is the map; each place is another stage of clay, and another way of being finished.
+
+1. **The Wheel**: wet and turning. *(the slice)*
+2. **The Drying Shelf**: rows of pale, brittle, patient pots. Everything gives way. You must be light.
+3. **The Slip Bucket**: where failed pots are melted down. A slow, warm, funny underworld. Lose your shape on purpose.
+4. **The Glaze Room**: colour everywhere, nothing holds, and painted creatures swim round and round under the glass.
+5. **The Shard Heap**: broken things mended with gold. Some would rather not be.
+6. **The Kiln**: the door closes at the end of the day. The one place he must never be.
+7. **The Mantelpiece**: Finial's home. White, silent, admired. Nothing has moved in a hundred years.
+
+## How it looks
+
+- **One lamp, one moon.** Warm raking light from the upper left, cold rim from the right, deep blue night between. As the pot turns, every dent and fingerprint rolls through the light. The studio behind stays still and out of focus: a moonlit window, shelves of finished pots.
+- **You can always see it is a pot.** Its edges stay in the picture and shelves come round from behind like a slow carousel.
+- **He owns lime and purple.** Nothing else in the world is lime. The clay is earth; the studio is night. Glaze colours (celadon, cobalt, honey, white) belong to finished things.
+- **Hand-sized world.** It must always look like something on a table: big soft shadows, a blurred room, visible fingerprints, real tools stuck into the clay.
+- **On twos.** Characters, drawings and crumbs change 12 times a second. The pot, the camera and his path stay smooth.
+- **Everything could be made by hand.** Water is water because potters have it; dust is dust. No magic sparkles, no glowing outlines, no floating coins, no neon.
+
+## How it sounds
+
+**Every instrument is made of clay**: ocarina for the tune, blown jugs for the bass, a clay pot drum, ceramic chimes, tapped cups. It comes out of a small radio in the room. Inside the pot it echoes. Each friend adds a player.
+
+## How it feels
+
+Funny with the sound off. Sincere about silly things. Never mean. When in doubt, hold the pose a beat longer.
