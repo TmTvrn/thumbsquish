@@ -14,7 +14,7 @@ export interface BotOptions { friends?: string[]; prints?: boolean | string[]; l
 type Think = Generator<Input, void, void>;
 
 export function createBot(w: World, opt: BotOptions = {}) {
-  const nav = new Nav(w), log = opt.log ?? (() => {}), g = brain(); let done = false;
+  const nav = new Nav(w), bar = new Set(['rim']), log = opt.log ?? (() => {}); nav.bar = bar; const g = brain(); let done = false;
   const sh = () => w.level.shells[w.hero.shell], units = (u: number) => delta(sh(), u, w.hero.u) * walkR(sh(), w.hero.y), busy = () => ['held', 'lost', 'door', 'hurt'].includes(w.hero.mode);
   const i = (o: Partial<Input> = {}): Input => ({ ...noInput(), ...o });
   const things = (kind: string) => w.things.filter((t) => t.def.kind === kind), wantsFriend = (t: Thing) => !t.on && (opt.friends ?? ['crust', 'cutout', 'slice']).includes(t.def.who!), wantsPrint = (t: Thing) => !t.on && (Array.isArray(opt.prints) ? opt.prints.includes(t.def.id) : opt.prints !== false);
@@ -52,18 +52,18 @@ export function createBot(w: World, opt: BotOptions = {}) {
 
   function* print(t: Thing): Think {
     for (let n = 0; n < 3 && !t.on; n++) { if (t.def.id === 'print-small') yield* shed(3); for (let s = 0; s < 4 && !t.on && !busy(); s += DT) { const d = units(t.u); yield i({ squash: true, x: Math.abs(d) < 0.12 ? 0 : Math.sign(d) }); } yield* idle(0.1); }
-    for (let s = 0; s < 2.5 && w.level.shells[w.hero.shell].blocks.some((b) => b.y0 > w.hero.y + 0.1 && b.y0 < w.hero.y + 0.9 && Math.abs(delta(sh(), (b.u0 + b.u1) / 2, w.hero.u)) < (b.u1 - b.u0) / 2 + 0.12); s += DT) yield i({ squash: true, x: -1 }); // and crawls out again
+    for (let s = 0; s < 2.5 && w.level.shells[w.hero.shell].blocks.some((b) => b.y0 > w.hero.y + 0.1 && b.y0 < w.hero.y + 0.9 && Math.abs(delta(sh(), (b.u0 + b.u1) / 2, w.hero.u)) < (b.u1 - b.u0) / 2 + 0.12); s += DT) yield i({ squash: true, x: 1 }); // and crawls out again
     log(`${t.def.id} ${t.on ? 'found' : 'MISSED'}`);
   }
   function* friend(t: Thing): Think {
-    if (t.def.who === 'crust') { yield* go('a place to leave clay', (n) => n.on === 'b0' || n.on === 'b3'); if (w.hero.on === 'b0') yield* shed(3); yield* go('crust', (n) => n.on === 'b3', { keep: true }); }
+    if (t.def.who === 'crust') { yield* go('a place to leave clay', (n) => n.on === 'b0' || n.on === 'b3', { guess: guess([t]) }); if (w.hero.on === 'b0') yield* shed(3); yield* go('crust', (n) => n.on === 'b3', { keep: true }); }
     else if (t.def.who === 'slice') {
       const plate = w.things.find((x) => x.def.id === 'plate2')!; if (!w.flags.scale) { yield* go('the scales', at(plate, 0.5)); yield* shed(2); for (let s = 0; s < 3 && w.groups.scale.dy > -4.9; s += DT) yield i(); } yield* go('slice', (n) => n.on === 'scale', { keep: true });
     } else for (let n = 0; n < 9 && (t.data.shy as number) > 0 && !t.on; n++) { const near = () => far(w, w.hero, t) < 3.3 && Math.abs(w.hero.y - t.y) < 1 && !!w.hero.on; yield* go('cutout', (n) => at(t, 3.3)(n), { until: near, guess: guess([t]) }); for (let s = 0; s < 3 && near() && !busy(); s += DT) yield i({ squash: true }); }
     yield* offer(t); yield* free(); log(`${t.def.who} ${t.on ? 'mended' : 'NOT mended'}`);
   }
   function* rim(): Think {
-    yield* go('the rim', (n) => n.on === 'rim', { guess: (n) => Math.max(0, 25 - n.y) / 5 }); log('on the rim'); yield* free();
+    bar.clear(); yield* go('the rim', (n) => n.on === 'rim', { guess: (n) => Math.max(0, 25 - n.y) / 5 }); log('on the rim'); yield* free();
     for (let t = 0; t < 200 && w.hero.shell === 'out'; t += DT) {
       const h = w.hero; if (busy()) { yield i(); continue; }
       if (w.flags.ask) { const f = things('finial')[0]; yield* turn(f); yield* idle(0.06, { throw: true }); yield* idle(1); continue; } // she needs something soft

@@ -39,7 +39,7 @@ function ride(w: World, tale: Tale) {
 }
 /** The ruler Slice set free: it goes up when somebody steps on it, and waits below when nobody is there. */
 function hoist(w: World, tale: Tale, dt: number) {
-  const g = w.groups.hoist, on = w.flags.slice && w.hero.on === 'hoist'; tale.hoist = on ? 1.2 : Math.max(0, tale.hoist - dt); const to = w.flags.slice && tale.hoist > 0 ? 5.1 : 0, v = clamp((to - g.dy) * 4, -3.4, 3.4); g.vy = v; g.dy += v * dt;
+  const g = w.groups.hoist, on = w.flags.slice && w.hero.on === 'hoist'; tale.hoist = on ? 1.2 : Math.max(0, tale.hoist - dt); const to = w.flags.slice && tale.hoist > 0 ? 6.3 : 0, v = clamp((to - g.dy) * 4, -3.4, 3.4); g.vy = v; g.dy += v * dt;
 }
 
 function triggers(w: World, tale: Tale) {

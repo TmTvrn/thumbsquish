@@ -12,7 +12,7 @@ import { play, type Tale } from './tale';
 import { FINIAL_RIM } from './kit';
 
 /** Not on these: the way in, the friends' places, what moves, and what a puzzle needs. */
-const NEVER = new Set(['pan', 'd5', 'b3', 'b1', 'h2', 's5', 's4', 'i5', 'i0', 'np', 'h1', 'handle', 'rim', 'boards']);
+const NEVER = new Set(['pan', 'd5', 'b3', 'b1', 'b4', 'h2', 'h3', 's5', 's4', 'i5', 'i0', 'np', 'h1', 'm0', 'm1', 'm2', 'handle', 'rim', 'boards']);
 const KEEP = 4;
 interface Place { shell: string; u: number; y: number; on: string; ring: boolean }
 const places = new WeakMap<object, Place[]>();

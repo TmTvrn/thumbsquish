@@ -5,7 +5,7 @@ import { walkR } from '../geom';
 /** The four faces of the pot (GAME.md, "The map"). */
 export const DOOR = 0, HANDLE = Math.PI / 2, DRY = Math.PI, SLIP = -Math.PI / 2;
 /** The handle: one long run from the front of the belly to its back. */
-export const HANDLE_FROM = [HANDLE - 0.78, 5.3] as const, HANDLE_TO = [HANDLE + 0.92, 11.5] as const;
+export const HANDLE_FROM = [HANDLE - 0.74, 6.5] as const, HANDLE_TO = [HANDLE + 0.62, 11.0] as const;
 /** The three boards of the shelf, by how many friends pushed. */
 export const BOARDS = [32, 38, 44] as const;
 /** Where Finial stands on the rim. */

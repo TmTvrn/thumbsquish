@@ -12,7 +12,7 @@ import { DOOR, DRY, HANDLE, SLIP, kit } from './kit';
 import { walkR } from '../geom';
 
 const mode = (f: Friend, m: string) => { if (f.mode !== m) { f.mode = m; f.modeT = 0; } };
-const hides = (w: World) => { const o = kit(w.level.shells.out); return [o.at(HANDLE, -0.7, 9.4), o.at(HANDLE, 3.6, 12.6), o.at(HANDLE, 0.9, 5.2)]; };
+const hides = (w: World) => { const o = kit(w.level.shells.out); return [o.at(HANDLE, -0.7, 9.4), o.at(HANDLE, 2.5, 12.4), o.at(HANDLE, 0.9, 5.2)]; };
 
 export function friends(w: World, tale: Tale, dt: number) {
   const h = w.hero;
@@ -36,16 +36,22 @@ function shy(w: World, tale: Tale, f: Friend, d: number, dt: number) {
   if (f.trust >= 1) { mode(f, 'see'); if (d > 9) f.trust = f.calm = 0; return; }
   if (d < 3.6 && flat && Math.abs(h.y - f.y) < 1.2) {
     mode(f, 'see'); f.calm += dt; f.near = 0; f.trust = clamp(f.calm / 1.3, 0, 0.99);
+    if (f.calm > 1.3 && !f.scared) { // he is just about to show his face... and the Potter snores
+      f.scared = true; f.busy = true; track(tale, (function* () { say(w, 'cutout', 'oh', f); yield* hops(w, f, f.u + Math.sign(h.u - f.u) * 0.08, 0.5, 0.22); yield 0.6; cue(w, 'snore', f); w.flags.snore = 1; yield 0.5; flee(w, tale, f, 0.05); w.flags.snore = 0; })()); return;
+    }
     if (f.calm > 1.3) { f.trust = 1; f.busy = true; const s = w.level.shells[f.shell], side = Math.sign(f.u - h.u) || 1; track(tale, (function* () { say(w, 'cutout', 'oh', f); yield 0.25; yield* hops(w, f, h.u + (side * 1.5) / walkR(s, f.y), 0.5, 0.22); f.busy = false; })()); }
     return;
   }
   f.calm = Math.max(0, f.calm - dt * 0.7); mode(f, d < 6 ? 'see' : 'need');
   f.near = d < 2.4 && Math.abs(h.y - f.y) < 1.6 ? f.near + dt : 0; // a moment's grace: time to lie down
   if (f.near > 0.45 || lump) {
-    // the furthest hiding place from him; he is never quick enough, and always looks back once
-    const all = hides(w), to = all.map((p, k) => ({ p, k, d: far(w, p, h) })).filter((x) => x.k !== f.spot).sort((a, b) => b.d - a.d)[0]; f.spot = to.k; f.busy = true; f.near = 0;
-    track(tale, (function* () { say(w, 'cutout', 'eek', f); yield lump ? 0.02 : 0.18; yield* hop(w, f, to.p, 0.55, 1.4); bump(w, 'land', f, 0.2, 'cutout'); f.busy = false; })());
+    flee(w, tale, f, lump ? 0.02 : 0.18);
   }
+}
+/** To the hiding place furthest from him. He is never quick enough, and always looks back once. */
+function flee(w: World, tale: Tale, f: Friend, wait: number) {
+  const to = hides(w).map((p, k) => ({ p, k, d: far(w, p, w.hero) })).filter((x) => x.k !== f.spot).sort((a, b) => b.d - a.d)[0]; f.spot = to.k; f.busy = true; f.near = f.calm = f.trust = 0;
+  track(tale, (function* () { say(w, 'cutout', 'eek', f); yield wait; yield* hop(w, f, to.p, 0.55, 1.4); bump(w, 'land', f, 0.2, 'cutout'); f.busy = false; })());
 }
 
 /** The part all three share: the pinch goes in, and it takes its time. */

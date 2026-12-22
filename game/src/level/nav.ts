@@ -89,7 +89,7 @@ export function attempt(w: World, level: Level, from: Node, size: number, m: Mov
 export class Nav {
   private cache = new Map<string, { n: Node; out: Edge[] }>(); level!: Level;
   /** Moves that have failed for real lately cost more. */
-  fails = new Map<string, number>(); tried = 0;
+  fails = new Map<string, number>(); /** Places he does not want to end up on. */ bar = new Set<string>(); tried = 0;
   constructor(private w: World, readonly allow: Set<Kind> = new Set(['walk', 'jump', 'spring', 'step', 'pull', 'door'])) {}
   /** What has changed since last time: forget only the moves near it. */
   private refresh() {
@@ -113,7 +113,7 @@ export class Nav {
     for (const l of s.ledges) { if (l.id === n.on || isGone(w, l.id) || l.id.startsWith('glaze')) continue; const g = gOf(l), a = l.path[0][0] + (g?.du ?? 0) + 0.45 / R, b = l.path[l.path.length - 1][0] + (g?.du ?? 0) - 0.45 / R; if (g && (Math.abs(g.vy) > 0.02 || Math.abs(g.vu) > 0.02)) continue; const mid = (a + b) / 2, v = s.flat ? n.u : mid + delta(s, n.u, mid), ring = b - a > 6, u = ring ? n.u : Math.min(b, Math.max(a, v)), y = ledgeY(s, l, u, 0, n.y + 1, g); if (y !== null) spots.push({ l, u, y }); if (!ring && u === v) for (const x of [-1.5, 1.5]) { const q = Math.min(b, Math.max(a, v + x / R)), yq = ledgeY(s, l, q, 0, n.y + 1, g); if (yq !== null && Math.abs(q - u) * R > 0.8 && (y === null || y < n.y)) spots.push({ l, u: q, y: yq }); } }
     for (const b of s.blocks) { if (b.id === n.on) continue; const mid = (b.u0 + b.u1) / 2, v = mid + delta(s, n.u, mid), p = Math.min(0.3 / R, (b.u1 - b.u0) / 2); spots.push({ l: b, u: Math.min(b.u1 - p, Math.max(b.u0 + p, v)), y: b.y1 }); }
     for (const { l, u, y } of spots) {
-      const dx = Math.abs(delta(s, u, n.u)) * R, dy = y - n.y, to: Node = { shell: n.shell, on: l.id, u, y }; if (dx > 5.6 || dy < -9 || dy > 2.3 + jump) continue;
+      const dx = Math.abs(delta(s, u, n.u)) * R, dy = y - n.y, to: Node = { shell: n.shell, on: l.id, u, y }; if (dx > 5.6 || dy < -9 || dy > 2.3 + jump || w.level.things.some((t) => t.kind === 'needle' && t.shell === n.shell && Math.abs(t.y - y) < 1 && Math.abs(delta(s, t.u, u)) * R < 1.1)) continue;
       let ok = false; if (dy < jump) { ok = tryIt({ kind: 'jump', to }); if (!ok || dx > 2) ok = tryIt({ kind: 'jump', run: true, to }) || ok; }
       if (!ok && dy > 0.3 && dy < jump * 1.4) ok = tryIt({ kind: 'spring', to }); if (!ok && dy > 1.5 && size > 1 && dx < 4) { const d = (delta(s, u, n.u) < 0 ? -1 : 1) as 1 | -1; if (!tryIt({ kind: 'step', dir: d, to })) tryIt({ kind: 'step', dir: -d as 1 | -1, to }); }
     }
@@ -129,7 +129,7 @@ export class Nav {
     while (open.length && budget-- > 0) {
       let b = 0; for (let i = 1; i < open.length; i++) if (open[i].f < open[b].f) b = i; const { n, c } = open.splice(b, 1)[0], k = keyOf(n); if (done.has(k)) continue; done.add(k);
       if (goal(n)) { const out: Edge[] = []; let q = k; while (back.has(q)) { const x = back.get(q)!; out.unshift(x.e); q = x.from; } return out; }
-      for (const e of this.edges(n, size)) { const q = keyOf(e.end), v = c + e.cost + (e.move.kind === 'step' ? 1.2 : e.move.kind === 'spring' ? 0.3 : 0.1) + 4 * (this.fails.get(failKey(e, n)) ?? 0); if (v < (best.get(q) ?? Infinity)) { best.set(q, v); back.set(q, { e, from: k }); open.push({ n: e.end, c: v, f: v + guess(e.end) }); } }
+      for (const e of this.edges(n, size)) { if (this.bar.has(e.end.on)) continue; const q = keyOf(e.end), v = c + e.cost + (e.move.kind === 'step' ? 1.2 : e.move.kind === 'spring' ? 0.3 : 0.1) + 4 * (this.fails.get(failKey(e, n)) ?? 0); if (v < (best.get(q) ?? Infinity)) { best.set(q, v); back.set(q, { e, from: k }); open.push({ n: e.end, c: v, f: v + guess(e.end) }); } }
     }
     return null;
   }
