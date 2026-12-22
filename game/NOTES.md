@@ -172,6 +172,8 @@ The other story scenes were skipped.
 | Climbing, the waltz (`music-climb`, `music-climb-friends`) | The happiness | Not a waltz. **Improve the melody now, something catchier.** Transform it towards folk, Celtic and New Age, and "really play with the melodies more" |
 | The pot rises (`music-rise`) | The layers: "that's a good design idea" | More folktronica, the way LittleBigPlanet feels: banging on pans and tins, all the extra layers |
 
+**Three sketches made, waiting for the owner's opinion** (`tools/tunes.ts`; first section of the gallery): one new tune that grows out of the waltz's first three notes, as a Celtic jig, as a slow New Age piece, and as folktronica with buckets and tins. Not in the game yet.
+
 The owner has music of their own that can be worked with later. The other pieces: no note.
 
 ## Sounds

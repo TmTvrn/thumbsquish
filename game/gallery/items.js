@@ -1,6 +1,11 @@
 // Everything in the gallery. [id, title, what it is, { ref: pictures it came from, said: what the owner has already said about it }]
 // An id is also the name of its film (clips/), its sound (sound/) or its picture (ref/), and the key its comment is kept under: never change one.
 const SECTIONS = [
+  ['tunes', 'New: climbing music, three ways', 'sound', [
+    ['tune-jig', 'The jig', 'Folk and Celtic. Tin whistle, fiddle, plucked strings and a hand drum.', { said: 'Something catchier. Transform it into more folk and Celtic ideas.' }],
+    ['tune-air', 'The long view', 'New Age. The same tune slowed down, with thumb piano, a low whistle and warm air.', { said: 'New Age ideas. Really play with the melodies more.' }],
+    ['tune-kitchen', 'The kitchen', 'Folktronica. Buckets, tins, pans, bottles and small voices pile up on the same tune.', { said: 'More folktronica, with all the banging of pans and tins, all the extra layers.' }],
+  ]],
   ['moves', 'Thumbsquish moves', 'clip', [
     ['hero-run', 'Run', 'He gallops on his hands. No legs, no walk cycle.', { ref: ['T1b', 'original'] }],
     ['hero-idle', 'Standing about', 'What he does when you leave him alone.', { ref: ['T1a'] }],
