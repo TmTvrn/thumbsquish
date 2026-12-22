@@ -9,6 +9,7 @@ import { wallR } from '../geom';
 import { clamp, type Shell } from '../types';
 import { detail, frostAt } from '../view/clay';
 import { relief } from '../view/pot/map';
+import { gap, type Bar } from './walls';
 const { atan, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp: tclamp, cos: tcos, float, int, length, max: tmax, mix: tmix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionLocal, sin: tsin, smoothstep, texture, uniformArray, varying, vec2, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
 
 /** p: x, y, x, y ... already smooth enough to join with straight lines. w: how wide the point is, in units. */
@@ -51,8 +52,8 @@ function scratchMaterial(): MeshStandardNodeMaterial {
   const go: any = slides.element(int(wall.z)).x, P0: any = positionGeometry, flat = wall.y.abs().lessThan(0.5), sn = tsin(go), cs = tcos(go), round = vec3(P0.x.mul(cs).add(P0.z.mul(sn)), P0.y, P0.z.mul(cs).sub(P0.x.mul(sn))), P: any = flat.select(vec3(P0.x.add(go), P0.y, P0.z), round).toVar(), rr = length(P.xz).max(0.01), q = P.x.div(rr), c = P.z.div(rr), k = wall.y;
   const nrm: any = flat.select(vec3(0, 0, 1), normalize(vec3(q.mul(k), wall.x.negate().mul(k), c.mul(k)))), side: any = varying(flat.select(vec3(pen.x, pen.y, 0), vec3(pen.x.mul(c).mul(k), pen.y, pen.x.mul(q).mul(k).negate())));
   m.positionNode = P; const at = varying(vec2(pen.z, P0.y)) as any, g1: any = texture(map, at.div(2.3)).toVar(), g2: any = texture(map, at.mul(1.7)).toVar(), isLine = smoothstep(0.5, 0.6, mark.w).toVar();
-  // --- the slip: brushed on in long strokes, thin and streaky where the brush ran dry (v: 0 middle .. 1 edge, s: 0 middle .. 1 end, both 1 = the end of the paint)
-  const streak: any = texture(map, at.mul(vec3(0.05, 1.3, 0).xy)).w.sub(0.5).mul(2.2).toVar(), rag = streak.mul(0.26).add(g1.z.sub(0.5).mul(0.2)), left = float(1).sub(tmax(v.abs().add(rag.mul(0.5)), s.abs().add(rag))), slipA = smoothstep(0.0, 0.1, left).mul(tclamp(streak.mul(0.25).add(0.96), 0.6, 1)).mul(depth);
+  // --- the slip: brushed on in long strokes, a little streaky, and it stops short of whatever is in its way (v: how far it still is to where the paint ends)
+  const streak: any = texture(map, at.mul(vec3(0.05, 1.3, 0).xy)).w.sub(0.5).mul(2.2).toVar(), left = v.add(streak.mul(0.05)).add(g1.z.sub(0.5).mul(0.07)), slipA = smoothstep(0.0, 0.11, left).mul(tclamp(streak.mul(0.25).add(0.96), 0.6, 1)).mul(depth);
   const slip = vec3(0.058, 0.026, 0.017).mul(streak.mul(0.35).add(g1.z.mul(0.3)).add(0.85));
   // --- the scratch: a groove with torn edges, light clay in it, and the slip pushed up in a burr on both sides
   const a = v.abs(), torn = g2.z.sub(0.5).mul(0.55).add(tsin(s.mul(61)).mul(0.03)), edge = float(0.5).add(torn.mul(0.35)), core = float(1).sub(smoothstep(edge.sub(0.12), edge.add(0.06), a)).toVar(), skip = smoothstep(0.5, 0.75, g2.z.add(depth.mul(0.2)).add(0.1)).oneMinus();
@@ -109,8 +110,8 @@ export class Book {
 }
 /** A patch of wall to draw on: strokes and slip given in units from (u, y). */
 export class Plate {
-  n = 0; k = 0; base = -1; on = false; /** where the lower layer ends */ under = 0; /** its slip covers whatever others have drawn there */ over = false; /** nothing is drawn above this (units from y): the wall ends there */ cap = 99; /** which slide moves what is drawn now */ slot = 0;
-  pos = new Float32Array(0); mark = this.pos; pen = this.pos; wall = this.pos; idx = new Uint32Array(0); private room = 0; private keepN = 0; private keepK = 0; private R: number; private lean: number; private grid: Float32Array | null = null; private gx: number; private gy: number; private y0: number;
+  n = 0; k = 0; base = -1; on = false; /** where the lower layer ends */ under = 0; /** its slip covers whatever others have drawn there */ over = false; /** what is in the way here: nothing is drawn on it */ bars: Bar[] = []; /** which slide moves what is drawn now */ slot = 0;
+  pos = new Float32Array(0); mark = this.pos; pen = this.pos; wall = this.pos; idx = new Uint32Array(0); private room = 0; private keepN = 0; private keepK = 0; private R: number; private lean: number; private grid: Float32Array | null = null; private gaps: Float32Array | null = null; private gx: number; private gy: number; private y0: number;
   /** wide, tall: how far from (u, y) anything will ever be drawn: half the width, and the height above. */
   constructor(private book: Book, private s: Shell, private u: number, private y: number, wide: number, tall: number) {
     this.R = s.flat ? 1 : wallR(s, y); this.lean = s.flat ? 0 : (wallR(s, y + 1.2) - wallR(s, y - 0.2)) / 1.4; this.gx = Math.ceil((wide + 0.6) / CELL) * 2 + 1; this.y0 = -1.1; this.gy = Math.ceil((tall + 1.9) / CELL); book.plates.push(this);
@@ -126,10 +127,14 @@ export class Plate {
     this.pos[a3 + 1] = Y; this.mark[a4] = v; this.mark[a4 + 1] = along; this.mark[a4 + 2] = depth; this.mark[a4 + 3] = kind; this.pen[a4] = sx; this.pen[a4 + 1] = sy; this.pen[a4 + 2] = this.u * 7 + x; this.pen[a4 + 3] = fresh; this.wall[a3] = this.lean; this.wall[a3 + 1] = s.flat ? 0 : s.side; this.wall[a3 + 2] = this.slot; return i;
   }
   private quad(a: number, b: number, c: number, d: number) { const q = this.idx; let k = this.k; q[k++] = a; q[k++] = b; q[k++] = c; q[k++] = b; q[k++] = d; q[k++] = c; this.k = k; }
+  private between(x: number, y: number) { const X = x / CELL + (this.gx - 1) / 2, V = (y - this.y0) / CELL, I = Math.floor(X), J = Math.floor(V), f = X - I, g = V - J; return (this.bare(I, J) * (1 - f) + this.bare(I + 1, J) * f) * (1 - g) + (this.bare(I, J + 1) * (1 - f) + this.bare(I + 1, J + 1) * f) * g; }
+  /** How far a corner of the grid is from what is in the way. */
+  private bare(I: number, J: number) { const g = (this.gaps ??= new Float32Array(this.gx * this.gy).fill(NaN)), i = I < 0 ? 0 : I >= this.gx ? this.gx - 1 : I, j = J < 0 ? 0 : J >= this.gy ? this.gy - 1 : J, k = j * this.gx + i; let v = g[k]; if (v !== v) v = g[k] = gap(this.bars, (i - (this.gx - 1) / 2) * CELL, this.y0 + j * CELL); return v; }
   /** Brush dark slip over a stretch `w` wide and `h` high around the middle (x, y). */
   slip(x: number, y: number, w: number, h: number, a = 1) {
-    const nx = Math.max(2, Math.ceil(w / 0.3)), ny = Math.max(2, Math.ceil(h / 0.4)), at = this.n; this.need(at + (nx + 1) * (ny + 1));
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const e = (2 * i) / nx - 1, f = (2 * j) / ny - 1; this.vert(x + (e * w) / 2, Math.min(this.cap, y + (f * h) / 2), 1, 0, Math.max(0, 1 - ((1 - Math.abs(f)) * h) / 0.9), Math.max(0, 1 - ((1 - Math.abs(e)) * w) / 1.6), a, 0, 0); if (i < nx && j < ny) { const q = at + j * (nx + 1) + i; this.quad(q, q + 1, q + nx + 1, q + nx + 2); } }
+    let cut = false; for (const b of this.bars) if (b.r ? Math.abs(b.x0 - x) < w / 2 + b.r && Math.abs(b.y0 - y) < h / 2 + b.r : b.x0 < x + w / 2 && b.x1 > x - w / 2 && b.y0 < y + h / 2 && b.y1 > y - h / 2) cut = true;
+    const nx = Math.max(2, Math.ceil(w / (cut ? 0.17 : 0.34))), ny = Math.max(2, Math.ceil(h / (cut ? 0.17 : 0.34))), at = this.n, D: number[] = []; this.need(at + (nx + 1) * (ny + 1));
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const e = (2 * i) / nx - 1, f = (2 * j) / ny - 1, X = Math.max(0, 0.3 - ((1 - Math.abs(e)) * w) / 2), Y = Math.max(0, 0.3 - ((1 - Math.abs(f)) * h) / 2), px = x + (e * w) / 2, py = y + (f * h) / 2, d = Math.min(0.3 - Math.hypot(X, Y), cut ? gap(this.bars, px, py) : 9); D.push(d); this.vert(px, py, 1, 0, d, 0, a, 0, 0); if (i && j) { const n1 = nx + 1, q = (j - 1) * n1 + i - 1; if (Math.max(D[q], D[q + 1], D[q + n1], D[q + n1 + 1]) > -0.06) this.quad(at + q, at + q + 1, at + q + n1, at + q + n1 + 1); } }
     this.under = this.k; return this;
   }
   /** Everything so far stays; clear() goes back to here. */
@@ -141,14 +146,14 @@ export class Plate {
    * boil: which redrawing this is (0: at rest). depth, fresh, shown (how much of it has been drawn): 0..1. ends: lines fade out this far from the middle (0: they do not).
    */
   draw(I: Ink, x = 0, y = 0, boil = 0, depth = 1, fresh = 0, shown = 1, ends = 0) {
-    const P = I.p; this.need(this.n + I.from[I.n] * 2); const jit = (0.012 + (boil ? 0.006 : 0)) * 2.2, T = SHAKE, sh = this.s, flat = !!sh.flat, pos = this.pos, mark = this.mark, pen = this.pen, wall = this.wall, side = flat ? 0 : sh.side, hx = (this.gx - 1) / 2, u7 = this.u * 7;
+    const P = I.p; this.need(this.n + I.from[I.n] * 2); const cut = this.bars.length > 0, jit = (0.012 + (boil ? 0.006 : 0)) * 2.2, T = SHAKE, sh = this.s, flat = !!sh.flat, pos = this.pos, mark = this.mark, pen = this.pen, wall = this.wall, side = flat ? 0 : sh.side, hx = (this.gx - 1) / 2, u7 = this.u * 7;
     for (let si = 0; si < I.n; si++) {
       const a = I.from[si], b = I.from[si + 1], L = P[b * 5 - 1], len = shown >= 1 ? L : clamp((shown - I.o[si]) * 9, 0, 1) * L; if (len <= 0.001) continue; // each line takes a ninth of the whole time
       const seed = (si * 613 + boil * 1231) & 4095, W = I.w[si] * 2.1, e = I.e[si], D = I.d[si] * depth, soft = Math.min(0.16, L * 0.4), open0 = e === 1 || e === 3, open1 = e === 1 || e === 2; let prev = -1;
       for (let i = a, o = a * 5; i < b; i++, o += 5) {
         const tx = P[o + 2], ty = P[o + 3], l = P[o + 4]; if (l > len + 0.09) break;
         let tip = 1; if (!open0 && l < soft) tip = Math.sqrt(Math.max(0.02, l / soft)); if (!open1 && L - l < soft) tip = Math.min(tip, Math.sqrt(Math.max(0.02, (L - l) / soft)));
-        const at = seed + ((l * 50) | 0), off = T[at & 4095] * jit, hw = W * (1 + 0.44 * T[(at + 1777) & 4095]) * (0.35 + 0.65 * tip), X = x + P[o] - ty * off, Y = y + P[o + 1] + tx * off, dx = ty * hw, dy = tx * hw, f = l > len || Y > this.cap ? 0 : ends ? D * clamp((ends + 0.35 - Math.abs(X)) / 0.45, 0, 1) : D, q = this.n; this.n += 2;
+        const at = seed + ((l * 50) | 0), off = T[at & 4095] * jit, hw = W * (1 + 0.44 * T[(at + 1777) & 4095]) * (0.35 + 0.65 * tip), X = x + P[o] - ty * off, Y = y + P[o + 1] + tx * off, dx = ty * hw, dy = tx * hw, free = cut ? clamp(this.between(X, Y) / 0.12 + 0.2, 0, 1) : 1, f = l > len ? 0 : free * (ends ? D * clamp((ends + 0.35 - Math.abs(X)) / 0.45, 0, 1) : D), q = this.n; this.n += 2;
         let i3 = q * 3, i4 = q * 4;
         if (flat) { const px = sh.flat!.x + this.u + X, pz = sh.flat!.z + 0.01; pos[i3] = px - dx; pos[i3 + 2] = pz; pos[i3 + 3] = px + dx; pos[i3 + 5] = pz; }
         else {
