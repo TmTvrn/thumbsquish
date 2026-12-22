@@ -13,8 +13,11 @@ import { far } from './play';
 export interface BotOptions { friends?: string[]; prints?: boolean | string[]; log?: (s: string) => void }
 type Think = Generator<Input, void, void>;
 
+/** Rooms with a low way in: how small he has to be. */
+const SMALL: Record<string, { on: string; size: number }> = { 'print-small': { on: 'i14', size: 3 }, 'print-low': { on: 'h4', size: 1 } };
+
 export function createBot(w: World, opt: BotOptions = {}) {
-  const nav = new Nav(w), bar = new Set(['rim']), log = opt.log ?? (() => {}); nav.bar = bar; const g = brain(); let done = false;
+  const nav = new Nav(w), bar = new Set(['rim', 'tread']), log = opt.log ?? (() => {}); nav.bar = bar; const g = brain(); let done = false;
   const sh = () => w.level.shells[w.hero.shell], units = (u: number) => delta(sh(), u, w.hero.u) * walkR(sh(), w.hero.y), busy = () => ['held', 'lost', 'door', 'hurt'].includes(w.hero.mode);
   const i = (o: Partial<Input> = {}): Input => ({ ...noInput(), ...o });
   const things = (kind: string) => w.things.filter((t) => t.def.kind === kind), wantsFriend = (t: Thing) => !t.on && (opt.friends ?? ['crust', 'cutout', 'slice']).includes(t.def.who!), wantsPrint = (t: Thing) => !t.on && (Array.isArray(opt.prints) ? opt.prints.includes(t.def.id) : opt.prints !== false);
@@ -78,8 +81,8 @@ export function createBot(w: World, opt: BotOptions = {}) {
     yield* free(); log('awake');
     for (let high = false; ; ) {
       const f = things('friend').filter(wantsFriend), p = things('print').filter(wantsPrint).filter((t) => !missed.has(t.def.id) && (high || t.shell === 'in' || t.y < 18)), all = [...f, ...p]; if (!all.length) { if (high) break; high = true; yield* neck(); continue; }
-      const ok = (t: Thing) => (t.def.who === 'crust' ? (n: Node) => n.on === 'b0' || n.on === 'b3' : t.def.who === 'slice' ? (n: Node) => n.on === 's5' || n.on === 'scale' : t.def.who === 'cutout' ? at(t, 3.3) : at(t, t.def.id === 'print-small' ? 3 : 1.2));
-      if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n)), { guess: guess(all.map((t) => (t.def.who === 'slice' ? w.things.find((x) => x.def.id === 'plate2')! : t))) }))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (t.def.id === 'print-small' && w.hero.on === 'i14' && units(t.u) < -1.2) { yield* shed(3); yield* go('the small room', at(t, 0.8), { keep: true }); yield* print(t); yield* go('out again', (n) => n.on !== 'i14', { keep: true }); } else if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
+      const ok = (t: Thing) => (t.def.who === 'crust' ? (n: Node) => n.on === 'b0' || n.on === 'b3' : t.def.who === 'slice' ? (n: Node) => n.on === 's5' || n.on === 'scale' : t.def.who === 'cutout' ? at(t, 3.3) : at(t, SMALL[t.def.id] ? 3.4 : 1.2));
+      if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n)), { guess: guess(all.map((t) => (t.def.who === 'slice' ? w.things.find((x) => x.def.id === 'plate2')! : t))) }))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (SMALL[t.def.id]?.on === w.hero.on && Math.abs(units(t.u)) > 1.2) { yield* shed(SMALL[t.def.id].size); yield* go('the small room', at(t, 0.8), { keep: true }); yield* print(t); yield* go('out again', (n) => n.on !== SMALL[t.def.id].on, { keep: true }); } else if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
     }
     yield* rim(); log('on the shelf'); while (!w.flags.end) yield i({ x: w.hero.mode === 'held' ? 0 : 1 }); log('the end');
   }
