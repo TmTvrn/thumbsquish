@@ -19,11 +19,12 @@ export function script(w: World, dt: number) {
   if (once(tale, 'waking')) play(tale, waking(w));
   // ---- the scene that is playing. If something else took him (a tool, a test), the story lets go
   const m = mindOf(w), i = m.prev, keys = `${Math.sign(i.x)}${Math.sign(i.y)}${i.jump}${i.squash}${i.throw}${i.call}`, none = !i.x && !i.y && !i.jump && !i.squash && !i.throw && !i.call, press = keys !== tale.keys && !none; tale.keys = keys;
+  if (tale.owed && h.mode !== 'held') { tale.owed = false; if (i.throw) { m.called = false; m.hold = 0; } } // the key that ended the scene counts: he throws. A step later, for the rules let go of the throw key with him
   tale.still = none && h.on && Math.abs(h.vx) < 0.3 && (h.mode === 'ground' || h.mode === 'flat') ? tale.still + dt : 0;
   view(w, tale);
   if (tale.scene) {
     if (tale.scene.hold && tale.scene.age > 0 && h.mode !== 'held' && !w.flags.ask) { tale.scene = null; w.shot = null; w.front = null; h.act = null; }
-    else { const over = press && tale.scene.light; if ((over || w.flags.skip) && tale.scene.age > 0.35) { tale.scene.skip(); if (i.throw) { m.called = false; m.hold = 0; } } /* what ended it counts: he throws */ tale.scene.step(dt); if (tale.scene?.done) tale.scene = null; }
+    else { const over = press && tale.scene.light; if ((over || w.flags.skip) && tale.scene.age > 0.35) { tale.scene.skip(); tale.owed = i.throw; } tale.scene.step(dt); if (tale.scene?.done) tale.scene = null; }
   }
   w.flags.skip = 0;
   for (const p of tale.tracks) p.step(dt); if (tale.tracks.some((p) => p.done)) tale.tracks = tale.tracks.filter((p) => !p.done);
@@ -91,8 +92,8 @@ function* notYet(w: World, tale: Tale): Scene {
   shot(w, { shell: 'floor', u: 0, y: -14 }, 6.4, { cut: true }); cue(w, 'pedal-empty'); yield 0.9; for (const f of here) { say(w, f.who, 'hm', f); bump(w, 'thump', f, 0.25, f.who); pedal.on = 0.12; yield 0.35; pedal.on = 0; } yield 1.2; // they push. It is not enough
   here.forEach((f, k) => Object.assign(f, back[k]));
   const h = w.hero, up = { shell: h.shell, u: h.u, y: h.y + 1.2 }; shot(w, up, 5.4, { cut: true }); act(w, 'peek'); yield 0.45; cue(w, 'travel');
-  for (const f of gone.sort((a, b) => b.y - a.y)) { const from = w.shot!, d = Math.hypot(delta(w.level.shells.out, f.u, from.u) * 5, f.y - from.y); yield* travel(w, { shell: f.shell, u: f.u, y: f.y + 0.8 }, 5.4, Math.min(1.9, 0.6 + d * 0.09)); say(w, f.who, 'sigh', f); yield 0.85; }
-  if (gone.length) yield* travel(w, up, 5, 1.7); act(w, 'sad'); yield 1.1; act(w, 'wonder'); yield 0.6; free(w);
+  for (const f of gone.sort((a, b) => b.y - a.y)) { const from = w.shot!, d = Math.hypot(delta(w.level.shells.out, f.u, from.u) * 5, f.y - from.y); yield* travel(w, { shell: f.shell, u: f.u, y: f.y + 0.8 }, 5.4, Math.min(1.4, 0.4 + d * 0.06)); say(w, f.who, 'sigh', f); yield 0.7; }
+  if (gone.length) yield* travel(w, up, 5, 1.3); act(w, 'sad'); yield 0.9; act(w, 'wonder'); yield 0.6; free(w);
 }
 /** One, two, three: thump. It is their weight, which is partly his, that turns the wheel. */
 function* pushing(w: World, tale: Tale): Scene {

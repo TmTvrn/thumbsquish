@@ -54,7 +54,7 @@ const out: Shell = {
     o.block('low0', HANDLE, 0.5, 0.8, 7.3, 8.9, 'fired', 'brick'), o.block('low1', HANDLE, 3.4, 3.9, 7.5, 8.9, 'fired', 'brick'), o.block('low2', HANDLE, 0.5, 3.9, 8.9, 9.1, 'fired', 'brick'), o.block('low3', HANDLE, 0.5, 3.9, 6.75, 7.28, 'fired', 'none'), // and a floor you cannot jump up through, or somebody fat would be in there and never fit the door
     // the neck. The first collar is whole: the only way past it is inside, where she is. The second has one bite out of it, in sight of where he comes out.
     // Whoever pulls a ridge from the door to the right ends against the drip that hangs beside the bite, and jumps straight up through it: at every size, and with right held down
-    ...[0, 1].map((k) => ({ id: `collarA${k}`, u0: k * Math.PI, u1: (k + 1) * Math.PI, y0: 17.8, y1: 18.2, depth: 1.05, clay: 'fired' as const, look: 'collar' })), { id: 'collarB', u0: BITE + HALF - TAU, u1: BITE - HALF, y0: 20.7, y1: 21.1, depth: 1.05, clay: 'fired', look: 'collar' },
+    ...[0, 1].map((k) => ({ id: `collarA${k}`, u0: 0.36 + k * Math.PI, u1: 0.36 + (k + 1) * Math.PI, y0: 17.8, y1: 18.2, depth: 1.05, clay: 'fired' as const, look: 'collar' })), { id: 'collarB', u0: BITE + HALF - TAU, u1: BITE - HALF, y0: 20.7, y1: 21.1, depth: 1.05, clay: 'fired', look: 'collar' },
     { id: 'drip', u0: BITE + HALF - 0.01, u1: BITE + HALF + 0.12, y0: 18.75, y1: 20.7, depth: 1.05, clay: 'fired', look: 'collar' },
     o.block('t1', 4.2, -0.4, 0.4, 18.2, 19.2, 'fired', 'shard', 0.9), o.block('t2', 1.2, -0.35, 0.35, 18.2, 19.6, 'fired', 'shard', 0.9), o.block('t3', 0.2, -0.4, 0.4, 21.1, 22.2, 'fired', 'shard', 0.9),
   ],

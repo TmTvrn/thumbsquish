@@ -120,7 +120,7 @@ describe('the story', () => {
 describe('coming back', () => {
   it('goes on from what was kept: mended friends, open ways, his last label', { timeout: LONG }, () => {
     const a = createWorld(pot); for (let k = 0; k < 120; k++) step(a, noInput()); const all = a.things, check = all.find((t) => t.def.id === 'check-shoulder' || t.def.id === 'check-porch')!;
-    const kept: Kept = { v: 1, friends: ['crust', 'slice'], prints: [all.find((t) => t.def.kind === 'print')!.def.id], check: check.def.id };
+    const kept: Kept = { v: 1, friends: ['crust', 'slice'], prints: [all.find((t) => t.def.kind === 'print')!.def.id], check: check.def.id, tags: all.filter((t) => t.def.id === 'check-pan' || t === check).map((t) => t.def.id) };
     const w = createWorld(pot); restore(w, kept); for (let k = 0; k < 240; k++) step(w, noInput());
     expect(w.hero.mode).not.toBe('held'); expect(w.hero.size).toBe(3); expect(w.hero.max).toBe(3); expect(Math.abs(w.hero.y - check.y)).toBeLessThan(0.5); expect(keep(w)).toEqual(kept);
     expect(w.groups.shard2.dy).toBeGreaterThan(1); // the stairs Crust mended are up
