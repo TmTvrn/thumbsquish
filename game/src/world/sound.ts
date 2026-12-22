@@ -25,7 +25,7 @@ export function createSound() {
       for (const e of f.events) {
         const o: Say = { pan: clamp((e.u - h.u) / 8, -0.8, 0.8), gain: 1 / (1 + (Math.hypot(e.u - h.u, e.y - h.y) / 7) ** 2), rate };
         if (e.type === 'home') { b.play('stick', { gain: 0.9, rate: 0.7 }); b.play('low', { gain: 0.7, k: 0 }); [67, 74, 79].forEach((n, i) => { b.note('chime', n + 12, t + 0.9 + i * 0.55, 0.4); b.note('rim', n, t + 0.9 + i * 0.55, 0.2, 4); }); b.play('yay', { gain: 0.5, at: t + 2.4 }); home = true; } // one for each stalk
-        else if (e.id === 'mass' && e.type === 'land') { b.play('slam', { ...o, gain: 0.3 + 0.5 * (e.power ?? 0), rate: 0.85 }); } else EVENTS[e.type]?.(e, b, o, w);
+        else if (e.id === 'giant') { b.play('slam', { ...o, gain: 0.55 * (e.power ?? 1), rate: 0.5 }); b.play('land', { ...o, gain: 0.7 * (e.power ?? 1), rate: 0.45 }); } else if (e.id === 'mass' && e.type === 'land') { b.play('slam', { ...o, gain: 0.3 + 0.5 * (e.power ?? 0), rate: 0.85 }); } else EVENTS[e.type]?.(e, b, o, w);
       }
       if (m) { const on = m.shell === h.shell && m.on && !home; roll = damp(roll, on ? clamp(Math.abs(m.vx) / 3, 0, 1) : 0, 9, f.dt); b.hum('rub', 0.3 * roll, 0.5 + 0.3 * roll); }
       b.hum('slip', seen === 'shore' ? 0.09 : 0, 0.55, b.amb); // the sea

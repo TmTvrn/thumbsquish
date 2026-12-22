@@ -14,7 +14,7 @@ export interface Look {
   env: { up: RGB; mid: RGB; down: RGB; power: number; cards: { dir: [number, number, number]; size: [number, number]; color: RGB; power: number }[] };
   fog: { color: RGB; near: number; far: number }; /** behind everything */ back: RGB;
   /** The picture is sharp from `near[1]` to `far[0]` units from the camera, and fully soft before near[0] and beyond far[1]. size: how soft, as a part of the picture's height (0.012) */
-  focus: { near: [number, number]; far: [number, number]; size: number };
+  focus: { near: [number, number]; far: [number, number]; size: number; /** set this if you move them yourself while playing: otherwise they follow the camera's distance */ moves?: boolean };
   /** Glow round bright things: how much (0.3), and what counts as bright (1). */ bloom: { power: number; from: number };
   exposure: number; /** darker corners, 0..1 */ vignette: number;
 }

@@ -12,7 +12,7 @@ import { massOf } from '../mass';
 const look: Look = {
   key: { dir: [-0.6, 0.55, 0.62], color: '#ffcf9c', power: 2.8 }, rim: { dir: [0.5, 0.5, 0.6], color: '#c08a9a', power: 0.5 }, sky: { up: '#b08070', down: '#b05a2c', power: 2.3, hero: 0.7 },
   env: { up: '#4a2a2a', mid: '#3a1c1c', down: '#200c0c', power: 0.6, cards: [{ dir: [-0.9, 0.4, 0.4], size: [0.4, 0.7], color: '#ffc070', power: 12 }, { dir: [0.15, 0.55, 0.8], size: [0.5, 0.25], color: '#b8c4ff', power: 7 }] },
-  fog: { color: '#2a1012', near: 24, far: 70 }, back: '#1a090a', focus: { near: [8, 12.5], far: [19.8, 26], size: 0.017 }, bloom: { power: 0.5, from: 1.0 }, exposure: 0.92, vignette: 0.5,
+  fog: { color: '#2a1012', near: 24, far: 70 }, back: '#1a090a', focus: { near: [8, 12.5], far: [19.8, 26], size: 0.017, moves: true }, bloom: { power: 0.5, from: 1.0 }, exposure: 0.92, vignette: 0.5,
 };
 export const area: Area = {
   id: 'cave', shell, things, zones: [], doors: [], start: { u: -3.6, y: 0.1 }, look,

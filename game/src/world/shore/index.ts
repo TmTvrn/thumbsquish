@@ -15,7 +15,7 @@ import { glow } from './glow';
 const look: Look = {
   key: { dir: [0.14, 0.7, -0.62], color: '#b4c9f4', power: 1.4 }, rim: { dir: [-0.35, 0.75, 0.8], color: '#f1ecff', power: 1.05 }, sky: { up: '#5a71a8', down: '#2a2430', power: 1.15, hero: 1.5 },
   env: { up: '#0e1730', mid: '#22304f', down: '#05070d', power: 1, cards: [{ dir: [0.1, 0.55, -0.8], size: [1.2, 0.25], color: '#a6c2f5', power: 6 }, { dir: [-0.55, 0.62, 0.55], size: [0.3, 0.36], color: '#dbe6ff', power: 5 }, { dir: [0.8, 0.7, -0.2], size: [0.25, 0.8], color: '#7fa0dd', power: 2.5 }] },
-  fog: { color: NIGHT, near: 24, far: 105 }, back: NIGHT, focus: { near: [14.6, 18.6], far: [26, 50], size: 0.0135 }, bloom: { power: 0.42, from: 0.75 }, exposure: 1, vignette: 0.45,
+  fog: { color: NIGHT, near: 24, far: 105 }, back: NIGHT, focus: { near: [14.6, 18.6], far: [26, 50], size: 0.0135, moves: true }, bloom: { power: 0.42, from: 0.75 }, exposure: 1, vignette: 0.45,
 };
 export const area: Area = {
   id: 'shore', shell, things, zones: [], doors: [], start: { u: -3.9, y: 0.1 }, look,
