@@ -3,7 +3,7 @@
 import { NodeMaterial, LightingModel, Vector3, Vector4 } from "three/webgpu";
 import { Fn, vec2, vec3, vec4, dFdx, dFdy, sign, floor, fract, float, int, attribute, uniform, uniformArray, texture, varyingProperty, positionWorld, cameraPosition, cameraViewMatrix, If, mix, smoothstep, clamp, max, min, dot, cross, normalize, length, sin, abs, exp, pow, fwidth, atan, reflect, select } from "three/tsl";
 import { TILE } from "./detail.js";
-import { MR, MW, MX, EYES, ARMS, TAIL, TONGUE } from "./rigdef.js";
+import { MR, MW, MX, EYES, ARMS, TAIL, TONGUE, SPINE } from "./rigdef.js";
 import { bones, lips, spheres, limbS, LIPN, LIP0, LIP1, SPHERES } from "./rig.js";
 
 const vecs = (n) => Array.from({ length: n }, () => new Vector4());
@@ -15,7 +15,7 @@ export const U = {
 	bones: slot(bones.length / 4), lips: slot(LIPN * 2), spheres: slot(SPHERES),
 	limb: slot(11), eyeB: slot(3), // each limb's stretch along and across; how far each cup's rim is forced open
 	eyeC: slot(3), eyeF: slot(3), eyeU: slot(3), eyeL: slot(3), // centre and cos(opening), forward and pupil size, upper and lower lid normals
-	tail: uniform(new Vector4(0, 0, 1, 1)), wet: uniform(0), fist: uniform(new Vector3(1, 1, 0)), // how tightly each hand is closed
+	tail: uniform(new Vector4(0, 0, 1, 1)), wet: uniform(0), flat: uniform(0), fist: uniform(new Vector3(1, 1, 0)), // how tightly each hand is closed
 	 contact: uniform(new Vector4(0, 0, 1, 1)), // where he sits: x, z, radius, how firmly
 	 pokeAt: uniform(new Vector3()), pokeN: uniform(new Vector3(0, 0, 1)), poke: uniform(0),
 	redo: uniform(0), // how often the small prints have been reworked
@@ -32,9 +32,9 @@ export function upload(eyeInfo, cosOpen, pupil, ball) {
 const slotOf = (a) => slot(a.length, a);
 const LIMBS = [{ root: [0, 0, 0], dir: [0, 1, 0] }, ...ARMS, TAIL, ...EYES.map((e) => ({ root: e.root, dir: e.chain.dir })), ...EYES.map((e) => ({ root: e.ball, dir: e.up })), TONGUE];
 const LROOT = slotOf(LIMBS.map((l) => new Vector4(...l.root, 0))), LDIR = slotOf(LIMBS.map((l) => new Vector4(...l.dir, 0))), aLimb = attribute("limb", "uvec4");
-/** Where a point of skin would lie if he were stretched but not bent: the print is laid on here, so it never smears. */
+/** Where a point of skin would lie if he were partly stretched (never bent): the presses are laid on here, so they are drawn out with him, but never smear. */
 const layout = Fn(([p]) => {
-	const S0 = U.limb.element(int(0)), k = aLimb.x.toInt(), S = U.limb.element(k), C = LROOT.element(k).xyz, A = LDIR.element(k).xyz, v = p.sub(C), s0 = vec3(S0.y, S0.x, S0.y);
+	const S0 = pow(U.limb.element(int(0)).max(0.01), vec4(0.4)), k = aLimb.x.toInt(), S = pow(U.limb.element(k).max(0.01), vec4(0.4)), C = LROOT.element(k).xyz, A = LDIR.element(k).xyz, v = p.sub(C), s0 = vec3(S0.y, S0.x, S0.y);
 	return mix(p.mul(s0), C.mul(s0).add(v.mul(S.y)).add(A.mul(dot(v, A).mul(S.x.sub(S.y)))), float(aLimb.y).div(255));
 });
 const CUP_C = slotOf(EYES.map((e) => new Vector4(...e.c, e.R)));
@@ -78,27 +78,36 @@ export const V = { rest: varyingProperty("vec3", "vRest"), nor: varyingProperty(
 export const sphereAO = (p, n, group) => {
 	const occ = float(0).toVar(), groups = [[0, 4, 0], [4, 10, 1], [10, 16, 2], [16, 19, 3]];
 	for (const [a, b, g] of groups) {
-		const s = float(0).toVar();
-		for (let i = a; i < b; i++) { const S = U.spheres.element(int(i)), d = S.xyz.sub(p), l = length(d), h = l.div(S.w).max(1.02); s.addAssign(clamp(dot(n, d).div(l).add(0.12), 0, 1).div(h.mul(h))); }
-		occ.addAssign(group ? select(group.equal(g), float(0), g === 1 || g === 2 ? select(group.equal(0), s.mul(2.4).min(2.2), s.mul(0.8).min(0.7)) : s.min(0.95)) : s.min(0.9));
+		const s = float(0).toVar(), near = float(0).toVar();
+		for (let i = a; i < b; i++) { const S = U.spheres.element(int(i)), d = S.xyz.sub(p), l = length(d), h = l.div(S.w).max(1.02); const f = clamp(dot(n, d).div(l).add(0.12), 0, 1).div(h.mul(h)).toVar(); if (g === 1 || g === 2) near.addAssign(f.div(h.mul(h).mul(h))); s.addAssign(f); }
+		occ.addAssign(group ? select(group.equal(g), float(0), g === 1 || g === 2 ? select(group.equal(0), near.mul(0.4).add(s.mul(2.2)).min(1.4), near.mul(0.4).min(0.35)) : s.min(0.95)) : s.min(0.9));
 	}
 	return exp(occ.mul(-1.05));
 };
 const deform = (full) => Fn(() => {
 	const face = select(aIds.y.equal(0).and(aPos.z.greaterThan(0)), float(aIds.z).div(255), float(0)).toVar();
 	const wa = attribute("wA", "vec4"), wb = attribute("wB", "vec4"), ia = attribute("boneA", "uvec4"), ib = attribute("boneB", "uvec4");
+	// S: the spine's share of him. As he goes flat, that much of the skin is carried to its place on the pancake (flat.js)
+	const S = [0, 1, 2].map(() => vec4(0).toVar()), own = float(0).toVar(), lies = attribute("pat", "vec4"), melt = U.flat.greaterThan(0).and(aIds.x.equal(0));
 	const R = [0, 1, 2].map(() => vec4(0).toVar()), sum = dot(wa, vec4(1)).add(dot(wb, vec4(1)));
-	const add = (i, w) => If(w.greaterThan(0), () => { const o = i.toInt().mul(3); R.forEach((r, k) => r.addAssign(U.bones.element(o.add(k)).mul(w))); });
+	const add = (i, w) => If(w.greaterThan(0), () => { const o = i.toInt().mul(3); R.forEach((r, k) => r.addAssign(U.bones.element(o.add(k)).mul(w))); If(melt.and(i.lessThan(SPINE.n)), () => { S.forEach((r, k) => r.addAssign(U.bones.element(o.add(k)).mul(w))); own.addAssign(w); }); });
 	for (const c of "xyzw") add(ia[c], wa[c]);
 	If(wb.x.greaterThan(0), () => { for (const c of "xyzw") add(ib[c], wb[c]); });
-	R.forEach((r) => r.divAssign(sum));
-	const w0 = warp(aPos, face).toVar(), h = vec4(w0, 1), pos = vec3(dot(R[0], h), dot(R[1], h), dot(R[2], h)).toVar();
+	R.forEach((r) => r.divAssign(sum)); S.forEach((r) => r.divAssign(sum)); own.divAssign(sum);
+	const w0 = warp(aPos, face).toVar(), wr = w0.toVar(), h = vec4(w0, 1), pos = vec3(dot(R[0], h), dot(R[1], h), dot(R[2], h)).toVar(), k0 = own.mul(U.flat).toVar();
+	If(k0.greaterThan(0), () => { const go = lies.xyz.mul(16).sub(8).sub(w0).mul(U.flat).toVar(); pos.addAssign(vec3(dot(S[0].xyz, go), dot(S[1].xyz, go), dot(S[2].xyz, go))); w0.addAssign(go.mul(own)); });
 	if (!full) return pos;
 	const E = 0.012, lin = (v) => vec3(dot(R[0].xyz, v), dot(R[1].xyz, v), dot(R[2].xyz, v));
-	const jx = lin(warp(aPos.add(vec3(E, 0, 0)), face).sub(w0).div(E)).toVar(), jy = lin(warp(aPos.add(vec3(0, E, 0)), face).sub(w0).div(E)).toVar(), jz = lin(warp(aPos.add(vec3(0, 0, E)), face).sub(w0).div(E)).toVar();
+	const jx = lin(warp(aPos.add(vec3(E, 0, 0)), face).sub(wr).div(E)).toVar(), jy = lin(warp(aPos.add(vec3(0, E, 0)), face).sub(wr).div(E)).toVar(), jz = lin(warp(aPos.add(vec3(0, 0, E)), face).sub(wr).div(E)).toVar();
+	If(k0.greaterThan(0), () => { jx.assign(mix(jx, lin(vec3(1, 0, 0)), k0)); jy.assign(mix(jy, lin(vec3(0, 1, 0)), k0)); jz.assign(mix(jz, lin(vec3(0, 0, 1)), k0)); });
 	const c0 = cross(jy, jz).toVar(), c1 = cross(jz, jx).toVar(), c2 = cross(jx, jy).toVar();
 	const n = normalize(c0.mul(aNor.x).add(c1.mul(aNor.y)).add(c2.mul(aNor.z))).toVar();
-	const kind0 = aIds.x; V.rest.assign(layout(w0)); { const nn = aNor.toVar(); If(kind0.equal(2), () => { const e = aIds.w.toInt(); nn.assign(normalize(mix(aNor, normalize(aPos.sub(REST_C.element(e).xyz)), clamp(abs(U.eyeF.element(e).w.sub(1)).mul(1.1), 0, 0.8)))); }); V.nor.assign(nn); } V.deep.assign(select(kind0.equal(0), vec2(aPos.x, aPos.z).length(), select(kind0.equal(5), aPos.z.add(0.1), 9))); V.c0.assign(c0); V.c1.assign(c1); V.c2.assign(c2); V.data.assign(aData);
+	const turned = aNor.toVar(); // the same facing, told in the frame of the bones, as the pixels want it
+	If(k0.greaterThan(0), () => {
+		const f = attribute("patN", "vec4").xyz.mul(2).sub(1), a = cross(S[1].xyz, S[2].xyz), b = cross(S[2].xyz, S[0].xyz), c = cross(S[0].xyz, S[1].xyz), g = normalize(vec3(dot(a, f), dot(b, f), dot(c, f)).add(1e-9));
+		n.assign(normalize(mix(n, g, k0))); turned.assign(vec3(dot(jx, n), dot(jy, n), dot(jz, n)));
+	});
+	const kind0 = aIds.x; V.rest.assign(layout(w0)); { const nn = turned.toVar(); If(kind0.equal(2), () => { const e = aIds.w.toInt(); nn.assign(normalize(mix(aNor, normalize(aPos.sub(REST_C.element(e).xyz)), clamp(abs(U.eyeF.element(e).w.sub(1)).mul(1.1), 0, 0.8)))); }); V.nor.assign(nn); } V.deep.assign(select(kind0.equal(0), vec2(aPos.x, aPos.z).length(), select(kind0.equal(5), aPos.z.add(0.1), 9))); V.c0.assign(c0); V.c1.assign(c1); V.c2.assign(c2); V.data.assign(aData);
 	// occlusion that follows the pose: limbs over the body, coils against coils, lids and rims over eyeballs
 	{ // where in a thumbprint this is; the small ones wander when he is handled, and ridges fade where the clay is drawn out
 		const mk = attribute("mark", "vec4"), c = mk.z.mul(65535 / 4096).round().toVar(), S0 = U.limb.element(int(0)), pull = clamp(abs(S0.x.div(S0.y).log()).sub(0.25).div(0.5), 0, 1), k = c.mul(2.4).add(U.redo.mul(3.7));
@@ -107,9 +116,10 @@ const deform = (full) => Fn(() => {
 	}
 	const kind = aIds.x, ramp = float(aIds.z).div(255), ao = select(aIds.x.equal(1), aData.z.mul(0.7).add(0.3), aData.z).toVar();
 	If(kind.equal(0).and(aIds.y.equal(4)), () => { ao.assign(ao.max(0.5)); }); // the end of a stalk, drawn out of its cup
+	If(k0.greaterThan(0), () => { ao.assign(mix(ao, float(1).sub(lies.w.mul(0.8)), k0)); });
 	const dyn = sphereAO(pos, n, aIds.y).toVar();
 	If(aIds.y.equal(1).or(aIds.y.equal(2)), () => { dyn.assign(mix(1, dyn, ramp.mul(0.85).add(0.15))); });
-	If(kind.equal(0).and(aIds.y.equal(1).or(aIds.y.equal(2))), () => { dyn.mulAssign(float(1).sub(float(aIds.w).div(255).mul(select(aIds.y.equal(1), U.fist.x, U.fist.y)).mul(0.45))); });
+	If(kind.equal(0).and(aIds.y.equal(1).or(aIds.y.equal(2))), () => { dyn.mulAssign(float(1).sub(float(aIds.w).div(255).mul(select(aIds.y.equal(1), U.fist.x, U.fist.y)).mul(0.62))); });
 	If(aIds.y.equal(3), () => { const f = abs(dot(n, U.tail.xyz)); dyn.assign(dyn.mul(mix(1, mix(0.42, 1, smoothstep(0.0, 0.75, f)), smoothstep(0.24, 0.45, ramp).mul(U.tail.w)))); });
 	If(kind.equal(2), () => {
 		const e = aIds.w.toInt(), C = U.eyeC.element(e), d = normalize(pos.sub(C.xyz));
@@ -122,6 +132,7 @@ const deform = (full) => Fn(() => {
 })();
 
 // ---------------------------------------------------------------- fragment
+const RAKE = vec3(-0.62, 0.77, 0.12);
 const lin = (h) => { const c = [16, 8, 0].map((s) => ((h >> s) & 255) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return vec3(...c); };
 export const PAL = { lime: 0xacc202, purple: 0x8f4a98, cream: 0xe6d3b6, black: 0x262424, white: 0xe9e5dc, red: 0x86302f, tongue: 0xb9565c };
 const S = { Ng: null, alb: null, N: null, rough: null, thin: null, ao: null, cav: null };
@@ -130,7 +141,7 @@ class ClayLight extends LightingModel {
 	start(b) { this.shadow = float(1).toVar("keyShadow"); super.start(b); }
 	direct({ lightNode }) { if (lightNode.shadowNode) this.shadow.mulAssign(lightNode.shadowNode); }
 	finish({ context }) {
-		const { alb, N, rough, thin, ao, sss } = S, Vw = normalize(cameraPosition.sub(positionWorld)), nv = clamp(dot(N, Vw), 0.02, 1);
+		const is = (k) => abs(V.aux.x.sub(k)).lessThan(0.5); const { alb, N, rough, thin, ao, sss } = S, Vw = normalize(cameraPosition.sub(positionWorld)), nv = clamp(dot(N, Vw), 0.02, 1);
 		// key: a big softbox. Light bleeds a little past the terminator, warmer and yellower the thinner the clay.
 		const w = sss.mul(float(0.22).add(thin.mul(0.5))).add(0.18), nl = dot(N, U.key), wrap = clamp(nl.add(w).div(w.add(1)), 0, 1).pow(1.1);
 		const sh = pow(mix(mix(float(1), this.shadow, smoothstep(-0.05, 0.5, dot(S.Ng, U.key))), float(0.3), S.maw), vec3(1).div(w.mul(1.6).add(1)));
@@ -142,6 +153,8 @@ class ClayLight extends LightingModel {
 		const up = N.y.mul(0.5).add(0.5), amb = mix(vec3(0.15, 0.15, 0.145), vec3(0.34, 0.35, 0.37), smoothstep(0, 1, up)).add(vec3(0.16, 0.158, 0.152).mul(clamp(N.z, 0, 1)));
 		const a = alb.mul(2.0404).sub(0.3324), bb = alb.mul(-4.7951).add(0.6417), c = alb.mul(2.7552).add(0.6903), mb = max(vec3(ao), ao.mul(a).add(bb).mul(ao).add(c).mul(ao));
 		diff.addAssign(amb.mul(mb).mul(U.ambI));
+		// a low light rakes across him and picks out every plane, even where the key falls straight on it
+		diff.mulAssign(clamp(dot(N.sub(S.Ng), RAKE).mul(select(is(2), 0.6, 1)), -0.3, 0.3).add(1));
 		// rim, and what of it soaks through ears of thin clay
 		const back = clamp(dot(N, U.rim), 0, 1), edge = nv.oneMinus().pow(1.6);
 		diff.addAssign(rimC.mul(back.mul(float(0.35).add(edge.mul(0.9)))).mul(ao));
@@ -166,7 +179,7 @@ export function clayMaterial(detailTex, printTex) {
 	S.Ng = normalize(V.c0.mul(nR.x).add(V.c1.mul(nR.y)).add(V.c2.mul(nR.z))).toVar();
 	// the laid-out frame's axes, as they stand now: the print's slopes are taken there and turned back with these
 	const R0 = normalize(V.c0), R1 = normalize(V.c1), R2 = normalize(V.c2), nL = vec3(dot(R0, S.Ng), dot(R1, S.Ng), dot(R2, S.Ng)).toVar();
-	const bw = pow(abs(nL), vec3(14)).toVar(), w = bw.div(bw.x.add(bw.y).add(bw.z)).toVar();
+	const bw = pow(abs(nL), vec3(36)).toVar(), w = bw.div(bw.x.add(bw.y).add(bw.z)).toVar();
 	const tx = texture(detailTex, p.zy.add(vec2(0.13, 0.31))).toVar(), ty = texture(detailTex, p.xz.add(vec2(0.57, 0.11))).toVar(), tz = texture(detailTex, p.xy.add(vec2(0.31, 0.77))).toVar();
 	const sx = tx.xy.mul(2).sub(1), sy = ty.xy.mul(2).sub(1), sz = tz.xy.mul(2).sub(1);
 	const g = vec3(0, sx.y, sx.x).mul(w.x).add(vec3(sy.x, 0, sy.y).mul(w.y)).add(vec3(sz.x, sz.y, 0).mul(w.z)).toVar();
@@ -175,7 +188,7 @@ export function clayMaterial(detailTex, printTex) {
 	const cov = (d) => { const e = max(fwidth(d).mul(0.75), 0.0015); return smoothstep(e, e.negate(), d); };
 	const inlaid = select(is(0).or(is(2)), 1, 0), tear = height.mul(select(is(0), 0.015, 0.005));
 	const rawB = V.data.x.mul(255 / 127 * 0.2).toVar(), rawC = V.data.y.mul(255 / 127 * 0.2).toVar(), dB = rawB.sub(0.2 * 128 / 127).add(tear).toVar(), dC = rawC.sub(0.2 * 128 / 127).add(tear.mul(0.5)).toVar();
-	const inB = cov(dB).mul(inlaid).toVar(), inC = cov(dC).mul(inlaid).toVar(), groove = (d, w) => exp(d.div(w).pow2().negate()), gB = groove(dB, 0.013).mul(inlaid).toVar(), gC = groove(dC, 0.012).mul(inlaid).toVar();
+	const inB = cov(dB).mul(inlaid).toVar(), inC = cov(dC).mul(inlaid).mul(select(is(0), U.flat.oneMinus(), 1)).toVar(), groove = (d, w) => exp(d.div(w).pow2().negate()), gB = groove(dB, 0.013).mul(inlaid).toVar(), gC = groove(dC, 0.012).mul(inlaid).toVar();
 
 	// a thumbprint: first a dent, then the clay it pushed up round itself, last the ridges
 	const M = V.mark, r = length(M.xy).toVar(), cell = floor(M.z).toVar(), deep = smoothstep(0.96, 1, M.w).mul(select(is(4), 0.55, select(cell.greaterThan(7.5), 0.7, 1))).toVar(), c8 = cell.sub(floor(cell.div(8)).mul(8)), col = c8.sub(floor(c8.div(4)).mul(4)), st = clamp(M.xy, -1.09, 1.09);
@@ -184,11 +197,11 @@ export function clayMaterial(detailTex, printTex) {
 	// all that is raised or sunk by more than grain, as one height in his own units; slopes come from the screen's derivatives, so any pose will do
 	// (raised or sunk by h: only dh/dr and dh/dd are written out, each times how r or d runs across the screen)
 	const dhr = ring.mul(r.sub(1.1)).mul(-2 * 0.008 / 0.13 ** 2).add(inside.mul(r).mul(deep).mul(4 * 0.026)), dhB = gB.mul(dB).mul(2 * 0.007 / 0.013 ** 2).sub(gB.mul(0.25)), dhC = gC.mul(dC).mul(2 * 0.004 / 0.012 ** 2);
-	const ridge = pt.xy.mul(2).sub(1).mul(inP).mul(0.12), dx = dFdx(positionWorld), dy = dFdy(positionWorld), q1 = cross(dy, S.Ng).toVar(), q2 = cross(S.Ng, dx).toVar(), det = dot(dx, q1).toVar(), ux = dFdx(M.xy), uy = dFdy(M.xy);
+	const ridge = pt.xy.mul(2).sub(1).mul(inP).mul(0.09), dx = dFdx(positionWorld), dy = dFdy(positionWorld), q1 = cross(dy, S.Ng).toVar(), q2 = cross(S.Ng, dx).toVar(), det = dot(dx, q1).toVar(), ux = dFdx(M.xy), uy = dFdy(M.xy);
 	const run = ridge.add(M.xy.mul(dhr.div(r.max(0.05)))).toVar(), hx = dot(run, ux).add(dFdx(rawB).mul(dhB)).add(dFdx(rawC).mul(dhC)), hy = dot(run, uy).add(dFdy(rawB).mul(dhB)).add(dFdy(rawC).mul(dhC)), slope = q1.mul(hx).add(q2.mul(hy)).mul(sign(det)).div(abs(det).max(1e-9)).toVar(), sl = length(slope), steep = slope.mul(min(sl, 0.9).div(sl.max(1e-5))).toVar();
 
 	const calm = inP.mul(0.75).oneMinus(); // a pressed patch has lost its grain
-	const amp = select(is(2), 0.5, select(is(4), 0.42, select(is(1), 0.52, select(is(5), 0.25, 0.52)))).mul(calm).mul(U.detail);
+	const amp = select(is(2), 0.42, select(is(4), 0.42, select(is(1), 0.52, select(is(5), 0.25, 0.52)))).mul(calm).mul(U.detail).mul(mix(select(is(0), 0.45, 1), 1, smoothstep(0.34, 0.6, V.data.w))).mul(inC.mul(select(is(0), 0.6, 0)).oneMinus()).mul(select(is(0), clamp(fract(M.z).sub(0.2).mul(2), 0, 1).mul(0.55).oneMinus(), 1)); // gentler on thin round parts (fingers), calm down his throat, and eased out where he is drawn long
 	const gW = R0.mul(g.x).add(R1.mul(g.y)).add(R2.mul(g.z)), N = normalize(S.Ng.sub(gW.sub(S.Ng.mul(dot(gW, S.Ng))).mul(amp)).sub(steep.mul(U.detail))).toVar();
 	m.normalNode = normalize(cameraViewMatrix.transformDirection(S.Ng));
 

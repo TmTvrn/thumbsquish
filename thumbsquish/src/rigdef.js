@@ -47,7 +47,7 @@ export const ARMS = [-1, 1].map((s) => {
 	return { side: s, root, dir, palm: roll(palm), up: roll(up), len: 2.12, wrist: 1.86 };
 });
 /** Fingers in the hand's frame: along b, length, radius, top to bottom. */
-export const FINGERS = [{ b: 0.295, l: 0.64, r: 0.168 }, { b: -0.005, l: 0.7, r: 0.165 }, { b: -0.295, l: 0.58, r: 0.152 }];
+export const FINGERS = [{ b: 0.315, l: 0.63, r: 0.186 }, { b: -0.005, l: 0.69, r: 0.186 }, { b: -0.315, l: 0.58, r: 0.17 }];
 for (const a of ARMS) {
 	a.fingers = FINGERS.map((f) => ({ ...f, p0: add(add(a.root, mul(a.dir, a.len - 0.1)), add(mul(a.up, f.b), mul(a.palm, -0.05))), dir: unit(add(a.dir, mul(a.up, f.b * 1.15))) }));
 }
@@ -56,12 +56,23 @@ for (const a of ARMS) {
 const troot = I(436, 508, -0.55), tdir = unit(add(VR, mul(VF, -0.12)));
 export const TAIL = { root: troot, dir: tdir, len: 4.86, base: 0.42 }; // base: how much of it is inside the body
 /** Radius along the visible tail (s = 0 where it leaves the body). */
-const TR = [[-0.6, 0.4], [0, 0.375], [0.5, 0.33], [0.95, 0.27], [1.4, 0.222], [1.9, 0.212], [2.4, 0.208], [2.8, 0.222], [3.2, 0.208], [3.6, 0.185], [3.95, 0.17], [4.2, 0.16], [4.55, 0.14]];
+const TR = [[-0.6, 0.4], [0, 0.375], [0.5, 0.33], [0.95, 0.27], [1.4, 0.222], [1.9, 0.212], [2.4, 0.208], [2.8, 0.225], [3.2, 0.232], [3.6, 0.235], [3.95, 0.236], [4.2, 0.23], [4.55, 0.205]];
 export const table = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) { const t = (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * t; } return T.at(-1)[1]; };
 export const tailR = (s) => table(TR, s);
 export const STRIPES = [0.05, 0.47, 0.92, 1.42, 1.88, 2.38, 2.74, 3.33, 3.72, 3.99];
 /** The coil's centre line, traced on the reference (image pixels). */
-export const COIL = [[436, 508], [473, 491], [506, 470], [530, 444], [541, 404], [529, 363], [490, 346], [451, 363], [449, 401], [476, 422], [505, 412], [513, 387], [498, 373], [484, 380], [480, 393], [488, 401]];
+export const COIL = [[436, 508], [473, 491], [506, 470], [530, 444], [541, 404], [529, 363], [490, 346], [451, 363], [449, 401], [476, 422], [505, 412], [513, 387], [498, 373], [483, 381], [481, 393], [490, 396]];
+
+// ---------------------------------------------------------------- the lump of clay he is made of, before face and limbs
+export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * h * k / 6; };
+export const smax = (a, b, k) => -smin(-a, -b, k);
+export const ell = (p, c, r) => { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2], k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r[0], y / r[1], z / r[2]); return k0 < 1e-6 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1; };
+export const pear = (p) => {
+	let d = ell(p, [0.0, 0.87, -0.04], [1.72, 1.1, 1.52]);
+	d = smin(d, ell(p, [-0.02, 1.95, 0.02], [1.33, 1.2, 1.2]), 0.7);
+	d = smin(d, ell(p, [0, 2.1, 0.32], [1.14, 0.7, 0.93]), 0.5); // the muzzle
+	return smax(d, 0.0 - p[1], 0.34); // sat flat on the table
+};
 
 // ---------------------------------------------------------------- the mouth, on the face's cylinder: x = azimuth * MR
 export const MR = 1.3, MW = 0.96, MX = -0.02;
@@ -97,7 +108,7 @@ for (const a of ARMS) { a.chain = chain("arm", a.root, a.dir, a.len, 11); for (c
 TAIL.chain = chain("tail", TAIL.root, TAIL.dir, TAIL.len, 34);
 for (const t of TEETH) t.bone = bone("tooth");
 /** The tongue: its own piece of clay on its own bones, rooted in the floor of the mouth. */
-export const TONGUE = { root: [0, 1.8, 0.28], dir: [0, 0, 1], len: 0.88 };
+export const TONGUE = { root: [0, 1.8, 0.28], dir: [0, 0, 1], len: 0.86 };
 TONGUE.chain = chain("tongue", TONGUE.root, TONGUE.dir, TONGUE.len, 7);
 export const NB = BONES.length;
 
@@ -109,18 +120,19 @@ export function chainWeights(c, t, k, out) {
 	return out;
 }
 /** How much a point belongs to a limb, and where along it: axial and lateral falloff at the limb's root. */
-function limb(c, p, r, a0, a1, w0 = 1.15, w1 = 2.1) {
+function limb(c, p, r, a0, a1, w0 = 1.15, w1 = 2.1, under = 0) {
 	const d = sub(p, c.p0), ax = dot(d, c.dir), lat = len(sub(d, mul(c.dir, ax)));
+	if (under) { const u = under * sstep(0.05, 0.32, -(d[1] - c.dir[1] * ax)); a0 += u; a1 += u; } // on its underside a limb can take hold further out, or the bottom of a tight armpit is dragged along into a flap
 	return { t: ax / c.len, k: sstep(a0, a1, ax) * (1 - sstep(r * w0, r * w1, lat)), ax, lat };
 }
 /** The skin weights of a rest-pose point of the one-piece body (dome, stalks, arms, hands, tail). */
 export function bodyWeights(p) {
 	const out = [];
 	let left = 1;
-	for (const e of EYES) { const l = limb(e.chain, p, 0.36, 0.0, 0.62); if (l.k > 0) { chainWeights(e.chain, l.t, l.k, out); left -= l.k; } }
+	for (const e of EYES) { const l = limb(e.chain, p, 0.34, 0.1, 0.62, 1.0, 1.55); if (l.k > 0) { chainWeights(e.chain, l.t, l.k, out); left -= l.k; } }
 	{ const l = limb(TAIL.chain, p, 0.42, 0.25, 0.72); if (l.k > 0) { chainWeights(TAIL.chain, l.t, l.k, out); left -= l.k; } }
 	for (const a of ARMS) {
-		const l = limb(a.chain, p, 0.38, 0.22, 0.8, 1.0, 1.45);
+		const l = limb(a.chain, p, 0.38, 0.22, 0.8, 1.0, 1.45, a.side < 0 ? 0.3 : 0);
 		const k = Math.max(l.k, sstep(1.3, 1.5, l.ax) * (l.lat < 0.95 ? 1 : 0));
 		if (k <= 0) continue;
 		let fk = 0;

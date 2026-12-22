@@ -2,7 +2,7 @@
 import type { Input, Spot, World } from '../types';
 import { TAU, clamp, damp, mix, smooth } from '../types';
 import { delta, walkR, within } from '../geom';
-import { act, bump, cue, face, far, free, hold, hop, say, shot, tween, type Scene } from './play';
+import { act, bump, cue, face, far, free, glance, hold, hop, say, shot, tween, type Scene } from './play';
 import { once, play, taleOf, thing, track, type Friend, type Tale } from './tale';
 import { friends } from './friends';
 import { finial, patches, rimLap } from './finial';
@@ -18,6 +18,7 @@ export const CAP = [0, (BOARDS[0] - 25) / 19, (BOARDS[1] - 25) / 19, 1];
 export function script(w: World, dt: number, input?: Input) {
   const tale = taleOf(w), h = w.hero;
   if (once(tale, 'waking')) play(tale, waking(w));
+  view(w, tale);
   // ---- the scene that is playing. If something else took him (a tool, a test), the story lets go
   const down = !!input && (input.jump || input.squash || input.throw || input.call), press = down && !tale.pressed; tale.pressed = down;
   if (tale.scene) {
@@ -42,11 +43,19 @@ function hoist(w: World, tale: Tale, dt: number) {
   const g = w.groups.hoist, on = w.flags.slice && w.hero.on === 'hoist'; tale.hoist = on ? 1.2 : Math.max(0, tale.hoist - dt); const to = w.flags.slice && tale.hoist > 0 ? 6.3 : 0, v = clamp((to - g.dy) * 4, -3.4, 3.4); g.vy = v; g.dy += v * dt;
 }
 
+/** What he gets to see for having looked: from the very back and very high, all of it. And where the weight inside has its effect. */
+function view(w: World, tale: Tale) {
+  if (tale.scene || w.shot) return; const h = w.hero;
+  if (w.events.some((e) => e.type === 'print' && e.id === 'print-view')) track(tale, (function* () { yield 4.4; if (w.hero.y > 22) yield* glance(w, { shell: 'out', u: w.hero.u, y: 15 }, 40, 3.2, 1.2); })()); // after the drawing has had its time
+  if (w.flags.shade && h.shell === 'in' && once(tale, 'shade')) { const d = w.level.doors.find((x) => x.id === 'window2')!; track(tale, glance(w, { ...d.b, y: d.b.y + 0.8 }, 6, 1.3, 3)); }
+}
+
 function triggers(w: World, tale: Tale) {
   const h = w.hero; if (h.mode === 'held' || h.mode === 'lost' || h.mode === 'door') return;
   if (tale.running) { if (w.grow >= CAP[Math.min(3, w.friends.length)] - 1e-4 && h.on) play(tale, stopping(w, tale)); return; }
-  if (h.shell === 'out' && h.on && h.y > 5 && h.y < 8 && once(tale, 'far-finial')) play(tale, farOff(w, tale));
+  if (h.shell === 'out' && h.on && h.y > 5 && h.y < 8 && h.onClay !== 'dry' && !w.shot && !tale.tracks.length && once(tale, 'far-finial')) play(tale, farOff(w, tale));
   if (h.on === 'rim' && tale.friends.every((f) => !f.busy || f.mode === 'idle')) { const n = w.friends.length; tale.press = h.squash > 0.5 && Math.abs(h.vx) > 0.6 ? tale.press + 1 / 120 : 0; if (n === 3 || (n && tale.press > 0.25)) play(tale, pushing(w, tale)); else if (once(tale, `rim${n}`)) play(tale, notYet(w, tale)); }
+  if (h.shell === 'floor') { h.u = clamp(h.u, -9.5, 9.5); const down = h.on ? tale.air > 0.12 && h.on === 'tread' : false; tale.air = h.on ? 0 : tale.air + 1 / 120; if (down) play(tale, flung(w)); return; }
   if (h.shell === 'shelf' && h.on && h.u > 10.2 && once(tale, 'morning')) play(tale, morning(w, tale));
 }
 
@@ -57,7 +66,7 @@ function* waking(w: World): Scene {
   shot(w, { ...h, y: 1.4 }, 7, { cut: true }); yield 0.9; shot(w, { ...h, y: 0.7 }, 3.2, { rate: 0.9 }); yield 2.1; // and, far below, a lump
   act(w, 'wake'); cue(w, 'wake'); yield 4.4;
   act(w, 'wonder'); h.look = up; yield 0.9; shot(w, { shell: 'out', u: 0, y: 12 }, 26, { rate: 1.1 }); cue(w, 'look-up'); yield 2.6; // so far up
-  shot(w, { ...h, y: 1.5 }, 7.2, { rate: 1.6 }); yield 1.5; free(w); cue(w, 'begin');
+  shot(w, { ...h, y: 1.5 }, 7.2, { rate: 1.6 }); yield 0.9; h.face = 1; h.look = thing(w, 'check-pan'); act(w, 'peek'); yield 0.35; yield* hop(w, h, { u: h.u + 0.4 / walkR(w.level.shells.out, 0), y: h.y }, 0.3, 0.3); yield 0.3; free(w); cue(w, 'begin'); // his first step wakes the first label
 }
 /** Something white, very still, a long way up. Then she is only there. */
 function* farOff(w: World, tale: Tale): Scene {
@@ -68,18 +77,28 @@ function* farOff(w: World, tale: Tale): Scene {
 // ------------------------------------------------------------------ the rim
 const foot = (k: number): Spot => ({ shell: 'floor', u: -1.1 + k * 1.1, y: -15.6 });
 const pushers = (w: World, tale: Tale): Friend[] => w.friends.map((id) => tale.friends.find((f) => f.who === id)!);
-/** The pedal, with too few on it. He looks down; whoever is there looks up. */
+/** The pedal, with too few on it. Then those who are missing, each where he sits and waits; then back up here, where there is nobody to tell. */
 function* notYet(w: World, tale: Tale): Scene {
-  hold(w, 'wonder'); yield 0.6; const back = pushers(w, tale).map((f, k) => { const at = { shell: f.shell, u: f.u, y: f.y }; Object.assign(f, foot(k), { u: -4 + k * 1.2, y: -16 }); return at; });
-  shot(w, { shell: 'floor', u: 0, y: -14 }, 7, { cut: true }); cue(w, 'pedal-empty'); yield 2.6; pushers(w, tale).forEach((f, k) => Object.assign(f, back[k])); shot(w, { ...w.hero, y: w.hero.y + 1.2 }, 5, { cut: true }); act(w, 'sad'); yield 1.5; free(w);
+  hold(w, 'wonder'); yield 0.6; const here = tale.friends.filter((f) => f.given), gone = tale.friends.filter((f) => !f.given), pedal = thing(w, 'pedal'); pedal.data.missing = gone.map((f) => f.who);
+  const back = here.map((f) => ({ shell: f.shell, u: f.u, y: f.y })); here.forEach((f, k) => Object.assign(f, foot(k)));
+  shot(w, { shell: 'floor', u: 0, y: -14 }, 6.4, { cut: true }); cue(w, 'pedal-empty'); yield 0.9; for (const f of here) { say(w, f.who, 'hm', f); bump(w, 'thump', f, 0.25, f.who); pedal.on = 0.12; yield 0.35; pedal.on = 0; } yield 1.2; // they push. It is not enough
+  here.forEach((f, k) => Object.assign(f, back[k]));
+  for (const f of gone) { shot(w, { shell: f.shell, u: f.u, y: f.y + 0.8 }, 5.4, { cut: true }); yield 0.35; say(w, f.who, 'sigh', f); yield 1.35; }
+  shot(w, { ...w.hero, y: w.hero.y + 1.2 }, 5, { cut: true }); act(w, 'sad'); yield 1.3; act(w, 'wonder'); yield 0.6; free(w);
+}
+/** Down by the pedal, long before it is time: he jumps on it. He is much too light. It thinks about that, and gives him back. */
+function* flung(w: World): Scene {
+  const h = w.hero, p = thing(w, 'pedal'), y = h.y; hold(w, 'cheer'); shot(w, { shell: 'floor', u: h.u, y: -13.6 }, 6.4, { rate: 4 }); bump(w, 'thump', h, 0.5, 'hero'); yield { dur: 0.5, f: (k) => { p.on = 0.4 * smooth(0, 1, k); h.y = y - 0.1 * k; } }; yield 0.9; act(w, 'wonder'); yield 0.7;
+  w.spin = 0.6; p.on = 0; bump(w, 'toss', h, 1); yield* hop(w, h, { u: h.u, y: -7 }, 0.5, 1.2);
+  Object.assign(h, { shell: 'out', u: w.level.start.u - 0.55, y: 1.2, on: null, onClay: null }); shot(w, { shell: 'out', u: h.u, y: 3.4 }, 8, { cut: true }); const u = h.u; yield { dur: 0.75, f: (k) => { h.u = u + 0.3 * k; h.y = 0.3 + 6 * Math.sin(k * Math.PI * 0.56); } }; free(w); h.vy = -1; w.spin = 0.15;
 }
 /** One, two, three: thump. It is their weight, which is partly his, that turns the wheel. */
 function* pushing(w: World, tale: Tale): Scene {
-  const h = w.hero, who = pushers(w, tale); w.flags.finale = 1; tale.tracks = []; hold(w, 'wonder'); // his clay comes home first
+  const h = w.hero, who = pushers(w, tale); w.flags.finale = 1; thing(w, 'pedal').data.missing = tale.friends.filter((f) => !f.given).map((f) => f.who); tale.tracks = []; hold(w, 'wonder'); // his clay comes home first
   for (const l of w.lumps) if (l.state !== 'given' && l.state !== 'taken') { l.state = 'given'; l.on = 'home'; } h.size = h.max; h.glaze = 0; yield 0.5;
   shot(w, { shell: 'floor', u: -0.6, y: -14 }, 6.6, { cut: true }); cue(w, 'pedal'); who.forEach((f, k) => { Object.assign(f, { shell: 'floor', u: -5 - k * 1.3, y: -16, mode: 'leave', modeT: 0, busy: true }); }); yield 0.4;
   for (const [k, f] of who.entries()) { yield* hop(w, f, { u: foot(k).u - 1.7, y: -16 }, 0.42, 0.5); yield* hop(w, f, foot(k), 0.4, 1.2); f.mode = 'pedal'; f.modeT = 0; bump(w, 'thump', f, 0.6 + 0.2 * k, f.who); thing(w, 'pedal').on = (k + 1) / 3; w.spin = 0.25 + (0.75 * (k + 1)) / who.length; yield 0.28; }
-  cue(w, 'wheel'); yield 0.8; shot(w, { ...h, y: h.y + 1.3 }, 6, { cut: true }); act(w, 'effort'); w.front = h.u; yield 0.5; free(w); w.front = h.u; tale.running = true; soften(w); tale.finial.laps = 0; tale.finial.lastSide = 0;
+  cue(w, 'wheel'); yield 0.8; shot(w, { ...h, y: h.y + 1.3 }, 6, { cut: true }); act(w, 'effort'); w.front = h.u; yield 0.5; free(w); w.front = h.u; tale.running = true; thing(w, 'check-rim').y = -60; soften(w); tale.finial.laps = 0; tale.finial.lastSide = 0;
 }
 /** From now on the rim itself can be pulled up. This game gets its own copy of the wall: the level belongs to every game. */
 function soften(w: World) { const o = w.level.shells.out; w.level = { ...w.level, shells: { ...w.level.shells, out: { ...o, bands: [...o.bands, { id: 'lip', u0: 0, u1: TAU, y0: 24.8, y1: 45, grow: true }] } } }; }

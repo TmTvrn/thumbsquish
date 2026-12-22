@@ -7,12 +7,12 @@
 import type { World } from '../types';
 import { clamp, smooth } from '../types';
 import { delta, walkR } from '../geom';
-import { act, bump, cue, far, hold, shot, type Scene } from './play';
-import { play, type Tale } from './tale';
+import { act, bump, cue, far, free, hold, shot, type Scene } from './play';
+import { once, play, type Tale } from './tale';
 import { FINIAL_RIM } from './kit';
 
 /** Not on these: the way in, the friends' places, what moves, and what a puzzle needs. */
-const NEVER = new Set(['pan', 'd5', 'b3', 'b1', 'b4', 'h2', 'h3', 's5', 's4', 'i5', 'i0', 'i12', 'np', 'h1', 'b0', 'h0', 'handle', 'rim', 'boards']);
+const NEVER = new Set(['pan', 'd5', 'b3', 'b1', 'b4', 'h2', 'h3', 's5', 's4', 'i5', 'i0', 'i12', 'np', 'h1', 'b0', 'h0', 'handle', 'rim', 'boards', 'nook', 'h4', 'vp', 'i1']);
 const KEEP = 4;
 interface Place { shell: string; u: number; y: number; on: string; ring: boolean }
 const places = new WeakMap<object, Place[]>();
@@ -35,9 +35,9 @@ export function finial(w: World, tale: Tale, dt: number) {
   Object.assign(t, { shell: f.spot.shell, u: f.spot.u, y: f.spot.y }); t.data.seen = seen; t.data.near = near; t.on = near; t.t += dt;
   if (seen && d < 9) h.look ??= { shell: f.spot.shell, u: f.spot.u, y: f.spot.y + 0.8 }; else if (h.mode !== 'held') h.look = null;
   if (h.mode === 'held' || h.mode === 'lost') return;
-  if (w.events.some((e) => e.type === 'squash') && h.glaze > 0.04) { h.glaze = Math.max(0, h.glaze - 0.22); bump(w, 'crack', h, 0.6); }
-  h.glaze = clamp(h.glaze + dt * (near > 0.02 ? 0.3 * near * (h.squash > 0.9 ? 0.25 : 1) : -0.16), 0, 1);
-  if (h.glaze >= 1 && h.on) play(tale, finished(w, tale));
+  // the white creeps out along the clay from her feet while he is near. What it does to him when his feet are in it is a rule of the game (sim)
+  const level = h.shell === f.spot.shell && Math.abs(h.y - f.spot.y) < 1.6, close = level && d < 5.5; t.data.frost = clamp(((t.data.frost as number) ?? 0) + dt * (close ? 1.3 : -3), 0, 4.4);
+  if (h.glaze >= 1 && h.on) play(tale, once(tale, 'meeting') ? meeting(w, tale) : finished(w, tale));
 }
 
 /** She was there. Now she is here. */
@@ -48,16 +48,24 @@ function move(w: World, tale: Tale, area: string) {
     const du = delta(s, p.u, h.u), d = Math.hypot(du * R, p.y - h.y); if (d < low || w.things.some((t) => t.def.kind === 'friend' && !t.on && far(w, t, p) < 4)) continue; // she never spoils a meeting
     const q = Math.abs(d - f.want) + (Math.sign(du) === dir ? 0 : 1.6) + (p.y < h.y - 1.5 ? 2 : 0) + (tale.finial.glazed.includes(p.on) ? 1.2 : 0); if (q < score) { score = q; best = p; }
   }
-  if (!best) return; const old = f.spot;
+  if (!best) return; const old = f.spot; f.t.data.frost = 0;
   if (f.met > 0.25 && w.level.shells[old.shell].ledges.some((l) => l.id === old.on && l.path[l.path.length - 1][0] - l.path[0][0] < 1.6)) { w.clay[old.on] = 'glazed'; f.glazed = f.glazed.filter((x) => x !== old.on); f.glazed.push(old.on); if (f.glazed.length > KEEP) delete w.clay[f.glazed.shift()!]; }
   f.spot = { shell: best.shell, u: best.u, y: best.y, on: best.on }; f.unseen = f.still = 0; if (f.met > 0.25) f.want = Math.max(low + 0.2, f.want * 0.72); f.met = 0; w.events.push({ type: 'finial', shell: best.shell, u: best.u, y: best.y, id: 'moved' });
 }
 
+/** The first time costs nothing, and shows everything: what she does to him, and what she cannot stand. */
+function* meeting(w: World, tale: Tale): Scene {
+  const h = w.hero, f = tale.finial, s = w.level.shells[h.shell], both = { shell: h.shell, u: h.u + delta(s, f.spot.u, h.u) / 2, y: h.y + 0.95 };
+  hold(w, 'pretend'); h.glaze = 1; shot(w, both, 4.2, { rate: 3 }); cue(w, 'finished'); yield 2.6; // two lovely ornaments
+  cue(w, 'snore'); w.flags.snore = 1; yield 0.7; shot(w, { ...h, u: h.u + ((Math.sign(delta(s, h.u, f.spot.u)) || 1) * 0.95) / walkR(s, h.y), y: h.y + 0.6 }, 1.85, { rate: 4 }); yield 0.9; // the wheel shakes a little. We look only at him: she is outside the picture when she goes
+  for (const g of [0.66, 0.3, 0]) { h.glaze = g; bump(w, 'crack', h, 1 - g); if (g === 0.3) act(w, 'peek'); yield 0.42; } w.flags.snore = 0; // ...and it all falls off him
+  f.met = 1; f.unseen = 1; move(w, tale, f.area); act(w, 'wonder'); h.look = { ...both, y: h.y + 0.8 }; yield 0.7; shot(w, both, 5.4, { rate: 2.6 }); yield 1.7; free(w); // where is she?
+}
 /** Finished. Perfect. Then a chime, and he is himself again, further back. */
 export function* finished(w: World, tale: Tale): Scene {
   const h = w.hero; hold(w, 'pretend'); h.glaze = 1; shot(w, { ...h, y: h.y + 0.8 }, 3.4, { rate: 3 }); cue(w, 'finished'); yield 1.9; act(w, null); w.shot = null; h.glaze = 0;
   h.mode = 'lost'; h.modeT = 0; h.look = null; w.events.push({ type: 'lost', shell: h.shell, u: h.u, y: h.y, id: 'finished' }); const f = tale.finial, c = w.check, p = placesOf(w).filter((q) => q.shell === c.shell).sort((a, b) => Math.abs(far(w, a, c) - 9) - Math.abs(far(w, b, c) - 9))[0]; // and she is well away from where he wakes up
-  if (p && f.area !== 'rim') f.spot = { shell: p.shell, u: p.u, y: p.y, on: p.on }; f.want = 9; f.met = f.unseen = f.still = 0;
+  if (p && f.area !== 'rim') f.spot = { shell: p.shell, u: p.u, y: p.y, on: p.on }; f.want = 9; f.met = f.unseen = f.still = 0; f.t.data.frost = 0;
 }
 
 /** On the rim she only stands there, and the rim brings her round. Each lap her glaze is wider. */
