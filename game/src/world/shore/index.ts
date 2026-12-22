@@ -1,17 +1,41 @@
-/** src/world/shore/index.ts: how it looks. */
+/** src/world/shore/index.ts: how it looks. The shore at night, after ../../../../art/thumbsquish/look-1/L7.png. */
+// @ts-nocheck
+import { Color, Mesh } from 'three/webgpu';
 import type { Area, Look } from '../area';
+import { damp } from '../../types';
+import { massOf } from '../mass';
+import { bigOne, drifters, sprouts } from '../life';
 import { shell, things } from './level';
+import { NOW } from './kit';
+import { NIGHT, sky } from './sky';
+import { rocks, solids, SEA } from './rock';
+import { drops, froth, splashes, water } from './water';
+import { raft } from './raft';
+import { glow } from './glow';
 const look: Look = {
-  key: { dir: [0.25, 0.8, -0.45], color: '#a8c8ff', power: 2.6 }, rim: { dir: [-0.6, 0.5, 0.6], color: '#6a86c0', power: 1.2 }, sky: { up: '#33466e', down: '#1a1a26', power: 0.9, hero: 0.9 },
-  env: { up: '#101a30', mid: '#24324e', down: '#070a12', power: 0.8, cards: [{ dir: [0.25, 0.55, -0.8], size: [0.35, 0.35], color: '#cfe0ff', power: 14 }, { dir: [-0.8, 0.5, 0.5], size: [0.5, 1.2], color: '#5a78b0', power: 1.4 }, { dir: [0.7, 0.05, 0.6], size: [0.8, 0.3], color: '#ff9a4e', power: 1.2 }] },
-  fog: { color: '#1c2740', near: 28, far: 120 }, back: '#0c1424', focus: { near: [10, 16], far: [25, 55], size: 0.011 }, bloom: { power: 0.5, from: 0.9 }, exposure: 1, vignette: 0.6,
+  key: { dir: [0.14, 0.7, -0.62], color: '#b4c9f4', power: 1.4 }, rim: { dir: [-0.35, 0.75, 0.8], color: '#f1ecff', power: 1.05 }, sky: { up: '#5a71a8', down: '#2a2430', power: 1.15, hero: 1.5 },
+  env: { up: '#0e1730', mid: '#22304f', down: '#05070d', power: 1, cards: [{ dir: [0.1, 0.55, -0.8], size: [1.2, 0.25], color: '#a6c2f5', power: 6 }, { dir: [-0.55, 0.62, 0.55], size: [0.3, 0.36], color: '#dbe6ff', power: 5 }, { dir: [0.8, 0.7, -0.2], size: [0.25, 0.8], color: '#7fa0dd', power: 2.5 }] },
+  fog: { color: NIGHT, near: 24, far: 105 }, back: NIGHT, focus: { near: [14.6, 18.6], far: [26, 50], size: 0.0115 }, bloom: { power: 0.42, from: 0.75 }, exposure: 1, vignette: 0.45,
 };
 export const area: Area = {
   id: 'shore', shell, things, zones: [], doors: [], start: { u: -3.9, y: 0.1 }, look,
-  painting: { file: 'L4', pos: [4.7, 3.0, 21], to: [4.7, 2.62, 0], fov: 27, act: 'run' },
-  camera: { back: 17, up: 2.2, high: 0.38, fov: 27, stop: [-6.4, 16, 2, 6] },
+  painting: { file: 'L7', pos: [4.7, 3.0, 21], to: [4.7, 2.62, 0], fov: 27, act: 'run' },
+  camera: { back: 17, up: 2.2, high: 0.38, fov: 27, stop: [-6.4, 17.3, 2, 6] },
   async build(k) {
-    // grey stand-in: goes as soon as there is something better
-    const { SCENES, kit } = (await import('../../../tools/greybox')) as any; SCENES.shore.build(kit(k.root)); return {};
+    const night = await sky(), stone = rocks(), sea = water(), foam = froth(solids), wash = splashes(), float = raft(), lit = glow(); k.root.add(night.root, stone.root, sea.root, foam.root, wash.mesh, float.root, lit.root);
+    const big = bigOne({ skin: 'jelly', seed: 3 }), at0 = [-3.1, -3.9, -24], s = 1.2; big.root.position.set(...at0); big.root.scale.setScalar(s);
+    const plants = sprouts([{ x: -1.8, y: 0, z: -1.9, h: 1.5, seed: 2 }, { x: 9.75, y: 0.68, z: -2.1, h: 1.2, seed: 4 }, { x: 5.0, y: 4.1, z: -0.6, h: 0.72, seed: 5 }, { x: 13.35, y: 1.18, z: -1.1, h: 1.6, seed: 6 }, { x: 15.3, y: 1.2, z: -2, h: 1.2, seed: 8 }, { x: 17.6, y: 3.6, z: -47, h: 3.6, seed: 9 }, { x: 3.6, y: 0.4, z: -58, h: 4, seed: 10 }, { x: 13.2, y: -0.6, z: -44, h: 2, seed: 3 }], 'jelly');
+    const flies = drifters([{ x: 8.7, y: 4.9, z: -2.4, s: 1 }, { x: 9.6, y: 4.2, z: -3.2, s: 0.8 }, { x: 0.6, y: 3.1, z: -2.6, s: 0.9 }, { x: 14.6, y: 4.3, z: -2.2, s: 1 }], 'glow'); const alive = [big, plants, flies]; k.root.add(...alive.map((q) => q.root));
+    let warm = 0, last = '', wash0 = 9, wet = false; const splash = (x, z, p) => { wash.at0.value.set(x, 0, z, 0); sea.ring.value.set(x, z, 0, p); wash0 = 0; };
+    return {
+      update(w, f) {
+        NOW.t.value = f.t; NOW.two.value = f.beat / 12; float.update(w, f); lit.update(w, f); sea.update(w);
+        const h = w.hero, m = massOf(w), inn = !!m && m.y < SEA - 0.05; if (inn && !wet) splash(m.x, 0.2, 1); wet = inn; const under = h.y < SEA ? 'in' : ''; if (under && !last) splash(h.u, 0.2, 0.8); last = under;
+        wash0 += f.dt; wash.mesh.visible = wash0 < 1.2; wash.at0.value.w = Math.floor(wash0 * 12) / 12; sea.ring.value.z = wash0;
+        // it is looking for him: it wanders, and now and then it finds him; when the light goes up it turns to that
+        const t = f.t % 17, see = (x, y, z) => [(x - at0[0]) / s, (y - at0[1]) / s, (z - at0[2]) / s]; big.look = m?.home > 0 ? see(11.7, 3, 0) : t > 9 && t < 14 ? see(h.u, h.y + 0.6, 0) : null; for (const q of alive) q.update(w, f);
+      },
+      live(w, l) { const d = k.stage.camera.position.z; l.focus.near = [d - 6.4, d - 2.5]; l.focus.far = [d + 5, d + 29]; /* sharp where he is, however far the camera stands */ const m = massOf(w), q = m && Math.hypot(m.x - 11.75, m.y - 1.5), near = Math.max(0, 1 - Math.hypot(w.hero.u - 11.2, w.hero.y - 1.6) / 3.2) * 0.4 + (m?.home > 0 ? 0.8 : 0); warm = damp(warm, near, 2, 1 / 60); l.sky.down = '#' + new Color('#2a2430').lerp(new Color('#8a4a24'), Math.min(1, warm)).getHexString(); l.bloom.power = look.bloom.power + 0.12 * warm; },
+    };
   },
 };
