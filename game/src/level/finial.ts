@@ -1,0 +1,69 @@
+/**
+ * src/level/finial.ts: she never moves while he can see her.
+ * - When she has been out of sight for a moment she is somewhere else: a little nearer each time, and where he is about to look.
+ * - What she stood on is glazed when she leaves it. Only the last few: the clay breathes out again.
+ * - Close to her, the glaze creeps up him. Going on helps. Squashing helps more: it cracks. At 1 he is finished: a lovely ornament, for a moment.
+ */
+import type { World } from '../types';
+import { clamp, smooth } from '../types';
+import { delta, walkR } from '../geom';
+import { act, bump, cue, far, hold, shot, type Scene } from './play';
+import { play, type Tale } from './tale';
+import { FINIAL_RIM } from './kit';
+
+/** Not on these: the way in, the friends' places, what moves, and what a puzzle needs. */
+const NEVER = new Set(['pan', 'd5', 'b3', 'b1', 'h2', 's5', 's4', 'i5', 'i0', 'np', 'h1', 'handle', 'rim', 'boards']);
+const KEEP = 4;
+interface Place { shell: string; u: number; y: number; on: string; ring: boolean }
+const places = new WeakMap<object, Place[]>();
+function placesOf(w: World): Place[] {
+  let p = places.get(w.level); if (p) return p; p = [];
+  for (const sh of [w.level.shells.out, w.level.shells.in]) for (const l of sh.ledges) { if (NEVER.has(l.id) || l.group) continue; const a = l.path[0], b = l.path[l.path.length - 1], ring = b[0] - a[0] > 1.6; for (const k of ring ? Array.from({ length: Math.ceil((b[0] - a[0]) / 0.5) }, (_, i) => (i + 0.5) / Math.ceil((b[0] - a[0]) / 0.5)) : [0.25, 0.75]) p.push({ shell: sh.id, u: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, on: l.id, ring }); }
+  places.set(w.level, p); return p;
+}
+/** Could he (or the player) see this place now? Half the pot faces us. */
+const inSight = (w: World, p: { shell: string; u: number; y: number }, pad = 0) => { const s = w.level.shells[p.shell], at = w.shot ?? w.hero, u = w.shot ? w.shot.u : w.front ?? w.hero.u; return at.shell === p.shell && Math.abs(delta(s, p.u, u)) < 1.62 + pad && Math.abs(p.y - (w.shot ? w.shot.y : w.hero.y + 1.5)) < (w.shot ? w.shot.view / 2 + 1 : 5) + pad * 3; };
+
+export function finial(w: World, tale: Tale, dt: number) {
+  const f = tale.finial, h = w.hero, t = f.t; if (f.done) return;
+  const area = tale.running ? 'rim' : h.shell === 'in' ? 'in' : h.shell === 'out' && h.y > 14.9 ? 'neck' : 'far';
+  if (area !== f.area) { f.area = area; f.want = { far: 11, in: 9, neck: 8, rim: 0 }[area]!; if (area === 'rim') { f.spot = { shell: 'out', u: FINIAL_RIM, y: 25, on: 'rim' }; } }
+  if (area === 'rim') f.spot.y = 25 + w.groups.rim.dy;
+  const seen = inSight(w, f.spot); f.unseen = seen ? 0 : f.unseen + dt;
+  if (area !== 'rim' && h.mode !== 'held' && f.unseen > 0.9 && (h.shell === 'in' || h.shell === 'out') && h.y > 4.4) move(w, tale, area);
+  const d = far(w, h, f.spot), near = smooth(4.4, 1.0, d);
+  Object.assign(t, { shell: f.spot.shell, u: f.spot.u, y: f.spot.y }); t.data.seen = seen; t.data.near = near; t.on = near; t.t += dt;
+  if (seen && d < 9) h.look ??= { shell: f.spot.shell, u: f.spot.u, y: f.spot.y + 0.8 }; else if (h.mode !== 'held') h.look = null;
+  if (h.mode === 'held' || h.mode === 'lost') return;
+  if (w.events.some((e) => e.type === 'squash') && h.glaze > 0.04) { h.glaze = Math.max(0, h.glaze - 0.22); bump(w, 'crack', h, 0.6); }
+  h.glaze = clamp(h.glaze + dt * (near > 0.02 ? 0.3 * near : -0.16), 0, 1);
+  if (h.glaze >= 1 && h.on) play(tale, finished(w, tale));
+}
+
+/** She was there. Now she is here. */
+function move(w: World, tale: Tale, area: string) {
+  const f = tale.finial, h = w.hero, s = w.level.shells[h.shell], R = walkR(s, h.y), dir = Math.abs(h.vx) > 1 ? Math.sign(h.vx) : h.face, low = { far: 5.5, in: 2.2, neck: 3.4, rim: 0 }[area]!; let best: Place | null = null, score = Infinity;
+  for (const p of placesOf(w)) {
+    if (p.shell !== h.shell || inSight(w, p, 0.06) || p.on === h.on && !p.ring || p.on === f.spot.on && !p.ring || (area === 'neck') !== (p.y > 14.9) && h.shell === 'out' && area !== 'far') continue;
+    const du = delta(s, p.u, h.u), d = Math.hypot(du * R, p.y - h.y); if (d < low) continue;
+    const q = Math.abs(d - f.want) + (Math.sign(du) === dir ? 0 : 1.6) + (p.y < h.y - 1.5 ? 2 : 0) + (tale.finial.glazed.includes(p.on) ? 1.2 : 0); if (q < score) { score = q; best = p; }
+  }
+  if (!best) return; const old = f.spot;
+  if (old.shell === best.shell && w.level.shells[old.shell].ledges.some((l) => l.id === old.on && l.path[l.path.length - 1][0] - l.path[0][0] < 1.6)) { w.clay[old.on] = 'glazed'; f.glazed = f.glazed.filter((x) => x !== old.on); f.glazed.push(old.on); if (f.glazed.length > KEEP) delete w.clay[f.glazed.shift()!]; }
+  f.spot = { shell: best.shell, u: best.u, y: best.y, on: best.on }; f.unseen = 0; f.want = Math.max(low + 0.2, f.want * 0.78); w.events.push({ type: 'finial', shell: best.shell, u: best.u, y: best.y, id: 'moved' });
+}
+
+/** Finished. Perfect. Then a chime, and he is himself again, further back. */
+export function* finished(w: World, tale: Tale): Scene {
+  const h = w.hero; hold(w, 'pretend'); h.glaze = 1; shot(w, { ...h, y: h.y + 0.8 }, 3.4, { rate: 3 }); cue(w, 'finished'); yield 1.9; act(w, null); w.shot = null; h.glaze = 0;
+  h.mode = 'lost'; h.modeT = 0; h.look = null; w.events.push({ type: 'lost', shell: h.shell, u: h.u, y: h.y, id: 'finished' }); tale.finial.want = 9; tale.finial.unseen = 1;
+}
+
+/** On the rim she only stands there, and the rim brings her round. Each lap her glaze is wider. */
+export function rimLap(w: World, tale: Tale, dt: number) {
+  const f = tale.finial, h = w.hero, s = w.level.shells.out, R = walkR(s, h.y), top = 25 + w.groups.rim.dy, d = delta(s, h.u, FINIAL_RIM) * R; f.bumped = Math.max(0, f.bumped - dt);
+  if (Math.abs(d) < 3 && Math.sign(d) !== f.lastSide && f.lastSide === -1 && d > 0) { f.laps++; bump(w, 'finial', f.spot, 0.5, 'lap'); if (f.laps === 1) cue(w, 'finial-rim', f.spot); }
+  if (Math.abs(d) < 3) f.lastSide = Math.sign(d);
+  if (Math.abs(d) < 0.55 && h.y < top + 1.05 && f.bumped <= 0 && h.mode !== 'held') { const side = Math.sign(d) || -1; f.bumped = 0.8; h.vx = side * 4.2; h.vy = 7.5; h.on = null; h.onClay = null; h.mode = 'air'; h.modeT = 0; h.u += (side * 0.3) / R; h.glaze = Math.min(0.95, h.glaze + 0.3); bump(w, 'bonk', h, 0.8, 'finial'); }
+}
+export const patches = (w: World, tale: Tale) => { for (let k = 0; k < 3; k++) { const g = w.groups[`glaze${k}`], on = tale.ending ? k === 2 : tale.running && Math.min(3, tale.finial.laps) === k + 1; g.dy = on ? w.groups.rim.dy : -200; g.vy = on ? w.groups.rim.vy : 0; } };
