@@ -15,6 +15,9 @@
 - **New: he learns what his own body can do.** Doors that open because he has found a new use for himself, and never because he picked up an item. First idea: a lump of himself as a springboard. (Today only a flat press and the sponge throw him high.)
 - **Keys:** X jumps, Z calls the pieces back, C throws.
 - **Ideas to try:** growing bigger and heavier than whole, and clays of other colours that become part of him with qualities of their own (see `NOTES.md`).
+- **Everybody wants to squish him.** Tiny guy, big world, big creatures who want to squish and splat him.
+- **A level is a journey**, and winding up around something huge is one part of it, with a boss at the top.
+- **Open:** what he wants, why he is made of clay, and whether everybody else is too or only he is.
 - **Nothing from Earth:** creatures and plants belong to this world.
 - More notes are coming, card by card, in the gallery (`gallery/`).
 

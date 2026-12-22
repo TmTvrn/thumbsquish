@@ -2,7 +2,7 @@
 
 Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner has been through the whole gallery.** The name in brackets is the card's id (`gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in `GAME.md`.
 
-Status: **Moves**, **Acts**, **The others** and **Things to play with** done. Still to come: places, drawings, signs, memories, story, music, sounds, references.
+Status: **Moves**, **Acts**, **The others** and **Things to play with** done, places begun. Still to come: more on places, drawings, signs, memories, story, music, sounds, references.
 
 ## What keeps coming back
 
@@ -21,6 +21,29 @@ Status: **Moves**, **Acts**, **The others** and **Things to play with** done. St
 - **Mending others with his own clay** stays as an idea, whoever the characters turn out to be.
 - **Contrast between places.** The cool blue inside against the warm outside: "a cool idea". Keep doing that.
 - **Small life everywhere**: birds, insects, mammals, flowers, "weird little things". None of them from Earth, all in the style of the world.
+
+## The world, the story and the shape of a level
+
+Said while looking at the places, and at the reference picture of the climb (W3).
+
+**Everybody wants to squish him.** The strongest story idea so far. He is a tiny guy in a world of big things, and big creatures all over the place want to squish and splat him. Not eat him: "you're kind of gross". The hazards are of the same mind. It is in his name, and it is what remains of the big thumb (W5) once the human is gone.
+
+**Climbing something really big.** The picture of the climb is loved for its size and its camera angle, looking up; even that the thing he climbs is a giant one of himself is "an interesting idea". Not in a human home.
+
+**Winding up around a tower is one part of a level, not the whole game.** Think of Bob-omb Battlefield in Mario 64: you begin somewhere else, make your way to the mountain, wind up it, and fight a **boss** at the top. Could be the first level.
+
+**Left and right** is a good way to move. How paths branch is open.
+
+**Going inside things** is good and should be used more. Inside the pot was a first try at it.
+
+**The feeling:** Kirby, Yoshi and Mario for how cute, charming and quirky their worlds are. (The feeling only; nobody of theirs.)
+
+Open questions, asked by the owner and not answered yet:
+
+1. What does he want? What is the goal?
+2. Why is he made of this stuff?
+3. Are the others around him like him, or is he the only one? Kirby does things nobody else in his world can. **So "everything is clay" is open again**: is it the world, or just him?
+4. How do paths branch when you move left and right?
 
 ## Thumbsquish moves
 
@@ -77,3 +100,12 @@ Status: **Moves**, **Acts**, **The others** and **Things to play with** done. St
 | The paper label (`label`) | How it moves, cute and simple. Fine as the checkpoint for now | Develop it further |
 | The pale moth (`moth`) | Cute; the blue inside around it | Not an Earth moth: a creature of this world, in its style |
 | The water inside (`water`) | **Save it**, use it in a new area and keep playing with it | |
+
+## Places
+
+| Card | Keep | Change |
+|---|---|---|
+| The whole pot (`place-whole`) | Winding up and around something, as one section with a boss at the top | Not the whole level, and not where it starts. No human home |
+| Inside (`place-inside`) | Going inside of things: "a cool idea" | |
+
+Nothing said yet about the other places one by one.
