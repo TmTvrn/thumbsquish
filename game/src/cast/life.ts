@@ -67,7 +67,8 @@ export function createLife(stage: Stage, w: World) {
 
   // ---- inside: the moth sits where he should go next. When he is nearly there it flutters on; when he falls it comes down to him. It has all night
   const inn = w.level.shells.in as Shell | undefined, lead = { next: 0, via: null as number | null, from: -1, t: 9, len: 1, u0: 0, y0: 0, u: 0, y: 0, out: 0 };
-  const spot = (i: number): [number, number] => { const [u, y] = WAY_IN[i], a = WAY_IN[Math.max(0, i - 1)][0], side = i ? Math.sign(delta(inn!, u, a)) || 1 : 1; return [u + (side * 0.35) / wallR(inn!, y), y + 1.05]; }; // over the far half of the ledge: he will not land on it
+  const doors = w.things.filter((t) => t.def.kind === 'door' && t.shell === 'in');
+  const spot = (i: number): [number, number] => { const [u, y] = WAY_IN[i], a = WAY_IN[Math.max(0, i - 1)][0], side = i ? Math.sign(delta(inn!, u, a)) || 1 : 1, R = wallR(inn!, y), x = u + (side * 0.35) / R; for (const t of doors) if (Math.hypot(delta(inn!, x, t.u) * R, y + 0.63 - t.y) < 1.5) return [t.u + (side * 1.3) / R, t.y + 1.6]; return [x, y + 1.05]; }; // over the far half of the ledge: he will not land on it. Never in a doorway: on the shoulder of the arch
   /** Which of its places he needs now. */
   function ahead(): number {
     const R = wallR(inn!, hero.y), last = WAY_IN.length - 1, by = (i: number) => Math.hypot(delta(inn!, hero.u, WAY_IN[i][0]) * R, hero.y - WAY_IN[i][1]); let n = lead.next; const [u, y] = spot(n); if (n < last && Math.hypot(delta(inn!, hero.u, u) * R, hero.y + 0.5 - y) < 1.5) return n + 1;
