@@ -31,6 +31,18 @@ describe('the map', () => {
     for (const t of pot.things) if (t.kind === 'hint' || t.kind === 'frieze') { const s = pot.shells[t.shell], R = walkR(s, t.y), half = t.kind === 'hint' ? ((SIZE[t.art!] ?? [2.6, 1.5])[0] * (t.s ?? 1)) / 2 : ((t.span ?? 1) * R) / 2, high = t.kind === 'hint' ? (SIZE[t.art!] ?? [2.6, 1.5])[1] : 1.6;
       for (const d of pot.doors) if (d.id !== 'mouth') for (const q of [d.a, d.b]) if (q.shell === t.shell && t.y < q.y + 1.5 && t.y + high > q.y - 0.2) expect(Math.abs(delta(s, t.u, q.u)) * R - half, `${t.id} and ${d.id}`).toBeGreaterThan(0.85); }
   });
+  it('has doors that put him down beside them, not under a slope or in the air', () => {
+    for (const d of pot.doors) for (const [from, to] of d.id === 'mouth' ? [[d.a, d.b]] : [[d.a, d.b], [d.b, d.a]]) for (const size of [5, 1]) {
+      const w = createWorld({ ...pot, script: undefined }), go = (n: number, i = noInput()) => { for (let k = 0; k < n; k++) { if (d.flag) w.flags[d.flag] = 1; step(w, i); } }; Object.assign(w.hero, { shell: from.shell, u: from.u, y: from.y + 0.02, size }); go(20); go(30, { ...noInput(), y: 1 }); go(390);
+      const s = pot.shells[to.shell], name = `${d.id} to ${to.shell} ${to.u.toFixed(2)}, size ${size}`; expect(w.hero.shell, name).toBe(to.shell); expect(w.hero.on, name).not.toBeNull(); expect(Math.abs(w.hero.y - to.y), name).toBeLessThan(d.id === 'mouth' ? 1.2 : 0.5); expect(Math.abs(delta(s, w.hero.u, to.u)) * walkR(s, to.y), name).toBeLessThan(1);
+    }
+  });
+  it('lets him crawl under the wooden rib from both sides, however big he is', () => {
+    for (const size of [5, 4, 3, 2, 1]) for (const [u, dir] of [[0.15, 1], [1.05, -1], [0.85, -1]] as const) {
+      const w = createWorld({ ...pot, script: undefined }); Object.assign(w.hero, { shell: 'out', u, y: 0.12, size, face: dir }); for (let k = 0; k < 40; k++) step(w, noInput()); for (let k = 0; k < 360; k++) step(w, { ...noInput(), squash: true, y: -1, x: dir });
+      const rib = pot.shells.out.blocks.find((b) => b.id === 'rib')!; if (dir > 0) expect(w.hero.u, `size ${size} going right`).toBeGreaterThan(rib.u1); else expect(w.hero.u, `size ${size} going left from ${u}`).toBeLessThan(rib.u0);
+    }
+  });
   // size 1 is the hardest case: no clay left to throw a step with. (i14 is the small room: whoever is too big for its door got in smaller, and can be again.)
   for (const size of [5, 1]) it(`has no spot that traps him (${size} pinches)`, { timeout: LONG }, () => {
     const w = createWorld({ ...pot, script: undefined }); w.flags.mouth = 1; for (let k = 0; k < 90; k++) step(w, noInput()); const nav = new Nav(w);

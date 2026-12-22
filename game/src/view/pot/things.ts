@@ -35,7 +35,7 @@ interface Item { o: Group; t: Thing; s: Shell; tick?(w: World, f: Frame): void; 
 
 export class Things {
   items: Item[] = []; private clock = uniform(0); private waters: { m: Mesh; t: Thing; s: Shell; lvl: any; face: Mesh }[] = [];
-  constructor(private stage: Stage, w: World) { for (const t of w.things) this.make(t, w); this.wheel(w); this.scales(w); this.hatch(w); }
+  constructor(private stage: Stage, w: World) { for (const t of w.things) this.make(t, w); this.wheel(w); this.scales(w); this.hatch(w); this.shutters(w); }
   private put(t: Thing, o: Group, tick?: Item['tick'], back = 0, reach = 3) { const s = this.stage, sh = this.shells[t.shell]; (sh.flat ? s.scene : s.pot).add(o); this.items.push({ o, t, s: sh, tick, r: sh.side * (WALK - back), reach }); return o; }
   private shells: Record<string, Shell> = {};
   /** On the lightest step, only what is as big as he is throws a shadow. */
@@ -136,6 +136,30 @@ export class Things {
       this.rigs.push((w, f) => { const dy = w.groups[grp]?.dy ?? 0, y = l.path[0][1] + dy, show = f.cam.shell === s.id && f.cam.y + f.cam.view * 0.75 > t.def.y - 1 && f.cam.y - f.cam.view * 0.75 < top + 1 && Math.abs(wrap(um * s.side - f.cam.a)) < 2; for (const o of all) o.visible = show; if (!show) return;
         const n = Number(t.data.load ?? t.data.weight ?? 0), on = clamp(n / Math.max(1, Number(t.data.need ?? t.def.need ?? 1)), 0, 1); this.sunk = damp(this.sunk, on, 9, f.dt); if (!f.dt) this.sunk = on; const eye = at(up, t.def.y + 0.42 - 0.2 * this.sunk, 0.62 + W * 0.68); hook.position.copy(eye); span(pull, eye, from); span(across, over, onto);
         const gap = top + bigR - guideR - y, ky = y + Math.min(gap * 0.55, 1.35), lean = 0.62 + (OUTR - 0.62) * 0.8, knot = at(um + (dir * guideR * 0.5) / R, ky, lean); knots.position.copy(knot); span(hang, knot, off); span(legA, at(u0 + 0.12 / R, y - 0.05, 0.62), knot); span(legB, at(u1 - 0.12 / R, y - 0.05, 0.62), knot); drum.rotation.z = (dir * dy) / bigR; guide.rotation.z = (dir * dy) / guideR; }); }
+  }
+  /** A round wooden lid before a hole. The plate below pulls a thin line off the small hub, the wheel turns, and its rope draws the lid up. Until then a little light leaks out round the edge. */
+  private shutters(w: World) {
+    for (const d of w.level.doors) { if (!d.flag || d.id === 'mouth') continue; const plate = w.things.find((t) => t.def.kind === 'plate' && t.def.flag === d.flag), RISE = 1.46, TOP = 3.16, REST = 0.5, lids: { o: Group; lid: Mesh; s: Shell; y: number; lift(k: number): number }[] = []; let open = 0, v = 0, since = 0, shown = 0, sway = 0, jolt = 0;
+      const board: Look = { c: (x, y, z) => C.set(0x8a5a30).multiplyScalar(0.62 + 0.34 * noise(Math.floor((x + 0.2) / 0.37) * 7.3 + 3, 5) + 0.4 * noise(x * 5 + 9, y * 0.8 + 30) + 0.2 * noise(x * 14, y * 1.6 + z + 7)), rough: 0.62, grain: 0.22 }, batten: Look = { c: wood(0x5e3a20, 4), rough: 0.6, grain: 0.2 }, LINE: Look = { c: 0xe8dcc0, rough: 0.9, grain: 0.4 };
+      for (const q of [d.a, d.b]) { const s = this.shells[q.shell]; if (!s || s.flat) continue; const o = new Group(), y0 = q.y + 0.42, R0 = wallR(s, y0), a = q.u * s.side, wall = (y: number) => s.side * (wallR(s, y0 + y) - R0), own = !!plate && plate.def.shell === q.shell; o.position.set(R0 * Math.sin(a), y0, R0 * Math.cos(a)); o.rotation.y = a + (s.side < 0 ? Math.PI : 0); this.stage.pot.add(o);
+        const k = new Kit().add(new LatheGeometry([0.001, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.82, 0.89].map((x) => new Vector2(x, 0.06)).concat(new Vector2(0.91, 0.02), new Vector2(0.91, -0.06)).reverse(), 56), board, 0, 0, 0, Math.PI / 2); for (const x of [-0.56, -0.2, 0.19, 0.55]) k.box(0.022, 2 * Math.sqrt(0.8 - x * x), 0.012, { c: 0x1c0e07, rough: 1 }, x, 0, 0.06);
+        k.box(1.42, 0.16, 0.08, batten, 0, 0.4, 0.09, 0, 0, 0.02).box(1.42, 0.16, 0.08, batten, 0, -0.38, 0.09, 0, 0, -0.015).hoop(0.92, 0.045, STEEL, 0, 0, 0.01).hoop(0.11, 0.03, STEEL, 0, 1.02, 0.03); for (const x of [-0.52, 0, 0.52]) for (const y of [-0.38, 0.4]) k.ball(0.04, STEEL, x, y, 0.135, 1, 1, 0.5);
+        const lid = k.mesh(), z = own ? 0.34 : -0.3; if (!own) lid.scale.setScalar(0.96); o.add(lid); lids.push({ o, lid, s, y: y0, lift: (h) => wall(h) + z });
+        if (!own || !plate) continue;
+        const zw = wall(TOP) + 0.62, wheel = new Group(), at = (x: number, y: number, zz: number) => new Vector3(x, y, zz).applyMatrix4(o.matrix); o.updateMatrix(); wheel.position.set(0.5, TOP, zw);
+        const turn = new Kit().rod(0.5, 0.5, 0.06, WOOD, 0, 0, 0.09, Math.PI / 2).rod(0.5, 0.5, 0.06, WOOD, 0, 0, -0.09, Math.PI / 2).rod(0.41, 0.41, 0.13, TWINE, 0, 0, 0, Math.PI / 2).rod(0.13, 0.13, 0.14, LINE, 0, 0, 0.2, Math.PI / 2).rod(0.05, 0.05, 0.1, STEEL, 0, 0, 0.3, Math.PI / 2); for (let i = 0; i < 5; i++) { const b = (i * TAU) / 5; turn.rod(0.06, 0.06, 0.03, { c: 0x4a2a16, rough: 0.9 }, Math.cos(b) * 0.32, Math.sin(b) * 0.32, 0.12, Math.PI / 2); } wheel.add(turn.mesh());
+        o.add(wheel, new Kit().rod(0.06, 0.06, 0.7, STEEL, 0.5, TOP, zw - 0.36, Math.PI / 2).ball(0.24, CLAY, 0.5, TOP, zw - 0.6, 1, 1, 0.6).mesh());
+        const strand = (r: number, look: Look) => { const m = new Mesh(new Kit().rod(r, r, 1, look, 0, 0.5, 0).geometry(), thingMat()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.stage.pot.add(m); return m; }, rope = strand(0.055, TWINE), line = strand(0.034, LINE), D3 = new Vector3(), UP = new Vector3(0, 1, 0);
+        const span = (m: Mesh, p0: Vector3, p1: Vector3) => { D3.subVectors(p1, p0); const n = D3.length(); m.position.copy(p0); m.scale.set(1, n, 1); m.quaternion.setFromUnitVectors(UP, D3.divideScalar(n || 1)); };
+        const W = (plate.def.w ?? 1.4) / 2 + 0.06, ps = this.shells[plate.def.shell], hub = at(0.63, TOP, zw + 0.2), eye = (sunk: number) => { const y = plate.def.y + 0.4 - 0.2 * sunk, u = plate.def.u + (W * 0.72) / wallR(ps, y); return new Vector3(...place(ps, u, y, wallR(ps, y) + ps.side * (WALK - W * 0.72))); };
+        const hook = new Kit().ball(0.08, LINE).hoop(0.09, 0.028, STEEL, 0, -0.08, 0).mesh(); this.stage.pot.add(hook);
+        this.rigs.push((_w, f) => { const show = f.cam.shell === s.id && f.cam.y + f.cam.view * 0.75 > plate.def.y - 1 && f.cam.y - f.cam.view * 0.75 < y0 + TOP + 1; for (const m of [rope, line, hook, wheel]) m.visible = show; if (!show) return; const e = eye(open > 0 || since > 0 ? 1 : 0), y = lid.position.y; hook.position.copy(e); span(line, e, hub); span(rope, at(lid.position.x, y + 1.05, lid.position.z + 0.03), at(0.02, TOP, zw)); wheel.rotation.z = -y / 0.45; });
+      }
+      this.rigs.unshift((w, f) => { const on = !!w.flags[d.flag!]; since = on ? since + f.dt : 0;
+        if (!f.dt) { open = on ? 1 : 0; v = 0; } else if (on) { v = 0; if (since > 0.45) open = Math.min(1, open + f.dt / 1.25); } else if (open > 0 || v) { v += 9 * f.dt; open -= v * f.dt; if (open < 0) { open = 0; v = v > 0.9 ? -v * 0.28 : 0; } } // up in small jerks, down like a stone
+        for (const e of f.events) if (e.type === 'shut' && e.id === d.id) jolt = 0.5; jolt -= f.dt; const up = jolt > 0 && open === 0; // he tries it, and it is shut
+        const q = Math.round(open * 11) / 11; if (q !== shown || up) sway = (f.beat % 2 ? 1 : -1) * (up ? 0.04 + 0.08 * jolt : 0.055); else sway *= Math.exp(-5 * f.dt); shown = q; for (const l of lids) { const y = REST + RISE * shown + (up && f.beat % 2 ? 0.07 : 0); l.lid.position.set(sway * 0.8, y, l.lift(y)); l.lid.rotation.z = sway; l.o.visible = f.cam.shell === l.s.id && Math.abs(l.y - f.cam.y) < f.cam.view * 0.7 + 3; } });
+    }
   }
   private rigs: ((w: World, f: Frame) => void)[] = []; private sunk = 0;
   /** Where a way under the wheel comes out on the floor: a trapdoor, propped open, with the dark in it. */

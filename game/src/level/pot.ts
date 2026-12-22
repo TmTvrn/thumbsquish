@@ -26,7 +26,7 @@ const out: Shell = {
     // ---- DOOR: two easy steps, then the first wall that is too high to jump
     o.ledge('d1', DOOR, -4.0, -2.2, 1.6), o.ledge('d2', DOOR, -0.9, 1.9, 3.2, 3.35), o.ledge('d3', DOOR, -2.6, 0.4, 6.1), o.ledge('d4', DOOR, 1.5, 3.2, 7.8), o.ledge('d5', DOOR, -1.9, 1.5, 9.4, 9.4, 'firm', { depth: 1.35 }), o.ledge('d6', DOOR, -4.7, -2.4, 11.1), o.ledge('nook', DOOR, 0.3, 4.1, 12.0, 12.0, 'fired', { look: 'shard' }),
     // ---- HANDLE
-    o.arc('lift', HANDLE + 0.56, HANDLE + 0.9, 0.14, 0.14, 'fired', { group: 'lift', look: 'shard' }), o.arc('hoist', HANDLE - 0.86, HANDLE - 0.5, 0.22, 0.22, 'fired', { group: 'hoist', look: 'ruler' }),
+    o.arc('lift', HANDLE + 0.56, HANDLE + 0.9, 0.14, 0.14, 'fired', { group: 'lift', look: 'shard' }), o.arc('hoist', HANDLE - 0.86, HANDLE - 0.5, 0.1, 0.1, 'fired', { group: 'hoist', look: 'ruler' }) /* flat on the wheel: any higher and it bars the way back under the rib */,
     o.arc('handle', HANDLE_FROM[0], HANDLE_TO[0], HANDLE_FROM[1], HANDLE_TO[1], 'firm', { depth: 1.7, look: 'handle' }),
     o.ledge('h1', HANDLE, 0.4, 3.6, 5.2), o.ledge('h2', HANDLE, -3.7, -0.2, 9.4), o.ledge('h3', HANDLE, -0.4, 3.0, 12.4), o.ledge('h0', HANDLE, -1.7, -0.3, 6.5), o.ledge('h4', HANDLE, 0.5, 5.3, 7.3),
     o.ledge('brush', HANDLE, 5.6, 7.8, 13.5, 13.5, 'fired', { group: 'brush', look: 'brush' }),
@@ -114,7 +114,7 @@ const things: ThingDef[] = [
   { id: 'sponge1', kind: 'sponge', ...o.at(SLIP, -2.9, 0) }, { id: 'sponge2', kind: 'sponge', ...n.at(4.0, 0, 2.4) },
   { id: 'plate2', kind: 'plate', ...o.at(SLIP, -2.4, 8.3), need: 3, flag: 'scale', w: 2.0 }, { id: 'scaler', kind: 'mover', ...o.at(SLIP, 2.8, 13.5), group: 'scale', flag: 'scale', dy: -4.6 },
   
-  { id: 'slip3', kind: 'slip', ...o.at(3.75, 0, 21.3), y1: 18.2, w: 0.9 }, { id: 'slip4', kind: 'slip', ...o.at(1.75, 0, 21.3), y1: 18.2, w: 0.9 }, { id: 'wire2', kind: 'wire', ...o.at(0.1, 0, 22.15), span: 0.32, period: 3.4 }, { id: 'needle1', kind: 'needle', ...o.at(4.4, 0, 22.8) },
+  { id: 'slip3', kind: 'slip', ...o.at(3.75, 0, 21.3), y1: 18.2, w: 0.9 }, { id: 'slip4', kind: 'slip', ...o.at(1.75, 0, 21.3), y1: 18.2, w: 0.9 }, { id: 'wire2', kind: 'wire', ...o.at(0.42, 0, 22.15), span: 0.27, period: 3.4 } /* well clear of the tag */, { id: 'needle1', kind: 'needle', ...o.at(4.4, 0, 22.8) },
   // ---- inside. The way out at the top is shuttered; the weight that lifts the shutter hangs by the plate, on the other side, straight below the climb
   { id: 'plate3', kind: 'plate', ...n.at(-2.42, 0, 8), need: 1, flag: 'shade', w: 1.6 },
   { id: 'water', kind: 'water', shell: 'in', u: 0, y: 3.5 }, { id: 'moonbeam', kind: 'prop', model: 'moonbeam', ...n.at(Math.PI, 0, 2.4) },
@@ -143,7 +143,7 @@ const things: ThingDef[] = [
 
 export const pot: Level = {
   id: 'pot', name: 'The Unfinished Pot', start: o.at(DOOR, -0.2, 0.02), shells: { out, in: inn, shelf, floor },
-  doors: [{ id: 'cave', a: o.at(SLIP, 0.6, 3.4), b: n.at(1.42, 0, 4.3), r: 0.8 }, { id: 'tube', a: o.at(HANDLE_FROM[0], 0.35, 6.5), b: o.at(DOOR, 1.7, 12.0), r: 0.8 }, { id: 'under', a: o.at(DRY, -0.65, 0), b: { shell: 'floor', u: -6, y: -16 }, r: 0.8 },
+  doors: [{ id: 'cave', a: o.at(SLIP, 0.6, 3.4), b: n.at(1.42, 0, 4.3), r: 0.8 }, { id: 'tube', a: o.at(HANDLE_FROM[0], 0.35, 6.76), b: o.at(DOOR, 1.7, 12.0), r: 0.8 }, { id: 'under', a: o.at(DRY, -0.65, 0), b: { shell: 'floor', u: -6, y: -16 }, r: 0.8 },
     { id: 'hole', a: o.at(DOOR, 0, 9.4), b: n.at(0, 0, 9.4), r: 0.8 }, { id: 'window', a: o.at(DOOR, -1.6, 15.2), b: n.at(6.2, 0, 15.2), r: 0.8 }, { id: 'window2', a: o.at(OUT, 0, 18.2), b: n.at(TAU - OUT, 0, 18.2), r: 0.8, flag: 'shade' }, { id: 'mouth', a: { shell: 'out', u: 0.9, y: 25 }, b: { shell: 'in', u: 1.1, y: 8.6 }, r: 0.8, flag: 'mouth' }],
   things,
   zones: [

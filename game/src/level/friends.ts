@@ -88,6 +88,6 @@ function* slice(w: World, tale: Tale, f: Friend): Scene {
   shot(w, { shell: 'out', u: f.u, y: 12.4 }, 9, { rate: 3 }); f.busy = true; yield { dur: 0.5, f: () => { f.y = f.t.def.y + w.groups.scale.dy; } }; if (riding) act(w, 'wonder');
   say(w, 'slice', 'whee', f); mode(f, 'leave'); yield* hop(w, f, { u: u0 + 0.7, y: 12.6 }, 1.0, 2.6); // over the front of the pot in two halves...
   shot(w, { shell: 'out', u: HANDLE - 0.7, y: 3.4 }, 8, { rate: 2.6 }); const u1 = f.u, y1 = f.y, end = kit(w.level.shells.out).U(HANDLE - 0.68, 0, 1);
-  yield { dur: 1.3, f: (k: number) => { f.u = u1 + (end - u1) * k; f.y = y1 + (0.4 - y1) * k * k; } }; w.flags.slice = 1; bump(w, 'slam', f, 0.7, 'slice'); cue(w, 'slice-hoist', f); yield 1.4; // ...and down onto the ruler, which goes up and down ever after
+  yield { dur: 1.3, f: (k: number) => { f.u = u1 + (end - u1) * k; f.y = y1 + (0.28 - y1) * k * k; } }; w.flags.slice = 1; bump(w, 'slam', f, 0.7, 'slice'); cue(w, 'slice-hoist', f); yield 1.4; // ...and down onto the ruler, which goes up and down ever after
   free(w); track(tale, goHome(w, f));
 }

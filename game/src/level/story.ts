@@ -40,14 +40,14 @@ function ride(w: World, tale: Tale) {
 }
 /** The ruler Slice set free: it goes up when somebody steps on it, and waits below when nobody is there. */
 function hoist(w: World, tale: Tale, dt: number) {
-  const g = w.groups.hoist, on = w.flags.slice && w.hero.on === 'hoist'; tale.hoist = on ? 1.2 : Math.max(0, tale.hoist - dt); const to = w.flags.slice && tale.hoist > 0 ? 6.3 : 0, v = clamp((to - g.dy) * 4, -3.4, 3.4); g.vy = v; g.dy += v * dt;
+  const g = w.groups.hoist, on = w.flags.slice && w.hero.on === 'hoist'; tale.hoist = on ? 1.2 : Math.max(0, tale.hoist - dt); const to = w.flags.slice && tale.hoist > 0 ? 6.42 : 0, v = clamp((to - g.dy) * 4, -3.4, 3.4); g.vy = v; g.dy += v * dt;
 }
 
 /** What he gets to see for having looked: from the very back and very high, all of it. And where the weight inside has its effect. */
 function view(w: World, tale: Tale) {
   if (tale.scene || w.shot) return; const h = w.hero;
   if (w.events.some((e) => e.type === 'print' && e.id === 'print-view')) track(tale, (function* () { yield 6.8; if (w.hero.y > 21) yield* glance(w, { shell: 'out', u: w.hero.u, y: 15 }, 40, 3.2, 1.2); })()); // after the drawing has had its time
-  if (w.flags.shade && h.shell === 'in' && once(tale, 'shade')) { const d = w.level.doors.find((x) => x.id === 'window2')!; track(tale, glance(w, { ...d.b, y: d.b.y + 0.8 }, 6, 1.3, 3)); }
+  if (w.flags.shade && h.shell === 'in' && once(tale, 'shade')) { const d = w.level.doors.find((x) => x.id === 'window2')!; track(tale, glance(w, { ...d.b, y: d.b.y + 1.5 }, 6.4, 2.3, 4)); } // long enough to see the lid go up
 }
 
 function triggers(w: World, tale: Tale) {

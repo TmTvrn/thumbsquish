@@ -289,6 +289,14 @@ export function createActor() {
       const swing = sstep(0.05, 0.28, u); G.side = mix(G.side, f * (dy > 0 ? 0.1 : 0.46), e); G.twist = f * 0.6 * e; G.sy *= 1 + (dy > 0 ? 0.3 : 0.08) * e; pin(j, f * mix(dy > 0 ? 1.5 : 2.9, dy > 0 ? 2.0 : 1.2, swing), mix(dy > 0 ? 4.6 : 2.4, dy > 0 ? 2.6 : 0.6, swing), 1.5, [f * mix(0.95, 0.3, swing), mix(dy > 0 ? 0.9 : 0.1, -0.9, swing), 0.2], [0, -0.7, -0.4], e > 0.3 ? 1 : 0); fingers(j, OPEN, 0.5);
       if (e > 0.3) pin(1 - j, -f * 1.9, 1.9, 0.9, [-f * 0.9, 0.3, 0.2], [0, -0.8, 0.3]); fingers(1 - j, OPEN, 0.4); if (u < 0.2) { lids([88, 88, -4], [80, 80, 5]); mouth(M.oh); } else mouth(M.catch); allGaze(f * 0.6, dy > 0 ? 0.6 : 0.2);
     }
+    const shut = since('shut'); if (shut < 1.7 && h.on && Math.abs(h.vx) < 0.6) { // shut: he pushes, then looks where the rope goes: up over the wheel, and down again
+      if (shut < 0.45) { const j = Math.floor(shut * 9) % 2; G.yaw = f * 0.9; G.lean = 0.12; pin(0, -0.9, j ? 3.0 : 2.7, -0.4, [0.1, 0.9, -0.4], [0, 0.1, -1]); pin(1, 1.0, j ? 2.7 : 3.0, -0.4, [-0.1, 0.9, -0.4], [0, 0.1, -1]); fingers(0, OPEN, 0.2); fingers(1, OPEN, 0.2); G.sy *= j ? 0.94 : 1.06; allGaze(f * 0.5, 0.1); lids([-3, 50, 30], [6, 60, 30], -0.6); mouth(M.clamp); }
+      else { const up = shut < 1.05; G.yaw = f * 0.25; G.lean = up ? -0.2 : 0.18; G.sy *= up ? 1.12 : 0.92; allGaze(f * 0.12, up ? 0.95 : -0.85); stalks({ len: up ? 1.25 : 1.05, fx: up ? -0.35 : 0.5 }); lids(90, up ? 86 : 90); mouth(up ? M.oh : M.fret); }
+    }
+    const nil = since('empty'); if (nil < 1.5 && h.on && since('call') > 1.5) { // nothing left to throw: he pats himself down for more, and shows his empty hands
+      if (nil < 0.6) { const j = Math.floor(nil * 6.5) % 2; G.yaw = 0; pin(0, -0.95, j ? 1.75 : 1.05, 1.5, [0.75, j ? 0.35 : -0.35, 0.2], [0.35, 0, -1]); pin(1, 1.0, j ? 1.05 : 1.75, 1.45, [-0.75, j ? -0.35 : 0.35, 0.2], [-0.35, 0, -1]); fingers(0, SOFT, 0.1); fingers(1, SOFT, 0.1); G.sy *= j ? 0.92 : 1.05; G.side += (j ? 1 : -1) * 0.1; allGaze(j ? 0.35 : -0.35, -0.75); lids([70, 62, 70], [70, 74, 70]); mouth(M.fret); }
+      else { const g = env(nil, 0.6, 0.72, 1.25, 1.5); G.yaw = 0; G.sy *= 1 - 0.1 * g; G.belly += 0.06 * g; put(0, A(0, -2.15, 2.0 + 0.5 * g, 1.2, [-0.75, 0.35, 0.55], [0.15, 0.95, 0.25])); put(1, A(1, 2.25, 2.0 + 0.5 * g, 1.2, [0.75, 0.35, 0.55], [-0.15, 0.95, 0.25])); fingers(0, OPEN, 0.45); fingers(1, OPEN, 0.45); stalks({ len: [0.86, 1.18, 0.86], fz: [-0.62, 0, 0.62] }); allGaze(0, 0.12); lids([64, 90, 64], [80, 84, 80], -0.5); eyes({ pupil: 0.35 }); mouth(M.oh, 0.5); }
+    }
     const c = since('call'); if (c < 0.62 && h.mode !== 'held') { // two fingers in, cheeks full, and blow
       const bl = env(c, 0, 0.08, 0.42, 0.6), puff = Math.sin(c * 38) * 0.03; G.sy = G.sy * mix(1, 1.08, bl) + puff; G.chest += 0.16 * bl; G.side += f * 0.1; if (h.on) { G.yaw = f * 0.2; put(0, A(0, -0.35, 2.02, 2.05, [0.55, 0.7, -0.3], [0.2, 0, -1])); put(1, A(1, 0.45, 2.0, 2.0, [-0.6, 0.65, -0.3], [-0.2, 0, -1])); fingers(0, [0.0, 0.9, 1.1], -0.2); fingers(1, [0.0, 0.9, 1.1], -0.2); } mouth(M.peep); lids([12, 16, 12], [20, 24, 20], -0.7); G.stalk.forEach((s, i) => { s.len *= 1 + 0.15 * bl; s.fz += [-0.25, 0, 0.25][i] * bl; }); if (c > 0.4) lids(88, 84);
     }
@@ -345,7 +353,7 @@ export function createActor() {
   function under(w) { const h = w.hero; for (const t of w.things) if (t.def.kind === 'water' && t.shell === h.shell && h.y < t.y) return t.y - h.y; return 0; }
 
   // ---------------------------------------------------------------- one drawing
-  const eventAge = { jump: 'jump', spring: 'jump', land: 'land', tear: 'tear', throw: 'throw', call: 'call', hurt: 'hurt', back: 'back' };
+  const eventAge = { jump: 'jump', spring: 'jump', land: 'land', tear: 'tear', throw: 'throw', call: 'call', hurt: 'hurt', back: 'back', empty: 'empty', shut: 'shut' };
   /** Everything that happens is heard at once and drawn on the next beat. */
   function hear(w, evs, dt) {
     const h = w.hero; if (h.on === null) { S.top = Math.max(S.top, h.y); } else S.top = Math.max(h.y, S.air > 0 ? S.top : h.y);
