@@ -31,3 +31,13 @@ Notes from people who do this well, set against our first model. Based on projec
 - **Colour contamination:** specks of purple in the lime near the spots, a lime smudge on a cream tooth. Hands that touch everything leave traces.
 - **Tool vocabulary:** smooth where a thumb pressed, fine parallel scratches where a tool dragged, tiny cracks where clay bent. Stretched skin gets fine cracks; squashed skin gets folds.
 - **Wear tells the story:** the more he has been torn and put back, the more seams he carries.
+
+## Texture: made by code or from photos?
+
+**Mostly code, plus one small image of real fingerprints.**
+
+- **By code:** lumps, planes, grain, cracks, colour variation. It adds nothing to the download, never visibly repeats if we vary it, and keeps its size when he stretches.
+- **From photos:** only the few hero fingerprints. Our coded ones look like ripples in sand. Real ridges split, end and wobble in ways that are hard to fake.
+- **Budget:** one 512 px greyscale sheet with 6 to 8 prints, under about 150 KB, shared by every creature.
+- **Sources:** openly licensed (CC0 or public domain) only, licence noted beside the file. No forensic or biometric databases, and ridges are warped so no print matches a real person.
+- **Avoid:** a full photo texture set per creature. That is what makes games heavy, and photos carry baked-in lighting that fights ours.
