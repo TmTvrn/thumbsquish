@@ -1,16 +1,20 @@
 /**
  * src/cast/life.ts: who else is up at this hour. A moth that keeps to the lamp and now and then sits down on the pot; a snail with a shell of clay, who needs
  * the whole night for the climb and never lets himself be seen getting past a ledge; a small spider on a thread. They want nothing from him, and leave him in peace.
+ * Only inside the pot the moth has something to do: it knows the way up. It sits on the wall over the next ledge, pale in the moonlight, and waits.
  * All three are one mesh. Each part of it is stiff, and is only put in its place when somebody can see it.
  */
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Matrix4, Mesh, Vector3, type Group } from 'three/webgpu';
+import * as TSL from 'three/tsl';
 import { clamp, damp, mix, smooth, wrap, type Frame, type Shell, type World } from '../types';
 import { delta, ledgeY, wallR } from '../geom';
 import { clay } from '../view/clay';
+import { WAY_IN } from '../level/kit';
 import { LAMP, type Stage } from '../view/stage';
 import { relief } from '../view/pot/map';
 import { nearer, noise } from './scratch';
 
+const { mix: tmix, uniform, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
 const SNAIL = 0, HORNS = 1, MOTH = 2, WINGL = 3, WINGR = 4, SPIDER = 5, THREAD = 6, PARTS = 7, TAU = Math.PI * 2;
 /** Stiff little shapes, part by part. */
 class Bits {
@@ -45,7 +49,7 @@ export function createLife(stage: Stage, w: World) {
   const s = w.level.shells.out as Shell | undefined; if (!s || s.flat) return { update() {} };
   const b = shapes(), g = new BufferGeometry(), rest = new Float32Array(b.p), pos = new Float32Array(rest.length), nor = new Float32Array(rest.length); g.setAttribute('position', new BufferAttribute(rest, 3)); g.setIndex(b.idx); g.computeVertexNormals(); const rn = (g.getAttribute('normal') as BufferAttribute).array as Float32Array;
   const P = new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage), N = new BufferAttribute(nor, 3).setUsage(DynamicDrawUsage); g.setAttribute('position', P); g.setAttribute('normal', N); g.setAttribute('color', new BufferAttribute(new Float32Array(b.c), 3));
-  const skin = clay({ color: 0xffffff, gloss: 0.3, bump: 0.12, size: 0.8, vertexColors: true }), mesh = new Mesh(g, skin); nearer(skin, 0.42); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; (stage.pot as Group).add(mesh); // nearer: the drawings do it too, and would otherwise be drawn over them
+  const skin = clay({ color: 0xffffff, gloss: 0.3, bump: 0.12, size: 0.8, vertexColors: true }), mesh = new Mesh(g, skin); nearer(skin, 0.42); const pale: any = uniform(0); { const b: any = (skin.colorNode as any).rgb; skin.colorNode = vec4(tmix(b, b.mul(0.55).add(vec3(0.42, 0.46, 0.5)), pale), 1); (skin as any).emissiveNode = vec3(0.1, 0.14, 0.18).mul(b).mul(pale).mul(1.6); } mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; (stage.pot as Group).add(mesh); // nearer: the drawings do it too, and would otherwise be drawn over them
   const M = Array.from({ length: PARTS }, () => new Matrix4()), on = new Uint8Array(PARTS), was = new Uint8Array(PARTS), X = new Vector3(), Y = new Vector3(), Z = new Vector3(), O = new Vector3(), A = new Matrix4(), V = new Vector3();
   const hero = w.hero, still = s.ledges.filter((l) => !l.group), near = (u: number, y: number) => (hero.shell === 'out' ? Math.hypot(delta(s, hero.u, u) * wallR(s, y), hero.y + 0.4 - y) : 99);
   const seen = (f: Frame, u: number, y: number, m = 0.4) => { const c = f.cam, off = wrap(u - c.a); return c.shell === 'out' && Math.abs(off) < 1.6 && Math.abs(Math.sin(off)) * wallR(s, y) < c.view * 0.5 * stage.camera.aspect + m && Math.abs(y - c.y) < c.view * 0.52 + m; };
@@ -61,9 +65,30 @@ export function createLife(stage: Stage, w: World) {
   const holds: { u: number; y: number; r: number }[] = []; for (const l of still) for (const t of [0.3, 0.7]) { const p = l.path, u = mix(p[0][0], p[p.length - 1][0], t), y = ledgeY(s, l, u) ?? 0; if (y < 3.5 || y > top) continue; let free = true; for (const q of s.ledges) if (q !== l) { const v = ledgeY(s, q, u, 0.1, y - 2); if (v !== null && v < y && v > y - 3.1) free = false; } if (free) holds.push({ u, y: y - 0.55, r: wallR(s, y - 0.55) + l.depth * 0.8 }); }
   const spin = { i: -1, len: 1.2, shy: 0 }, fly = { mode: 'away' as 'away' | 'in' | 'sit' | 'out', t: 0, wait: 6, u: 0, y: 0, n: 0 };
 
+  // ---- inside: the moth sits where he should go next. When he is nearly there it flutters on; when he falls it comes down to him. It has all night
+  const inn = w.level.shells.in as Shell | undefined, lead = { next: 0, via: null as number | null, from: -1, t: 9, len: 1, u0: 0, y0: 0, u: 0, y: 0, out: 0 };
+  const spot = (i: number): [number, number] => { const [u, y] = WAY_IN[i], a = WAY_IN[Math.max(0, i - 1)][0], side = i ? Math.sign(delta(inn!, u, a)) || 1 : 1; return [u + (side * 0.35) / wallR(inn!, y), y + 1.05]; }; // over the far half of the ledge: he will not land on it
+  /** Which of its places he needs now. */
+  function ahead(): number {
+    const R = wallR(inn!, hero.y), last = WAY_IN.length - 1, by = (i: number) => Math.hypot(delta(inn!, hero.u, WAY_IN[i][0]) * R, hero.y - WAY_IN[i][1]); let n = lead.next; const [u, y] = spot(n); if (n < last && Math.hypot(delta(inn!, hero.u, u) * R, hero.y + 0.5 - y) < 1.5) return n + 1;
+    if (!hero.on) return n; for (let i = last; i >= 0; i--) if (Math.abs(hero.y - WAY_IN[i][1]) < 0.5 && by(i) < 2) return Math.min(last, i + 1); // he stands on one of them: the one after it
+    if (WAY_IN[n][1] - hero.y < 3 && WAY_IN[n][1] > hero.y - 1) return n; // he has only stepped aside
+    let best = 0, d = 1e9; for (let i = 0; i <= last; i++) { const up = WAY_IN[i][1] - hero.y; if (up < 0.3 || up > 3) continue; const q = Math.abs(delta(inn!, hero.u, WAY_IN[i][0])) * R + up; if (q < d) { d = q; best = i; } } return d < 1e9 ? best : hero.y < 4 ? 0 : n;
+  }
+  function guide(f: Frame) {
+    if (!inn || inn.flat) { on[MOTH] = on[WINGL] = on[WINGR] = 0; return; } const L = lead, fresh = L.from < 0; if (fresh) { L.next = 0; L.next = ahead(); [L.u, L.y] = spot(L.next); L.u0 = L.u; L.y0 = L.y; L.from = L.next; L.t = 9; L.len = 1; }
+    L.t += f.dt; const to = ahead(), goal = spot(to), R = wallR(inn, goal[1]), way = delta(inn, goal[0], hero.u) * R, there = L.via === null ? 0 : delta(inn, L.via, hero.u) * R;
+    const near = f.cam.view > 9.5 ? 2.2 : 3.6 /* a phone sees less to the side */, via = Math.abs(way) < near + 0.6 ? null : L.via !== null && Math.abs(there) > 1.5 && Math.abs(there) < near + 0.9 && there * way > 0 ? L.via : hero.u + (Math.sign(way) * near) / R; // too far round to be seen from here: it waits for him on the way
+    if (fresh) { L.via = via; L.u = L.u0 = via ?? L.u; } else if ((to !== L.next || via !== L.via) && L.t > 0.25) { L.u0 = L.u; L.y0 = L.y; L.next = to; L.via = via; L.t = 0; const y = goal[1], u = via ?? goal[0]; L.len = clamp(Math.hypot(delta(inn, u, L.u0) * wallR(inn, y), y - L.y0) / 2.6, 0.9, 3.2); }
+    const y1 = spot(L.next)[1], u1 = L.via ?? spot(L.next)[0], e = smooth(0, L.len, L.t), T = f.beat / 12, air = Math.sin(e * Math.PI), m = M[MOTH], k = 1.75, q = (L.t - L.len) % 4.5, hop = L.t > L.len + 1 && q > 3.2 && q < 4.1 ? Math.sin(((q - 3.2) / 0.9) * Math.PI) : 0; // now and then it shows its wings, so that one sees it: here
+    L.u = L.u0 + delta(inn, u1, L.u0) * e; L.y = mix(L.y0, y1, e); const y = L.y + air * (0.35 * Math.sin(T * 7) + 0.3) + hop * 0.22, u = L.u + (air * 0.3 * Math.sin(T * 5.3) + hop * 0.12 * Math.sin(T * 9)) / wallR(inn, y), c = f.cam, vis = Math.abs(wrap(u + c.a)) < 1.7 && Math.abs(y - c.y) < c.view * 0.6 + 1;
+    on[MOTH] = on[WINGL] = on[WINGR] = vis ? 1 : 0; if (!vis) return; const a = -u, r = wallR(inn, y) - relief(a, y, 'in') * -1 - 0.06 - air * 1.0 - hop * 0.3, tilt = 0.25 * Math.sin(L.next * 2.1) + air * 0.6 * Math.sin(T * 4.7), sn = Math.sin(a), cs = Math.cos(a);
+    X.set(-cs, 0, sn); Y.set(0, 1, 0); Z.set(-sn, 0, -cs); m.makeBasis(X, Y, Z); m.multiply(A.makeRotationZ(tilt)); m.scale(V.setScalar(k)); m.setPosition(r * sn, y, r * cs);
+    const flap = air > 0.05 || hop > 0 ? (f.beat % 2 ? 1.1 : -0.3) : 0.1 + 0.08 * Math.sin(T * 1.7); M[WINGL].copy(m).multiply(A.makeRotationY(flap)); M[WINGR].copy(m).multiply(A.makeRotationY(-flap));
+  }
   function moth(f: Frame) {
     const c = f.cam, out = c.shell === 'out', lamp = Math.abs(LAMP.y - c.y) < c.view * 0.6, turn = stage.pot.rotation.y, k = 0.95; fly.t += f.dt;
-    if (!out) { fly.mode = 'away'; fly.t = 0; on[MOTH] = on[WINGL] = on[WINGR] = 0; return; }
+    if (!out) { fly.mode = 'away'; fly.t = 0; if (c.shell === 'in') { pale.value = 1; guide(f); } else on[MOTH] = on[WINGL] = on[WINGR] = 0; return; } lead.from = -1; pale.value = 0;
     if (fly.mode === 'away') { fly.wait -= f.dt; if (fly.wait <= 0) { const q = ++fly.n, u = c.a + (q % 2 ? 0.34 : -0.34) * (0.8 + 0.4 * noise(q * 3.3)), y = c.y + c.view * (0.12 + 0.16 * noise(q * 5.1)); fly.wait = 3; let ok = near(u, y) > 2.6 && y < top + 1; for (const l of s!.ledges) { const v = ledgeY(s!, l, u, 0.05, y); if (v !== null && v > y - 0.7 && v < y + 1.9) ok = false; } for (const q of s!.blocks) if (Math.abs(wrap(u - (q.u0 + q.u1) / 2)) < (q.u1 - q.u0) / 2 + 0.1 && y > q.y0 - 0.5 && y < q.y1 + 0.5) ok = false; if (ok) { fly.mode = 'in'; fly.t = 0; fly.u = u; fly.y = y; } } }
     else if (fly.mode === 'in' && fly.t > 2.6) { fly.mode = 'sit'; fly.t = 0; }
     else if (fly.mode === 'sit' && (near(fly.u, fly.y) < 1.7 || fly.t > 24)) { fly.mode = 'out'; fly.t = 0; }
@@ -90,7 +115,7 @@ export function createLife(stage: Stage, w: World) {
     X.set(cs, 0, -sn); Y.set(0, 1, 0); Z.set(sn, 0, cs); const m = M[SPIDER]; m.makeBasis(X, Y, Z).multiply(A.makeRotationZ(sway)).setPosition(q.r * sn + cs * sway * spin.len, q.y - spin.len, q.r * cs - sn * sway * spin.len); const jig = spin.shy > 0 && spin.len > 0.2 ? 1 + 0.12 * (f.beat % 2 ? 1 : -1) : 1; M[THREAD].copy(m).multiply(A.makeTranslation(0, 0.08, 0)).multiply(A.makeScale(1, spin.len, 1)); m.multiply(A.makeScale(1.05 * jig, 1.05 / jig, 1.05)); on[SPIDER] = on[THREAD] = 1;
   }
   return {
-    /** for looking at them in the gym */ S, fly, spin, holds,
+    /** for looking at them in the gym */ S, fly, lead, spin, holds,
     update(f: Frame) {
       moth(f); snail(f); spider(f); let any = false, changed = false;
       for (let k = 0; k < PARTS; k++) {

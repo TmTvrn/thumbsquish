@@ -22,7 +22,7 @@ export const castGym: Level = {
     ...['fish', 'birds', 'runner', 'hands'].map((art, i) => ({ id: art, kind: 'frieze', art, shell: 'out', u: i * 1.57, y: 15.5, span: 1.4 })),
     ...['friends', 'finial', 'night', 'herd'].map((art, i) => ({ id: 'z' + art, kind: 'frieze', art, shell: 'out', u: i * 1.57, y: 20.5, span: 1.4 })),
     ...['run', 'jump', 'press', 'crawl', 'spring', 'slam'].map((art, i) => ({ id: 'h' + art, kind: 'hint', art, shell: 'out', u: 0.35 + i * 1.0, y: 12.6 })),
-    ...['throw', 'throwUp', 'call', 'plate', 'gift', 'pull', 'wire'].map((art, i) => ({ id: 'h' + art, kind: 'hint', art, shell: 'out', u: 0.4 + i * 0.88, y: 7.6 })),
+    ...['throw', 'throwUp', 'call', 'plate', 'gift', 'pull', 'wire', 'where'].filter((a) => a !== 'throw').map((art, i) => ({ id: 'h' + art, kind: 'hint', art, shell: 'out', u: 0.4 + i * 0.88, y: 7.6, ...(art === 'where' ? { to: { shell: 'out', u: 3, y: 12 } } : {}) })),
     ...ORDER.map((art, i) => ({ id: 'p' + art, kind: 'print', art, shell: 'out', u: i * 0.68, y: 0 })),
   ],
 };
