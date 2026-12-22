@@ -20,7 +20,7 @@ export function createBot(w: World, opt: BotOptions = {}) {
   const things = (kind: string) => w.things.filter((t) => t.def.kind === kind), wantsFriend = (t: Thing) => !t.on && (opt.friends ?? ['crust', 'cutout', 'slice']).includes(t.def.who!), wantsPrint = (t: Thing) => !t.on && (Array.isArray(opt.prints) ? opt.prints.includes(t.def.id) : opt.prints !== false);
 
   function* idle(s: number, o: Partial<Input> = {}): Think { for (let t = 0; t < s; t += DT) yield i(o); }
-  function* free(): Think { while (busy()) yield i(); while (!w.hero.on && !busy()) yield i(); if (busy()) yield* free(); }
+  function* free(): Think { while (busy()) yield i(); for (let t = 0; !w.hero.on && !busy(); t += DT) yield i({ x: t > 2.5 ? (t % 4 > 2 ? 1 : -1) : 0 }); if (busy()) yield* free(); }
   /** The wire is coming: lie down until it has gone by. */
   const danger = () => things('wire').some((t) => t.shell === w.hero.shell && w.hero.y > t.y - 1.3 && w.hero.y < t.y + 0.9 && Math.abs(units(t.u)) < 1.5);
   function* duck(): Think { while (danger() && w.hero.on && !busy()) yield i({ squash: true }); }

@@ -46,7 +46,7 @@ function triggers(w: World, tale: Tale) {
   const h = w.hero; if (h.mode === 'held' || h.mode === 'lost' || h.mode === 'door') return;
   if (tale.running) { if (w.grow >= CAP[Math.min(3, w.friends.length)] - 1e-4 && h.on) play(tale, stopping(w, tale)); return; }
   if (h.shell === 'out' && h.on && h.y > 5 && h.y < 8 && once(tale, 'far-finial')) play(tale, farOff(w, tale));
-  if (h.on === 'rim' && tale.friends.every((f) => !f.busy || f.mode === 'idle')) { const n = w.friends.length; if (n === 3 || (n && h.mode === 'pull')) play(tale, pushing(w, tale)); else if (once(tale, `rim${n}`)) play(tale, notYet(w, tale)); }
+  if (h.on === 'rim' && tale.friends.every((f) => !f.busy || f.mode === 'idle')) { const n = w.friends.length; tale.press = h.squash > 0.5 && Math.abs(h.vx) > 0.6 ? tale.press + 1 / 120 : 0; if (n === 3 || (n && tale.press > 0.25)) play(tale, pushing(w, tale)); else if (once(tale, `rim${n}`)) play(tale, notYet(w, tale)); }
   if (h.shell === 'shelf' && h.on && h.u > 10.2 && once(tale, 'morning')) play(tale, morning(w, tale));
 }
 
@@ -79,8 +79,10 @@ function* pushing(w: World, tale: Tale): Scene {
   for (const l of w.lumps) if (l.state !== 'given' && l.state !== 'taken') { l.state = 'given'; l.on = 'home'; } h.size = h.max; h.glaze = 0; yield 0.5;
   shot(w, { shell: 'floor', u: -0.6, y: -14 }, 6.6, { cut: true }); cue(w, 'pedal'); who.forEach((f, k) => { Object.assign(f, { shell: 'floor', u: -5 - k * 1.3, y: -16, mode: 'leave', modeT: 0, busy: true }); }); yield 0.4;
   for (const [k, f] of who.entries()) { yield* hop(w, f, { u: foot(k).u - 1.7, y: -16 }, 0.42, 0.5); yield* hop(w, f, foot(k), 0.4, 1.2); f.mode = 'pedal'; f.modeT = 0; bump(w, 'thump', f, 0.6 + 0.2 * k, f.who); thing(w, 'pedal').on = (k + 1) / 3; w.spin = 0.25 + (0.75 * (k + 1)) / who.length; yield 0.28; }
-  cue(w, 'wheel'); yield 0.8; shot(w, { ...h, y: h.y + 1.3 }, 6, { cut: true }); act(w, 'effort'); w.front = h.u; yield 0.5; free(w); w.front = h.u; tale.running = true; tale.finial.laps = 0; tale.finial.lastSide = 0;
+  cue(w, 'wheel'); yield 0.8; shot(w, { ...h, y: h.y + 1.3 }, 6, { cut: true }); act(w, 'effort'); w.front = h.u; yield 0.5; free(w); w.front = h.u; tale.running = true; soften(w); tale.finial.laps = 0; tale.finial.lastSide = 0;
 }
+/** From now on the rim itself can be pulled up. This game gets its own copy of the wall: the level belongs to every game. */
+function soften(w: World) { const o = w.level.shells.out; w.level = { ...w.level, shells: { ...w.level.shells, out: { ...o, bands: [...o.bands, { id: 'lip', u0: 0, u1: TAU, y0: 24.8, y1: 45, grow: true }] } } }; }
 /** The wheel turns by itself now. Stand still and it carries him round the back, and round to the front again. */
 function running(w: World, tale: Tale, dt: number) {
   const h = w.hero, s = w.level.shells.out, cap = CAP[Math.min(3, w.friends.length)]; w.grow = Math.min(w.grow, cap); w.spin = 1;

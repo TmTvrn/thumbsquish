@@ -26,17 +26,17 @@ const out: Shell = {
     // ---- DOOR: two easy steps, then the first wall that is too high to jump
     o.ledge('d1', DOOR, -3.0, -1.0, 1.6), o.ledge('d2', DOOR, -0.4, 1.9, 3.2, 3.35), o.ledge('d3', DOOR, -2.0, 1.0, 6.1), o.ledge('d4', DOOR, 1.9, 3.6, 7.8), o.ledge('d5', DOOR, -1.9, 1.5, 9.4, 9.4, 'firm', { depth: 1.35 }), o.ledge('d6', DOOR, -4.2, -2.6, 11.1),
     // ---- HANDLE
-    o.arc('lift', HANDLE + 0.62, HANDLE + 1.0, 0.3, 0.3, 'fired', { group: 'lift', look: 'shard' }), o.arc('hoist', HANDLE - 0.86, HANDLE - 0.5, 0.22, 0.22, 'fired', { group: 'hoist', look: 'ruler' }),
+    o.arc('lift', HANDLE + 0.56, HANDLE + 0.9, 0.14, 0.14, 'fired', { group: 'lift', look: 'shard' }), o.arc('hoist', HANDLE - 0.86, HANDLE - 0.5, 0.22, 0.22, 'fired', { group: 'hoist', look: 'ruler' }),
     o.arc('handle', HANDLE_FROM[0], HANDLE_TO[0], HANDLE_FROM[1], HANDLE_TO[1], 'firm', { depth: 1.7, look: 'handle' }),
     o.ledge('h1', HANDLE, 0.4, 3.6, 5.2), o.ledge('h2', HANDLE, -3.7, -0.2, 9.4), o.ledge('h3', HANDLE, -0.4, 3.0, 12.4), o.ledge('h0', HANDLE, -1.7, -0.3, 6.5),
     o.ledge('brush', HANDLE, 5.6, 7.8, 13.6, 13.6, 'fired', { group: 'brush', look: 'brush' }),
     // ---- DRY: a safe place to leave clay, then nothing that holds a big lump
     o.ledge('b0', DRY, -4.6, -3.1, 5.5), o.ledge('b1', DRY, -2.4, 2.2, 6.1, 6.1, 'dry', { depth: 1.25 }), o.ledge('b2', DRY, 2.9, 4.0, 7.6, 7.6, 'dry'), o.ledge('b4', DRY, -1.9, 2.3, 9.0, 9.0, 'dry', { depth: 1.25 }), o.ledge('b3', DRY, -1.6, 0.1, 10.6, 10.6, 'fired', { look: 'shard' }),
     o.ledge('b5', DRY, 0.9, 3.0, 12.4), o.ledge('bs', DRY, -2.7, 2.4, 3.6),
-    ...[0, 1, 2].map((k) => o.arc(`shard${k}`, DRY + 0.3 + k * 0.32, DRY + 0.56 + k * 0.32, 0.12 + 0.04 * k, 0.12 + 0.04 * k, 'fired', { group: `shard${k}`, look: 'shard', depth: 1 })),
+    ...[0, 1, 2].map((k) => o.arc(`shard${k}`, DRY + 0.11 + k * 0.21, DRY + 0.29 + k * 0.205, 0.12 + 0.04 * k, 0.12 + 0.04 * k, 'fired', { group: `shard${k}`, look: 'shard', depth: 1 })),
     // ---- SLIP: the Potter's tools
     o.ledge('s1', SLIP, -3.2, -1.3, 1.7), o.ledge('s2', SLIP, -0.6, 1.8, 3.4), o.ledge('s3', SLIP, 2.4, 3.9, 5.0, 5.0, 'firm', { look: 'rib' }), o.ledge('s4', SLIP, -2.9, 1.5, 6.5, 6.5, 'firm', { look: 'ruler' }),
-    o.ledge('s5', SLIP, -3.6, -0.6, 8.3), o.ledge('scale', SLIP, 1.9, 3.8, 13.9, 13.9, 'fired', { group: 'scale', look: 'string' }), o.ledge('s6', SLIP, -5.4, -4.2, 9.9), o.ledge('s7', SLIP, -3.8, -0.6, 11.7), o.ledge('s8', SLIP, -4.6, -3.4, 4.5),
+    o.ledge('s5', SLIP, -3.6, -0.6, 8.3), o.ledge('scale', SLIP, 1.9, 3.8, 13.9, 13.9, 'fired', { group: 'scale', look: 'string' }), o.ledge('s6', SLIP, -5.4, -4.2, 9.9), o.ledge('s7', SLIP, -3.8, -0.6, 11.7), o.ledge('s8', SLIP, -4.2, -2.9, 4.5),
     // ---- shoulder, neck, rim
     // two bites out of the ring, so there is always a way back down: over the handle, and over the scales
     o.arc('shoulder', HANDLE + 0.16, SLIP - 1.16 + TAU, 15.2, 15.2, 'firm', { depth: 0.95 }), o.arc('shoulder2', SLIP - 0.86, HANDLE - 0.14, 15.2, 15.2, 'firm', { depth: 0.95 }),
@@ -46,7 +46,7 @@ const out: Shell = {
   ],
   blocks: [
     o.block('rib', DOOR, 2.3, 3.2, 0.5, 2.9, 'fired', 'rib'), // go under it, or over it
-    o.block('brick', DRY, -1.7, 0.4, 0.44, 1.35, 'fired', 'brick'),
+    o.block('brick', DRY, -1.9, 0.0, 0.44, 1.35, 'fired', 'brick'),
     // the neck: two collars of hard clay, each with one bite out of it, on opposite sides. Wind up to the bite; miss it and you are only one storey down
     { id: 'collarA', u0: BITE[0] + 0.23 - TAU, u1: BITE[0] - 0.23, y0: 17.8, y1: 18.2, depth: 1.05, clay: 'fired', look: 'collar' }, { id: 'collarB', u0: BITE[1] + 0.25 - TAU, u1: BITE[1] - 0.25, y0: 21.3, y1: 21.7, depth: 1.05, clay: 'fired', look: 'collar' },
     o.block('t1', 4.2, -0.4, 0.4, 18.2, 19.2, 'fired', 'shard', 0.9), o.block('t2', 1.2, -0.35, 0.35, 18.2, 20.1, 'fired', 'shard', 0.9), o.block('t3', 4.4, -0.4, 0.4, 21.7, 22.8, 'fired', 'shard', 0.9),
@@ -54,7 +54,6 @@ const out: Shell = {
   bands: [
     { id: 'soft', u0: SLIP - 0.72, u1: SLIP + 0.42, y0: 11.7, y1: 14.9 }, // the first ridge he ever pulls
     { id: 'neck1', u0: 0, u1: TAU, y0: 15.2, y1: 17.7 }, { id: 'neck2', u0: 0, u1: TAU, y0: 18.2, y1: 21.2 }, { id: 'neck3', u0: 0, u1: TAU, y0: 21.7, y1: 24.4 },
-    { id: 'lip', u0: 0, u1: TAU, y0: 24.8, y1: 45, grow: true },
   ],
 };
 
@@ -102,14 +101,14 @@ const things: ThingDef[] = [
   { id: 'check-pan', kind: 'check', ...o.at(DOOR, -0.2, 0) }, { id: 'check-porch', kind: 'check', ...o.at(DOOR, 0.9, 9.4) }, { id: 'check-in', kind: 'check', ...n.at(0, 1.0, 9.4) }, { id: 'check-in2', kind: 'check', ...n.at(3.55, 0, 13.0) },
   { id: 'check-shoulder', kind: 'check', ...o.at(DOOR, 0, 15.2) }, { id: 'check-shoulder2', kind: 'check', ...o.at(DRY, 0, 15.2) }, { id: 'check-neck', kind: 'check', ...o.at(BITE[0], 1.9, 18.2) }, { id: 'check-neck2', kind: 'check', ...o.at(BITE[1], 1.9, 21.7) },
   // ---- HANDLE: the plate that lifts the way up
-  { id: 'plate1', kind: 'plate', ...o.at(HANDLE, 0.8, 0), need: 1, flag: 'lift', w: 1.8 }, { id: 'lifter', kind: 'mover', ...o.at(HANDLE, 3.7, 0), group: 'lift', flag: 'lift', dy: 5.0 },
+  { id: 'plate1', kind: 'plate', ...o.at(HANDLE, 0.8, 0), need: 1, flag: 'lift', w: 1.8 }, { id: 'lifter', kind: 'mover', ...o.at(HANDLE, 3.4, 0), group: 'lift', flag: 'lift', dy: 5.1 },
   // ---- DRY: the shards on the pan, which Crust puts to use
   ...[1.55, 3.1, 4.55].map((dy, k): ThingDef => ({ id: `riser${k}`, kind: 'mover', ...o.at(DRY, 2 + k * 1.4, 0), group: `shard${k}`, flag: 'crust', dy, du: [0.02, 0.05, 0.1][k] })),
   { id: 'brusher', kind: 'mover', ...o.at(HANDLE, 5, 13.6), group: 'brush', flag: 'cutout', du: -0.42 },
   // ---- SLIP: wire, falls, sponge, scales
   { id: 'wire1', kind: 'wire', ...o.at(SLIP, -0.7, 6.95), span: 0.3, period: 3.4 },
   { id: 'slip1', kind: 'slip', ...o.at(SLIP, 0.6, 6.2), y1: 0, w: 1.1 }, { id: 'slip2', kind: 'slip', ...o.at(SLIP, 4.6, 10.8), y1: 0, w: 0.9 },
-  { id: 'sponge1', kind: 'sponge', ...o.at(SLIP, -4.0, 0) }, { id: 'sponge2', kind: 'sponge', ...n.at(4.0, 0, 2.4) },
+  { id: 'sponge1', kind: 'sponge', ...o.at(SLIP, -3.4, 0) }, { id: 'sponge2', kind: 'sponge', ...n.at(4.0, 0, 2.4) },
   { id: 'plate2', kind: 'plate', ...o.at(SLIP, -2.4, 8.3), need: 3, flag: 'scale', w: 2.0 }, { id: 'scaler', kind: 'mover', ...o.at(SLIP, 2.8, 13.9), group: 'scale', flag: 'scale', dy: -5.0 },
   
   { id: 'slip3', kind: 'slip', ...o.at(3.75, 0, 21.3), y1: 18.2, w: 0.9 }, { id: 'slip4', kind: 'slip', ...o.at(1.75, 0, 21.3), y1: 18.2, w: 0.9 }, { id: 'wire2', kind: 'wire', ...o.at(0.1, 0, 22.15), span: 0.32, period: 3.4 }, { id: 'needle1', kind: 'needle', ...o.at(4.4, 0, 22.8) },
@@ -120,9 +119,9 @@ const things: ThingDef[] = [
   { id: 'finial', kind: 'finial', ...o.at(DOOR, 2.2, 15.2) },
   // ---- thumbprints: each can be noticed from somewhere you will be anyway
   { id: 'print-rib', kind: 'print', ...o.at(DOOR, 2.75, 2.9) }, // on top of the thing you just crawled under
-  { id: 'print-brick', kind: 'print', ...o.at(DRY, -0.65, 0) }, // the drawn snail crawls in under the brick
+  { id: 'print-brick', kind: 'print', ...o.at(DRY, -0.95, 0) }, // the drawn snail crawls in under the brick
   { id: 'print-fall', kind: 'print', ...o.at(SLIP, 0.6, 3.4) }, // the fall parts round something
-  { id: 'print-sponge', kind: 'print', ...o.at(SLIP, -4.0, 4.5) }, // straight above the sponge
+  { id: 'print-sponge', kind: 'print', ...o.at(SLIP, -3.6, 4.5) }, // straight above the sponge
   { id: 'print-small', kind: 'print', ...n.at(-0.88, 0, 6.5) }, // under the lid: only for a small him
   { id: 'print-moon', kind: 'print', ...n.at(Math.PI, 0, 2.4) }, // the moon shows it, at the bottom of the water
   { id: 'print-shard', kind: 'print', ...n.at(-1.25, 0, 12.2) }, // you see it the moment you come in
@@ -139,7 +138,7 @@ export const pot: Level = {
   things,
   zones: [
     { id: 'inside', shell: 'in', u0: 0, u1: TAU, y0: 0, y1: 26, music: 'inside', mood: 0.8 },
-    { id: 'pan', shell: 'out', u0: 0, u1: TAU, y0: -3, y1: 4.6, music: 'pan', mood: 0.2 }, { id: 'belly', shell: 'out', u0: 0, u1: TAU, y0: 4.6, y1: 14.6, music: 'belly', mood: 0.4 },
+    { id: 'pan', shell: 'out', u0: 0, u1: TAU, y0: -3, y1: 4.6, music: 'climb', mood: 0.2 }, { id: 'belly', shell: 'out', u0: 0, u1: TAU, y0: 4.6, y1: 14.6, music: 'climb', mood: 0.4 },
     { id: 'neck', shell: 'out', u0: 0, u1: TAU, y0: 14.6, y1: 24.7, music: 'neck', mood: 0.6 }, { id: 'rim', shell: 'out', u0: 0, u1: TAU, y0: 24.7, y1: 46, music: 'rim', mood: 1 },
     { id: 'shelf', shell: 'shelf', u0: 0, u1: 17, y0: 20, y1: 60, music: 'shelf', mood: 0.1 },
   ],
