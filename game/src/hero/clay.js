@@ -163,7 +163,7 @@ class ClayLight extends LightingModel {
 		diff.addAssign(rimC.mul(back.mul(float(0.35).add(edge.mul(0.9)))).mul(ao));
 		diff.addAssign(rimC.mul(sss).mul(thin).mul(clamp(dot(Vw.negate(), U.rim.add(N.mul(0.35))), 0, 1).pow(2)).mul(0.5).mul(ao));
 		const lum = clamp(dot(diff, vec3(0.3, 0.6, 0.1)), 0, 1), out = pow(alb.max(1e-4), vec3(lum.oneMinus().mul(0.26).add(1))).mul(diff).mul(lum.oneMinus().mul(0.32).add(1)).toVar(); // light that has been round inside a hollow comes out the clay's own colour
-		const wetless = S.maw.mul(1.1).oneMinus().mul(S.gl.mul(1.5).add(1)), back2 = S.gl;
+		const wetless = S.maw.mul(1.1).oneMinus().mul(S.gl.mul(5).add(1)), back2 = S.gl;
 		out.addAssign(keyC.mul(spec(U.key, rough, wetless.mul(0.5))).mul(this.shadow));
 		out.addAssign(keyC.mul(spec(normalize(U.key.add(vec3(0.5, 0, 0.35))), rough, wetless.mul(0.3))).mul(this.shadow.mul(0.6).add(0.4)).mul(ao));
 		out.addAssign(rimC.mul(spec(U.rim, rough, wetless.mul(0.7))).mul(ao));
@@ -223,7 +223,7 @@ export function clayMaterial(detailTex, printTex) {
 	alb = alb.mul(mott.mul(0.05).add(1)).mul(clamp(relief, 0, 1).mul(0.1).add(1)); alb = mix(alb, pow(alb.max(1e-4), vec3(1.3)).mul(0.62), hollow);
 	const gullet = mix(float(1), smoothstep(0.12, 0.85, V.deep), max(inC, select(is(5), 0.8, 0))).toVar(); alb = alb.mul(mix(vec3(0.16, 0.08, 0.1), vec3(1), gullet)); // it darkens on the way down
 	alb = mix(alb, mix(vec3(0.8, 0.82, 0.8), alb, dark.mul(0.6)), gl.mul(0.94)); // white as a good cup, his eyes still showing through
-	S.alb = clamp(alb, 0, 1).toVar("clayAlbedo"); S.N = N; S.rough = clamp(float(0.7).add(mott.mul(0.09)).add(hollow.mul(0.12)).sub(inP.mul(0.17)).sub(dark.mul(0.12)).sub(select(is(2), U.wet, 0).mul(0.3)), 0.24, 0.92).mul(gl.mul(0.72).oneMinus());
+	S.alb = clamp(alb, 0, 1).toVar("clayAlbedo"); S.N = N; S.rough = clamp(float(0.7).add(mott.mul(0.09)).add(hollow.mul(0.12)).sub(inP.mul(0.17)).sub(dark.mul(0.12)).sub(select(is(2), U.wet, 0).mul(0.3)), 0.24, 0.92).mul(gl.mul(0.78).oneMinus());
 	S.maw = select(is(0), inC, select(is(5), 1, 0)).mul(0.8).toVar("clayMaw"); // his mouth keeps an even gloom: no tooth shadows wandering over it
 	S.thin = smoothstep(0.75, 0.12, V.data.w).mul(dark.oneMinus()); S.sss = mix(vec3(0.5, 0.42, 0.12), mix(vec3(0.42, 0.18, 0.4), vec3(0.45, 0.3, 0.2), select(is(2).or(is(4)), 1, 0)), select(is(0), inB, 1)).mul(dark.mul(0.8).oneMinus());
 	S.ao = clamp(mix(V.aux.y, V.aux.y.mul(0.62).add(0.2), inC), 0, 1).toVar("clayAO");
