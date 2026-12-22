@@ -3,3 +3,6 @@ node_modules
 dist
 shots/*.png
 shots/*.wav
+shots/*.mp4
+shots/*.jpg
+shots/reel/
