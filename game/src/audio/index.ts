@@ -37,7 +37,8 @@ export function createAudio(_w: World) {
   /** Moments of the story. */
   const cue = (id: string, b: Band, o: Say) => {
     const t = b.ctx.currentTime, chord = (ms: number[], v = 0.16, len = 4) => ms.forEach((m, i) => b.note('rim', m, t + i * 0.12, v, len));
-    if (id === 'night') { forced = 'night'; b.bloom(0, 0.1); }
+    if (id === 'lamp') { b.play('knock', { gain: 0.9, rate: 1.9, k: 0 }); later(b, 'knock', 0.07, { gain: 0.5, rate: 2.4, k: 1 }); }
+    else if (id === 'night') { forced = 'night'; b.bloom(0, 0.1); }
     else if (id === 'wake') { [0.35, 0.85, 1.4].forEach((s, k) => later(b, 'pop', s, { k, gain: 0.85 })); later(b, 'peel', 2.5, { gain: 0.6 }); later(b, 'hmm', 3.2, { gain: 0.4 }); }
     else if (id === 'look-up' || id === 'look-back') { [79, 83, 86, 91].forEach((m, i) => b.note('chime', m, t + 0.3 + i * 0.19, 0.2)); later(b, id === 'look-up' ? 'ask' : 'wow', 0.8, { gain: 0.4 }); }
     else if (id === 'begin') { forced = null; b.bloom(1, 9); }

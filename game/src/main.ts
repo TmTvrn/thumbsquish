@@ -3,7 +3,7 @@
  * ?still          stand still, driven from outside through window.__g (tools/shot.mjs)
  * &u= &y= &shell= &size= &face=   put him somewhere    &wait= seconds of sim first    &view= units top to bottom    &t= clock
  * &level=gym|cast try-out levels
- * ?bot            the bot plays      ?fps  shows how fast it runs
+ * ?bot            the bot plays      ?go  no lamp to switch on first      ?fps  shows how fast it runs
  */
 import { createWorld, step, DT } from './sim';
 import { noInput, type Ev, type Frame, type Input, type World } from './types';
@@ -20,12 +20,13 @@ import { createFx } from './view/fx';
 import { createCast } from './view/cast';
 import { createFriezes } from './view/frieze';
 import { createAudio } from './audio';
+import { createTitle } from './view/title';
 import { createUi } from './ui';
 
 const Q = new URLSearchParams(location.search), num = (k: string, d: number) => (Q.has(k) ? Number(Q.get(k)) : d);
 async function boot() {
-  const canvas = document.getElementById('c') as HTMLCanvasElement, stage = await createStage(canvas), w = createWorld({ pot, gym, cast: castGym }[Q.get('level') ?? 'pot'] ?? pot), input = Q.has('bot') ? createBot(w) : createInput(window), audio = createAudio(w), ui = createUi(w);
-  const views: { update(w: World, f: Frame): void }[] = [createStudio(stage), createPotView(stage, w), createFriezes(stage, w), await createCast(stage, w), await createHeroView(stage, w), createFx(stage, w), audio, ui];
+  const canvas = document.getElementById('c') as HTMLCanvasElement, stage = await createStage(canvas), w = createWorld({ pot, gym, cast: castGym }[Q.get('level') ?? 'pot'] ?? pot), input = Q.has('bot') ? createBot(w) : createInput(window), audio = createAudio(w), ui = createUi(w, { sound: (on) => { audio.muted = !on; }, quiet: Q.has('still') || Q.has('bot') || Q.has('go') });
+  const views: { update(w: World, f: Frame): void }[] = [createStudio(stage), createPotView(stage, w), createFriezes(stage, w), await createCast(stage, w), await createHeroView(stage, w), createFx(stage, w), createTitle(stage), audio, ui];
   const fit = () => stage.size(innerWidth, innerHeight, num('dpr', Math.min(devicePixelRatio || 1, 2))); fit(); addEventListener('resize', fit);
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock());
   let t = num('t', 0), acc = 0, last = performance.now(), events: Ev[] = [];
@@ -41,8 +42,9 @@ async function boot() {
   const meter = Q.has('fps') ? document.body.appendChild(Object.assign(document.createElement('pre'), { style: 'position:fixed;left:8px;top:4px;margin:0;color:#fff;font:12px monospace' })) : null; let ms = 16;
   const loop = (now: number) => {
     requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; ms += (dt * 1000 - ms) * 0.05; if (meter) meter.textContent = `${(1000 / ms).toFixed(0)} fps  ${stage.renderer.info.render.triangles} tris  ${stage.renderer.info.render.drawCalls} calls`;
-    if (ui.paused) return draw(0); t += dt; acc += dt; const n = Math.floor(acc / DT); acc -= n * DT; if (n) sim(n, input.read()); draw(dt);
+    if (!ui.started) { t += dt; return draw(dt); } if (ui.paused) return draw(0); // before the lamp goes on he sleeps, but the night goes on
+    t += dt; acc += dt; const n = Math.floor(acc / DT); acc -= n * DT; if (n) sim(n, input.read()); draw(dt);
   };
   requestAnimationFrame(loop); g.ready = true;
 }
-boot().catch((e) => { console.error(e); (window as any).__g = { error: String(e?.stack ?? e) }; });
+boot().then(() => document.getElementById('wait')?.remove()).catch((e) => { console.error(e); const m = document.getElementById('wait'); if (m) m.textContent = 'This needs a browser with WebGL 2.'; (window as any).__g = { error: String(e?.stack ?? e) }; });

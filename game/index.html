@@ -6,8 +6,10 @@
 <title>Thumbsquish</title>
 <style>
   html, body { margin: 0; height: 100%; background: #12141d; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #wait { position: fixed; inset: 0; display: grid; place-items: center; color: #c9b08e; font: 16px system-ui, sans-serif; pointer-events: none; }
+  #wait svg { width: 92px; } #wait g { transform-origin: 0 0; animation: turn 1.6s steps(19) infinite; } @keyframes turn { to { transform: rotate(360deg); } }
   canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
 </style>
 </head>
-<body><canvas id="c"></canvas><script type="module" src="/src/main.ts"></script></body>
+<body><canvas id="c"></canvas><div id="wait"><svg viewBox="-50 -26 100 52" fill="none" stroke-linecap="round" aria-label="loading"><g transform="scale(1 .5)"><g stroke="#8d5a41" stroke-width="5"><circle r="44" /><path d="M-28 0A28 28 0 0 1 14-24M12 10A15 15 0 0 1-14 4" stroke="#c9946f" stroke-width="4" /></g></g></svg></div><script type="module" src="/src/main.ts"></script></body>
 </html>

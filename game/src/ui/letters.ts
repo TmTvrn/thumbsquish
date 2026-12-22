@@ -1,7 +1,7 @@
 /**
  * src/ui/letters.ts: our own lettering, so that no computer font ever appears. Letters are a few strokes each.
- *   clayWord()    rolls them as coils of clay, dented by thumbs and lit by the lamp
- *   scratched()   draws them with a point, as an SVG path
+ *   strokes()     the lines themselves (view/title.ts rolls them as coils of clay)
+ *   scratched()   drawn with a point, as an SVG picture
  */
 const RAW = `A 0,1 .42,0;.42,0 .84,1;.17,.66 .67,.66
 B 0,0 0,1;0,0 .44,.02 .62,.23 .44,.46 0,.47;0,.47 .52,.5 .72,.74 .52,.99 0,1
@@ -51,24 +51,9 @@ for (const l of RAW.split('\n')) { const s = l.slice(2).split(';').map((q) => be
 const wob = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s) - 0.5; };
 /** Every stroke of a word, letters 1 high, slightly unruly. */
 export function strokes(text: string, gap = 0.3, wild = 1): { lines: P[][]; width: number; at: Record<number, number> } {
-  let x = 0; const lines: P[][] = [], at: Record<number, number> = {}; [...text.toUpperCase()].forEach((c, i) => { at[i] = x; const tilt = wob(i + 3) * 0.1 * wild, up = wob(i + 11) * 0.09 * wild, big = 1 + wob(i + 23) * 0.09 * wild; for (const s of FONT[c] ?? []) lines.push(s.map(([a, b]) => [x + a * big + (0.5 - b) * tilt, (b - 0.5) * big + 0.5 + up])); x += (WIDE[c] ?? 0.4) * big + (c === ' ' ? 0 : gap); }); return { lines, width: x - gap, at };
+  let x = 0; const lines: P[][] = [], at: Record<number, number> = {}; [...text.toUpperCase()].forEach((c, i) => { at[i] = x; const tilt = wob(i + 3) * 0.16 * wild, up = wob(i + 11) * 0.13 * wild, big = 1 + wob(i + 23) * 0.16 * wild; for (const s of FONT[c] ?? []) lines.push(s.map(([a, b]) => [x + a * big + (0.5 - b) * tilt, (b - 0.5) * big + 0.5 + up])); x += (WIDE[c] ?? 0.4) * big + (c === ' ' ? 0 : gap); }); return { lines, width: x - gap, at };
 }
 /** As an SVG picture, scratched with a point. `h`: letter height in pixels. */
 export function scratched(text: string, h = 18, color = '#e9d9c2', weight = 0.11): string {
   const { lines, width } = strokes(text, 0.3, 0.6), m = weight, r = (v: number) => (v * h).toFixed(1); return `<svg width="${r(width + 2 * m)}" height="${r(1.2 + 2 * m)}" viewBox="${r(-m)} ${r(-m - 0.06)} ${r(width + 2 * m)} ${r(1.2 + 2 * m)}" fill="none" stroke="${color}" stroke-width="${r(weight)}" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${text}">${lines.map((l) => `<path d="M${l.map((p, i) => `${r(p[0] + wob(i * 3.1 + p[1]) * 0.015)} ${r(p[1])}`).join('L')}"/>`).join('')}</svg>`;
-}
-
-/** A word made of rolled clay. Returns a canvas `h` pixels per letter height, with room around it. */
-export function clayWord(text: string, h: number, o: { fat?: number; rgb?: [number, number, number]; gap?: number; spots?: boolean } = {}): HTMLCanvasElement {
-  const fat = o.fat ?? 0.15, { lines, width } = strokes(text, o.gap ?? 0.42), pad = fat * 1.7, W = Math.ceil((width + 2 * pad) * h), H = Math.ceil((1.16 + 2 * pad) * h), z = new Float32Array(W * H), id = new Float32Array(W * H), [R, G, B] = o.rgb ?? [172, 200, 22];
-  const n2 = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), q = (a: number, b: number) => wob(a * 1.7 + b * 57.3); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
-  lines.forEach((l, k) => { let run = 0; for (let i = 0; i < l.length - 1 || (l.length === 1 && i < 1); i++) { // each coil: a fat round line, thicker here and thinner there
-    const [ax, ay] = l[i], [bx, by] = l[Math.min(i + 1, l.length - 1)], x0 = (ax + pad) * h, y0 = (ay + pad) * h, x1 = (bx + pad) * h, y1 = (by + pad) * h, L = Math.hypot(x1 - x0, y1 - y0) || 1e-6, m = fat * h * 1.35;
-    for (let y = Math.max(0, Math.floor(Math.min(y0, y1) - m)); y < Math.min(H, Math.max(y0, y1) + m); y++) for (let x = Math.max(0, Math.floor(Math.min(x0, x1) - m)); x < Math.min(W, Math.max(x0, x1) + m); x++) { const t = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / (L * L))), d = Math.hypot(x - x0 - t * (x1 - x0), y - y0 - t * (y1 - y0)), r = fat * h * (1 + 0.26 * n2((run + t * L) / (h * 0.3) + k * 7, k)), q = r * r - d * d; if (q > 0) { const v = Math.min(Math.sqrt(q), r * 0.86) + 0.0001 * k, p = y * W + x; if (v > z[p]) { z[p] = v; id[p] = k + 1; } } } run += L; } });
-  for (let k = 0; k < text.length * 1.3; k++) { const l = lines[k % lines.length], p = l[Math.floor((wob(k * 3 + 1) + 0.5) * (l.length - 1))], cx = (p[0] + pad) * h, cy = (p[1] + pad) * h, r = fat * h * (0.62 + 0.3 * wob(k + 70)), a = wob(k + 90) * 3; for (let y = Math.floor(cy - r * 1.4); y < cy + r * 1.4; y++) for (let x = Math.floor(cx - r * 1.4); x < cx + r * 1.4; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; const dx = (x - cx) * Math.cos(a) + (y - cy) * Math.sin(a), dy = (y - cy) * Math.cos(a) - (x - cx) * Math.sin(a), d = Math.hypot(dx / 0.8, dy / 1.15) / r; if (d < 1) z[y * W + x] = Math.max(0, z[y * W + x] - (1 - d * d) * fat * h * 0.34 + Math.sin(Math.hypot(dx, dy + r) * (28 / h) * 3.2) * (1 - d) * h * 0.004); } } // thumbs
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!, im = g.createImageData(W, H), S = (x: number, y: number) => z[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x, v = z[p]; if (v <= 0) continue; const e = Math.max(1, h / 110), gx = (S(Math.round(x + e), y) - S(Math.round(x - e), y)) / (2 * e) + n2(x / (h * 0.035), y / (h * 0.035)) * 0.2, gy = (S(x, Math.round(y + e)) - S(x, Math.round(y - e))) / (2 * e) + n2(x / (h * 0.035) + 40, y / (h * 0.035)) * 0.2, nz = 1 / Math.hypot(gx, gy, 1), nx = -gx * nz, ny = -gy * nz;
-    const key = Math.max(0, nx * -0.55 + ny * -0.62 + nz * 0.56), rim = Math.max(0, nx * 0.86 + ny * -0.1 - nz * 0.1) ** 1.6, deep = Math.min(1, v / (fat * h * 0.5)), mott = 1 + 0.16 * n2(x / (h * 0.16), y / (h * 0.16)), spot = o.spots !== false && n2(x / (h * 0.3) + id[p] * 5, y / (h * 0.3) + 9) > 0.27, [r, q, b] = spot ? [128, 58, 160] : [R, G, B], l = (0.2 + 0.98 * key) * (0.62 + 0.38 * deep) * mott, i = p * 4;
-    im.data[i] = Math.min(255, r * l * 1.05 + 70 * rim); im.data[i + 1] = Math.min(255, q * l + 88 * rim); im.data[i + 2] = Math.min(255, b * l * 0.92 + 150 * rim); im.data[i + 3] = 255 * Math.min(1, v / (h * 0.022)); }
-  g.putImageData(im, 0, 0); return c;
 }
