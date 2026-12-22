@@ -3,7 +3,8 @@ import { damp, type Frame, type World } from '../types';
 import type { Stage } from './stage';
 import { makeMap, mapOf } from './pot/map';
 import { makeWall, wetFix, type Wall } from './pot/wall';
-import { WELL } from './clay';
+import { FROST, WELL } from './clay';
+import { wallR } from '../geom';
 import { Ledges } from './pot/ledges';
 import { Things } from './pot/things';
 import { Ridges } from './pot/ridges';
@@ -27,6 +28,7 @@ export function createPotView(stage: Stage, w: World) {
         if (wall) { wall.mesh.visible = on; if (wall.rim) wall.rim.visible = on; if (on) wall.update(f.cam, w.grow, wob, f.t); }
         if (on) ledges[id].update(w, f); else for (const c of ledges[id].meshes) c.mesh.visible = false;
       }
+      for (const side of [1, -1]) { const F = side > 0 ? FROST.out : FROST.in, t = w.things.find((q) => q.def.kind === 'finial' && w.level.shells[q.shell].side === side && !w.level.shells[q.shell].flat), r = t ? Number(t.data.frost ?? 0) : 0, v = F.at.value; if (t && r > 0) { v.x = t.u * side; v.y = t.y; F.R.value = wallR(w.level.shells[t.shell], t.y) + side * 0.3; } v.z = r; v.w = r >= v.w || !f.dt ? r : Math.max(r, damp(v.w, r, 1.3, f.dt)); }
       WELL.y.value = f.cam.y; WELL.a.value = f.cam.a; WELL.t.value = f.t; things.update(w, f); for (const r of ridges) r.update(w, f);
     },
   };
