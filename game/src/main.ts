@@ -40,10 +40,16 @@ async function boot() {
   const g = ((window as any).__g = { w, stage, set, run, draw, sim: (s: number) => sim(Math.round(s / DT), () => input.read()), ready: false }); draw(0, true);
   if (Q.has('still')) { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); g.ready = true; return; }
   const meter = Q.has('fps') ? document.body.appendChild(Object.assign(document.createElement('pre'), { style: 'position:fixed;left:8px;top:4px;margin:0;color:#fff;font:12px monospace' })) : null; let ms = 16;
+  // the key that switched the lamp on is not a jump; and a scene is skipped by holding any button for a moment, never by a stray press
+  let fresh = true, held = 0; const steer = (dt: number): Input => {
+    const i = input.read(), any = i.jump || i.squash || i.throw || i.call; if (fresh) { if (any) return noInput(); fresh = false; }
+    held = !any ? 0 : w.hero.mode === 'held' && !w.flags.end ? held + dt : Math.min(0, held); if (!any || held <= 0) ui.skipping(0); else if (held < 0.9) ui.skipping(held / 0.9); else { w.flags.skip = 1; held = -99; ui.skipping(0); }
+    return i;
+  };
   const loop = (now: number) => {
     requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; ms += (dt * 1000 - ms) * 0.05; if (meter) meter.textContent = `${(1000 / ms).toFixed(0)} fps  ${stage.renderer.info.render.triangles} tris  ${stage.renderer.info.render.drawCalls} calls`;
     if (!ui.started) { t += dt; return draw(dt); } if (ui.paused) return draw(0); // before the lamp goes on he sleeps, but the night goes on
-    t += dt; acc += dt; const n = Math.floor(acc / DT); acc -= n * DT; if (n) sim(n, input.read()); draw(dt);
+    t += dt; acc += dt; const n = Math.floor(acc / DT); acc -= n * DT; if (n) sim(n, steer(n * DT)); draw(dt);
   };
   requestAnimationFrame(loop); g.ready = true;
 }
