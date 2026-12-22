@@ -72,12 +72,12 @@ const rWall = (s: Shell, y: number) => walkR(s, y) - s.side * 0.62;
 
 /** The lean-out: `rest` is where one wants to be; known trouble ahead (from `path`, seconds → clearance) is reached in one smooth arc, then a soft spring brings one back in. */
 export function swing(o: { o: number; ov: number }, rest: number, path: (t: number) => number, dt: number, n = 12): void {
-  let want = 0, now = 0;
-  for (let k = 0; k <= n; k++) { const t = (k / n) * T.swing, need = path(t); if (k === 0) now = need; if (need > rest) want = Math.max(want, mix(rest, need, smooth(0, 1, 1 - t / T.swing))); }
+  let want = 0, now = 0, pace = 7.5;
+  for (let k = 0; k <= n; k++) { const t = (k / n) * T.swing, need = path(t); if (k === 0) now = need; if (need > o.o && t > 0) pace = Math.max(pace, (need - o.o) / t); if (need > rest) want = Math.max(want, mix(rest, need, smooth(0, 1, 1 - t / T.swing))); }
   const w0 = 11, before = o.o; o.ov += ((rest - o.o) * w0 * w0 - 2 * w0 * o.ov) * dt; let next = o.o + o.ov * dt;
-  if (want > next) next = Math.min(want, Math.max(next, before + 7.5 * dt)); // a surprise is met briskly, never with a jump...
+  if (want > next) next = Math.min(want, Math.max(next, before + pace * dt)); // a surprise is met briskly, never with a jump...
   if (now > next) next = now; // ...unless he would be in the clay
-  if (next !== before + o.ov * dt) o.ov = clamp((next - before) / dt, -8, 8);
+  if (next !== before + o.ov * dt) o.ov = clamp((next - before) / dt, -7, 7);
   o.o = next;
 }
 

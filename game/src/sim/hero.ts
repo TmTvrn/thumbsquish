@@ -189,7 +189,7 @@ export function standOut(w: World, m: Mind, dt: number) {
     if (ride) y += ride.vy * t; return clearance(w, h.shell, h.u + (h.vx * t) / R + (ride ? ride.vu * t : 0), y, H, body, over, t);
   };
   if (grounded && h.mode !== 'door' && !lump) { // under a low shelf he already stands a little further out, as far as his own ground reaches
-    const own = itemOf(w, h.on!)?.item.depth ?? T.ridgeDepth, low = clearance(w, h.shell, h.u, h.y + 0.3, H, body, over); if (low > 0) rest = Math.max(rest, Math.min(low, own - 0.35));
+    const own = itemOf(w, h.on!)?.item.depth ?? T.ridgeDepth, low = clearance(w, h.shell, h.u, h.y + 0.65, H, body, over + 0.1); if (low > 0) rest = Math.max(rest, Math.min(low, own - 0.35));
   }
   swing(m, rest, h.mode === 'door' || h.mode === 'lost' ? () => 0 : path, dt); h.r = R + s.side * (m.o - WALK);
 }
