@@ -30,7 +30,7 @@ async function boot() {
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock());
   let t = num('t', 0), acc = 0, last = performance.now(), events: Ev[] = [];
   const sim = (n: number, i: Input) => { for (let k = 0; k < n; k++) step(w, i); events.push(...w.events); w.events = []; };
-  const draw = (dt: number, snap = false) => { stage.follow(w, dt, snap); const f: Frame = { t, dt, beat: Math.floor(t * 12 + 1e-6), cam: stage.cam, events }; for (const v of views) v.update(w, f); events = []; stage.renderer.render(stage.scene, stage.camera); };
+  const draw = (dt: number, snap = false) => { (input as { feel?(e: Ev[]): void }).feel?.(events); stage.follow(w, dt, snap); const f: Frame = { t, dt, beat: Math.floor(t * 12 + 1e-6), cam: stage.cam, events }; for (const v of views) v.update(w, f); events = []; stage.renderer.render(stage.scene, stage.camera); };
   const set = (o: Partial<World['hero']>) => { Object.assign(w.hero, { on: null, vx: 0, vy: 0, mode: 'air' }, o); w.hero.r = 0; for (let k = 0; k < 40; k++) step(w, noInput()); draw(0, true); };
   const o: Partial<World['hero']> = {}; for (const k of ['u', 'y', 'size'] as const) if (Q.has(k)) o[k] = num(k, 0); if (Q.has('shell')) o.shell = Q.get('shell')!; if (Q.has('face')) o.face = num('face', 1) as 1 | -1;
   sim(Math.round(num('wait', 0.5) / DT), noInput()); if (Object.keys(o).length) set(o);
