@@ -84,3 +84,11 @@ Create one production texture for a 3D material. Square 1:1 highest resolution. 
 
 Create one production texture for a 3D material. Square 1:1 highest resolution. Attached frame is ONLY a palette and material sample. Seamless tileable repeating texture, both axes. A perfectly flat continuous surface fills the entire square edge-to-edge. No border, vignette, isolated objects or central feature. Coral red waxy skin of a berry bulb with fine tiny scattered pits and subtle delicate orange flecks. A continuous smooth coral red field with no actual berries or silhouettes. Strict overhead perpendicular photogrammetry scan. Even neutral diffuse illumination, remove directional light, cast shadows and specular glare. Preserve tactile near-photoreal fine detail. No illustration, characters, scenery, writing, panels, UI or watermark.
 
+## sky-canyon · [L1](../look-1/L1.png)
+
+Panoramic extra-wide 3:1 full-bleed game background texture, maximum width. Use only the SKY palette of the reference, with all objects and terrain removed. Entire image is empty sky and soft clouds, a softly defocused photograph. Horizontally seamless panorama. Match the left and right edges. Dusty muted teal-blue at top grading to hazy pale peach just above the unseen horizon. A few soft small downy clouds touched with soft warm late afternoon light from the left. Stay restrained and atmospheric so the game is readable. No moon, sun, character, land, water, horizon line, game elements, objects, silhouettes, trees or text.
+
+## sky-shore · [L4](../look-1/L4.png)
+
+Panoramic extra-wide 3:1 full-bleed game background texture, maximum width. Use only the SKY palette of the reference, with all objects and terrain removed. Entire image is empty sky and soft clouds, a softly defocused photograph. Horizontally seamless panorama. Match the left and right edges. Rich near-black midnight indigo fading toward smoky dusky steel blue lower down, sparse wispy rolling veils of blue-grey cloud with pale silvery blue edge light. No bright objects. No stars. Stay restrained and atmospheric so the game is readable. No moon, sun, character, land, water, horizon line, game elements, objects, silhouettes, trees or text.
+
