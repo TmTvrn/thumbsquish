@@ -1,8 +1,8 @@
 /** src/sim/things.ts: everything in the level that does something: plates, movers, sponge, needle, wire, prints, checkpoints, friends, holes. */
 import { TAU, clamp, damp, type Input, type Spot, type World } from '../types';
-import { delta, walkR } from '../geom';
+import { delta } from '../geom';
 import { T, scaleOf } from './tune';
-import { arrive, emit, lumpMind, mindOf, setMode, shellOf, type Mind } from './mind';
+import { arrive, emit, lumpMind, mindOf, setMode, shellOf, type Mind, walkR } from './mind';
 import { heightOf } from './hero';
 import { blockAt } from './space';
 

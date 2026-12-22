@@ -1,8 +1,8 @@
 /** src/sim/space.ts: what is where. Ground under feet, blocks in the way, room overhead, and how far out one must swing to stay clear of a shelf. */
 import { TAU, clamp, clayOf, mix, smooth, wrap, type Block, type Clay, type Ledge, type Shell, type World } from '../types';
-import { delta, ledgeY, walkR, within } from '../geom';
+import { delta, within } from '../geom';
 import { T } from './tune';
-import { emit, mindOf, shellOf, type Mind } from './mind';
+import { emit, mindOf, shellOf, type Mind, walkR } from './mind';
 
 /** Is this ledge or block there right now? Dry clay that has crumbled is not, for a while; nor is a ridge that has slumped. */
 export const isGone = (w: World, id: string): boolean => { const m = mindOf(w); return (m.gone[id] ?? 0) > 0 || (m.slump[id]?.t ?? 0) > 0.35; };
@@ -14,14 +14,31 @@ function span(l: Ledge): [number, number, number] {
   if (l.id.startsWith('ridge')) { const a = p[0][1], b = p[p.length - 1][1]; s[0] = Math.min(a, b) - 0.1; s[1] = Math.max(a, b) + 0.1; return s; } // a ridge only ever climbs one way
   s[0] = Infinity; s[1] = -Infinity; for (const q of p) { if (q[1] < s[0]) s[0] = q[1]; if (q[1] > s[1]) s[1] = q[1]; } return s;
 }
+/** geom.ledgeY, found by halving instead of walking along: this is asked hundreds of times a step. */
+export function topAt(s: Shell, l: Ledge, u: number, pad = 0, near = Infinity, g?: World['groups'][string]): number | null {
+  const p = l.path, n = p.length, a = p[0][0], b = p[n - 1][0], v = u - (g?.du ?? 0); let best: number | null = null;
+  for (let k = s.flat ? 0 : Math.ceil((a - pad - v) / TAU); v + k * TAU <= b + pad; k++) {
+    const q = v + k * TAU; if (q < a - pad) break; const x = clamp(q, a, b); let lo = 1, hi = n - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (p[mid][0] < x) lo = mid + 1; else hi = mid; }
+    const c = p[lo - 1], d = p[lo], y = mix(c[1], d[1], clamp((x - c[0]) / Math.max(1e-6, d[0] - c[0]), 0, 1)) + (g?.dy ?? 0); if (best === null || (near === Infinity ? y > best : Math.abs(y - near) < Math.abs(best - near))) best = y;
+  }
+  return best;
+}
+/** The shelves that could matter around here in the next moment (so that looking ahead stays cheap). The same list every time: use it at once. */
+const around: Ledge[] = [];
+export function shelvesNear(w: World, shell: string, u: number, y: number, reach: number): Ledge[] {
+  const s = shellOf(w, shell), where = mindOf(w).ridgeShell, pad = 2.6 / walkR(s, y); around.length = 0;
+  const see = (l: Ledge) => { const g = l.group ? w.groups[l.group] : undefined, sp = span(l), dy = g?.dy ?? 0; if (sp[1] + dy > y - reach && sp[0] + dy < y + reach && !isGone(w, l.id) && (l.path[l.path.length - 1][0] - l.path[0][0] >= TAU || within(s, l.path[0][0], l.path[l.path.length - 1][0], u - (g?.du ?? 0), pad) !== null)) around.push(l); };
+  for (const l of s.ledges) see(l); for (const l of w.ridges) if ((where[l.id] ?? shell) === shell) see(l); return around;
+}
+
 export interface Ground { id: string; y: number; clay: Clay; slope: number; group?: string; sponge?: boolean }
 /** The highest thing to stand on at u whose top is between `lo` and `hi`. */
 export function groundAt(w: World, shell: string, u: number, half: number, lo: number, hi: number, skip?: string): Ground | null {
   const s = shellOf(w, shell), pad = half / walkR(s, hi), where = mindOf(w).ridgeShell; let best: Ground | null = null;
   for (let n = 0; n < s.ledges.length + w.ridges.length; n++) {
     const own = n < s.ledges.length, l = own ? s.ledges[n] : w.ridges[n - s.ledges.length]; if (l.id === skip || (!own && (where[l.id] ?? shell) !== shell)) continue; const g = l.group ? w.groups[l.group] : undefined, sp = span(l), dy = g?.dy ?? 0; if (sp[0] + dy > hi || sp[1] + dy < lo || isGone(w, l.id)) continue;
-    let y = ledgeY(s, l, u, pad * 0.45, hi, g); if (y !== null && y > hi + 1e-6) y = ledgeY(s, l, u, pad * 0.45, (lo + hi) / 2, g);
-    if (y !== null && y <= hi + 1e-6 && y >= lo && (!best || y > best.y)) { const e = 0.04, a = ledgeY(s, l, u - e, pad, y, g) ?? y, b = ledgeY(s, l, u + e, pad, y, g) ?? y; best = { id: l.id, y, clay: clayOf(w, l), slope: clamp((b - a) / (2 * e * walkR(s, y)), -2, 2), group: l.group }; }
+    let y = topAt(s, l, u, pad * 0.45, hi, g); if (y !== null && y > hi + 1e-6) y = topAt(s, l, u, pad * 0.45, (lo + hi) / 2, g);
+    if (y !== null && y <= hi + 1e-6 && y >= lo && (!best || y > best.y)) { const e = 0.04, a = topAt(s, l, u - e, pad, y, g) ?? y, b = topAt(s, l, u + e, pad, y, g) ?? y; best = { id: l.id, y, clay: clayOf(w, l), slope: clamp((b - a) / (2 * e * walkR(s, y)), -2, 2), group: l.group }; }
   }
   for (const b of s.blocks) { if (b.id === skip) continue; const g = b.group ? w.groups[b.group] : undefined, y = b.y1 + (g?.dy ?? 0); if (y <= hi + 1e-6 && y >= lo && (!best || y > best.y) && !isGone(w, b.id) && within(s, b.u0 + (g?.du ?? 0), b.u1 + (g?.du ?? 0), u, pad - 0.012 / walkR(s, y)) !== null) best = { id: b.id, y, clay: clayOf(w, b), slope: 0, group: b.group }; }
   for (const l of w.lumps) if (l.state === 'stuck' && l.shell === shell) { const y = l.y + T.lumpTop, id = `lump${l.id}`; if (id !== skip && y <= hi + 1e-6 && y >= lo && (!best || y > best.y) && Math.abs(delta(s, u, l.u)) * walkR(s, y) < T.lumpHalf + half * 0.55) best = { id, y, clay: 'firm', slope: 0 }; }
@@ -50,15 +67,14 @@ export const clearOf = (s: Shell, hit: { b: Block; du: number; v: number }, half
  * How far from the wall the middle of a round body must be at (u, y..y+tall) so that it is in front of every shelf there, not in it.
  * 0: nothing in the way. ahead: seconds from now (moving shelves will have moved). over: tops up to this far above the feet are ground, not obstacle.
  */
-export function clearance(w: World, shell: string, u: number, y: number, tall: number, body: number, over: number, ahead = 0, blocks = false, skipLump = -1): number {
-  const s = shellOf(w, shell), R = walkR(s, y), where = mindOf(w).ridgeShell; let need = 0;
-  for (let n = 0; n < s.ledges.length + w.ridges.length; n++) {
-    const own = n < s.ledges.length, l = own ? s.ledges[n] : w.ridges[n - s.ledges.length]; if (!own && (where[l.id] ?? shell) !== shell) continue;
+export function clearance(w: World, shell: string, u: number, y: number, tall: number, body: number, over: number, ahead = 0, blocks = false, skipLump = -1, shelves = shelvesNear(w, shell, u, y, 3)): number {
+  const s = shellOf(w, shell), R = walkR(s, y); let need = 0;
+  for (const l of shelves) {
     const g = l.group ? w.groups[l.group] : undefined, du = g ? g.du + g.vu * ahead : 0, dy = g ? g.dy + g.vy * ahead : 0, sp = span(l);
-    if (sp[1] + dy <= y + over || sp[0] + dy - T.thick >= y + tall || isGone(w, l.id)) continue;
+    if (sp[1] + dy <= y + over || sp[0] + dy - T.thick >= y + tall || (ahead === 0 && isGone(w, l.id))) continue;
     const p = l.path, a = p[0][0], b = p[p.length - 1][0], ring = !s.flat && b - a >= TAU - 1e-3; if (!ring && within(s, a, b, u - du, body / R) === null && b - a < TAU) continue;
     for (let q = -2; q <= 2; q++) {
-      const x = q * 0.5 * body * 0.96, uu = u - du + x / R, top = ledgeY(s, l, uu, 0, y - dy + tall / 2 + T.thick / 2); if (top === null || top + dy <= y + over || top + dy - T.thick >= y + tall) continue;
+      const x = q * 0.5 * body * 0.96, uu = u - du + x / R, top = topAt(s, l, uu, 0, y - dy + tall / 2 + T.thick / 2); if (top === null || top + dy <= y + over || top + dy - T.thick >= y + tall) continue;
       let v = uu; if (!ring && !s.flat && b - a < TAU) v = (a + b) / 2 + wrap(uu - (a + b) / 2);
       const end = ring ? 1 : Math.max(0, Math.min(v - a, b - v)) * R, round = ring ? 1 : Math.sqrt(clamp(1 - (1 - clamp(end / 0.55, 0, 1)) ** 2, 0, 1)); // shelves are rounded off at their ends
       need = Math.max(need, l.depth * round + Math.sqrt(Math.max(0, body * body - x * x)) + 0.03);

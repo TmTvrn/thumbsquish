@@ -1,8 +1,8 @@
 /** src/sim/pull.ts: the Pull. He presses and runs on wet wall, a ridge of clay rises under him and winds him up the pot. */
 import { clamp, mix, smooth, type Band, type Ledge, type Shell, type World } from '../types';
-import { delta, ledgeY, walkR, within } from '../geom';
+import { delta, ledgeY, within } from '../geom';
 import { T, gravityFor, jumpOf } from './tune';
-import { emit, itemOf, setMode, shellOf, type Mind } from './mind';
+import { emit, itemOf, setMode, shellOf, type Mind, walkR } from './mind';
 import { blockAt, groundAt, headroom, isGone } from './space';
 
 /** The wet wall in front of him, if he could pull here. */
@@ -44,7 +44,7 @@ export function raise(w: World, m: Mind, band: Band, moved: number, half: number
   const y = Math.min(ledgeY(s, m.ridge, h.u, half / R, h.y) ?? h.y, h.y + Math.max(0.02, headroom(w, h.shell, h.u, h.y, half - 0.01) - low));
   // a shelf just overhead: the ridge tosses him up around its lip
   const over = groundAt(w, h.shell, h.u + (h.vx * 0.12) / R, half, y + 0.46, y + low + T.thick + 0.12);
-  if (over && over.id !== m.ridge.id && headroom(w, h.shell, h.u, over.y, half) > low + 0.05 && headroom(w, h.shell, h.u, y, half) > over.y - y + low + 0.25) { h.y = y; const from = h.on; h.vy = Math.sqrt(2 * gravityFor(jumpOf(h.size)) * (over.y - y + 0.3)); h.on = null; h.onClay = null; m.fromY = m.peak = y; m.bounce = true; m.jumping = false; m.helped = false; m.rose = true; m.coyote = 0; endPull(w, m); emit(w, 'toss', h, { id: from ?? undefined }); return; }
+  if (over && over.id !== m.ridge.id && !itemOf(w, over.id)?.block && !over.id.startsWith('lump') && headroom(w, h.shell, h.u, over.y, half) > low + 0.05 && headroom(w, h.shell, h.u, y, half) > over.y - y + low + 0.25) { h.y = y; const from = h.on; h.vy = Math.sqrt(2 * gravityFor(jumpOf(h.size)) * (over.y - y + 0.3)); h.on = null; h.onClay = null; m.fromY = m.peak = y; m.bounce = true; m.jumping = false; m.helped = false; m.rose = true; m.coyote = 0; endPull(w, m); emit(w, 'toss', h, { id: from ?? undefined }); return; }
   h.slope = ((y - h.y) / Math.max(1e-4, Math.abs(moved))) * dir; if (Math.abs(h.slope) > 0.8) h.slope = 0.8 * dir; ease(m, h.y + Math.abs(moved) * rise, y); h.y = y; h.on = m.ridge.id; h.onClay = 'wet'; void dt;
 }
 const ease = (m: Mind, from: number, to: number) => { if (Math.abs(to - from) > 0.035) m.step = clamp(m.step - (to - from), -T.step, T.step); };

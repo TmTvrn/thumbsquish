@@ -1,9 +1,9 @@
 /** src/sim/hero.ts: how he moves. Running, jumping, pressing flat, slamming, clinging, floating, falling on his face. */
-import { clamp, clayOf, damp, mix, type Input, type World } from '../types';
-import { delta, walkR, WALK } from '../geom';
+import { clamp, clayOf, damp, mix, type Input, type Ledge, type World } from '../types';
+import { delta, WALK } from '../geom';
 import { T, gravityFor, jumpOf, launch, scaleOf, speedOf } from './tune';
-import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, type Mind } from './mind';
-import { blockAt, clearOf, clearance, fits, groundAt, headroom, swing, unstick, type Ground } from './space';
+import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, type Mind, walkR } from './mind';
+import { blockAt, clearOf, clearance, fits, groundAt, headroom, shelvesNear, swing, unstick, type Ground } from './space';
 import { endPull, pullBand, raise } from './pull';
 import { handleClay } from './clay';
 
@@ -142,6 +142,11 @@ function fly(w: World, m: Mind, i: Input, f: Fly, dt: number) {
   // a moving ledge can come up under him faster than he rises
   const land = h.mode === 'hurt' && h.modeT < 0.1 ? null : groundAt(w, h.shell, h.u, f.half, y1 - 0.02, h.y + (h.vy <= 0 ? 0.12 : 0.02));
   if (land && fits(w, h.shell, h.u, land.y, f.half, f.low)) { const up = land.group ? w.groups[land.group]?.vy ?? 0 : 0; if (h.vy <= Math.max(0, up) + 1e-6 && (h.vy <= 0 || up > h.vy)) { touch(w, m, i, land); return; } }
+  // coming down just beside the end of a ledge, or a step on the wall: he drifts onto it, unless he is steering away
+  if (m.rose && h.vy < 0 && h.mode === 'air' && !f.cling && !land && !groundAt(w, h.shell, h.u, f.half, y1 - 0.7, y1)) for (const side of [1, -1] as const) {
+    if (f.x === -side) continue; const beside = groundAt(w, h.shell, h.u + (side * T.edge) / R, f.half, y1 - 0.55, y1); if (!beside || beside.y < m.fromY + 0.4) continue;
+    const du = (side * 2.6 * dt) / R; if (fits(w, h.shell, h.u + du, y1, f.half, f.H)) h.u += du; break;
+  }
   // a hand up when he just misses a lip: only on the way up from below, only once
   if (m.rose && !m.helped && h.vy <= 0.4 && h.vy > -4 && h.mode !== 'slam' && !f.hurt) for (const off of f.x !== 0 ? [0, (f.x > 0 ? 0.3 : -0.3) / R] : [0]) {
     const lip = groundAt(w, h.shell, h.u + off, f.half, y1 + 0.03, y1 + T.lip); if (!lip || lip.y < m.fromY + 0.4 || !fits(w, h.shell, h.u + off, lip.y, f.half, f.low) || !fits(w, h.shell, h.u, lip.y + 0.05, f.half, f.low)) continue;
@@ -183,13 +188,14 @@ export function standOut(w: World, m: Mind, dt: number) {
   const R = walkR(s, h.y), vy = grounded ? h.slope * h.vx : h.vy, up = m.jumping || m.bounce || h.mode === 'hurt' ? 1 : T.cut, ride = groupOf(w, h.on);
   // where he will come down, so that landing on a shelf does not look like falling past it
   const ax = grounded ? 0 : (h.vx * 0.12) / R, high = vy > 0 ? h.y + (vy * vy) / (2 * g * up) : h.y + 0.12, bed = grounded ? null : groundAt(w, h.shell, h.u + ax, T.half * k, h.y - 3, high), soon = !grounded && Math.abs(h.vx) > 1 ? groundAt(w, h.shell, h.u + 2 * ax, T.half * k, h.y - 3, high) : bed, floor = bed && soon ? Math.max(bed.y, soon.y) : -Infinity;
-  const path = (t: number) => {
+  let shelves: Ledge[] = []; const path = (t: number) => {
     let y = h.y + vy * t;
     if (!grounded) { if (h.mode === 'slam') y = Math.max(y, floor); else if (vy > 0) { const a = g * up, tt = Math.min(t, vy / a); y = h.y + vy * tt - 0.5 * a * tt * tt; if (t > tt) y = Math.max(y - 0.5 * g * T.fall * (t - tt) ** 2, Math.min(y, floor)); } else y = Math.max(h.y + vy * t - 0.5 * g * T.fall * t * t, h.y - T.maxFall * t, Math.min(floor, h.y)); }
-    if (ride) y += ride.vy * t; return clearance(w, h.shell, h.u + (h.vx * t) / R + (ride ? ride.vu * t : 0), y, H, body, over, t);
+    if (ride) y += ride.vy * t; return clearance(w, h.shell, h.u + (h.vx * t) / R + (ride ? ride.vu * t : 0), y, H, body, over, t, false, -1, shelves);
   };
   if (grounded && h.mode !== 'door' && !lump) { // under a low shelf he already stands a little further out, as far as his own ground reaches
     const own = itemOf(w, h.on!)?.item.depth ?? T.ridgeDepth, low = clearance(w, h.shell, h.u, h.y + 0.65, H, body, over + 0.1); if (low > 0) rest = Math.max(rest, Math.min(low, own - 0.35));
   }
+  shelves = shelvesNear(w, h.shell, h.u, h.y, 7);
   swing(m, rest, h.mode === 'door' || h.mode === 'lost' ? () => 0 : path, dt); h.r = R + s.side * (m.o - WALK);
 }

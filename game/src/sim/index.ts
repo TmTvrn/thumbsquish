@@ -4,9 +4,9 @@
  * tune: the numbers.  mind: what is remembered.  space: what is where.  hero: moving.  clay: lumps.  pull: ridges.  things: gadgets.
  */
 import { clamp, type Hero, type Input, type Level, type Thing, type World } from '../types';
-import { delta, walkR } from '../geom';
+import { delta } from '../geom';
 import { DT, FULL, T } from './tune';
-import { arrive, groupOf, mindOf, newMind, type Mind } from './mind';
+import { arrive, groupOf, mindOf, newMind, type Mind, walkR } from './mind';
 import { moveHero, standOut } from './hero';
 import { moveLumps } from './clay';
 import { sinkRidges } from './pull';

@@ -47,6 +47,7 @@ describe('running and jumping', () => {
     const w = world({ ledges: [ledge('l', a(-2), a(2), 2.5)] }); run(w, 1.2, { jump: true }); expect(w.hero.on).toBe('l');
     const v = world({ ledges: [ledge('l', a(-2), a(2), 2.65)] }); run(v, 1.2, { jump: true }); expect(v.hero.on).toBe('floor');
   });
+  it('drifts onto a ledge it comes down just beside, unless he steers away', () => { for (const [x, on] of [[0, 'l'], [-1, 'floor']] as const) { const w = world({ ledges: [ledge('l', a(0.35), a(2), 1.8)] }); run(w, 0.4, { jump: true }); run(w, 0.6, { x }); expect(w.hero.on).toBe(on); } });
   it('climbs small steps without stopping, up and down', () => { const w = world({ blocks: [block('b1', a(2), a(3), 0, 0.3), block('b2', a(3), a(4), 0, 0.6)] }); let slow = 9, last = 0; run(w, 0.3, { x: 1 }); run(w, 1, { x: 1 }, () => { slow = Math.min(slow, w.hero.vx); last = Math.max(last, w.hero.y); }); expect(slow).toBeGreaterThan(5); expect(last).toBeGreaterThan(0.55); expect(X(w)).toBeGreaterThan(5); });
   it('runs up a spiral over the seam without a bump, many times round', () => { const w = world({ ledges: [ledge('sp', 0.2, 0.2 + 3 * TAU, 0, 24)] }); let dy = 0, y = 0, off = 0; run(w, 16, { x: 1 }, () => { dy = Math.max(dy, Math.abs(w.hero.y - y)); y = w.hero.y; if (w.hero.u > 0.4 && w.hero.u < 0.2 + 3 * TAU && w.hero.on !== 'sp') off++; }); expect(w.hero.u).toBeGreaterThan(15); expect(off).toBe(0); expect(dy).toBeLessThan(0.05); });
   it('a moving ledge carries him, and gives him its speed when he jumps', () => {

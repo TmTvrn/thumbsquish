@@ -18,6 +18,7 @@ export const T = {
   coyote: 0.1, buffer: 0.13,
   step: 0.36, stepUp: 8, // steps this high are climbed without stopping, this fast
   lip: 0.22, // missing a ledge by this much is not missing it
+  edge: 0.24, // coming down just beside something to stand on, he drifts over it
   corner: 0.34, // clipping a corner from below by this much slides him round it
   // ---- running
   accel: 42, brake: 58, turn: 78, air: 28, flatSpeed: 2.1, over: 14, overAir: 3, // over: how fast borrowed speed wears off

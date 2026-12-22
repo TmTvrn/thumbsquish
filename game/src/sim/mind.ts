@@ -1,6 +1,6 @@
 /** src/sim/mind.ts: what the rules remember between steps and nobody draws: timers, grudges, half-finished moves. */
-import { noInput, type Block, type Ev, type Hero, type HeroMode, type Input, type Ledge, type Lump, type Shell, type Spot, type World } from '../types';
-import { WALK } from '../geom';
+import { clamp, noInput, type Block, type Ev, type Hero, type HeroMode, type Input, type Ledge, type Lump, type Shell, type Spot, type World } from '../types';
+import { WALK, walkR as exactR } from '../geom';
 
 /** What a lump remembers. grip: the block it hangs on. g, end: its own gravity and the seconds left while it flies up to take hold. mark: his press when it landed. */
 export interface LumpMind { grip: string | null; bear: number; sink: number; g: number; end: number; mark: number; delay: number; slide: number; o: number; ov: number; seen: number }
@@ -35,6 +35,12 @@ export const emit = (w: World, type: Ev['type'], at: Spot, more: Partial<Ev> = {
 export const setMode = (h: Hero, m: HeroMode) => { if (h.mode !== m) { h.mode = m; h.modeT = 0; } };
 /** He is simply somewhere else now: no arc, no long fall, no half-finished move. */
 export function arrive(m: Mind, h: Hero) { m.o = WALK; m.ov = 0; m.peak = m.fromY = h.y; m.step = 0; m.splat = 0; m.carry = 0; m.ridge = null; m.pulling = false; m.swimming = false; m.at.shell = h.shell; m.at.u = h.u; m.at.y = h.y; }
+const radii = new WeakMap<Shell, { y0: number; r: Float64Array }>();
+/** geom.walkR from a table (a hundredth of a finger's width apart): asked for many hundred times a step. */
+export function walkR(s: Shell, y: number): number {
+  if (s.flat) return 1; let t = radii.get(s); if (!t) { const p = s.profile, y0 = p[0][0], n = Math.ceil((p[p.length - 1][0] - y0) / 0.02) + 2; radii.set(s, (t = { y0, r: Float64Array.from({ length: n }, (_, i) => exactR(s, y0 + i * 0.02)) })); }
+  const f = clamp((y - t.y0) / 0.02, 0, t.r.length - 1.001), i = Math.floor(f); return t.r[i] + (t.r[i + 1] - t.r[i]) * (f - i);
+}
 export const shellOf = (w: World, id: string): Shell => w.level.shells[id];
 
 /** The ledge or block with this name (the level's own; ridges are looked up in world.ridges). */

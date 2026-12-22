@@ -1,9 +1,9 @@
 /** src/sim/clay.ts: bits of himself. Tearing, aiming, throwing, whistling home, and what a lump does with itself out there. Clay is never lost. */
 import { clamp, clayOf, damp, mix, type Clay, type Hero, type Input, type Lump, type Spot, type World } from '../types';
-import { delta, ledgeY, walkR, wallTop, within, WALK } from '../geom';
+import { delta, ledgeY, wallTop, within, WALK } from '../geom';
 import { DT, T, scaleOf } from './tune';
-import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, type LumpMind, type Mind } from './mind';
-import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, swing } from './space';
+import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, type LumpMind, type Mind, walkR } from './mind';
+import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, shelvesNear, swing } from './space';
 
 /** The throw button: a tap throws where he aims, holding it whistles everything home. */
 export function handleClay(w: World, m: Mind, i: Input, free: boolean, dt: number) {
@@ -91,7 +91,8 @@ export function aimPath(w: World, points = 14): { path: { shell: string; u: numb
 function lumpOut(w: World, l: Lump, a: LumpMind, dt: number) {
   const s = shellOf(w, l.shell), R = walkR(s, l.y), rest = l.on === 'wall' && l.state === 'stuck' ? 0.34 : l.on === 'wall' ? mix(0.34, WALK, clamp(a.end / T.throwUpT, 0, 1)) : WALK, g = a.g || T.lumpG;
   if (l.state === 'stuck') { a.o = damp(a.o, rest, 14, dt); l.r = R + s.side * (a.o - WALK); return; }
-  swing(a, rest, (t) => { const tt = a.g ? Math.min(t, a.end) : t; return clearance(w, l.shell, l.u + (l.vx * tt) / R, l.y + l.vy * tt - (l.state === 'home' ? 0 : 0.5 * g * tt * tt) - 0.05, 0.4, T.lumpR, 0.1, tt, l.state === 'home', l.id); }, dt, 6); l.r = R + s.side * (a.o - WALK);
+  const shelves = shelvesNear(w, l.shell, l.u, l.y, 7);
+  swing(a, rest, (t) => { const tt = a.g ? Math.min(t, a.end) : t; return clearance(w, l.shell, l.u + (l.vx * tt) / R, l.y + l.vy * tt - (l.state === 'home' ? 0 : 0.5 * g * tt * tt) - 0.05, 0.4, T.lumpR, 0.1, tt, l.state === 'home', l.id, shelves); }, dt, 6); l.r = R + s.side * (a.o - WALK);
 }
 
 /** Room to grow by one pinch, here or a small shuffle away? Then he does. Growing never pushes him into anything. */
