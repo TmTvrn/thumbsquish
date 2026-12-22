@@ -7,14 +7,14 @@ import { SR, TAU, bubble, dice, done, filt, hiss, hit, hz, line, loop, mix, ring
 // ---- instruments: made at a few pitches, bent to the notes between
 export function ocarina(midi: number, sec = 3): Snd {
   const f0 = hz(midi), pitch = (t: number) => f0 * 2 ** ((-0.55 * Math.exp(-t / 0.022) + 0.13 * Math.sin(TAU * 5.1 * t) * Math.min(1, Math.max(0, t - 0.22) / 0.4)) / 12), air = (t: number) => Math.min(1, t / 0.03) * (0.86 + 0.14 * Math.exp(-t / 0.09)) * (1 + 0.07 * Math.sin(TAU * 5.1 * t + 0.6) * Math.min(1, t));
-  return done(mix([tone(sec, pitch, air, [1, 0.1, 0.055, 0.012])], [hiss(sec, (t) => pitch(t) * 1.01, air, 6, 1, midi), 0.16], [hiss(sec, () => 3200, air, 0.7, 1, midi + 3), 0.02], [hiss(0.09, () => f0 * 2.6, hit(0.004, 0.02), 3, 1, midi + 7), 0.5]), 0.7);
+  return done(mix([tone(sec, pitch, air, [1, 0.13, 0.09, 0.03, 0.015])], [hiss(sec, (t) => pitch(t) * 1.01, air, 6, 1, midi), 0.16], [hiss(sec, () => 3600, air, 0.6, 1, midi + 3), 0.06], [hiss(0.09, () => f0 * 2.6, hit(0.004, 0.02), 3, 1, midi + 7), 0.5]), 0.7);
 }
 export function jug(midi: number): Snd {
-  const f = hz(midi), sec = 0.9, a = (t: number) => Math.min(1, t / 0.018) * Math.exp(-t / 0.23), p = (t: number) => f * (1 - 0.09 * Math.exp(-t / 0.03) - 0.05 * Math.min(1, t / 0.7));
+  const f = hz(midi), sec = 0.9, a = (t: number) => Math.min(1, t / 0.018) * Math.exp(-t / 0.23), p = (t: number) => f * (1.003 - 0.09 * Math.exp(-t / 0.03) - 0.014 * Math.min(1, t / 0.7));
   return done(mix([tone(sec, p, a, [1, 0.3, 0.16, 0.05])], [hiss(sec, (t) => 300 + 900 * Math.exp(-t / 0.05), (t) => a(t) * (0.35 + Math.exp(-t / 0.03)), 1.4, 1, midi), 0.5]), 0.85, 0.5);
 }
 export function cup(midi: number): Snd {
-  const f = hz(midi), k = (440 / f) ** 0.5; return done(mix([ring(1.3, [[f, 1, 0.85 * k], [f * 2.74, 0.34, 0.3 * k], [f * 5.18, 0.16, 0.12 * k], [f * 8.1, 0.06, 0.05 * k]])], [hiss(0.03, () => 2400, hit(0.001, 0.005), 0.8, 1, midi), 0.35]), 0.75);
+  const f = hz(midi), k = (440 / f) ** 0.5; return done(mix([ring(1.3, [[f, 1, 0.85 * k], [f * 2.74, 0.5, 0.34 * k], [f * 5.18, 0.3, 0.16 * k], [f * 8.1, 0.14, 0.08 * k]])], [hiss(0.03, () => 3400, hit(0.001, 0.006), 0.7, 1, midi), 0.7]), 0.75);
 }
 export function chime(midi: number): Snd {
   const f = hz(midi); return done(mix([ring(1.7, [[f, 1, 1.3], [f * 1.006, 0.5, 1.1], [f * 2.41, 0.4, 0.55], [f * 3.87, 0.22, 0.28], [f * 5.6, 0.1, 0.14]])], [hiss(0.02, () => 5200, hit(0.0008, 0.003), 1, 1, midi), 0.25]), 0.6);
@@ -27,7 +27,7 @@ export function rim(midi: number, sec = 6): Snd {
   return done(mix([tone(sec, (t) => f * (1 + 0.0016 * Math.sin(t * 2.1)), a, [1, 0.16, 0.07])], [tone(sec, (t) => f * 1.0045 * (1 + 0.0012 * Math.sin(t * 1.3 + 2)), a, [0.7, 0.1])], [hiss(sec, () => f * 3, a, 8, 1, midi), 0.06]), 0.5);
 }
 export const uduLow = (): Snd => done(mix([tone(0.6, (t) => 66 + 46 * Math.min(1, t / 0.16), (t) => Math.min(1, t / 0.006) * Math.exp(-t / 0.13), [1, 0.18, 0.05])], [hiss(0.06, () => 260, hit(0.002, 0.014), 1, 1, 3), 0.7]), 0.9, 0.4);
-export const uduTap = (v = 0): Snd => done(mix([ring(0.3, [[318 + v * 40, 1, 0.13], [552 + v * 30, 0.7, 0.1], [930, 0.5, 0.07], [1490, 0.35, 0.05], [2380, 0.2, 0.03]])], [hiss(0.04, () => 1700, hit(0.001, 0.008), 0.7, 1, 5 + v), 0.6]), 0.6);
+export const uduTap = (v = 0): Snd => done(mix([ring(0.3, [[318 + v * 40, 1, 0.13], [552 + v * 30, 0.7, 0.1], [930, 0.5, 0.07], [1490, 0.35, 0.05], [2380, 0.34, 0.03], [4100, 0.2, 0.02]])], [hiss(0.04, () => 2300, hit(0.001, 0.008), 0.7, 1, 5 + v), 0.6]), 0.6);
 export function rattle(v = 0): Snd { const r = dice(40 + v), p: [Snd, number?, number?][] = []; for (let i = 0; i < 16; i++) p.push([ring(0.03, [[2600 + 3600 * r(), 1, 0.014]]), 0.4 + 0.6 * r(), 0.075 * r() ** 1.4]); return done(mix(...p), 0.4); }
 
 // ---- noises
@@ -67,7 +67,8 @@ export const NOISES: Record<string, () => Snd[]> = {
   hole: () => [done(mix([hiss(0.9, (t) => 260 + 700 * Math.sin(Math.min(1, t / 0.8) * Math.PI), (t) => Math.sin(Math.min(1, t / 0.9) * Math.PI) ** 1.5, 3, 1, 200), 1], [squelch(0.3, 240, 900, 201), 0.4]), 0.5)],
   wire: () => [done(mix([ring(0.8, [[620, 0.5, 0.6], [1242, 0.6, 0.5], [1866, 0.4, 0.35], [2494, 0.3, 0.2]])], [hiss(0.1, () => 3800, hit(0.002, 0.02), 1, 1, 210), 0.5]), 0.45)],
   slump: () => [done(mix([squelch(0.8, 130, 700, 220, 2.5), 1], [thump(58, 0.12), 0.9, 0.35]), 0.6)],
-  pop: () => seeds(3, (k) => done(mix([bubble(430 * 2 ** ([0, 4, 7][k] / 12), 1.4, 0.03), 1], [hiss(0.015, () => 2500, hit(0.0005, 0.003), 1, 1, 230 + k), 0.6]), 0.7)),
+  /** Three eyes, three notes: the first three of the waltz. */
+  pop: () => seeds(3, (k) => done(mix([bubble(294 * 2 ** ([0, 5, 9][k] / 12), 1, 0.05), 1], [hiss(0.015, () => 2500, hit(0.0005, 0.003), 1, 1, 230 + k), 0.6]), 0.7)),
   press: () => [done(mix([squelch(0.5, 180, 760, 240, 1.6), 1], [tone(0.6, (t) => 128 - 60 * t, (t) => Math.sin(Math.min(1, t / 0.6) * Math.PI), [1, 0.3]), 0.5]), 0.5)],
   scratch: () => seeds(3, (k) => { const r = dice(250 + k), w: [number, number][] = []; for (let t = 0; t < 0.24; t += 0.012) w.push([t, r()]); return done(hiss(0.24, () => 2900 + 300 * k, (t) => line(...w)(t) * Math.min(1, t / 0.01) * Math.min(1, (0.24 - t) / 0.05), 2.2, 1, 251 + k), 0.16); }),
   creak: () => seeds(3, (k) => { const o = snd(0.55), r = dice(260 + k); let p = 0; for (let i = 0; i < o.length; i++) { p += (34 + 30 * Math.sin((i / o.length) * Math.PI) + 8 * k) / SR; if (p > 1) { p -= 1; o[i] = 0.6 + 0.4 * r(); } } return done(mix([filt(o, 520 + 60 * k, 7, 1), 1], [filt(o, 1240, 9, 1), 0.7], [filt(o, 2300, 8, 1), 0.3]), 0.5); }),
