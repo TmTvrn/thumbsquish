@@ -26,8 +26,8 @@ export function createBot(w: World, opt: BotOptions = {}) {
   function* idle(s: number, o: Partial<Input> = {}): Think { for (let t = 0; t < s; t += DT) yield i(o); }
   function* free(): Think { while (busy()) yield i(); for (let t = 0; !w.hero.on && !busy(); t += DT) yield i({ x: t > 2.5 ? (t % 4 > 2 ? 1 : -1) : 0 }); if (busy()) yield* free(); }
   /** The wire is coming: lie down until it has gone by. */
-  const danger = () => things('wire').some((t) => t.shell === w.hero.shell && w.hero.y > t.y - 1.3 && w.hero.y < t.y + 0.9 && Math.abs(units(t.u)) < 1.5);
-  function* duck(): Think { while (danger() && w.hero.on && !busy()) yield i({ squash: true }); }
+  const danger = () => things('wire').some((t) => t.shell === w.hero.shell && w.hero.y > t.y - 0.6 && w.hero.y < t.y + 0.9 && Math.abs(units(t.u)) < 1.5);
+  function* duck(): Think { for (let t = 0; t < 1.2 && danger() && w.hero.on && !busy(); t += DT) yield i({ squash: true }); }
   /** Glaze: a squash cracks it. */
   function* shake(): Think { while (w.hero.glaze > 0.45 && !busy() && w.hero.on) { yield* idle(0.16, { squash: true }); yield* idle(0.12); } }
   function* call(): Think { if (w.lumps.some((l) => l.state === 'stuck')) { yield* idle(0.05, { call: true }); for (let t = 0; t < 2.5 && w.hero.size < w.hero.max; t += DT) yield i(); } }
@@ -40,8 +40,9 @@ export function createBot(w: World, opt: BotOptions = {}) {
       for (let k = 0; k < path.length; k++) {
         let e = path[k]; if (busy()) break; yield* shake(); yield* duck();
         while (e.move.kind === 'walk' && path[k + 1]?.move.kind === 'walk' && path[k + 1].end.on === e.end.on && Math.sign(path[k + 1].move.to.u - e.move.to.u) === Math.sign(e.move.to.u - w.hero.u)) e = path[++k]; // one long run
+        if (path[k - 1]?.move.kind === 'crawl') yield* idle(0.16);
         const from = here(w); if (e.move.kind !== 'walk' && e.move.kind !== 'door') { const c = nav.check(from, w.hero.size, e.move); if (!c || c.end.on !== e.end.on) { const f = failKey(e, from); nav.fails.set(f, (nav.fails.get(f) ?? 0) + 0.25); break; } }
-        const d = new Doing(e.move); while (!d.over && !(busy() && e.move.kind !== 'door')) { const q = d.read(w); if (e.move.kind === 'walk' && danger()) { yield* duck(); continue; } yield q; if (o.until?.()) return true; }
+        const d = new Doing(e.move); while (!d.over && !(busy() && e.move.kind !== 'door')) { const q = d.read(w); if (e.move.kind === 'walk' && danger()) { yield { ...q, squash: true }; continue; } yield q; if (o.until?.()) return true; }
         if (e.move.kind === 'step' && !o.keep) yield* call(); if (w.hero.on !== e.end.on) { const f = failKey(e, from); nav.fails.set(f, (nav.fails.get(f) ?? 0) + 1); break; }
       }
     }
