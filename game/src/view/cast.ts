@@ -1,4 +1,4 @@
-/** src/view/cast.ts: everybody else: the offcuts, Finial, the child's thumb. (CAST's.) */
+/** src/view/cast.ts: everybody else: the offcuts, Finial, the child's thumb, and who else is up at night. (CAST's.) */
 import { Group } from 'three/webgpu';
 import { wrap, type Frame, type World } from '../types';
 import { delta, place, wallAngle, walkR } from '../geom';
@@ -8,6 +8,7 @@ import { createCrust } from '../cast/crust';
 import { createCutout } from '../cast/cutout';
 import { createSlice } from '../cast/slice';
 import { createThumb } from '../cast/thumb';
+import { createLife } from '../cast/life';
 import { cl, type Cue, type Mode } from '../cast/act';
 
 const WHO = { crust: createCrust, cutout: createCutout, slice: createSlice };
@@ -45,5 +46,6 @@ export async function createCast(stage: Stage, w: World) {
       });
     }
   }
-  return { update(w: World, f: Frame) { for (const s of seats) s(w, f); } };
+  const life = createLife(stage, w);
+  return { life, update(w: World, f: Frame) { for (let i = 0; i < seats.length; i++) seats[i](w, f); life.update(f); } };
 }

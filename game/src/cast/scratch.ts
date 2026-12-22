@@ -39,6 +39,8 @@ export const inTurn = (d: Drawing): Drawing => { const L = d.map((s) => { let l 
 /** Travelling drawings slide smoothly from beat to beat without being laid down again: by how much, for each of a few at a time. 0 stands still. */
 export const SLIDE = Array.from({ length: 8 }, () => new Vector4()); const slides: any = uniformArray(SLIDE as any);
 
+/** Lets a thing win from whatever is less than `by` in front of it, without moving it. */
+export function nearer(m: MeshStandardNodeMaterial, by: number) { const view: any = modelViewMatrix.mul(vec4(positionLocal, 1)), near = view.xyz.mul(float(1).sub(float(by).div(view.xyz.length()))), c0: any = cameraProjectionMatrix.mul(view), c1: any = cameraProjectionMatrix.mul(vec4(near, 1)); m.vertexNode = vec4(c0.xy, c1.z.div(c1.w).mul(c0.w), c0.w); }
 /** One material for everything scratched, brushed or pressed into the wall. */
 let mat: MeshStandardNodeMaterial | null = null;
 function scratchMaterial(): MeshStandardNodeMaterial {
@@ -61,9 +63,7 @@ function scratchMaterial(): MeshStandardNodeMaterial {
   const slope = v.sign().mul(burr.mul(1.1).sub(core.mul(smoothstep(0.1, 0.5, a)).mul(1.5))).mul(isLine).mul(depth.mul(0.6).add(0.5)), grain = side.mul(g1.x.sub(0.5)).mul(0.5).add(vec3(0, 1, 0).mul(g1.y.sub(0.5)).mul(0.5));
   m.normalNode = normalize(cameraViewMatrix.transformDirection((modelWorldMatrix as any).transformDirection(normalize((varying(nrm) as any).add(side.mul(slope)).sub(grain)))));
   m.roughnessNode = tmix(float(0.62).sub(streak.mul(0.1)), tmix(float(0.42), float(0.9), core), isLine); m.metalnessNode = float(0);
-  // it lies on the wall, but the wall is lumpy: draw it a hand's breadth nearer than it is, so no lump can swallow it
-  const view: any = modelViewMatrix.mul(vec4(positionLocal, 1)), near = view.xyz.mul(float(1).sub(float(0.34).div(view.xyz.length()))), c0: any = cameraProjectionMatrix.mul(view), c1: any = cameraProjectionMatrix.mul(vec4(near, 1));
-  m.vertexNode = vec4(c0.xy, c1.z.div(c1.w).mul(c0.w), c0.w);
+  nearer(m, 0.34); // it lies on the wall, but the wall is lumpy: draw it a hand's breadth nearer than it is, so no lump can swallow it
   m.transparent = true; m.depthWrite = false; m.side = DoubleSide; m.envMapIntensity = 0.6; return m;
 }
 
