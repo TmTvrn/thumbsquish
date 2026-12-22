@@ -1,25 +1,27 @@
 /** src/sim/clay.ts: bits of himself. Tearing, aiming, throwing, whistling home, and what a lump does with itself out there. Clay is never lost. */
 import { clamp, clayOf, damp, mix, type Clay, type Hero, type Input, type Lump, type Spot, type World } from '../types';
 import { delta, ledgeY, wallTop, within, WALK } from '../geom';
-import { DT, T, scaleOf } from './tune';
+import { DT, T, WHOLE, scaleOf, throwSpeed } from './tune';
 import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, type LumpMind, type Mind, walkR } from './mind';
 import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, shelvesNear, swing } from './space';
 
 /** The throw button: a tap throws where he aims, holding it whistles everything home. */
 export function handleClay(w: World, m: Mind, i: Input, free: boolean, dt: number) {
   const h = w.hero, p = m.prev; m.upT = i.y > 0.4 ? 0.09 : Math.max(0, m.upT - dt); // letting go of up a moment too soon still aims up
-  if (i.throw && !p.throw) { m.hold = 0; m.called = false; }
+  if (i.throw && !p.throw) { m.hold = 0; m.called = false; if (w.level.own && h.size <= 1 && free) { m.called = true; emit(w, 'empty', h); } }
   if (i.throw && !m.called) {
     m.hold += dt; const y = m.upT > 0 ? 1 : i.y < -0.4 || i.squash ? -1 : 0; m.aimUp = y; if (!h.aim) h.aim = { x: h.face, y }; else { h.aim.x = h.face; h.aim.y = y; }
-    if (m.hold >= T.whistle && w.lumps.some(out)) { m.called = true; h.aim = null; whistle(w, m); }
+    if (w.level.own) { const was = h.wind; h.wind = clamp((m.hold - T.windAfter) / T.windTime, 0, 1); if (was === 0 && h.wind > 0) emit(w, 'wind', h); if (was < 1 && h.wind === 1) emit(w, 'wound', h); if (h.size <= 1) h.aim = null; }
+    else if (m.hold >= T.whistle && w.lumps.some(out)) { m.called = true; h.aim = null; whistle(w, m); }
   }
   if (!i.throw && p.throw && !m.called && free && m.tear < 0) {
-    if (h.size > 1) { m.tear = 0; m.aimY = m.aimUp; setMode(h, 'throw'); emit(w, 'tear', h, { n: h.size }); } else { h.aim = null; emit(w, 'empty', h); }
+    if (h.size === WHOLE) { w.level.own!.heave(w, h.wind); h.wind = 0; h.aim = null; setMode(h, 'throw'); } else if (h.size > 1) { m.tear = 0; m.aimY = m.aimUp; setMode(h, 'throw'); emit(w, 'tear', h, { n: h.size }); } else { h.aim = null; emit(w, 'empty', h); }
   }
-  if (!i.throw && m.tear < 0 && h.mode !== 'throw') h.aim = null;
-  if (m.tear >= 0 && (m.tear += dt) >= T.tear) { m.tear = -1; throwLump(w, m); }
+  if (!i.throw && m.tear < 0 && h.mode !== 'throw') { h.aim = null; h.wind = 0; }
+  if (m.tear >= 0 && (m.tear += dt) >= T.tear) { m.tear = -1; throwLump(w, m); h.wind = 0; }
   if (h.mode === 'throw' && m.tear < 0 && h.modeT > T.throwTime) { h.aim = null; setMode(h, h.on ? 'ground' : 'air'); }
-  if (i.call && !p.call) whistle(w, m);
+  if (i.call && w.level.own) { if (!p.call) m.bite = w.lumps.some(out) ? (whistle(w, m), 0.45) : w.level.own.bite(w, true) ? 0.34 : (w.lumps.length || emit(w, 'empty', h, { id: 'call' }), 99); else if ((m.bite -= dt) <= 0) m.bite = w.level.own.bite(w, false) ? 0.34 : 99; }
+  else if (i.call && !p.call) whistle(w, m);
   if (h.mode === 'call' && (h.modeT > 0.4 || !h.on)) setMode(h, h.on ? 'ground' : 'air');
   // a fresh press on top of a lump takes it back in
   if (i.squash && h.squash > 0.9 && h.on && !m.swimming) for (const l of w.lumps) {
@@ -67,8 +69,8 @@ function launchLump(w: World, h: Hero, aimY: number, id: number): [Lump, LumpMin
   const a = freshLump();
   if (h.squash > 0.5) l.y = h.y + 0.2 * k; const shut = (side: number) => !!blockAt(w, h.shell, h.u + (side * (0.25 * k + 0.55)) / R, h.y + 0.25, 0.25, 0.7), dish = aimY < 0 ? dishAt(w, h) : null, bad = (side: number) => shut(side) || (!!dish && Math.abs(dish.x + side * (0.3 * k + 0.35)) > dish.half - 0.05), face = aimY < 0 && bad(h.face) && !bad(-h.face) ? -h.face : h.face; // dropped where there is room: not against a wall, or into the door he means to crawl through, or beside the dish he stands on
   const hand = (face * 0.3 * k) / R; if (!blockAt(w, h.shell, l.u + hand, l.y, 0.2, 0.3)) l.u += hand;
-  if (aimY > 0) { const [dx, dy] = T.throwUp, t = T.throwUpT, up = h.y + dy - l.y; l.vx = (h.face * dx - delta(s, l.u, h.u) * R) / t; l.vy = (2 * up) / t; a.g = (2 * up) / (t * t); a.end = t; l.on = 'wall'; } // rises to exactly there and takes hold
-  else { const v = aimY < 0 ? T.throwDown : T.throwFwd; l.vx = face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35); l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2); if (aimY === 0) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break; if (dish) { const x = dish.x + delta(s, l.u, h.u) * R, fall = (l.vy + Math.sqrt(l.vy * l.vy + 2 * T.lumpG * Math.max(0.02, l.y - dish.y))) / T.lumpG, land = x + l.vx * fall; if (Math.abs(land) > dish.half - 0.2) l.vx += (clamp(land, 0.2 - dish.half, dish.half - 0.2) - land) / fall; } }
+  const wind = w.level.own ? h.wind : 0; if (aimY > 0 && wind < 0.08) { const [dx, dy] = T.throwUp, t = T.throwUpT, up = h.y + dy - l.y; l.vx = (h.face * dx - delta(s, l.u, h.u) * R) / t; l.vy = (2 * up) / t; a.g = (2 * up) / (t * t); a.end = t; l.on = 'wall'; } // rises to exactly there and takes hold
+  else { const v = throwSpeed(aimY, wind); l.vx = face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35); l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2); if (aimY === 0 && wind < 0.2) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break; if (dish) { const x = dish.x + delta(s, l.u, h.u) * R, fall = (l.vy + Math.sqrt(l.vy * l.vy + 2 * T.lumpG * Math.max(0.02, l.y - dish.y))) / T.lumpG, land = x + l.vx * fall; if (Math.abs(land) > dish.half - 0.2) l.vx += (clamp(land, 0.2 - dish.half, dish.half - 0.2) - land) / fall; } }
   return [l, a];
 }
 function throwLump(w: World, m: Mind) {
@@ -141,7 +143,7 @@ function lumpOut(w: World, l: Lump, a: LumpMind, dt: number) {
 
 /** Room to grow by one pinch, here or a small shuffle away? Then he does. Growing never pushes him into anything. */
 function grow(w: World, m: Mind): boolean {
-  const h = w.hero; if (h.size >= h.max) return true; if (h.on && m.over.near) return false; /* not under something that is coming down */ const s = shellOf(w, h.shell), k = scaleOf(h.size + 1), half = T.half * k, low = T.low * k, R = walkR(s, h.y), y = h.y - m.step;
+  const h = w.hero; if (h.size >= h.max) return w.level.own ? w.level.own.take(w) : true; if (h.on && m.over.near) return false; /* not under something that is coming down */ const s = shellOf(w, h.shell), k = scaleOf(h.size + 1), half = T.half * k, low = T.low * k, R = walkR(s, h.y), y = h.y - m.step;
   for (const dx of [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3]) for (const dy of h.on ? [0] : [0, -0.15, -0.35]) {
     if (!fits(w, h.shell, h.u + dx / R, y + dy, half, low) || (dy < 0 && groundAt(w, h.shell, h.u, half, y + dy, y))) continue; if (h.on && dx !== 0 && !groundAt(w, h.shell, h.u + dx / R, half, y - 0.1, y + 0.1)) continue;
     h.u += dx / R; h.y += dy; h.size++; const room = headroom(w, h.shell, h.u, y + dy, half - 0.01); h.squash = Math.max(h.squash, clamp((T.tall * k - room) / ((T.tall - T.low) * k), 0, 1)); if (m.step !== 0) { h.y -= m.step; m.step = 0; } return true;
@@ -157,7 +159,7 @@ export function moveLumps(w: World, m: Mind, dt: number) {
     if (l.state === 'home') {
       if ((a.delay -= dt) > 0) { lumpOut(w, l, a, dt); continue; } if (h.mode === 'lost' || h.mode === 'door') continue;
       if (l.shell !== h.shell) { if (l.t < 0.25 + a.delay) continue; const d = w.level.doors.flatMap((d) => [d.a, d.b]).find((q) => q.shell === h.shell && Math.abs(q.y - h.y) < 5 && Math.abs(delta(shellOf(w, h.shell), q.u, h.u)) < 1.2); l.shell = h.shell; l.u = d ? d.u : h.u + 0.25 * (l.id % 2 ? 1 : -1); l.y = d ? d.y + 0.3 : h.y + 2.5; a.o = d ? 0 : WALK; l.t = 0.25; continue; } // it comes through the hole he came through
-      const dx = delta(s, h.u, l.u) * R, dy = h.y + 0.4 * k - l.y, d = Math.hypot(dx, dy) || 1, v = T.homeSpeed * clamp(0.25 + l.t * 1.4, 0, 1.8);
+      const dx = delta(s, h.u, l.u) * R, dy = h.y + 0.4 * k - l.y, d = Math.hypot(dx, dy) || 1, v = T.homeSpeed * (l.bite ? 0.34 : clamp(0.25 + l.t * 1.4, 0, 1.8));
       if (d < 0.35 + v * dt || a.seen < 0) { l.china = false; if (h.mode !== 'held' && grow(w, m)) { l.on = 'home'; gone = true; emit(w, 'absorb', h, { n: h.size, id: String(l.id) }); } else { a.seen = 0; l.u = h.u - (h.face * 0.5) / R * Math.cos(l.t * 3 + l.id); l.y = h.y + 0.35 + 0.15 * Math.abs(Math.sin(l.t * 7 + l.id)); lumpOut(w, l, a, dt); } continue; } // no room to grow: it waits at his heels
       l.vx = (dx / d) * v; l.vy = (dy / d) * v; l.u += (l.vx * dt) / R; l.y += (l.vy + Math.sin(l.t * 16) * 1.6) * dt; lumpOut(w, l, a, dt); continue;
     }

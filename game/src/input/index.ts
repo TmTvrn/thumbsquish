@@ -23,7 +23,7 @@ export function createInput(target: Window) {
     read(): Input {
       const i = noInput(), p = pad.read(), s = touch?.stick(), x = keys.x();
       i.x = x || p.x || s?.x || 0; const up = keys.has('u') || p.y > 0 || !!s?.up, down = keys.has('d') || p.squash || !!s?.down; i.y = up ? 1 : down ? -1 : 0; i.squash = down;
-      i.jump = keys.has('jump') || p.jump || !!touch?.jump(); i.throw = keys.has('throw') || p.throw || !!touch?.throw(); i.call = keys.has('call') || p.call; keys.seen(); touch?.seen(); return i;
+      i.jump = keys.has('jump') || p.jump || !!touch?.jump(); i.throw = keys.has('throw') || p.throw || !!touch?.throw(); i.call = keys.has('call') || p.call || !!touch?.call(); keys.seen(); touch?.seen(); return i;
     },
     /** What just happened, as a shake in the hand. */
     feel(events: Ev[]) { for (const e of events) { if (e.type === 'slam' && e.power) shake(0.7 * e.power, 0.4, 130); else if (e.type === 'land' && (e.power ?? 0) > 0.6) shake(0.4, 0.2, 80); else if (RUMBLE[e.type]) shake(...RUMBLE[e.type]); } },

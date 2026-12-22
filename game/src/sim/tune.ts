@@ -3,13 +3,17 @@ import { clamp, mix } from '../types';
 
 export const DT = 1 / 120;
 export const FULL = 5;
+/** The size he is with his whole mass on him: a mountain. */
+export const WHOLE = 7;
 
 const at = (t: number[], size: number) => { const i = clamp(size, 1, t.length) - 1, a = Math.floor(i); return mix(t[a], t[Math.min(t.length - 1, a + 1)], i - a); };
 /** How big he is drawn, and collides, by pinches of clay. His eyes stay the same size: the smaller he is, the more he is eyes. */
-export const scaleOf = (size: number) => at([0.5, 0.66, 0.8, 0.9, 1, 1.09], size);
+export const scaleOf = (size: number) => at([0.5, 0.66, 0.8, 0.9, 1, 1.09, 1.28], size);
+/** What is drawn of himself: with his mass on, that is drawn by its own view. */
+export const drawnOf = (size: number) => (size === WHOLE ? 1.08 : scaleOf(size));
 /** Big is strong, small is nimble: jump height in units, and running speed. */
-export const jumpOf = (size: number) => at([3.1, 2.85, 2.65, 2.5, 2.35, 2.2], size);
-export const speedOf = (size: number) => at([6.0, 5.75, 5.5, 5.3, 5.1, 4.9], size);
+export const jumpOf = (size: number) => at([3.1, 2.85, 2.65, 2.5, 2.35, 2.2, 1.7], size);
+export const speedOf = (size: number) => at([6.0, 5.75, 5.5, 5.3, 5.1, 4.9, 3.5], size);
 
 export const T = {
   half: 0.4, tall: 0.95, low: 0.34, // half width, height standing, height pressed flat (at full size)
@@ -27,7 +31,7 @@ export const T = {
   spring: 1.38, charge: 0.1, grace: 0.12, // a jump out of a full squash goes this much higher; it needs this long, and forgives letting go this early
   slam: 19, slamWait: 0.07, slideDown: 1.6, wallJump: [5.6, 0.8] as const, // sideways speed, share of his jump height
   // ---- his clay
-  throwFwd: [6.95, 5.4] as const, throwDown: [3, -3] as const, lumpG: 24, throwUp: [1.15, 2.05] as const, throwUpT: 0.28, // up: where the step lands, and when
+  throwFwd: [6.95, 5.4] as const, throwDown: [3, -3] as const, lumpG: 24, throwUp: [1.15, 2.05] as const, throwUpT: 0.28, windAfter: 0.13, windTime: 0.62, farFwd: [16.5, 6.2] as const, farUp: [8.2, 13.2] as const, farDown: [7, -9] as const, // up: where the step lands, and when
   tear: 0.05, throwTime: 0.26, whistle: 0.33, homeSpeed: 15,
   tink: [0.42, 1.4] as const, // Finial, for a lump that hits her: half width with the lump's own, height
   lumpHalf: 0.44, lumpTop: 0.22, lumpR: 0.26,
@@ -45,6 +49,7 @@ export const T = {
   crumble: 0.75, regrow: 3.5,
   splatFall: 6, splat: 0.85, peel: 0.3,
   bounce: 4, bounceBig: 5.2, spongeTop: 0.35, spongeHalf: 0.6,
+  springy: { short: 0.12, long: 0.21, late: 0.13 }, // how long a spring holds him, without and with jump; how late jump may still come
   haul: 0.6, haulLate: 0.2, haulTime: 0.22, haulOver: 0.12, haulOff: 2.4, // an edge this little above his feet he hauls himself over; steering there counts this long; up, across, and off at this speed
   pourAfter: 0.5, pourRing: 0.75, pour: [0.22, 0.24] as const, // lying still on the rim this long, or on a ring that goes all the way round; out over the lip, then down
   stringUp: 5, string: [0.16, 1.15] as const, stringOut: 2.3, // the string of tags: only for tags this much higher; when it starts and ends; how far from the wall
@@ -62,3 +67,5 @@ export const T = {
 export const gravityFor = (h: number) => (2 * h) / (T.apex * T.apex);
 /** The speed to leave the ground with, to rise exactly this high with jump held (the light moment at the top included). */
 export const launch = (g: number, h: number) => Math.sqrt(Math.max(1, 2 * g * h - T.hangV * T.hangV * (1 / T.hang - 1)));
+/** How fast a pinch leaves his hand: aim -1, 0 or 1, wound up 0..1. */
+export const throwSpeed = (aim: number, wind: number): [number, number] => { const a = aim < 0 ? T.throwDown : T.throwFwd, b = aim < 0 ? T.farDown : aim > 0 ? T.farUp : T.farFwd; return [mix(a[0], b[0], wind), mix(a[1], b[1], wind)]; };

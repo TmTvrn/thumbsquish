@@ -8,7 +8,7 @@ import { exp, float, length, uniform, uv, vec4 } from 'three/tsl';
 import { clamp, wrap, type Frame, type World } from '../types';
 import { wallAngle, walkR } from '../geom';
 import { groundAt } from '../sim';
-import { scaleOf } from '../sim/tune';
+import { drawnOf as scaleOf } from '../sim/tune';
 import { LIGHT, type Stage } from './stage';
 import { detail } from './clay';
 import { SEEN } from './mirror';
@@ -54,7 +54,7 @@ export async function createHeroView(stage: Stage, w: World) {
       // going up or down through a ledge, he swings out round its lip, so that it never hides him
       broke -= f.dt; for (const e of f.events) if (e.type === 'crumble' && !h.on) broke = 0.4;
       const lip = !h.on && h.mode !== 'door' && h.mode !== 'held' && !s.flat && groundAt(w, h.shell, h.u, 0.35 * size, h.y - 0.05, h.y + 1.35 * size + 0.3); round += ((broke > 0 || (lip && !lip.id.startsWith('lump')) ? 1.05 : h.mode === 'cling' ? 0.34 : 0) - round) * (1 - Math.exp(-f.dt * (lip || broke > 0 ? 26 : 9)));
-      slope += (clamp(h.on ? Math.atan(h.slope) * 0.85 : 0, -0.6, 0.6) - slope) * (1 - Math.exp(-f.dt * 14)); const at = stage.onStage(s, h.u, h.y, h.r + (round - into * 0.9) * s.side); mesh.position.copy(at); mesh.position.y += into * 0.25 - (h.on ? 0.035 * size : 0); float += ((S.float ?? 0) * MODEL * size - float) * (1 - Math.exp(-f.dt * 7)); mesh.position.y += float; sunk.visible = S.wet > 0.1; if (sunk.visible) { level.value = h.y + S.wet; clock.value = f.t; } mesh.scale.setScalar(MODEL * size * (1 - 0.75 * into)); mesh.visible = !(h.mode === 'lost' && h.modeT > 0.8);
+      slope += (clamp(h.on ? Math.atan(h.slope) * 0.85 : 0, -0.6, 0.6) - slope) * (1 - Math.exp(-f.dt * 14)); const at = stage.onStage(s, h.u, h.y, h.r + (round - into * 0.9) * s.side); mesh.position.copy(at); mesh.position.y += (h.rise ?? 0) + into * 0.25 - (h.on ? 0.035 * size : 0); float += ((S.float ?? 0) * MODEL * size - float) * (1 - Math.exp(-f.dt * 7)); mesh.position.y += float; sunk.visible = S.wet > 0.1; if (sunk.visible) { level.value = h.y + S.wet; clock.value = f.t; } mesh.scale.setScalar(MODEL * size * (1 - 0.75 * into)); mesh.visible = !(h.mode === 'lost' && h.modeT > 0.8);
       // (his round belly rests a little way into soft clay)
       light(); { const c = stage.camera, far = c.position.distanceTo(mesh.position), H = stage.renderer.domElement.height, unit = (H / (2 * Math.tan((c.fov * Math.PI) / 360) * far)) * MODEL * size; U.near.value = clamp((unit - 20) / 55, 0, 1); small = clamp((60 - unit) / 40, 0, 1); }
       const shown = mesh.visible && inPicture(), back = shown && !seen; mesh.visible = seen = shown; // back in the picture after a cut: a new drawing at once, not the old one until the next beat

@@ -1,12 +1,13 @@
 /** src/sim/hero.ts: how he moves. Running, jumping, pressing flat, slamming, clinging, floating, falling on his face. */
 import { clamp, clayOf, damp, mix, type Input, type Ledge, type World } from '../types';
 import { delta, WALK } from '../geom';
-import { T, gravityFor, jumpOf, launch, scaleOf, speedOf } from './tune';
+import { T, gravityFor, WHOLE, jumpOf, launch, scaleOf, speedOf } from './tune';
 import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, waiting, type Mind, walkR } from './mind';
 import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, shelvesNear, swing, topAt, unstick, type Ground } from './space';
 import { endPull, pullBand, raise } from './pull';
 import { handleClay } from './clay';
 import { grab, pourOver } from './ways';
+import { lateSpring, springOn, springing } from './spring';
 
 const STILL: Input = { x: 0, y: 0, jump: false, squash: false, throw: false, call: false };
 /** How tall he is right now. */
@@ -39,6 +40,7 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   const tapped = (i.jump && !p.jump) || (i.squash && !p.squash) || (i.throw && !p.throw) || (i.call && !p.call) || (Math.abs(i.x) > 0.4 && Math.abs(p.x) <= 0.4);
   if (i.jump && !p.jump) m.buffer = T.buffer; if (i.squash && !p.squash) m.pressN++;
   if (!unstick(w, m, half, low)) h.squash = 1; const under = fromAbove(w, m, half, tall, low, g, dt);
+  if (m.spring) { if (h.mode === 'hurt') m.spring = null; else { springing(w, m, i, dt); handleClay(w, m, i, false, dt); return; } } lateSpring(w, m, i, dt);
   const hurt = h.mode === 'hurt' && h.modeT < T.hurt; if (h.mode === 'hurt' && !hurt) setMode(h, h.on ? 'ground' : 'air');
 
   // ---- flat on his face after a long fall: he holds it a beat; any press cuts it short
@@ -48,10 +50,10 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   const x = !free ? 0 : Math.abs(i.x) > 0.2 ? clamp(i.x, -1, 1) : 0, grounded = h.on !== null; if (x !== 0) { m.leanX = x > 0 ? 1 : -1; m.leanT = 0; } else m.leanT += dt; if (grounded) m.noHaul = null;
 
   // ---- pressing flat. With no room to stand he stays flat, whatever is pressed
-  const room = headroom(w, h.shell, h.u, h.y, half - 0.01), noStand = room < tall, was = h.squash;
+  const soft = h.size === WHOLE, room = Math.min(headroom(w, h.shell, h.u, h.y, half - 0.01), soft && grounded && x ? headroom(w, h.shell, h.u + (x * 0.3) / R, h.y, half - 0.01) : Infinity), noStand = room < tall && !soft, was = h.squash; // a mountain of soft clay gives way to a low roof by itself
   if (h.mode === 'slam') h.squash = Math.min(0.6, h.squash + 8 * dt);
   else h.squash = clamp(h.squash + (grounded && ((i.squash && free) || noStand || down) ? T.press : m.peel > 0 ? -4 : -T.press) * dt, 0, 1);
-  h.squash = Math.max(h.squash, clamp((tall - Math.min(room, under)) / (tall - low), 0, 1));
+  h.squash = Math.max(h.squash, clamp((tall - Math.min(room - (soft ? 0.03 : 0), under)) / (tall - low), 0, 1));
   m.dent = Math.max(0, m.dent - 2.6 * dt); if (!grounded) h.squash = Math.max(h.squash, m.dent); // his head has met something hard: it goes in, and comes out again
   if (was < 1 && h.squash >= 1 && !down && under === Infinity) m.cracks = true, emit(w, 'squash', h, { power: k, clay: h.onClay ?? undefined });
   if (h.squash >= 1 && i.squash && grounded) { m.charge += dt; m.grace = T.grace; } else if ((m.grace -= dt) <= 0) m.charge = 0;
@@ -183,7 +185,7 @@ function fly(w: World, m: Mind, i: Input, f: Fly, dt: number) {
 function touch(w: World, m: Mind, i: Input, land: Ground) {
   const h = w.hero, hit = -h.vy, slam = h.mode === 'slam', fell = m.peak - land.y, ride = land.group ? w.groups[land.group] : undefined;
   if (land.sponge) {
-    const t = w.things.find((t) => t.def.id === land.id)!; if (hit > 2.5) { h.y = land.y; h.vy = launch(gravityFor(jumpOf(h.size)), i.jump || slam ? T.bounceBig : T.bounce); m.bounce = true; m.jumping = false; m.buffer = 0; m.kept = 9; airborne(w, m); setMode(h, 'air'); t.t = 0; t.on = 1; emit(w, 'bounce', t, { id: land.id, power: i.jump || slam ? 1 : 0.7 }); return; }
+    const t = w.things.find((t) => t.def.id === land.id)!; if (hit > 2.5 && w.level.own) { h.y = land.y; springOn(w, m, land.id, land.y, 2.5, 5.4, 0.42); return; } if (hit > 2.5) { h.y = land.y; h.vy = launch(gravityFor(jumpOf(h.size)), i.jump || slam ? T.bounceBig : T.bounce); m.bounce = true; m.jumping = false; m.buffer = 0; m.kept = 9; airborne(w, m); setMode(h, 'air'); t.t = 0; t.on = 1; emit(w, 'bounce', t, { id: land.id, power: i.jump || slam ? 1 : 0.7 }); return; }
   }
   m.step = clamp(h.y - land.y, -0.12, 0); h.y = land.y; h.vy = 0; h.on = land.id; h.onClay = land.clay; h.slope = land.slope; m.jumping = m.bounce = false;
   if (ride) h.vx -= ride.vu * walkR(shellOf(w, h.shell), h.y); m.carry = 0;

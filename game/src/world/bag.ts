@@ -5,16 +5,16 @@
 // @ts-nocheck
 import { clamp } from '../types';
 const N = 40, STEP = 1 / 120;
-export interface Around { /** height of the ground at x, or -99 */ ground: (x: number) => number; left: number; right: number; /** he: middle and how big, or null */ he: [number, number, number] | null }
+export interface Around { /** height of the ground at x, or -99 */ ground: (x: number) => number; left: number; right: number; /** he: middle and how big, or null */ he: [number, number, number] | null; /** something flat on top of it, or nothing */ top?: number; /** he has it on: its middle stays under him */ worn?: boolean }
 export function bag(R: number) {
-  const X = new Float32Array(N), Y = new Float32Array(N), U = new Float32Array(N), V = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N), L = (2 * Math.PI * R) / N * 1.014, AREA = Math.PI * R * R * 0.985; let left = 0; const S = { n: N, X, Y, cx: 0, cy: 0, low: 0, L };
+  const X = new Float32Array(N), Y = new Float32Array(N), U = new Float32Array(N), V = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N); let L = (2 * Math.PI * R) / N * 1.014, AREA = Math.PI * R * R * 0.985, left = 0; const S = { n: N, X, Y, cx: 0, cy: 0, low: 0, L, /** more clay, or less: it swells and shrinks softly */ size(r) { R = r; L = S.L = (2 * Math.PI * r) / N * 1.014; AREA = Math.PI * r * r * 0.985; } };
   const middle = () => { let x = 0, y = 0, l = 1e9; for (let i = 0; i < N; i++) { x += X[i]; y += Y[i]; if (Y[i] < l) l = Y[i]; } S.cx = x / N; S.cy = y / N; S.low = l; };
   const put = (x, y) => { for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2; X[i] = x + Math.cos(a) * R; Y[i] = y + R + Math.sin(a) * R; U[i] = V[i] = 0; } middle(); };
   function step(mx, my, mvx, mvy, on, w: Around) {
     const dt = STEP; let u = 0, v = 0, spin = 0, inert = 0; middle(); for (let i = 0; i < N; i++) { u += U[i]; v += V[i]; } u /= N; v /= N; for (let i = 0; i < N; i++) { const dx = X[i] - S.cx, dy = Y[i] - S.cy; spin += dx * (V[i] - v) - dy * (U[i] - u); inert += dx * dx + dy * dy; } spin /= inert;
     const pull = clamp(150 * (mx - S.cx) + 17 * (mvx - u), -90, 90), lift = on ? 0 : clamp(120 * (my + R * 0.9 - S.cy) + 16 * (mvy - v), -80, 80), calm = 1 - Math.exp(-4.2 * dt);
     for (let i = 0; i < N; i++) { // the filling rubs against itself: whatever is not moving or turning as a whole dies away
-      const dx = X[i] - S.cx, dy = Y[i] - S.cy; U[i] += (u - spin * dy - U[i]) * calm + pull * dt; V[i] += (v + spin * dx - V[i]) * calm + (lift - 24) * dt; A[i] = X[i]; B[i] = Y[i]; X[i] += clamp(U[i], -14, 14) * dt; Y[i] += clamp(V[i], -14, 14) * dt;
+      const dx = X[i] - S.cx, dy = Y[i] - S.cy; U[i] += (u - spin * dy - U[i]) * calm + pull * dt; V[i] += (v + spin * dx - V[i]) * calm + (lift - 24) * dt; if (w.worn) { X[i] += (mx - S.cx) * 0.12; if (!on) Y[i] += (my + R * 0.95 - S.cy) * 0.14; } A[i] = X[i]; B[i] = Y[i]; X[i] += clamp(U[i], -14, 14) * dt; Y[i] += clamp(V[i], -14, 14) * dt;
     }
     for (let k = 0; k < 9; k++) {
       let area = 0, g2 = 0; for (let i = 0; i < N; i++) { const j = (i + 1) % N, h = (i + N - 1) % N, gx = Y[j] - Y[h], gy = X[h] - X[j]; area += X[i] * Y[j] - X[j] * Y[i]; g2 += gx * gx + gy * gy; } area /= 2; const s = ((AREA - area) / (g2 / 2 + 1e-6)) * 0.8;
@@ -23,6 +23,7 @@ export function bag(R: number) {
       for (let i = 0; i < N; i++) { const j = (i + 2) % N, m = (i + 1) % N, ex = (X[i] + X[j]) / 2 - X[m], ey = (Y[i] + Y[j]) / 2 - Y[m], c = 0.07; X[m] += ex * c; Y[m] += ey * c; X[i] -= ex * c * 0.5; Y[i] -= ey * c * 0.5; X[j] -= ex * c * 0.5; Y[j] -= ey * c * 0.5; } // no sharp corners
       for (let i = 0; i < N; i++) {
         if (w.he) { const dx = X[i] - w.he[0], dy = (Y[i] - w.he[1]) * 0.8, d = Math.hypot(dx, dy); if (d < w.he[2]) { const c = (w.he[2] - d) / (d || 1e-6); X[i] += dx * c; Y[i] += dy * c; } }
+        if (w.top !== undefined && Y[i] > w.top) Y[i] = Math.max(w.top, Y[i] - 0.05);
         if (X[i] < w.left) X[i] = w.left; if (X[i] > w.right) X[i] = w.right; const g = w.ground(X[i]); if (Y[i] < g) { Y[i] = Math.min(g, Y[i] + 0.12); X[i] += (A[i] - X[i]) * 0.55; }
       }
     }

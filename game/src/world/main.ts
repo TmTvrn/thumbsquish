@@ -21,7 +21,7 @@ const Q = new URLSearchParams(location.search), only = Q.get('area'), still = Q.
 async function boot() {
   const canvas = document.getElementById('c') as HTMLCanvasElement, [stage] = await Promise.all([createWorldStage(canvas), loadStack()]), areas = (await Promise.all((only ? [only] : ['canyon', 'cave', 'shore']).map((n) => LOAD[n]()))).map((m) => m.area), first = areas[0];
   const level = journey(areas);
-  const w = createWorld(level), input = createInput(window), look: Look[] = areas.map((a) => structuredClone(a.look)), roots = areas.map(() => new Group()), lives: Live[] = []; stage.scene.add(...roots); if (!Q.has('nomass')) addMass(w, first.id, first.start.u + 1.6, first.start.y);
+  const w = createWorld(level), input = createInput(window), look: Look[] = areas.map((a) => structuredClone(a.look)), roots = areas.map(() => new Group()), lives: Live[] = []; stage.scene.add(...roots); if (!Q.has('nomass')) { const apart = Q.has('hold') || !!Q.get('at') || Q.has('apart'); addMass(w, first.id, first.start.u + (apart ? 1.6 : 0), first.start.y, !apart); }
   for (let i = 0; i < areas.length; i++) { const t0 = performance.now(), env = stage.enter(areas[i]); lives.push(await areas[i].build({ stage: stage as never, w, root: roots[i], env })); console.log(areas[i].id, 'built in', Math.round(performance.now() - t0), 'ms'); }
   const mass = massView(); stage.scene.add(mass.root); const views = [await createHeroView(stage as never, w), createFx(stage as never, w)]; stage.enter(first);
   const fit = () => stage.size(innerWidth, innerHeight, Number(Q.get('dpr')) || Math.min(devicePixelRatio || 1, 2)); fit(); addEventListener('resize', fit);

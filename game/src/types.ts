@@ -98,6 +98,8 @@ export interface Level {
   zones: Zone[];
   /** Story and quests: runs once per step, after the physics. */
   script?(w: World, dt: number): void;
+  /** He has a mass of his own (src/world/mass.ts): holding throw winds up for a long throw, call eats from it, springs give more when jump is held. Without it the older rules hold. */
+  own?: { /** a chunk of it for him to eat, or all of it put on; false: nothing happened */ bite(w: World, fresh: boolean): boolean; /** throws the whole lot off, 0..1 hard */ heave(w: World, power: number): void; /** a pinch he has no room for: does it go into the lump? */ take(w: World): boolean };
 }
 
 export type HeroMode =
@@ -129,6 +131,10 @@ export interface Hero extends Spot {
   wall: 1 | -1 | 0;
   /** Where he is aiming, while the throw button is down. */
   aim: { x: number; y: number } | null;
+  /** How far he has wound up for a throw, 0..1. */
+  wind: number;
+  /** Units he is drawn above his feet: he rides in the top of his own mass. */
+  rise: number;
   /** Seconds he cannot be hurt again. */
   safe: number;
   /** Something he should look at, set by the story or by what is near. */
@@ -149,6 +155,8 @@ export interface Lump extends Spot {
   /** The mould it was pressed into, if any: it has this shape now. */
   shape?: string;
   wet?: boolean;
+  /** Torn out of his mass, on its way to his mouth. */
+  bite?: boolean;
   /** It touched Finial: glazed white, a pebble. Nothing stands on it, until he whistles it out of its shell. */
   china?: boolean;
 }

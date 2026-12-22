@@ -16,13 +16,14 @@ import { comeBack, frost, moveGroups, regrow, runThings, throughDoor } from './t
 export { DT } from './tune';
 export { shellOf } from './mind';
 export { groundAt, blockAt, isGone } from './space';
+export { springOn } from './spring';
 export { near, weightAt, hurt, frosted } from './things';
 export { aimPath } from './clay';
 export { heightOf } from './hero';
 
 export function createWorld(level: Level): World {
   const s = level.start;
-  const hero: Hero = { ...s, r: walkR(level.shells[s.shell], s.y), vx: 0, vy: 0, face: 1, mode: 'air', modeT: 0, size: FULL, max: FULL, squash: 0, on: null, onClay: null, slope: 0, wall: 0, aim: null, safe: 0, look: null, glaze: 0, act: null };
+  const hero: Hero = { ...s, r: walkR(level.shells[s.shell], s.y), vx: 0, vy: 0, face: 1, mode: 'air', modeT: 0, size: FULL, max: FULL, squash: 0, on: null, onClay: null, slope: 0, wall: 0, aim: null, wind: 0, rise: 0, safe: 0, look: null, glaze: 0, act: null };
   const w: World = {
     t: 0, level, hero, lumps: [], ridges: [], groups: {}, flags: {}, clay: {}, grow: 0, spin: 0.15, front: null, shot: null, dawn: 0, check: { ...s }, prints: [], friends: [], events: [],
     things: level.things.map((def): Thing => ({ def, shell: def.shell, u: def.u, y: def.y, on: 0, t: 0, data: {} })),

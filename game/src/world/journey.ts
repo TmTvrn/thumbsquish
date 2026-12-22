@@ -1,7 +1,7 @@
 /** src/world/journey.ts: the places joined into one level: the holes between them, what sinks under weight, his mass. No drawing in here, so it can be tested. (Director's.) */
 import { weightAt } from '../sim';
 import { damp, type Door, type Level, type Shell, type ThingDef, type World, type Zone } from '../types';
-import { massOf, rollMass } from './mass';
+import { massOf, own, rollMass } from './mass';
 import { hollow } from './canyon/level';
 import * as cave from './cave/level';
 import * as shore from './shore/level';
@@ -16,6 +16,7 @@ export function journey(areas: Stretch[]): Level {
   return {
     id: 'one', name: 'Canyon to Shore', start: { shell: areas[0].id, ...areas[0].start }, shells: Object.fromEntries(areas.map((a) => [a.id, a.shell])), things: areas.flatMap((a) => a.things), zones: areas.flatMap((a) => a.zones),
     doors: [...areas.flatMap((a) => a.doors), ...hole('in', ['canyon', hollow], ['cave', cave.from]), ...hole('on', ['cave', cave.out], ['shore', shore.from])],
+    own,
     script(w: World, dt: number) {
       for (const g in SINK) {
         const G = w.groups[g]; if (!G) continue; const id = Object.keys(w.level.shells).find((k) => w.level.shells[k].ledges.some((l) => l.group === g))!, p = w.level.shells[id].ledges.find((l) => l.group === g)!.path, a = p[0], b = p[p.length - 1];
