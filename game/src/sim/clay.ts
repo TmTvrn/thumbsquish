@@ -31,13 +31,39 @@ const out = (l: Lump) => l.state === 'stuck' || l.state === 'fly';
 function goHome(w: World, m: Mind, l: Lump, wait: number) { const a = lumpMind(m, l); l.state = 'home'; l.t = 0; l.on = null; l.vx = l.vy = 0; a.delay = wait; a.grip = null; a.g = 0; void w; }
 export function whistle(w: World, m: Mind) { const h = w.hero; let n = 0; for (const l of w.lumps) if (out(l)) goHome(w, m, l, 0.06 * n++); emit(w, 'call', h, { n }); if (h.on && h.mode !== 'pull') setMode(h, 'call'); }
 
+/** What he could be throwing at: the nearest thing before him that wants a piece of clay, and where on it. */
+function wanted(w: World, h: Hero): Spot[] {
+  const s = shellOf(w, h.shell), R = walkR(s, h.y), all: { at: Spot; d: number }[] = [];
+  for (const t of w.things) {
+    if (t.shell !== h.shell) continue; const d = t.def, dx = delta(s, t.u, h.u) * R * h.face, dy = t.y - h.y; if (dx < 0.7 || dx > T.reach || dy > 2.1 || dy < -5) continue; let cost = 0, u = t.u, y = t.y;
+    if (d.kind === 'plate') { const n = (t.data.load as number) ?? 0, half = (d.w ?? 1.4) / 2; if (n >= (d.need ?? 1) || dx < half + 0.2) continue; u += ([0, -0.55, 0.55, -0.3, 0.3][n % 5] * (half - 0.1)) / R; } // side by side, not in one heap
+    else if (d.kind === 'friend') { if (t.on || ((t.data.shy as number) ?? 0) > 0) continue; y += 0.5; }
+    else if (d.kind === 'finial') { if (!w.flags.ask) continue; y += 0.1; }
+    else if (d.kind === 'print') { if (t.on) continue; cost = 3; }
+    else continue;
+    all.push({ at: { shell: t.shell, u, y }, d: cost + Math.abs(dx - 3.4) * 0.5 + Math.abs(dy) });
+  }
+  return all.sort((a, b) => a.d - b.d).map((x) => x.at);
+}
+/** Bends a straight throw so that it comes down there: the flattest arc that really arrives, tried out first. If none does, the throw stays what it was. */
+function bend(w: World, h: Hero, l: Lump, at: Spot): boolean {
+  const s = shellOf(w, l.shell), R = walkR(s, l.y), dx = delta(s, at.u, l.u) * R, dy = at.y - l.y, g = T.lumpG, [slow, fast, high] = T.bend, vx0 = l.vx, vy0 = l.vy;
+  for (const more of [0, 1.4, 2.8, 4.2]) {
+    const vy = Math.max(T.throwFwd[1], Math.sqrt(2 * g * Math.max(0, dy + 0.3))) + more; if (vy > high) break; const t = (vy + Math.sqrt(Math.max(0, vy * vy - 2 * g * dy))) / g, vx = dx / t; if (vx * h.face > fast) continue; if (vx * h.face < slow * 0.5) break;
+    const q: Lump = { ...l, vx, vy }, a = freshLump(); let hit = false; for (let n = 0; n < 200 && !hit; n++) { const f = flight(w, q, a, DT, () => {}); hit = Math.hypot(delta(s, q.u, at.u) * R, q.y - at.y) < 0.4; if (f !== 'fly') break; }
+    if (hit) { l.vx = vx; l.vy = vy; return true; }
+  }
+  l.vx = vx0; l.vy = vy0; return false;
+}
+const freshLump = (): LumpMind => ({ grip: null, bear: 0, sink: 0, g: 0, end: 0, mark: 0, delay: 0, slide: 0, o: WALK, ov: 0, seen: 0 });
+
 /** Leaves his hand. Used for the real thing and for the drawn path. */
 function launchLump(w: World, h: Hero, aimY: number, id: number): [Lump, LumpMind] {
   const s = shellOf(w, h.shell), k = scaleOf(h.size), R = walkR(s, h.y), l: Lump = { id, shell: h.shell, u: h.u, y: h.y + 0.55 * k, r: h.r, vx: 0, vy: 0, state: 'fly', t: 0, on: null };
-  const a: LumpMind = { grip: null, bear: 0, sink: 0, g: 0, end: 0, mark: 0, delay: 0, slide: 0, o: WALK, ov: 0, seen: 0 };
+  const a = freshLump();
   if (h.squash > 0.5) l.y = h.y + 0.2 * k; const hand = (h.face * 0.3 * k) / R; if (!blockAt(w, h.shell, l.u + hand, l.y, 0.2, 0.3)) l.u += hand;
   if (aimY > 0) { const [dx, dy] = T.throwUp, t = T.throwUpT, up = h.y + dy - l.y; l.vx = (h.face * dx - delta(s, l.u, h.u) * R) / t; l.vy = (2 * up) / t; a.g = (2 * up) / (t * t); a.end = t; l.on = 'wall'; } // rises to exactly there and takes hold
-  else { const v = aimY < 0 ? T.throwDown : T.throwFwd; l.vx = h.face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35); l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2); }
+  else { const v = aimY < 0 ? T.throwDown : T.throwFwd; l.vx = h.face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35); l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2); if (aimY === 0) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break; }
   return [l, a];
 }
 function throwLump(w: World, m: Mind) {
