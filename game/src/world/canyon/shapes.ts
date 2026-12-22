@@ -16,7 +16,8 @@ export function skin(n: number, m: number, f, o: { shut?: boolean; push?; flip?:
 }
 /** Shade and tint by hand: f(x, y, z, normal y, band) gives a number or [r, g, b]. */
 export function tone(g: BufferGeometry, f): BufferGeometry { const P = g.attributes.position, N = g.attributes.normal, B = g.attributes.band, c = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const v = f(P.getX(i), P.getY(i), P.getZ(i), N.getY(i), B ? B.getX(i) : 0); c.set(Array.isArray(v) ? v : [v, v, v], i * 3); } g.setAttribute('color', new BufferAttribute(c, 3)); return g; }
-export const shift = (g, by) => { const a = g.attributes.band.array; for (let i = 0; i < a.length; i++) a[i] += by; return g; };
+/** Where he walks, the top lies on the rules' own line: what is left of the dents there is a fifth. */
+export function settle(g: BufferGeometry, path: [number, number][]) { const P = g.attributes.position, N = g.attributes.normal, at = (x) => { let k = 0; while (k < path.length - 2 && x > path[k + 1][0]) k++; const [a, b] = [path[k], path[k + 1]]; return a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1]); }; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (N.getY(i) < 0.7 || x < path[0][0] || x > path[path.length - 1][0]) continue; const l = at(x), d = y - l; if (abs(d) < 0.3) P.setY(i, l + d * (1 - 0.82 * step(1.2, 0.85, abs(z)))); } g.computeVertexNormals(); return g; }
 
 // ---- the ground: two blocks of layered clay with the gap between them
 const FRONT = 1.7, THICK = [0.52, 1.3, 2.1], bulge = (b) => { b -= AT.ground; let h = 0; for (const t of THICK) h -= 0.07 * step(-0.02, 0.05, b - t); return h; };
@@ -52,7 +53,7 @@ export function rock() {
     const i = INNER(max(a, -0.75)), o = max(i + 0.12, OUTER(max(a, -0.75))), w = r < i ? 1.15 * (r - h) / (i - h) : r < o ? 1.15 + 0.65 * (r - i) / (o - i) : 1.8 + r - o, y = ROCK.y + sin(a) * r; return [ROCK.x - cos(a) * r, y, z, AT.rock + 6 - w]; };
   // the craters: put where the painting has them, on whatever part of the rock is seen there
   craters.length = 0; for (const [px, py, r] of CRATER) { let best = null, far = 1e9; for (let i = 0; i <= 120; i++) for (let j = 12; j < 60; j++) { const p = f(i / 120, j / 88), s = at(px, py, p[2]), d = hypot(p[0] - s[0], p[1] - s[1]) - p[2] * 0.02; if (d < far) { far = d; best = p; } } craters.push([best[0], best[1], best[2], r]); }
-  const g = skin(230, 88, f, { push: (x, y, z, b) => { const e = b - AT.rock, soft = step(0, 0.5, 6 - e); let h = soft * 0.17 * noise(x / 1.5, y / 1.5, z / 1.5) + soft * 0.1 * fbm(x * 1.35, y * 1.35, z * 1.35, 4) - 0.06 * step(-0.02, 0.06, e - 4.22) - 0.05 * step(-0.02, 0.06, e - 4.92); for (const [cx, cy, cz, r] of craters) { const d = hypot(x - cx, y - cy, (z - cz) * 0.4) / r; h += -0.26 * exp(-(d ** 2.4)) + 0.03 * exp(-(((d - 1.35) / 0.35) ** 2)); } return h; } });
+  const g = skin(200, 78, f, { push: (x, y, z, b) => { const e = b - AT.rock, soft = step(0, 0.5, 6 - e); let h = soft * 0.17 * noise(x / 1.5, y / 1.5, z / 1.5) + soft * 0.1 * fbm(x * 1.35, y * 1.35, z * 1.35, 4) - 0.06 * step(-0.02, 0.06, e - 4.22) - 0.05 * step(-0.02, 0.06, e - 4.92); for (const [cx, cy, cz, r] of craters) { const d = hypot(x - cx, y - cy, (z - cz) * 0.4) / r; h += -0.26 * exp(-(d ** 2.4)) + 0.03 * exp(-(((d - 1.35) / 0.35) ** 2)); } return h; } });
   return tone(g, (x, y, z) => { let s = 1 - 0.4 * exp(-(((y - 0.8) / 0.22) ** 2)); for (const [cx, cy, cz, r] of craters) s *= 1 - 0.75 * exp(-((hypot(x - cx, y - cy, (z - cz) * 0.4) / r / 0.8) ** 4)); const a = Math.atan2(y - ROCK.y, ROCK.x - x), into = FACE - 0.1 - z; if (into > 0 && hypot(x - ROCK.x, y - ROCK.y) < hole(a) * 1.12) s *= exp(-into * 2.6); return s; });
 }
 /** The way in: smooth, round, and it bends away into the dark. */
@@ -62,8 +63,8 @@ export function tunnel() { const g = skin(70, 24, (u, t) => { const a = u * 2 * 
 export interface Hill { z: number; crest: [number, number][]; /** units: how thick its clays are, how far it comes toward us */ size?: number; out?: number; seed: number; cols?: number }
 export function hill(h: Hill) {
   const pts = h.crest.map(([x, y]) => at(x, y, h.z)), y = line(pts as never), x0 = pts[0][0], x1 = pts[pts.length - 1][0], k = h.size ?? 1, out = h.out ?? 2.4;
-  const g = skin(h.cols ?? 130, 30, (u, t) => { const x = mixf(x0, x1, u), c = y(x), s = t * 1.25 - 0.25; let z, d; if (s < 0) { z = h.z + s * 14; d = s * s * 10; } else { d = 11 * s ** 1.35; z = h.z + out * (1 - exp(-s * 3.2)) + s * 1.2; } const w = d / k; return [x, c - d, z, AT.hill + (s < 0 ? 0.02 : w * (1 + 0.45 * noise(x * 0.16 / k + h.seed, w * 0.25, 2)) + 0.12 * noise(x * 0.5, w, h.seed))]; }, { flip: true, push: (x, yy, z, b) => 0.35 * noise(x * 0.22, yy * 0.25, z * 0.2 + h.seed) * min(1, k) * step(0.3, 1.6, b - AT.hill) + 0.1 * noise(x * 0.7, yy * 0.8, z * 0.7) });
-  return tone(g, () => 1);
+  const g = skin(h.cols ?? 110, 30, (u, t) => { const x = mixf(x0, x1, u), c = y(x), s = t * 1.25 - 0.25; let z, d; if (s < 0) { z = h.z + s * 14; d = s * s * 10; } else { d = 11 * s ** 1.35; z = h.z + out * (1 - exp(-s * 3.2)) + s * 1.2; } const w = d / k; return [x, c - d, z, AT.hill + (s < 0 ? 0.02 : w * (1 + 0.45 * noise(x * 0.16 / k + h.seed, w * 0.25, 2)) + 0.12 * noise(x * 0.5, w, h.seed))]; }, { flip: true, push: (x, yy, z, b) => 0.35 * noise(x * 0.22, yy * 0.25, z * 0.2 + h.seed) * min(1, k) * step(0.3, 1.6, b - AT.hill) + 0.1 * noise(x * 0.7, yy * 0.8, z * 0.7) });
+  return tone(g, (x, yy, z, ny, b) => { const e = step(0.5, 2.6, (b - AT.hill) * Math.min(1.4, k)); return [1 - 0.5 * e, 1 - 0.42 * e, 1 - 0.28 * e]; }); // lower down it sinks into cool shade
 }
 /** The mountain with three stalks. */
 export function peak(z = -56) {

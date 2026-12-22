@@ -24,7 +24,9 @@ export const area: Area = {
     add(face(), clay()); add(deep(), clay(true)); k.root.add(shaft(), dust()); const E = eye(k.root), S = small(k.root); (window as any).__cave = { eye: E, force: (n) => { E.S.force = n; }, U }; let sun; k.stage.scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow) sun = o; });
     return {
       // he is lit by the shaft when he stands in it, and by next to nothing when he does not: his light is changed here, and the rock's lamp put back in update()
-      live(w, L) { const h = w.hero, m = massOf(w), y = h.y + 0.45 * (1 - 0.7 * h.squash), hid = m && m.shell === 'cave' && m.x < h.u && h.u - m.x < 1.5 && y < m.y + 1 ? 1 - Math.max(0, h.u - m.x - 1) * 2 : 0, to = Math.min(1, beamAt(h.u, y) * 2.6) * (1 - 0.75 * hid) * U.open.value; lit += (to - lit) * 0.25; L.key.power = 1.9 + 3.3 * lit; L.rim.power = 0.5 + 0.9 * lit; L.sky.hero = 0.62 + 0.2 * lit; },
+      live(w, L) {
+        const z = k.stage.camera.position.z; L.focus.near = [z - 9.2, z - 4.7]; L.focus.far = [z + 2.6, z + 8.8]; S.near.visible = z < 19; S.near.position.y = z < 16 ? -0.4 : 0; // the softness goes with the camera, which stands further back on a phone held upright
+         const h = w.hero, m = massOf(w), y = h.y + 0.45 * (1 - 0.7 * h.squash), hid = m && m.shell === 'cave' && m.x < h.u && h.u - m.x < 1.5 && y < m.y + 1 ? 1 - Math.max(0, h.u - m.x - 1) * 2 : 0, to = Math.min(1, beamAt(h.u, y) * 2.6) * (1 - 0.75 * hid) * U.open.value; lit += (to - lit) * 0.25; L.key.power = 1.9 + 3.3 * lit; L.rim.power = 0.5 + 0.9 * lit; L.sky.hero = 0.62 + 0.2 * lit; },
       update(w, f) { sun.intensity = base.power; E.update(w, f); S.update(w, f); const h = w.hero, m = massOf(w); U.t.value = f.t; U.hero.value.set(h.u, h.y + 0.42, 0, 0.36); if (m && m.shell === 'cave') U.mass.value.set(m.x, m.y + m.r * 0.93, 0, m.r); else U.mass.value.x = 99; },
     };
   },

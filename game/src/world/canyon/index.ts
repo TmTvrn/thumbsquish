@@ -13,23 +13,23 @@ import { dice, join, noise, planted, rope, spots, v3 } from '../sculpt';
 import { AT, clays, THUD } from './clay';
 import { bridge, DIP, LOAD, ropeMat, stiff, woodMat } from './bridge';
 import { sag, shell, things } from './level';
-import { ground, hanging, hill, peak, plate, rock, shift, stone, tone, tunnel } from './shapes';
+import { ground, hanging, hill, peak, plate, rock, settle, stone, tone, tunnel } from './shapes';
 import { sky } from './sky';
 import { at, EYE } from './trace';
 
 const look: Look = {
-  key: { dir: [-0.74, 0.6, 0.26], color: '#ffcd9c', power: 4.7 }, rim: { dir: [0.75, 0.3, -0.5], color: '#7f9fc4', power: 0.8 }, sky: { up: '#8f9ac0', down: '#94584c', power: 1.3, hero: 1.35 },
+  key: { dir: [-0.74, 0.6, 0.26], color: '#ffcd9c', power: 4.7 }, rim: { dir: [0.75, 0.3, -0.5], color: '#7f9fc4', power: 0.8 }, sky: { up: '#8f9ac0', down: '#94584c', power: 1.45, hero: 1.3 },
   env: { up: '#4a6a7c', mid: '#a98478', down: '#5a2a1e', power: 0.45, cards: [{ dir: [-0.7, 0.62, 0.42], size: [0.5, 0.5], color: '#ffd09a', power: 14 }, { dir: [0.8, 0.4, 0.3], size: [0.8, 1.2], color: '#6f9cb8', power: 1.2 }] },
   fog: { color: '#6a5c62', near: 18, far: 108 }, back: '#6e5a5c', focus: { near: [10.5, 14.5], far: [23, 52], size: 0.0135 }, bloom: { power: 0.25, from: 1.1 }, exposure: 1, vignette: 0.5,
 };
-const OCHRE = '#8e5426', BRICK = '#8a4038', OX = '#642e32';
+const OCHRE = '#8e5426', BRICK = '#8a4038', OX = '#703539';
 const near = () => clays([
   { to: 0.52, layer: 'ochre', tint: OCHRE, size: 2.3, rough: 0.44 }, { to: 1.3, layer: 'brick', tint: BRICK, size: 2.3, rough: 0.66 }, { to: 2.1, layer: 'oxblood', tint: OX, size: 2.3, rough: 0.7 }, { to: 10, layer: 'oxblood', tint: '#54282b', size: 2.3, rough: 0.75 },
-  { to: AT.ledge + 0.3, layer: 'ochre', tint: '#d68a48', size: 2.3, rough: 0.46 }, { to: AT.ledge + 10, layer: 'brick', tint: '#d87c42', size: 2.3, rough: 0.55 },
+  { to: AT.ledge + 0.3, layer: 'ochre', tint: '#d68a48', size: 2.3, rough: 0.46 }, { to: AT.ledge + 10, layer: 'brick', tint: '#e88e58', size: 2.3, rough: 0.55 },
   { to: AT.rock + 3.05, layer: 'brick', tint: '#9a4a38', size: 2.3, rough: 0.6 }, { to: AT.rock + 4.2, layer: 'brick', tint: '#85382f', size: 2.3, rough: 0.62 }, { to: AT.rock + 4.9, layer: 'ochre', tint: '#ab6a30', size: 2.3, rough: 0.55 }, { to: AT.rock + 19, layer: 'brick', tint: '#92392c', size: 2.3, rough: 0.62 },
-], { pits: 1, top: '#c67a48' });
+], { pits: 1, top: '#d2905f' });
 const far = () => clays([
-  ...[['#a8684a', 0.3], ['#73403a', 0.85], ['#985c46', 1.15], ['#653839', 1.95], ['#83504a', 2.3], ['#5a353a', 3.4], ['#6e4445', 3.8], ['#4c3138', 19]].map(([tint, to], i) => ({ to: AT.hill + to, layer: i % 2 ? 'oxblood' : 'brick', tint, size: 9, rough: 0.85 })),
+  ...[['#9c6048', 0.2], ['#744440', 0.85], ['#84524a', 1.15], ['#58353a', 1.95], ['#664246', 2.3], ['#4e323a', 3.4], ['#5a3c42', 3.8], ['#442e38', 19]].map(([tint, to], i) => ({ to: AT.hill + to, layer: i % 2 ? 'oxblood' : 'brick', tint, size: 9, rough: 0.85 })),
   ...[['#966a5e', 2.6], ['#b07c56', 3.5], ['#8a5a52', 5.0], ['#ab7655', 6.1], ['#80544f', 7.6], ['#a87050', 8.7], ['#74504f', 40]].map(([tint, to], i) => ({ to: AT.peak + to, layer: i % 2 ? 'ochre' : 'brick', tint, size: 14, rough: 0.85 })),
 ], { far: true, seam: 0.6 });
 
@@ -45,12 +45,11 @@ export const area: Area = {
   async build(k) {
     const { root } = k, put = (g, m, cast = true) => { const q = new Mesh(g, m); q.castShadow = cast; q.receiveShadow = true; q.frustumCulled = false; root.add(q); return q; }, d = dice(11);
     // ---- clay
-    const [left, right] = ground(), big = rock(), h1 = hanging(-2.57, 2.39, 1.69, 1.0, 0.98, 1), h2 = hanging(1.27, 3.79, 1.38, 0.95, 0.96, 2); put(join([left, right, big, h1, h2]), near());
-    put(tunnel(), matter({ layer: 'brick', tint: '#26262e', size: 2.6, bump: 0.5, rough: 0.6, vertexColors: true }), false);
+    const [left, right] = ground().map((g, i) => settle(g, shell.ledges.find((l) => l.id === ['ground', 'far'][i]).path)), big = rock(), h1 = hanging(-2.57, 2.39, 1.69, 1.0, 0.98, 1), h2 = hanging(1.27, 3.79, 1.38, 0.95, 0.96, 2); put(join([left, right, big, h1, h2]), near());
+    put(tunnel(), matter({ layer: 'brick', tint: '#343742', size: 2.6, bump: 0.5, rough: 0.6, vertexColors: true }), false);
     // ---- far away
-    const X = (n) => Array.from({ length: 1 }, () => n);
     const hills = [
-      hill({ z: -11, seed: 1, size: 1.0, cols: 170, crest: [[-900, 330], [-640, 372], [-430, 335], [-200, 362], [0, 357], [90, 356], [200, 351], [300, 352], [360, 364], [430, 398], [500, 423], [560, 437], [630, 440], [700, 428], [770, 402], [840, 379], [900, 372], [970, 373], [1080, 392], [1250, 420], [1420, 385], [1600, 400], [1900, 360]] }),
+      hill({ z: -11, seed: 1, size: 1.6, cols: 170, crest: [[-900, 330], [-640, 372], [-430, 335], [-200, 362], [0, 357], [90, 356], [200, 351], [300, 352], [360, 364], [430, 398], [500, 423], [560, 437], [630, 440], [700, 428], [770, 402], [840, 379], [900, 372], [970, 373], [1080, 392], [1250, 420], [1420, 385], [1600, 400], [1900, 360]] }),
       hill({ z: -19, seed: 4, size: 1.6, crest: [[-700, 330], [-400, 300], [-150, 345], [0, 372], [200, 400], [330, 408], [430, 400], [520, 392], [600, 372], [660, 364], [730, 368], [800, 376], [900, 372], [1000, 380], [1150, 350], [1350, 372], [1600, 330], [1900, 360]], out: 6 }),
       hill({ z: -28, seed: 7, size: 2.0, crest: [[-700, 320], [-350, 290], [-120, 330], [60, 330], [220, 340], [330, 338], [400, 326], [470, 308], [540, 300], [600, 296], [680, 302], [760, 322], [840, 340], [960, 342], [1100, 316], [1300, 330], [1550, 290], [1900, 330]], out: 8 }),
       hill({ z: -42, seed: 9, size: 3, crest: [[-600, 300], [-300, 268], [-100, 296], [0, 280], [40, 278], [110, 300], [220, 306], [330, 306], [420, 296], [520, 304], [640, 326], [800, 340], [1000, 330], [1200, 296], [1400, 312], [1650, 270], [1900, 300]], out: 10 }),
@@ -77,10 +76,10 @@ export const area: Area = {
     const seeds = drifters([[960, 110, -4.5, 1.15], [912, 158, -4.8, 1.0]].map(([px, py, z, s]) => { const p = at(px, py, z); return { x: p[0], y: p[1], z, s }; }).concat([{ x: -6.6, y: 4.1, z: -1.4, s: 0.9 }, { x: -10.4, y: 3.2, z: -1.2, s: 1 }]), 'seed');
     const some = (g, n, keep, seed) => spots(g, n, keep, seed), patch = (list) => (s) => { let v = 0; for (const [x, z, rx, rz] of list) v = Math.max(v, 1 - Math.hypot((s.p.x - x) / rx, (s.p.z - z) / rz)); return v > 0.12 * noise(s.p.x * 5, s.p.z * 5) + 0.15; };
     const flat = (s) => s.n.y > 0.75, L = patch([[-4.9, -1.5, 1.35, 0.9], [-3.6, -1.7, 0.9, 0.3], [-2.4, -1.9, 1.3, 0.5], [-3.65, 0.55, 0.6, 0.12], [1.55, -1.6, 0.95, 0.6], [2.15, -1.1, 0.35, 0.35], [2.2, 0.8, 0.3, 0.2], [-8.6, -1.8, 1.6, 0.6], [-11.6, -1.5, 1.5, 0.6], [-6.6, -2.0, 0.9, 0.3], [-0.3, -2.1, 0.8, 0.25]]), R = patch([[7.1, 0.75, 0.42, 0.28], [7.35, -0.8, 0.5, 0.35], [8.2, -1.05, 0.5, 0.2], [8.9, -0.95, 0.35, 0.14], [9.35, -0.95, 0.25, 0.12], [11.7, -0.95, 0.7, 0.18], [13.2, -1.0, 0.9, 0.25]]), T1 = (cx, cz, r, seed) => (s) => s.n.y > 0.8 && Math.hypot((s.p.x - cx) / r, (s.p.z - cz) / 0.85) < 0.95 && s.p.z < 0.42 + 0.3 * noise(s.p.x * 3, seed) && noise(s.p.x * 2.2, s.p.z * 2.2, seed) > -0.45;
-    const e = (s) => s.band - AT.rock, rockMoss = (s) => { const v = e(s), a = Math.atan2(s.p.y - 1.95, 10.5 - s.p.x); if (s.p.z < -3.4) return false; const seam = Math.abs(v - 4.17 - 0.05 * noise(a * 6, 1)) < 0.055 + 0.06 * (noise(a * 9, 4) + 0.4) && a < 1.14 && a > 0.1, tuft = Math.hypot(s.p.x - at(1183, 196, -1.1)[0], s.p.y - at(1183, 196, -1.1)[1]) < 0.2, crown = s.p.z < -2.45 + 0.35 * noise(a * 7, 2) && s.p.z > -3.3 && a > 0.78 && noise(a * 3.1, 8, s.p.z) > -0.22; return seam || tuft || crown; };
+    const e = (s) => s.band - AT.rock, rockMoss = (s) => { const v = e(s), a = Math.atan2(s.p.y - 1.95, 10.5 - s.p.x); if (s.p.z < -3.4) return false; const seam = Math.abs(v - 4.17 - 0.05 * noise(a * 6, 1)) < 0.055 + 0.06 * (noise(a * 9, 4) + 0.4) && a < 1.14 && a > 0.1, tuft = Math.hypot(s.p.x - at(1183, 196, -1.1)[0], s.p.y - at(1183, 196, -1.1)[1]) < 0.2, crown = s.p.z < -2.45 + 0.35 * noise(a * 7, 2) && s.p.z > -3.3 && a > 0.78 && noise(a * 3.1, 8, s.p.z) > -0.08; return seam || tuft || crown; };
     const near1 = [...some(left, 9000, (s) => flat(s) && L(s), 3), ...some(right, 4200, (s) => flat(s) && R(s), 4), ...some(h1, 420, T1(-2.57, 0, 1.6, 1), 5), ...some(h2, 340, T1(1.27, 0, 1.3, 2), 6), ...some(big, 15000, rockMoss, 7)];
-    const greens = [moss(near1, { size: [0.12, 0.24], seed: 1 }), moss(some(hills[0], 420, (s) => { const p = s.p, X = p.x; return s.band < AT.hill + 0.45 && s.n.y > 0.3 && ((X > at(365, 0, -11)[0] && X < at(545, 0, -11)[0]) || (X > at(630, 0, -10)[0] && X < at(735, 0, -10)[0]) || noise(X * 0.35, 3) > 0.34); }, 8), { size: [0.13, 0.3], seed: 2 }), moss(some(lensGeo, 420, (s) => s.n.y > -0.1 && [[60, 0.95], [350, 0.45], [1300, 0.7]].some(([px, r]) => Math.abs(s.p.x - at(px, 0, 7.5)[0]) < r), 9), { size: [0.12, 0.22], seed: 3 })];
-    const life = [beast, plants, seeds, ...greens]; for (const b of life) root.add(b.root);
+    const greens = [moss(near1, { size: [0.12, 0.24], seed: 1 }), moss(some(hills[0], 1050, (s) => { const p = s.p, X = p.x; return s.band < AT.hill + 0.42 && s.n.y > 0.3 && noise(X * 0.55 + 4, p.z * 0.9, 6) > -0.02 && ((X > at(365, 0, -11)[0] && X < at(545, 0, -11)[0]) || (X > at(630, 0, -10)[0] && X < at(735, 0, -10)[0]) || noise(X * 0.35, 3) > 0.34); }, 8), { size: [0.13, 0.27], seed: 2 }), moss(some(lensGeo, 420, (s) => s.n.y > -0.1 && [[60, 0.95], [350, 0.45], [1300, 0.7]].some(([px, r]) => Math.abs(s.p.x - at(px, 0, 7.5)[0]) < r), 9), { size: [0.12, 0.22], seed: 3 })];
+    const life = [beast, plants, seeds, ...greens]; for (const b of life) root.add(b.root); for (const g of greens.slice(1)) g.root.traverse((q) => { q.castShadow = false; }); // too far or too near for their shadows to be seen
     const air = await sky(); root.add(...air.root); let dip = 0, was = [0, 0];
     return { update(w, f) {
       const h = w.hero, m = massOf(w), dt = f.dt; air.update(k.stage.camera.position, f.t); stroll(beast, w, dt); fall += (-thud * 190 - fall * 5) * dt; thud = Math.max(-0.014, Math.min(0.014, thud + fall * dt)); THUD.value = thud; dish.position.y = (w.groups.dish?.dy ?? 0) + thud; for (const b of life) b.update(w, f);

@@ -60,7 +60,7 @@ const finish = (P, I, K, Q) => { const g = new BufferGeometry(); g.setAttribute(
 
 /** The left end of the wall deep inside, where the daylight starts: x at a height. */
 const torn = (y) => at(264, 0, -2.4)[0] + 0.1 * noise(y * 2.3, 7) + 0.07 * noise(y * 6, 2) + 0.12 * (y - 1) * (y > 1 ? -1.4 : 0.6);
-export const pits = [{ x: from.u, y: from.y + 0.62, r: 0.56, cold: 0 }, { x: out.u + 0.12, y: out.y + 0.66, r: 0.72, cold: 1 }];
+export const pits = [{ x: from.u - 0.35, y: from.y + 0.62, r: 0.56, cold: 0 }, { x: out.u + 0.62, y: out.y + 0.66, r: 0.72, cold: 1 }];
 /** The wall deep inside: craggy, nearly black, wet; two round side tunnels go on from it. */
 export function deep() {
   const P = [], K = [], Q = [], I = [], x1 = 11, y0 = -4.4, y1 = 6.4, c = 0.085, ny = Math.round((y1 - y0) / c), nx = Math.round((x1 + 6.5) / c);
@@ -87,5 +87,5 @@ export function clay(inside = false) {
   const patch = more.z, floor = inside ? float(0) : more.y; m.roughnessNode = clamp(float(inside ? 0.82 : 0.62).sub(patch.mul(0.2)).sub(floor.mul(0.3)).add(t.a.sub(0.5).mul(0.3)), 0.14, 1); m.clearcoatNode = clamp(patch.mul(0.55).add(inside ? 0.02 : 0.12).mul(float(1).sub(floor.mul(0.85))), 0, 1); m.clearcoatRoughnessNode = float(inside ? 0.24 : 0.27); m.specularIntensityNode = inside ? float(0.35) : float(0.8).sub(floor.mul(0.55));
   // small glints where it is wet: they belong to the picture, not to a lamp, so they stay when the camera moves
   const shine = (x, y, z, q) => pow(dot(N, vec3(x, y, z).normalize()).max(0), q), wetSpot = more.w, glints = inside ? lin('#8f9cd8').mul(shine(0.05, 0.5, 0.86, 48)).mul(wetSpot).mul(k.z).mul(0.8).mul(float(1).sub(beam(p).mul(4)).max(0)) : mix(vec3(1, 0.62, 0.48), vec3(1, 0.8, 0.72), wetSpot).mul(shine(-0.2, 0.72, 0.66, 60)).mul(wetSpot.mul(0.75).add(0.08)).mul(k.z).add(lin('#a9a4e0').mul(shine(-0.05, 0.8, 0.6, 40)).mul(wetSpot.add(0.12)).mul(floor).mul(k.z).mul(1.1));
-  m.emissiveNode = glints.add(sunOn(inside ? c.mul(0.13) : c, N, inside ? 0.05 : floor.mul(0.55).add(0.3))).add(inside ? mix(lin('#1c3f6e'), lin('#5f9cc8'), more.y).mul(pow(more.y, 2)).mul(0.36).mul(t.a.add(0.4)) .add(U.sun.mul(more.x).mul(t.a.add(0.3)).mul(U.open).mul(1.7)) : vec3(0)); return m;
+  m.emissiveNode = glints.add(sunOn(inside ? c.mul(0.13) : c, N, inside ? 0.05 : floor.mul(0.8).add(0.3))).add(inside ? mix(lin('#1c3f6e'), lin('#5f9cc8'), more.y).mul(pow(more.y, 2)).mul(0.36).mul(t.a.add(0.4)) .add(U.sun.mul(more.x).mul(t.a.add(0.3)).mul(U.open).mul(1.7)) : vec3(0)); return m;
 }

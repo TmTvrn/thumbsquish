@@ -14,8 +14,8 @@ const L = (id: string, path: [number, number][], more = {}) => ({ id, path, dept
 export const roof: [number, number][] = [[-6.6, 2.1], [-5.6, 2.13], [-4.75, 1.98], [-4.3, 1.75], [-3.85, 1.49], [-3.3, 1.32], [-2.3, 1.22], [-1.3, 1.33], [0.1, 1.33], [1, 1.29], [2.4, 1.18], [3, 0.95], [3.6, 0.63], [4.2, 0.45], [4.9, 0.54], [5.55, 0.82], [6.1, 0.92], [6.6, 0.7]];
 export const shell: Shell = land('cave', {
   floor: -5, ledges: [L('way', line(floors.way, -7.2, 6.9)), L('up', line(floors.up, 1.4, 8.6)), L('low', line(floors.low, -3.5, 1.5))],
-  blocks: [B('left', -9, -6.3, -2, 9), B('right', 6.75, 9, -2, 2.1), ...roof.slice(1).map(([x, y], i) => B(`roof${i}`, roof[i][0], x, (y + roof[i][1]) / 2, 2.0))],
+  blocks: [B('left', -9, -6.3, -2, 9), B('right', 6.75, 9, -2, 2.1), B('up', 8.3, 10.5, 2.1, 9), ...roof.slice(1).map(([x, y], i) => B(`roof${i}`, roof[i][0], x, (y + roof[i][1]) / 2, 2.0))],
 });
 export const things: ThingDef[] = [{ id: 'check-cave', kind: 'check', shell: 'cave', u: -2.6, y: 0 }];
-/** Where he comes in, and the way on to the shore. */
-export const from = { u: -3.6, y: 0.02 }, out = { u: 6.2, y: -0.98 };
+/** Where he comes in, and the way on to the shore. `out` is close enough to the end wall that he reaches it with his mass jammed in front of him; the drawn holes (rock.ts, `pits`) lie deeper in, so they stand further out to look right. */
+export const from = { u: -3.6, y: 0.02 }, out = { u: 5.7, y: -0.98 };
