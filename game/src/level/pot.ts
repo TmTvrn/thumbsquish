@@ -51,7 +51,7 @@ const out: Shell = {
     // closed all round, with a hole in its wall: the other end of the handle, which is hollow
     o.block('nook0', DOOR, 0.3, 0.6, 12.0, 13.7, 'fired', 'shard'), o.block('nook1', DOOR, 3.8, 4.1, 12.0, 13.7, 'fired', 'shard'), o.block('nook2', DOOR, 0.3, 4.1, 13.7, 13.95, 'fired', 'shard'),
     // under the handle: a gap of 0.2, for the last pinch alone
-    o.block('low0', HANDLE, 0.5, 0.8, 7.3, 8.9, 'fired', 'brick'), o.block('low1', HANDLE, 3.4, 3.9, 7.5, 8.9, 'fired', 'brick'), o.block('low2', HANDLE, 0.5, 3.9, 8.9, 9.1, 'fired', 'brick'),
+    o.block('low0', HANDLE, 0.5, 0.8, 7.3, 8.9, 'fired', 'brick'), o.block('low1', HANDLE, 3.4, 3.9, 7.5, 8.9, 'fired', 'brick'), o.block('low2', HANDLE, 0.5, 3.9, 8.9, 9.1, 'fired', 'brick'), o.block('low3', HANDLE, 0.5, 3.9, 6.75, 7.28, 'fired', 'none'), // and a floor you cannot jump up through, or somebody fat would be in there and never fit the door
     // the neck. The first collar is whole: the only way past it is inside, where she is. The second has one bite out of it, half a turn from where he comes out
     ...[0, 1].map((k) => ({ id: `collarA${k}`, u0: k * Math.PI, u1: (k + 1) * Math.PI, y0: 17.8, y1: 18.2, depth: 1.05, clay: 'fired' as const, look: 'collar' })), { id: 'collarB', u0: BITE + 0.25 - TAU, u1: BITE - 0.25, y0: 21.3, y1: 21.7, depth: 1.05, clay: 'fired', look: 'collar' },
     o.block('t1', 4.2, -0.4, 0.4, 18.2, 19.2, 'fired', 'shard', 0.9), o.block('t2', 1.2, -0.35, 0.35, 18.2, 20.1, 'fired', 'shard', 0.9), o.block('t3', 4.4, -0.4, 0.4, 21.7, 22.8, 'fired', 'shard', 0.9),
@@ -73,7 +73,7 @@ const inn: Shell = {
     n.arc('i12', -2.9, -1.98, 8.0), n.arc('i13', -1.7, -1.0, 9.0), n.arc('i14', -1.2, -0.36, 6.5),
   ],
   blocks: [ // a room for a small him: the gap under its front wall is 0.28, for three pinches or fewer
-    { id: 'room0', u0: -0.74, u1: -0.6, y0: 6.78, y1: 8.4, depth: 1.1, clay: 'fired', look: 'brick' }, { id: 'room1', u0: -1.24, u1: -1.14, y0: 6.5, y1: 8.4, depth: 1.1, clay: 'fired', look: 'brick' }, { id: 'room2', u0: -1.24, u1: -0.6, y0: 8.4, y1: 8.7, depth: 1.1, clay: 'fired', look: 'brick' },
+    { id: 'room0', u0: -0.74, u1: -0.6, y0: 6.78, y1: 8.4, depth: 1.1, clay: 'fired', look: 'brick' }, { id: 'room1', u0: -1.24, u1: -1.14, y0: 6.5, y1: 8.4, depth: 1.1, clay: 'fired', look: 'brick' }, { id: 'room2', u0: -1.24, u1: -0.6, y0: 8.4, y1: 8.7, depth: 1.1, clay: 'fired', look: 'brick' }, { id: 'room3', u0: -1.24, u1: -0.6, y0: 5.95, y1: 6.48, depth: 1.1, clay: 'fired', look: 'none' },
   ], bands: [],
 };
 

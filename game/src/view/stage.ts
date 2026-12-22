@@ -3,7 +3,7 @@ import { ACESFilmicToneMapping, Color, DirectionalLight, Group, HalfFloatType, H
 import * as TSL from 'three/tsl';
 import { clamp, damp, mix, smooth, wrap, type CamState, type Shell, type World, type Zone } from '../types';
 import { SUN, loadPrints } from './clay';
-import { place, wallAngle, wallR, WALK } from '../geom';
+import { delta, place, walkR, wallAngle, wallR, WALK } from '../geom';
 const { Fn, If, float, fract, renderOutput, screenUV, smoothstep, texture, uniform, vec2, vec4, dot, sin } = TSL as any;
 
 /**
@@ -117,7 +117,9 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
       const h = w.hero, shot = w.shot, at = shot ?? h, s = w.level.shells[at.shell], wide = clamp(1.35 / aspect, 1, 1.75), z = shot ? null : zoneAt(w);
       lead = snap ? h.face * 0.8 : damp(lead, h.mode === 'held' ? 0 : h.face * 0.8 + h.vx * 0.13, 1.6, dt); // units ahead of him, so we see where he is going
       dip = damp(dip, h.on || shot ? 0 : clamp((h.vy + 5.5) * 0.55, -4.2, 0), h.on ? 3 : 5, dt); // falling: look at where he will land
-      const u = shot ? shot.u : w.front ?? h.u + (s.flat ? lead : lead / Math.max(4, wallR(s, h.y))), a = s.flat ? u : wallAngle(s, u), zoom = z?.zoom ? (z.zoom > 3 ? z.zoom : 7.2 / z.zoom) : 7.2, view = fixed || (shot ? shot.view : zoom) * wide, y = shot ? shot.y : h.y + 1.5 * Math.min(1.3, view / 7.2 / Math.max(1, wide * 0.8)) + dip;
+      // whatever a scene wants to look at: if he is in it, he is in it whole, on a narrow screen too
+      let su = shot?.u ?? 0; if (shot && h.shell === at.shell) { const R = s.flat ? 1 : walkR(s, h.y), half = ((fixed || shot.view * wide) * aspect) / 2, d = delta(s, h.u, su) * R; if (Math.abs(d) < half + 1.2 && Math.abs(h.y + 0.5 - shot.y) < (shot.view * wide) / 2) su += (d - clamp(d, 0.5 - half, half - 0.5)) / R; }
+      const u = shot ? su : w.front ?? h.u + (s.flat ? lead : lead / Math.max(4, wallR(s, h.y))), a = s.flat ? u : wallAngle(s, u), zoom = z?.zoom ? (z.zoom > 3 ? z.zoom : 7.2 / z.zoom) : 7.2, view = fixed || (shot ? shot.view : zoom) * wide, y = shot ? shot.y : h.y + 1.5 * Math.min(1.3, view / 7.2 / Math.max(1, wide * 0.8)) + dip;
       const jump = snap || cam.shell !== at.shell || !!shot?.cut, rate = shot ? shot.rate ?? 2 : 7; cam.shell = at.shell;
       if (jump) { cam.a = a; cam.y = y; cam.view = view; } else { const d = s.flat ? a - cam.a : wrap(a - cam.a); cam.a += d * (1 - Math.exp(-dt * rate)); cam.y = damp(cam.y, y, shot ? rate : h.on ? 4 : h.vy < -4 ? 2.2 - (h.vy + 4) * 0.55 : 2.2, dt); if (!shot && h.mode !== 'lost') cam.y = clamp(cam.y, h.y - cam.view * 0.34, h.y + cam.view * 0.3); cam.view = damp(cam.view, view, shot ? rate : 1.6, dt); }
       cam.cut = s.side < 0 ? 1 : 0;

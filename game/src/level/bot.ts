@@ -9,8 +9,9 @@ import { FINIAL_RIM } from './kit';
 import { noInput, type Input, type Spot, type Thing, type World } from '../types';
 import { Doing, Nav, failKey, here, type Node } from './nav';
 import { far } from './play';
+import { taleOf } from './tale';
 
-export interface BotOptions { friends?: string[]; prints?: boolean | string[]; log?: (s: string) => void }
+export interface BotOptions { friends?: string[]; prints?: boolean | string[]; log?: (s: string) => void; /** Calls on the white lady once, after the first friend (for films). */ greet?: boolean; }
 type Think = Generator<Input, void, void>;
 
 /** Rooms with a low way in: how small he has to be. */
@@ -77,12 +78,14 @@ export function createBot(w: World, opt: BotOptions = {}) {
       const d = delta(sh(), FINIAL_RIM, h.u) * walkR(sh(), h.y), leap = w.flags.finale && d > 0.6 && d < 1.9 + 0.1 * h.vx; if (leap && h.on) { yield i({ x: 1 }); for (let s = 0; s < 0.36; s += DT) yield i({ x: 1, jump: true }); continue; } yield i({ x: 1, squash: !!h.on });
     }
   }
+  function* greet(): Think { const f = things('finial')[0], met = () => taleOf(w).seen.has('meeting'); for (let n = 0; n < 6 && !met(); n++) { yield* go('the white lady', (q) => at(f, 1.3)(q), { until: met, guess: guess([f]) }); for (let s = 0; s < 6 && !met() && at(f, 2)(here(w)); s += DT) yield i(); } yield* free(); }
   function* brain(): Think {
-    yield* free(); log('awake');
+    yield* free(); log('awake'); let calls = !!opt.greet;
     for (let high = false; ; ) {
+      if (calls && w.friends.length) { calls = false; yield* greet(); }
       const f = things('friend').filter(wantsFriend), p = things('print').filter(wantsPrint).filter((t) => !missed.has(t.def.id) && (high || t.shell === 'in' || t.y < 18)), all = [...f, ...p]; if (!all.length) { if (high) break; high = true; yield* neck(); continue; }
       const ok = (t: Thing) => (t.def.who === 'crust' ? (n: Node) => n.on === 'b0' || n.on === 'b3' : t.def.who === 'slice' ? (n: Node) => n.on === 's5' || n.on === 'scale' : t.def.who === 'cutout' ? at(t, 3.3) : at(t, SMALL[t.def.id] ? 3.4 : 1.2));
-      if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n)), { guess: guess(all.map((t) => (t.def.who === 'slice' ? w.things.find((x) => x.def.id === 'plate2')! : t))) }))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (SMALL[t.def.id]?.on === w.hero.on && Math.abs(units(t.u)) > 1.2) { yield* shed(SMALL[t.def.id].size); yield* go('the small room', at(t, 0.8), { keep: true }); yield* print(t); yield* go('out again', (n) => n.on !== SMALL[t.def.id].on, { keep: true }); } else if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
+      if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n)), { guess: guess(all.map((t) => (t.def.who === 'slice' ? w.things.find((x) => x.def.id === 'plate2')! : t))) }))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (SMALL[t.def.id]?.on === w.hero.on && Math.abs(units(t.u)) > 1.2) { yield* shed(SMALL[t.def.id].size); yield* go('the small room', at(t, 0.8), { keep: true }); yield* print(t); yield* go('out again', (n) => n.on !== SMALL[t.def.id].on && !at(t, 2.2, 1.4)(n), { keep: true }); /* not onto a lump of his own in there: whistled home it would make him too fat for the door */ } else if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
     }
     yield* rim(); log('on the shelf'); while (!w.flags.end) yield i({ x: w.hero.mode === 'held' ? 0 : 1 }); log('the end');
   }

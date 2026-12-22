@@ -7,7 +7,7 @@
 import type { World } from '../types';
 import { clamp, smooth } from '../types';
 import { delta, walkR } from '../geom';
-import { act, bump, cue, far, free, hold, shot, type Scene } from './play';
+import { act, bump, cue, far, free, hold, shot, tween, type Scene } from './play';
 import { once, play, type Tale } from './tale';
 import { FINIAL_RIM } from './kit';
 
@@ -37,7 +37,15 @@ export function finial(w: World, tale: Tale, dt: number) {
   if (h.mode === 'held' || h.mode === 'lost') return;
   // the white creeps out along the clay from her feet while he is near. What it does to him when his feet are in it is a rule of the game (sim)
   const level = h.shell === f.spot.shell && Math.abs(h.y - f.spot.y) < 1.6, close = level && d < 5.5; t.data.frost = clamp(((t.data.frost as number) ?? 0) + dt * (close ? 1.3 : -3), 0, 4.4);
+  // running, he goes past in front of her; standing, he makes room: two figures, not one
+  if (h.on && Math.abs(h.vx) < 1.2 && level && f.area !== 'rim') { const s = w.level.shells[h.shell], R = walkR(s, h.y), gap = beside(w, f.spot) * R; if (Math.abs(gap) > 0.01) h.u += clamp(gap, -2.4 * dt, 2.4 * dt) / R; }
   if (h.glaze >= 1 && h.on) play(tale, once(tale, 'meeting') ? meeting(w, tale) : finished(w, tale));
+}
+/** How far he would have to move (in radians) to stand next to her and not in her; 0: he does already. To the side where there is ground. */
+function beside(w: World, p: { u: number; y: number; on: string }, gap = 0.86) {
+  const h = w.hero, s = w.level.shells[h.shell], R = walkR(s, h.y), d = delta(s, h.u, p.u), room = gap / R; if (Math.abs(d) >= room) return 0;
+  const l = s.ledges.find((q) => q.id === p.on), a = l ? l.path[0][0] : 0, b = l ? l.path[l.path.length - 1][0] : 9, ring = b - a > 6, ok = (side: number) => ring || (side > 0 ? b - p.u : p.u - a) > room + 0.3 / R; let side = Math.sign(d) || h.face; if (!ok(side) && ok(-side)) side = -side;
+  return side * room - d;
 }
 
 /** She was there. Now she is here. */
@@ -55,9 +63,9 @@ function move(w: World, tale: Tale, area: string) {
 
 /** The first time costs nothing, and shows everything: what she does to him, and what she cannot stand. */
 function* meeting(w: World, tale: Tale): Scene {
-  const h = w.hero, f = tale.finial, s = w.level.shells[h.shell], both = { shell: h.shell, u: h.u + delta(s, f.spot.u, h.u) / 2, y: h.y + 0.95 };
-  hold(w, 'pretend'); h.glaze = 1; shot(w, both, 4.2, { rate: 3 }); cue(w, 'finished'); yield 2.6; // two lovely ornaments
-  cue(w, 'snore'); w.flags.snore = 1; yield 0.7; shot(w, { ...h, u: h.u + ((Math.sign(delta(s, h.u, f.spot.u)) || 1) * 0.95) / walkR(s, h.y), y: h.y + 0.6 }, 1.85, { rate: 4 }); yield 0.9; // the wheel shakes a little. We look only at him: she is outside the picture when she goes
+  const h = w.hero, f = tale.finial, s = w.level.shells[h.shell], from = h.u, slide = beside(w, f.spot, 1.3), both = { shell: h.shell, u: h.u + slide + delta(s, f.spot.u, h.u + slide) / 2, y: h.y + 0.95 };
+  hold(w, 'pretend'); h.glaze = 1; shot(w, both, 4.2, { rate: 3 }); cue(w, 'finished'); yield* tween(0.3, (k) => { h.u = from + slide * k; }); yield 2.3; // two lovely ornaments
+  cue(w, 'snore'); w.flags.snore = 1; yield 0.7; shot(w, { ...h, u: h.u + ((Math.sign(delta(s, h.u, f.spot.u)) || 1) * 0.62) / walkR(s, h.y), y: h.y + 0.6 }, 1.85, { rate: 4 }); yield 0.9; // the wheel shakes a little. We look only at him: she is outside the picture when she goes
   for (const g of [0.66, 0.3, 0]) { h.glaze = g; bump(w, 'crack', h, 1 - g); if (g === 0.3) act(w, 'peek'); yield 0.42; } w.flags.snore = 0; // ...and it all falls off him
   f.met = 1; f.unseen = 1; move(w, tale, f.area); act(w, 'wonder'); h.look = { ...both, y: h.y + 0.8 }; yield 0.7; shot(w, both, 5.4, { rate: 2.6 }); yield 1.7; free(w); // where is she?
 }
