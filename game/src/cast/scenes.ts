@@ -5,8 +5,10 @@ import { W, at, blob, child, crustMan, cutoutGirl, dashes, dot, hand, hatch, moo
 import { clamp, mix, smooth } from '../types';
 
 export interface At { dir: 1 | -1; i: number; n: number; /** length of the strip */ L: number; t: number; alive: number; /** 0..1 through this drawing's own moment (only `stay`) */ p: number; /** he is passing this very one */ here: boolean }
-export interface Back { L: number; n: number; d: number; t: number; alive: number; pos: number; dir: 1 | -1 }
-export interface Scene { how: 'travel' | 'stay'; frames: number; height: number; draw(q: number, a: At): Drawing; back?(b: Back): Drawing }
+/** Backgrounds that move have a few numbered versions (`which`: 0 is at rest), so that each is only worked out once. */
+export interface Now { L: number; n: number; d: number; beat: number; alive: number; pos: number; dir: 1 | -1 }
+export interface Back { L: number; n: number; d: number; /** the version asked for */ k: number }
+export interface Scene { how: 'travel' | 'stay'; frames: number; height: number; draw(q: number, a: At): Drawing; back?(b: Back): Drawing; which?(b: Now): number }
 export const flip = (d: Drawing, dir: number): Drawing => (dir > 0 ? d : d.map((s) => ({ ...s, p: s.p.map((v, i) => (i & 1 ? v : -v)) })));
 const ground = (L: number, y = 0): Drawing => { const n = Math.ceil(L / 1.7), d: Drawing = []; for (let i = 0; i < n; i++) { const a = -L / 2 + (i * L) / n, b = a + (L / n) * 0.93; d.push({ p: curve([a, y - 0.03, a + (b - a) * 0.35, y - 0.012 - 0.02 * Math.sin(i * 3), a + (b - a) * 0.7, y - 0.035, b, y - 0.015], 0.12), w: 0.022, d: 0.85 }); } return d; };
 const board = (L: number, y = 0): Drawing => [...ground(L, y), ...ground(L, y - 0.1).map((s) => ({ ...s, d: 0.55 }))];
@@ -20,7 +22,8 @@ export const SCENES: Record<string, Scene> = {
   goat: {
     how: 'travel', frames: 5, height: 1.9,
     draw(q, a) { const k = a.dir > 0 ? q : 1 - q + (2 * TREE) / a.L, j = journey(k); return flip(goat(j.pose, { leaf: j.leaf, chew: k > 0.6 ? Math.abs(Math.sin(k * 60)) : 0, tail: 0.5 + 0.5 * Math.sin(k * 40) }), a.dir); }, // coming from the other side, the leap starts later: there is only one tree
-    back({ L, n, d: w, pos, alive, dir }) { const d = ground(L), at = (dir > 0 ? L / 2 : L / 2 + 2 * TREE) / w - 0.5, f = (((dir > 0 ? pos - at : at - pos) % 1) + 1) % 1, bit = alive > 0.05 && f > 0.02 && f < 0.5 ? 0.15 + f * 1.7 : 0; for (let i = 0; i < n * 2; i++) d.push(...put(grass(i), -L / 2 + ((i + 0.3 + 0.4 * Math.abs(Math.sin(i * 7))) * L) / (n * 2), 0)); d.push(...put(tree(1.18, bit), TREE, 0)); return d; },
+    which({ L, d, pos, alive, dir }) { const at = (dir > 0 ? L / 2 : L / 2 + 2 * TREE) / d - 0.5, f = (((dir > 0 ? pos - at : at - pos) % 1) + 1) % 1; return alive > 0.05 && f > 0.02 && f < 0.5 ? 1 + Math.round(f * 24) : 0; }, // the branch, swinging after the bite
+    back({ L, n, k }) { const d = ground(L); for (let i = 0; i < n * 2; i++) d.push(...put(grass(i), -L / 2 + ((i + 0.3 + 0.4 * Math.abs(Math.sin(i * 7))) * L) / (n * 2), 0)); d.push(...put(tree(1.18, k ? Math.min(1, 0.15 + ((k - 1) / 24) * 1.7) : 0), TREE, 0)); return d; },
   },
   /** Just goats, for long walls and whole rings: running, all the way round. */
   herd: { how: 'travel', frames: 6, height: 1.6, draw: (q, a) => flip(goat(gallop(a.dir * q * a.n * 1.0 + a.i * 0.17), { tail: 0.5 + 0.5 * Math.sin(q * 90 + a.i) }), a.dir), back: ({ L, n }) => [...ground(L), ...Array.from({ length: n * 2 }, (_, i) => put(grass(i + 3), -L / 2 + ((i + 0.6) * L) / (n * 2), 0)).flat()] },
@@ -28,7 +31,8 @@ export const SCENES: Record<string, Scene> = {
   fish: {
     how: 'travel', frames: 6, height: 1.5,
     draw(q, a) { const ph = q * a.n * 2.4 + a.i, y = 0.75 + 0.3 * Math.sin(q * Math.PI * 4), s = Math.sin(ph * 3.1), d: Drawing = [], b = 0.09 * s; d.push({ p: curve([0.42, 0.0, 0.2, 0.17, -0.12, 0.12 + b * 0.4, -0.34, b]), w: W }, { p: curve([0.42, 0.0, 0.2, -0.15, -0.12, -0.11 + b * 0.4, -0.34, b]), w: W }, { p: curve([-0.32, b, -0.45, 0.13 + b * 2, -0.52, 0.17 + b * 2.4, -0.48, b * 2, -0.53, -0.16 + b * 2.4, -0.45, -0.12 + b * 2, -0.32, b]), w: W }, dot(0.27, 0.035, 0.026), { p: arc(0.12, 0, 0.13, 0.13, -1.1, 1.1), w: W * 0.8 }, { p: curve([0.1, 0.16, 0.0, 0.27, -0.1, 0.24, -0.1, 0.13]), w: W * 0.8 }); for (let i = 0; i < 4; i++) d.push({ p: arc(0.02 - i * 0.085, b * i * 0.12, 0.05, 0.075 - i * 0.01, -1.2, 1.2), w: W * 0.6, d: 0.75 }); return flip(at(d, 0, y, Math.cos(q * Math.PI * 4) * 0.25 * a.dir), a.dir); },
-    back({ L, t, alive }) { const d: Drawing = [], n = Math.ceil(L / 0.55); for (let i = 0; i < n; i++) { const x = -L / 2 + ((i + 0.5) * L) / n, u = 0.05 * Math.sin(t * 5 + i * 0.9) * alive; d.push({ p: curve([x - 0.25, 1.42 + u, x - 0.1, 1.5 + u, x + 0.06, 1.42 + u, x + 0.02, 1.35 + u]), w: W * 0.9 }); if (i % 3 === 1) d.push({ p: curve([x, 0, x + 0.06 + u, 0.18, x - 0.05 - u, 0.36, x + 0.05 + u * 2, 0.55]), w: W }, { p: arc(x + 0.25, 0.95 + ((i * 0.37 + t * 0.4 * alive) % 0.4), 0.035), w: W * 0.6 }); } return [...d, ...ground(L)]; },
+    which: ({ alive, beat }) => (alive > 0.3 ? 1 + (beat % 15) : 0),
+    back({ L, k }) { const t = k / 12, alive = k ? 1 : 0, d: Drawing = [], n = Math.ceil(L / 0.55); for (let i = 0; i < n; i++) { const x = -L / 2 + ((i + 0.5) * L) / n, u = 0.05 * Math.sin(t * 5 + i * 0.9) * alive; d.push({ p: curve([x - 0.25, 1.42 + u, x - 0.1, 1.5 + u, x + 0.06, 1.42 + u, x + 0.02, 1.35 + u]), w: W * 0.9 }); if (i % 3 === 1) d.push({ p: curve([x, 0, x + 0.06 + u, 0.18, x - 0.05 - u, 0.36, x + 0.05 + u * 2, 0.55]), w: W }, { p: arc(x + 0.25, 0.95 + ((i * 0.37 + t * 0.32 * alive) % 0.4), 0.035), w: W * 0.6 }); } return [...d, ...ground(L)]; },
   },
   /** Cranes with slow wings. Good high up on the neck. */
   birds: {
