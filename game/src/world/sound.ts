@@ -12,7 +12,7 @@ import air from './music/air.mp3?url';
 const ROUND = (38 * 4 * 60) / 92;
 export function createSound() {
   const kiln = new Kiln(); let ctx: AudioContext | null = null, band: Band | null = null, tune: AudioBuffer | null = null, out: GainNode, far: BiquadFilterNode, next = 0, stride = 0, seen = '', roll = 0, home = false;
-  const file = fetch(air).then((r) => r.arrayBuffer()).catch(() => null);
+  const file: Promise<ArrayBuffer | null> = air.startsWith('data:') ? Promise.resolve().then(() => Uint8Array.from(atob(air.slice(air.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer as ArrayBuffer) /* built into the page, where fetch may be forbidden */ : fetch(air).then((r) => r.arrayBuffer()).catch(() => null);
   return {
     unlock() {
       if (ctx) { if (ctx.state === 'suspended' && !document.hidden) void ctx.resume(); return; } ctx = new AudioContext({ latencyHint: 'interactive' }); band = new Band(ctx, kiln); band.scene = 'hush'; band.bloom(1, 0.01); out = ctx.createGain(); out.gain.value = 0; far = ctx.createBiquadFilter(); far.type = 'lowpass'; far.frequency.value = 14000; far.connect(out).connect(band.out);
