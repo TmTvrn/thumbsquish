@@ -62,7 +62,7 @@ function triggers(w: World, tale: Tale) {
 // ------------------------------------------------------------------ waking
 function* waking(w: World): Scene {
   const h = w.hero, up: Spot = { shell: 'shelf', u: 7, y: BOARDS[2] + 1.6 }; h.y = 0; h.on = 'pan'; h.onClay = 'wet'; hold(w, 'asleep');
-  shot(w, up, 7.5, { cut: true }); cue(w, 'night', up); yield 2.6; // the finished ones, in the moonlight
+  shot(w, { ...up, u: 5 }, 7.5, { cut: true }); cue(w, 'night', up); yield 0.1; shot(w, { ...up, u: 10.4 }, 7.2, { rate: 0.75 }); yield 2.9; // the finished ones, in the moonlight: past each of them, to the black one
   shot(w, { ...h, y: 1.4 }, 7, { cut: true }); yield 0.9; shot(w, { ...h, y: 0.7 }, 3.2, { rate: 0.9 }); yield 2.1; // and, far below, a lump
   act(w, 'wake'); cue(w, 'wake'); yield 4.4;
   act(w, 'wonder'); h.look = up; yield 0.9; shot(w, { shell: 'out', u: 0, y: 12 }, 26, { rate: 1.1 }); cue(w, 'look-up'); yield 2.6; // so far up

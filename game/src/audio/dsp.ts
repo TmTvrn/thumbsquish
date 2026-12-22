@@ -38,8 +38,8 @@ export function filt(x: Snd, f: number | ((t: number) => number), q = 0.7, kind:
 }
 /** Add sounds together: [sound, loudness, start]. */
 export function mix(...parts: [Snd, number?, number?][]): Snd { let n = 0; for (const [s, , at = 0] of parts) n = Math.max(n, Math.round(at * SR) + s.length); const o = new Float32Array(n); for (const [s, g = 1, at = 0] of parts) { const k = Math.round(at * SR); for (let i = 0; i < s.length; i++) o[i + k] += s[i] * g; } return o; }
-/** Soft edges, no clicks, and a known loudness. */
-export function done(x: Snd, peak = 0.8, drive = 0): Snd { let m = 1e-9; if (drive) for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * (1 + drive)); for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); const n = Math.min(x.length >> 1, 160); for (let i = 0; i < x.length; i++) x[i] *= (peak / m) * Math.min(1, i / 24, (x.length - 1 - i) / n); return x; }
+/** Soft edges, no clicks, and a known loudness. A sample that is not a number would silence everything it is ever mixed with, for good: none gets out of here. */
+export function done(x: Snd, peak = 0.8, drive = 0): Snd { let m = 1e-9; for (let i = 0; i < x.length; i++) if (!Number.isFinite(x[i])) x[i] = 0; if (drive) for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * (1 + drive)); for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i])); const n = Math.min(x.length >> 1, 160); for (let i = 0; i < x.length; i++) x[i] *= (peak / m) * Math.min(1, i / 24, (x.length - 1 - i) / n); return x; }
 /** Fold the end of a sound back over its beginning so that it can go round for ever. */
 export function loop(x: Snd, fade = 0.4): Snd { const n = Math.round(fade * SR), o = x.slice(0, x.length - n); for (let i = 0; i < n; i++) { const k = i / n; o[i] = x[i] * Math.sqrt(k) + x[x.length - n + i] * Math.sqrt(1 - k); } return o; }
 export const hit = (att: number, dec: number) => (t: number) => (t < att ? (t + 0.0004) / (att + 0.0004) : Math.exp(-(t - att) / dec));
@@ -47,6 +47,6 @@ export const hit = (att: number, dec: number) => (t: number) => (t < att ? (t + 
 export const bubble = (f: number, up: number, dec: number): Snd => tone(dec * 6, (t) => f * (1 + up * Math.min(1, t / (dec * 2.2))), hit(0.002, dec));
 /** Wet clay moving: many small bubbles and a gurgling band of noise. */
 export function squelch(sec: number, lo: number, hi: number, seed: number, wet = 1): Snd {
-  const r = dice(seed), pts: [number, number][] = []; for (let t = 0; t <= sec + 0.05; t += 0.012 + r() * 0.03) pts.push([t, lo * (hi / lo) ** r()]); const f = line(...pts), env = (t: number) => Math.min(1, t / 0.008) * (1 - t / sec) ** 1.4 * (0.55 + 0.45 * Math.sin(t * 190 + 6 * r()));
+  const r = dice(seed), pts: [number, number][] = []; for (let t = 0; t <= sec + 0.05; t += 0.012 + r() * 0.03) pts.push([t, lo * (hi / lo) ** r()]); const f = line(...pts), env = (t: number) => Math.min(1, t / 0.008) * Math.max(0, 1 - t / sec) ** 1.4 * (0.55 + 0.45 * Math.sin(t * 190 + 6 * r()));
   const parts: [Snd, number?, number?][] = [[hiss(sec, f, env, 5, 1, seed), 2.2]]; for (let i = 0; i < 9 * wet; i++) parts.push([bubble(lo * (hi / lo) ** r(), 0.5 + r(), 0.008 + r() * 0.014), 0.25 + 0.35 * r(), sec * r() * 0.85]); return mix(...parts);
 }
