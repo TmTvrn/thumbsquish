@@ -3,7 +3,7 @@
  * He acts with his cracks and nothing else: two of them are eyes (far down in there something is still damp, and that is what looks at you),
  * two are a frown, one is a mouth. What he is missing: he is splitting in two, from the crown down.
  */
-import { Group, InstancedMesh, IcosahedronGeometry, Matrix4, Mesh, Quaternion, Vector3, Euler } from 'three/webgpu';
+import { Group, InstancedMesh, IcosahedronGeometry, MeshStandardNodeMaterial, Matrix4, Mesh, Quaternion, Vector3, Euler } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { clay, detail } from '../view/clay';
 import { LIME, Marks, cutInto, type Mark } from './marks';
@@ -18,7 +18,7 @@ const lump = (x: number, y: number, z: number) => {
   const X = x / 0.52, Y = (y - 0.36) / 0.44, Z = z / 0.36, r = (Math.abs(X) ** 3.2 + Math.abs(Y) ** 3.4 + Math.abs(Z) ** 2.8) ** (1 / 3.1); let d = (r - 1) * 0.36;
   d = smax(d, x * 0.93 + y * 0.36 - 0.66, 0.03); d = smax(d, -x * 0.82 + y * 0.55 - 0.655, 0.04); d = smax(d, -x * 0.95 - y * 0.3 - 0.485, 0.05); d = smax(d, z * 0.8 + y * 0.6 - 0.68, 0.06); d = smax(d, -z * 0.7 + x * 0.55 + y * 0.45 - 0.6, 0.03); // where it was hacked and snapped
   d -= 0.05 * Math.exp(-(((y - 0.655) / 0.075) ** 2)) * Math.max(0, 1 - Math.abs(z - 0.16) / 0.5) * (0.6 + 0.5 * noise3(x * 5, 3, z * 4)); // the brow: a dry rim, curled over
-  d = smax(d, 0.13 - Math.hypot(x + 0.5, y - 0.13, z - 0.24), 0.02); d = smax(d, 0.1 - Math.hypot(x - 0.47, y - 0.52, z - 0.2), 0.02); // bites
+  d = smax(d, 0.13 - Math.hypot(x + 0.5, y - 0.13, z - 0.24), 0.02); d = smax(d, 0.1 - Math.hypot(x - 0.51, y - 0.6, z - 0.26), 0.02); // bites
   return d + 0.026 * noise3(x * 4.2, y * 4.2, z * 4.2 + 5) + 0.011 * noise3(x * 11, y * 11, z * 11) - 0.0;
 };
 const BODY = (x: number, y: number, z: number) => Math.max(smax(lump(x, y, z), -cleft(x + 0.02 * noise3(x * 9, y * 9, 1), y, z), 0.012), -y);
@@ -35,7 +35,7 @@ export function createCrust(): Actor {
   const lm = clay({ color: LIME, gloss: 0.25, bump: 0.25, size: 1.1 }), level = uniform(1); lm.opacityNode = smoothstep(level.sub(0.02), level, varying((positionGeometry as any).y).add(g.z.sub(0.5).mul(0.06))); lm.alphaTest = 0.5;
   const root = new Group(), tilt = new Group(), body = new Mesh(shape.body, m), fill = new Mesh(shape.fill, lm); for (const q of [body, fill]) { q.castShadow = q.receiveShadow = true; tilt.add(q); } root.add(tilt); fill.visible = false;
   // bits that fall off him
-  const NB = 26, cm = clay({ color: 0xc6a884, gloss: 0, bump: 0.4, size: 0.5 }), bits = new InstancedMesh(crumbGeo, cm, NB), P = Array.from({ length: NB }, (_, i) => ({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, s: 0.012 + 0.03 * rnd(i * 3.7) ** 2, a: 0, live: false })), M = new Matrix4(), Q = new Quaternion(), V = new Vector3(), S = new Vector3(), E = new Euler(); let nb = 0; bits.castShadow = bits.receiveShadow = true; bits.frustumCulled = false; root.add(bits);
+  const NB = 26, cm = new MeshStandardNodeMaterial({ color: 0xbd9d78, roughness: 1, flatShading: true }), bits = new InstancedMesh(crumbGeo, cm, NB), P = Array.from({ length: NB }, (_, i) => ({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, s: 0.018 + 0.036 * rnd(i * 3.7) ** 2, a: 0, live: false })), M = new Matrix4(), Q = new Quaternion(), V = new Vector3(), S = new Vector3(), E = new Euler(); let nb = 0; bits.castShadow = bits.receiveShadow = true; bits.frustumCulled = false; root.add(bits);
   const shed = (n: number, x = 0, y = 0.6, power = 1) => { for (let i = 0; i < n; i++) { const p = P[nb++ % NB], r = rnd(nb * 1.7), q = rnd(nb * 2.3); Object.assign(p, { x: x + (r - 0.5) * 0.5, y: y - q * 0.25, z: 0.3 + 0.1 * r, vx: (r - 0.5) * 2.2 * power, vy: (0.5 + q) * 1.6 * power, vz: 0.3 + 0.7 * q, a: r * 6, live: true }); } };
   const F = { blink: 0, open: 0.2, brow: 0.5, tilt: 0, mouth: 0, curl: -1, gx: 0, gy: 0, lean: 0, sag: 0, x: 0, y: 0, rz: 0, rx: 0, one: 0, turn: 0 }, G = { ...F }; let was = '', acc = 0;
   const face = (k: number, given: number) => {
