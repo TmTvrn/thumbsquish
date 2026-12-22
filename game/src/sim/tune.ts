@@ -33,6 +33,7 @@ export const T = {
   hold: { wet: 0.9, firm: 2.6, dry: 1.1, fired: 3.2, glazed: 0 }, // seconds a lump on the wall bears him (at four pinches) before it peels
   bear: [0.4, 0.15] as const, // how fast that time runs: this, plus this per pinch
   sink: 0.022, sinkMax: 0.17, // a lump settling into wet clay, units a second
+  reach: 6, bend: [2.2, 9.6, 9.8] as const, // aim help: how far along the wall it looks for something that wants clay; slowest and fastest throw sideways, fastest upwards
   // ---- the pull
   pullStart: 2.8, pullSpeed: 7.4, pullAccel: 6.5, pullRise: [0.19, 0.27] as const, // climbs this much per unit run: setting off, and at full speed
   growRise: 0.13, // in the finale: how much the whole pot rises per unit he runs on the rim
@@ -43,6 +44,9 @@ export const T = {
   crumble: 0.75, regrow: 3.5,
   splatFall: 6, splat: 0.85, peel: 0.3,
   bounce: 4, bounceBig: 5.2, spongeTop: 0.35, spongeHalf: 0.6,
+  under: 0.12, // pressed flat by a ledge from above: this long, then up on top of it
+  kept: 0.6, // a jump pressed while he cannot answer (knocked, in a hole) waits this long, or as long as it is held
+  frost: [0.28, 0.6, 0.22] as const, // glaze: creeps up him this fast, goes again this fast, a full squash cracks off this much
   wireAt: 0.55, // the wire sweeps this high above its place
   swim: 2.3, sunk: 0.72, // how much of him is under water: only the eyes stay dry
   // ---- staying out of the clay in the picture

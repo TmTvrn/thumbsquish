@@ -2,8 +2,8 @@
 import { clamp, clayOf, damp, mix, type Input, type Ledge, type World } from '../types';
 import { delta, WALK } from '../geom';
 import { T, gravityFor, jumpOf, launch, scaleOf, speedOf } from './tune';
-import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, type Mind, walkR } from './mind';
-import { blockAt, clearOf, clearance, fits, groundAt, headroom, shelvesNear, swing, unstick, type Ground } from './space';
+import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, waiting, type Mind, walkR } from './mind';
+import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, shelvesNear, swing, topAt, unstick, type Ground } from './space';
 import { endPull, pullBand, raise } from './pull';
 import { handleClay } from './clay';
 
@@ -13,26 +13,45 @@ export const heightOf = (w: World) => mix(T.tall, T.low, w.hero.squash) * scaleO
 export const waterIn = (w: World, shell: string) => w.things.find((t) => t.def.kind === 'water' && t.shell === shell);
 export const slipAt = (w: World, shell: string, u: number, y: number) => w.things.find((t) => t.def.kind === 'slip' && t.shell === shell && y < t.y && y > (t.def.y1 ?? 0) + t.y - t.def.y && Math.abs(delta(shellOf(w, shell), u, t.u)) * walkR(shellOf(w, shell), y) < (t.def.w ?? 1) / 2);
 
+/** How glaze slows him. Up to 0.8 he can always walk out of it; the last fifth sets like stone. */
+const stiffness = (g: number) => (g < 0.8 ? 0.65 * clamp(g, 0, 0.8) : 0.52 + 0.48 * clamp((g - 0.8) / 0.18, 0, 1));
+
+/** A ledge coming down on his head presses him flat, for a moment. Then he is up on top of it: one jumps up through ledges, after all. Returns the room it leaves him. */
+function fromAbove(w: World, m: Mind, half: number, tall: number, low: number, g: number, dt: number): number {
+  const h = w.hero, s = shellOf(w, h.shell), o = m.over, own = itemOf(w, h.on ?? '')?.item.group; let room = Infinity; o.near = false;
+  if (!h.on || m.swimming) { o.id = ''; o.t = 0; }
+  if (o.past && (w.groups[itemOf(w, o.past)?.item.group ?? '']?.vy ?? 0) > -0.05) o.past = null;
+  if (h.on && !m.swimming) for (const l of s.ledges) {
+    const v = l.group ? w.groups[l.group] : undefined; if (!v || l.group === own || l.id === o.past || (o.id !== l.id && v.vy > -0.05) || isGone(w, l.id)) continue;
+    const top = topAt(s, l, h.u, (half * 0.45) / walkR(s, h.y), h.y + tall, v); if (top === null) { if (o.id === l.id) { o.id = ''; o.t = 0; } continue; }
+    const r = top - T.thick - h.y; if (r > tall + 1.2 || (r < low * 0.4 && o.id !== l.id)) continue; o.near = true; if (r >= tall) continue; if (r > low && o.t === 0) { o.id = l.id; room = Math.min(room, r); continue; }
+    if (o.t === 0) { o.id = l.id; emit(w, 'flattened', h, { id: l.id, power: clamp(-v.vy / 4, 0.3, 1) }); } if (o.id !== l.id) continue; room = low;
+    if ((o.t += dt) >= T.under) { if (m.pulling) endPull(w, m); h.vy = launch(g, Math.max(0.5, top - h.y + 0.35)); m.splat = 0; m.jumping = false; m.bounce = true; airborne(w, m); m.helped = true; setMode(h, 'air'); emit(w, 'peel', h, { power: 1, id: l.id }); o.past = l.id; o.id = ''; o.t = 0; o.near = false; return Infinity; }
+  }
+  return room;
+}
+
 export function moveHero(w: World, m: Mind, input: Input, dt: number) {
-  const h = w.hero, s = shellOf(w, h.shell), p = m.prev, stiff = clamp(h.glaze, 0, 1), i = stiff >= 0.98 ? STILL : input;
+  const h = w.hero, s = shellOf(w, h.shell), p = m.prev, stiff = stiffness(h.glaze), i = stiff >= 0.98 ? STILL : input;
   const k = scaleOf(h.size), half = T.half * k, tall = T.tall * k, low = T.low * k, g = gravityFor(jumpOf(h.size)), R = walkR(s, h.y);
   h.y -= m.step; // the eased picture of small steps is put back on at the end
   const tapped = (i.jump && !p.jump) || (i.squash && !p.squash) || (i.throw && !p.throw) || (i.call && !p.call) || (Math.abs(i.x) > 0.4 && Math.abs(p.x) <= 0.4);
   if (i.jump && !p.jump) m.buffer = T.buffer; if (i.squash && !p.squash) m.pressN++;
-  if (!unstick(w, m, half, low)) h.squash = 1;
+  if (!unstick(w, m, half, low)) h.squash = 1; const under = fromAbove(w, m, half, tall, low, g, dt);
   const hurt = h.mode === 'hurt' && h.modeT < T.hurt; if (h.mode === 'hurt' && !hurt) setMode(h, h.on ? 'ground' : 'air');
 
   // ---- flat on his face after a long fall: he holds it a beat; any press cuts it short
-  if (m.splat > 0) { m.splat -= dt; m.splatT += dt; if ((tapped && m.splatT > 0.05) || !h.on) { m.splat = 0; m.peel = tapped ? 0 : T.peel; emit(w, 'peel', h, { power: 1 }); } else if (m.splat <= 0) { m.peel = T.peel; emit(w, 'peel', h, { power: 0 }); } }
+  if (m.splat > 0) { m.splat -= dt; m.splatT += dt; m.poke ||= tapped; if ((m.poke && m.splatT > 0.05) || !h.on) { m.splat = 0; m.peel = m.poke ? 0 : T.peel; emit(w, 'peel', h, { power: 1 }); } else if (m.splat <= 0) { m.peel = T.peel; emit(w, 'peel', h, { power: 0 }); } }
   const down = m.splat > 0, free = !hurt && !down; m.peel = Math.max(0, m.peel - dt);
+  if (!free && waiting(m, i)) m.buffer = T.buffer; // nothing eats a jump pressed while he cannot answer: it comes as soon as he can
   const x = !free ? 0 : Math.abs(i.x) > 0.2 ? clamp(i.x, -1, 1) : 0, grounded = h.on !== null;
 
   // ---- pressing flat. With no room to stand he stays flat, whatever is pressed
   const room = headroom(w, h.shell, h.u, h.y, half - 0.01), noStand = room < tall, was = h.squash;
   if (h.mode === 'slam') h.squash = Math.min(0.6, h.squash + 8 * dt);
   else h.squash = clamp(h.squash + (grounded && ((i.squash && free) || noStand || down) ? T.press : m.peel > 0 ? -4 : -T.press) * dt, 0, 1);
-  h.squash = Math.max(h.squash, clamp((tall - room) / (tall - low), 0, 1));
-  if (was < 1 && h.squash >= 1 && !down) emit(w, 'squash', h, { power: k, clay: h.onClay ?? undefined });
+  h.squash = Math.max(h.squash, clamp((tall - Math.min(room, under)) / (tall - low), 0, 1));
+  if (was < 1 && h.squash >= 1 && !down && under === Infinity) m.cracks = true, emit(w, 'squash', h, { power: k, clay: h.onClay ?? undefined });
   if (h.squash >= 1 && i.squash && grounded) { m.charge += dt; m.grace = T.grace; } else if ((m.grace -= dt) <= 0) m.charge = 0;
   const flat = h.squash > 0.5 && grounded, H = mix(tall, low, h.squash);
 
@@ -63,7 +82,7 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
     const spring = grounded && m.charge >= T.charge && m.grace > 0, from = h.on, sponge = from !== null && w.things.some((t) => t.def.id === from && t.def.kind === 'sponge'); if (m.pulling) endPull(w, m);
     h.vy = launch(g, jumpOf(h.size) * (spring ? T.spring : 1) * (sponge ? 1.4 : cling ? T.wallJump[1] : 1) * (1 - 0.6 * stiff) * (slip ? 0.5 : 1)); if (cling) { h.vx = -h.wall * T.wallJump[0]; h.face = -h.wall as 1 | -1; h.wall = 0; }
     if (ride) { h.vy += Math.max(0, ride.vy); m.carry = ride.vu * R; h.vx += m.carry; }
-    m.buffer = m.coyote = m.charge = m.grace = 0; m.jumping = true; m.bounce = false; airborne(w, m); setMode(h, 'air'); emit(w, spring ? 'spring' : 'jump', h, { power: spring ? 1 : 0.5, id: from ?? undefined });
+    m.kept = 9; m.buffer = m.coyote = m.charge = m.grace = 0; m.jumping = true; m.bounce = spring; airborne(w, m); setMode(h, 'air'); emit(w, spring ? 'spring' : 'jump', h, { power: spring ? 1 : 0.5, id: from ?? undefined });
   }
 
   // ---- up and down
@@ -123,7 +142,7 @@ interface Fly { g: number; half: number; tall: number; low: number; H: number; x
 function fly(w: World, m: Mind, i: Input, f: Fly, dt: number) {
   const h = w.hero, s = shellOf(w, h.shell), R = walkR(s, h.y), v0 = h.vy;
   if (i.squash && !m.prev.squash && !f.cling && !f.hurt && h.mode !== 'slam') { setMode(h, 'slam'); h.vy = Math.min(h.vy, 0); m.jumping = m.bounce = false; emit(w, 'slam', h, { power: 0 }); }
-  if (!i.jump || h.vy <= -T.hangV) m.jumping = false; if (h.vy <= 0) m.bounce = false;
+  if (!i.jump || h.vy <= -T.hangV) m.jumping = false; /* a spring (bounce) goes its whole height, however soon the button is let go */ if (h.vy <= 0) m.bounce = false;
   const hang = m.jumping && Math.abs(h.vy) < T.hangV ? T.hang : 1;
   h.vy -= f.g * hang * (h.vy < 0 ? (hang < 1 ? 1 : T.fall) : m.jumping || m.bounce || h.mode === 'hurt' ? 1 : T.cut) * dt;
   if (f.slip) h.vy = Math.max(h.vy - 22 * dt, -7);
@@ -160,13 +179,13 @@ function fly(w: World, m: Mind, i: Input, f: Fly, dt: number) {
 function touch(w: World, m: Mind, i: Input, land: Ground) {
   const h = w.hero, hit = -h.vy, slam = h.mode === 'slam', fell = m.peak - land.y, ride = land.group ? w.groups[land.group] : undefined;
   if (land.sponge) {
-    const t = w.things.find((t) => t.def.id === land.id)!; if (hit > 2.5) { h.y = land.y; h.vy = launch(gravityFor(jumpOf(h.size)), i.jump || slam ? T.bounceBig : T.bounce); m.bounce = true; m.jumping = false; m.buffer = 0; airborne(w, m); setMode(h, 'air'); t.t = 0; t.on = 1; emit(w, 'bounce', t, { id: land.id, power: i.jump || slam ? 1 : 0.7 }); return; }
+    const t = w.things.find((t) => t.def.id === land.id)!; if (hit > 2.5) { h.y = land.y; h.vy = launch(gravityFor(jumpOf(h.size)), i.jump || slam ? T.bounceBig : T.bounce); m.bounce = true; m.jumping = false; m.buffer = 0; m.kept = 9; airborne(w, m); setMode(h, 'air'); t.t = 0; t.on = 1; emit(w, 'bounce', t, { id: land.id, power: i.jump || slam ? 1 : 0.7 }); return; }
   }
   m.step = clamp(h.y - land.y, -0.12, 0); h.y = land.y; h.vy = 0; h.on = land.id; h.onClay = land.clay; h.slope = land.slope; m.jumping = m.bounce = false;
   if (ride) h.vx -= ride.vu * walkR(shellOf(w, h.shell), h.y); m.carry = 0;
   emit(w, 'land', h, { power: clamp(hit / T.slam, 0, 1), clay: land.clay, id: land.id });
   if (slam) { h.squash = 1; m.charge = Math.max(m.charge, T.charge); m.grace = T.grace; h.vx *= 0.5; emit(w, 'slam', h, { power: scaleOf(h.size), clay: land.clay, id: land.id }); if (land.clay === 'dry') m.standing[land.id] = (m.standing[land.id] ?? 0) + T.crumble * 0.5; }
-  else if (fell >= T.splatFall && m.buffer <= 0 && h.mode !== 'hurt') { h.squash = 1; h.vx = 0; m.splat = T.splat; m.splatT = 0; emit(w, 'splat', h, { power: clamp((fell - T.splatFall) / 10 + 0.4, 0, 1), clay: land.clay, id: land.id }); }
+  else if (fell >= T.splatFall && m.buffer <= 0 && h.mode !== 'hurt') { h.squash = 1; h.vx = 0; m.splat = T.splat; m.splatT = 0; m.poke = false; emit(w, 'splat', h, { power: clamp((fell - T.splatFall) / 10 + 0.4, 0, 1), clay: land.clay, id: land.id }); }
   if (h.mode !== 'throw' && h.mode !== 'hurt') setMode(h, h.squash > 0.5 || i.squash ? 'flat' : 'ground');
 }
 
@@ -182,7 +201,7 @@ function float(w: World, m: Mind, floatY: number, half: number, H: number, dt: n
 
 /** Where he stands in front of the wall: out around shelves on the way up, back in above them, in one arc. */
 export function standOut(w: World, m: Mind, dt: number) {
-  const h = w.hero, s = shellOf(w, h.shell), k = scaleOf(h.size), H = heightOf(w), body = T.body * k * (1 + 0.15 * h.squash), g = gravityFor(jumpOf(h.size)), grounded = h.on !== null, over = grounded ? T.step + 0.03 : 0.12;
+  const h = w.hero, s = shellOf(w, h.shell), k = scaleOf(h.size), H = m.over.near && h.on && m.over.t === 0 ? T.low * scaleOf(h.size) : heightOf(w), body = T.body * k * (1 + 0.15 * h.squash), g = gravityFor(jumpOf(h.size)), grounded = h.on !== null, over = grounded ? T.step + 0.03 : 0.12;
   let rest = WALK; const lump = h.on?.startsWith('lump') ? w.lumps.find((l) => `lump${l.id}` === h.on) : undefined; if (lump) rest = clamp(lumpMind(m, lump).o + 0.12, 0.44, WALK);
   if (h.mode === 'door') rest = h.modeT < 0.42 ? -0.35 : WALK;
   const R = walkR(s, h.y), vy = grounded ? h.slope * h.vx : h.vy, up = m.jumping || m.bounce || h.mode === 'hurt' ? 1 : T.cut, ride = groupOf(w, h.on);
@@ -190,7 +209,7 @@ export function standOut(w: World, m: Mind, dt: number) {
   const ax = grounded ? 0 : (h.vx * 0.12) / R, high = vy > 0 ? h.y + (vy * vy) / (2 * g * up) : h.y + 0.12, bed = grounded ? null : groundAt(w, h.shell, h.u + ax, T.half * k, h.y - 3, high), soon = !grounded && Math.abs(h.vx) > 1 ? groundAt(w, h.shell, h.u + 2 * ax, T.half * k, h.y - 3, high) : bed, floor = bed && soon ? Math.max(bed.y, soon.y) : -Infinity;
   let shelves: Ledge[] = []; const path = (t: number) => {
     let y = h.y + vy * t;
-    if (!grounded) { if (h.mode === 'slam') y = Math.max(y, floor); else if (vy > 0) { const a = g * up, tt = Math.min(t, vy / a); y = h.y + vy * tt - 0.5 * a * tt * tt; if (t > tt) y = Math.max(y - 0.5 * g * T.fall * (t - tt) ** 2, Math.min(y, floor)); } else y = Math.max(h.y + vy * t - 0.5 * g * T.fall * t * t, h.y - T.maxFall * t, Math.min(floor, h.y)); }
+    if (!grounded && t > 0) { if (h.mode === 'slam') y = Math.max(h.y - T.slam * Math.max(0, t - Math.max(0, T.slamWait - h.modeT)), floor); else if (vy > 0) { const a = g * up, tt = Math.min(t, vy / a); y = h.y + vy * tt - 0.5 * a * tt * tt; if (t > tt) y = Math.max(y - 0.5 * g * T.fall * (t - tt) ** 2, Math.min(y, floor)); } else y = Math.max(h.y + vy * t - 0.5 * g * T.fall * t * t, h.y - T.maxFall * t, Math.min(floor, h.y)); }
     if (ride) y += ride.vy * t; return clearance(w, h.shell, h.u + (h.vx * t) / R + (ride ? ride.vu * t : 0), y, H, body, over, t, false, -1, shelves);
   };
   if (grounded && h.mode !== 'door' && !lump) { // under a low shelf he already stands a little further out, as far as his own ground reaches
