@@ -15,7 +15,6 @@ export const CLIPS = [
   { id: 'hero-sizes', ...gym('goat', 0), cam: ['me', 0, 0.5, 2.4], do: 'w0.4', each: `const n=5-Math.min(4,Math.floor(k/0.9));w.hero.size=n;`, do: 'w5.2' },
   { id: 'hero-small', ...gym('goat', 0), size: 1, cam: ['me', 0.2, 0.75, 3], pre: 'w0.4', do: 'w0.7 r1.1 r+j0.25 r0.6 w0.8' },
   { id: 'hero-ow', at: ['wire1', -1.7], cam: ['me', 0, 0.6, 3.4], pre: 'w0.9', do: 'w0.2 r0.5 w1.9' },
-  { id: 'hero-splat', bot: [118.2, 121] },
   // ---- Thumbsquish: acting
   act('act-asleep', 'asleep'), act('act-wake', 'wake', 4.2), act('act-wonder', 'wonder'), act('act-peek', 'peek', 3.4), act('act-cheer', 'cheer', 2.9), act('act-sad', 'sad'), act('act-effort', 'effort', 2.7), act('act-pretend', 'pretend'), act('act-thumb', 'thumb', 3), act('act-squished', 'squished', 3.6),
   // ---- the offcuts and the white one
@@ -50,4 +49,6 @@ export const CLIPS = [
   ...['maker', 'sun', 'cat', 'balloon', 'snail', 'flower', 'hedgehog', 'whale', 'snowman', 'bag', 'clock', 'moon', 'called'].map((a) => ({ id: `memory-${a}`, ...gym(`p${a}`, 0), cam: [`p${a}`, 0, 1.3, 4.2], do: 's1 w6', poster: 0.8 })),
   // ---- the story, as the bot plays it
   ...[['wake', 7.6, 13], ['lookup', 13, 17], ['gift-cutout', 25.4, 31.6], ['outline', 34.5, 38.4], ['finished', 42.6, 46.6], ['gift-slice', 58.8, 65.6], ['gift-crust', 83.6, 90.4], ['pedal', 150.8, 154.6], ['rise', 158, 163], ['wobble', 182.5, 189.3], ['shelf', 190, 193.3], ['mirror', 193.4, 196], ['lookback', 196.6, 199.4], ['thumb', 205, 210], ['squish', 211.6, 218], ['end', 218.4, 224]].map(([n, a, b]) => ({ id: `story-${n}`, bot: [a, b] })),
+  // the last one of all: it takes the shelves away from under him, and the page is used again
+  { id: 'hero-splat', level: 'cast', at: [{ shell: 'out', u: 1.0, y: 0 }, 0], still: true, cam: ['me', 0, 0.9, 3.6], js: `const o=w.level.shells.out;w.level={...w.level,shells:{...w.level.shells,out:{...o,ledges:[o.ledges[0]]}}};`, each: `if(k<0.09)Object.assign(w.hero,{y:9,vy:0,on:null,mode:'air'});`, do: 'w4.6' },
 ];
