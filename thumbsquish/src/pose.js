@@ -32,7 +32,7 @@ export const base = () => ({
 	yaw: -REF_YAW, x: 0, y: 0, z: 0, lean: 0, side: 0, twist: 0, sy: 1, belly: 0, chest: 0, bow: 0, taper: 0, lump: 0, lumpAt: 1,
 	stalk: [0, 1, 2].map(() => ({ fx: 0, fz: 0, len: 1, fat: 1, hang: 0 })),
 	eye: [[20, 11], [17, 4], [-19, 13]].map(([y, p]) => ({ yaw: y * DEG, pitch: p * DEG, cy: 0, cp: 0, cr: 0, up: 82, lo: 82, tilt: 0, s: 1, pupil: 0, ball: 1 })),
-	arm: [{ ...hand(0, 180, 467, 1.85, [0.96, 0.25, 0.1], [0, -0.1, -1]), raise: -0.05, out: 0.3, h0: 0.92, h1: 0.77, wr: 1.2, fat: 1.05 }, { ...hand(1, 275, 469, 1.74, [-0.96, 0.25, 0.1], [0, -0.1, -1]), raise: -1.32, out: 0.6, h0: 0.51, h1: 0.94, wr: 1.2, fat: 1.05 }],
+	arm: [{ ...hand(0, 188, 466, 1.85, [0.96, 0.25, 0.1], [0, -0.1, -1]), raise: -0.05, out: 0.3, h0: 0.92, h1: 0.77, wr: 1.2, fat: 1.05, hug: 0, az: -0.05 }, { ...hand(1, 266, 469, 1.78, [-0.96, 0.25, 0.1], [0, -0.1, -1]), raise: -1.32, out: 0.6, h0: 0.51, h1: 0.94, wr: 1.2, fat: 1.05, hug: 0, az: 0.35 }],
 	fingers: [[1.0, 1.05, 1.1], [1.0, 1.05, 1.1]], spread: [-0.52, -0.52],
 	curl: 1, wag: 0, tailUp: 0, tailWave: 0, stiff: 0, tailLen: 1, tongue: { up: 0, curl: 0, side: 0, len: 1, fat: 1, ws: 0, wc: 0 }, mouth: structuredClone(MOUTH.fret), tooth: [{ z: 0, rx: 0, rz: 0 }, { z: 0, rx: 0, rz: 0 }],
 });

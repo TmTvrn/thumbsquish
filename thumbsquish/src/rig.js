@@ -1,5 +1,6 @@
 // Turns a pose (a flat set of numbers) into bone matrices, lip curves and occluder spheres.
 import * as D from "./rigdef.js";
+import { flatness, flatRest, rim } from "./flat.js";
 const { add, sub, mul, dot, len, unit, cross, clamp, sstep, DEG, EYES, ARMS, TAIL, TEETH, TONGUE, SPINE, BONES, NB } = D;
 
 // ---------------------------------------------------------------- small rotations (row-major 3x3) and quaternions [x, y, z, w]
@@ -27,11 +28,20 @@ function setBone(i, rest, pos, q, axis, along, rad) {
 }
 const applyM = (o, p) => [0, 1, 2].map((r) => M[o + r * 4] * p[0] + M[o + r * 4 + 1] * p[1] + M[o + r * 4 + 2] * p[2] + M[o + r * 4 + 3]);
 /** Where the dome carries a rest point, and how it turns the things stuck there. */
-function onBody(p) {
+const FLAT = new Map(); let FL = 0; // FL: how flat he is in this pose
+function onBody(p, key = p) {
 	const W = D.chainWeights(SPINE, p[1] / SPINE.len, 1, []); let s = 0; const q = [0, 0, 0], X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0];
+	if (FL > 0) { let f = FLAT.get(key); if (!f) FLAT.set(key, (f = sub(flatRest(key).p, key))); p = add(p, mul(f, FL)); }
 	for (const [b, w] of W) { const o = b * 12, v = applyM(o, p); s += w; for (let r = 0; r < 3; r++) { q[r] += w * v[r]; X[r] += w * M[o + r * 4]; Y[r] += w * M[o + r * 4 + 1]; Z[r] += w * M[o + r * 4 + 2]; } }
 	const y = unit(Y), x = unit(sub(X, mul(y, dot(X, y))));
 	return { p: mul(q, 1 / s), q: qCols(x, y, cross(x, y)), X, Y, Z };
+}
+
+/** A place on the rim of the pancake, carried along by the spine. */
+function onRim(az, a, out) {
+	const f = rim(az, a, out), W = D.chainWeights(SPINE, 0.2, 1, []); let s = 0; const p = [0, 0, 0];
+	for (const [b, w] of W) { const v = applyM(b * 12, f.p); s += w; for (let r = 0; r < 3; r++) p[r] += w * v[r]; }
+	const qb = onBody(LOW).q; return { p: mul(p, 1 / s), n: qRot(qb, f.n), t: qRot(qb, f.t) };
 }
 
 // ---------------------------------------------------------------- the tail's coil: curvature traced from the reference
@@ -46,6 +56,7 @@ const COILTH = (() => { // tangent angle at each bone of the tail, in the plane 
 	return { total, th: Array.from({ length: N + 1 }, (_, i) => sm((i / N) * total)), at(s) { const x = clamp(s / this.total, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)); return this.th[i] + (this.th[i + 1] - this.th[i]) * (x - i); } };
 })();
 export const coilLength = COILTH.total;
+const SNUG = 0.9, PLUG = 0.95; // how tight a bend the tail takes before it thins (bend x radius), and how fat its tip stays in the coil
 const TUP = unit(sub([0, 1, 0], mul(TAIL.dir, TAIL.dir[1]))), TZ = cross(TAIL.dir, TUP);
 
 // ---------------------------------------------------------------- a sausage of bones along a curve
@@ -84,6 +95,7 @@ export const eyeInfo = [0, 1, 2].map(() => ({ c: [0, 0, 0], f: [0, 0, 1], u: [0,
  *   curl, wag, tailUp, tailWave, mouth: { top[7], bot[7], xl, xr, zt, zb }, tooth: [{ z, rx, rz }] }
  */
 export function solve(P) {
+	FL = flatness(P.sy);
 	const qr = qAxis([0, 1, 0], P.yaw), root = [P.x, P.y, P.z];
 	// spine: from the table up, bending and stretching as it goes
 	{
@@ -117,38 +129,43 @@ export function solve(P) {
 	// arms and hands
 	const chest = onBody(CHEST);
 	ARMS.forEach((a, k) => {
-		const A = P.arm[k], b = onBody(a.root), c = a.chain, step = c.len / (c.n - 1), hq = qMul(chest.q, qNorm(A.q)); // A.q: rest hand -> posed hand, in the chest's frame
-		const d = qRot(hq, a.dir), wide = 1 + Math.max(0, P.sy ** -0.5 - 1) * 0.85, low = Math.min(1, P.sy * 1.05), off = sub(A.p, CHEST), hand = add(chest.p, qRot(chest.q, [off[0] * wide, off[1] * low, off[2] * wide])); hand[1] = Math.max(hand[1], P.y + 0.24); // the palm's middle: pushed out when he spreads, and never through the table
-		const W = sub(hand, mul(d, 2.04 - a.wrist)), s = a.side;
+		const A = P.arm[k], b = onBody(a.root), c = a.chain, step = c.len / (c.n - 1), s = a.side; let hq = qMul(chest.q, qNorm(A.q)); // A.q: rest hand -> posed hand, in the chest's frame
+		const wide = 1 + Math.max(0, P.sy ** -0.5 - 1) * 0.85, low = Math.min(1, P.sy * 1.05), off = sub(A.p, CHEST); let hand = add(chest.p, qRot(chest.q, [off[0] * wide, off[1] * low, off[2] * wide])); hand[1] = Math.max(hand[1], P.y + 0.24); // the palm's middle: pushed out when he spreads, and never through the table
+		const lie = FL * A.hug, g = 1 - 0.24 * lie, REACH = 2.04 - a.wrist, az0 = Math.atan2(a.root[0], a.root[2]); let R = null; // flat out, the arms lie along the rim of the pancake, pressed into it
+		if (lie > 0) { R = onRim(A.az, -0.36, 0.06); hq = qSlerp(hq, qFrame(a.dir, a.palm, mul(R.t, -s), mul(R.n, -1)), lie); hand = D.mix3(hand, R.p, lie); }
+		const d = qRot(hq, a.dir), W = sub(hand, mul(d, REACH * g));
 		const t0 = qRot(b.q, unit([s * (0.75 + A.out), A.raise, 0.35]));
-		const dist = len(sub(W, b.p)), h0 = A.h0 * (0.6 + 0.25 * dist), h1 = A.h1 * (0.55 + 0.25 * dist);
-		const q0 = qMul(qFromTo(qRot(b.q, a.dir), t0), b.q);
-		const { st, rad, F, tw } = sausage(c, 0, 8, a.wrist, b.p, add(b.p, mul(t0, h0)), sub(W, mul(unit(add(d, [0, A.wr, 0])), h1)), W, q0, hq, A.fat, 0);
+		const dist = len(sub(W, b.p)), h0 = A.h0 * (0.6 + 0.25 * dist), h1 = A.h1 * (0.55 + 0.25 * dist); let TA = add(b.p, mul(t0, h0)), TB = sub(W, mul(unit(add(d, [0, A.wr, 0])), h1)), fat = A.fat;
+		if (lie > 0) { const az1 = A.az + (s * REACH * g) / 2.4, D1 = az1 - az0, r = onRim(az0 + D1 * 0.3, -0.25, 0.16), q = onRim(az0 + D1 * 0.7, -0.36, 0.14); TA = D.mix3(TA, r.p, lie); TB = D.mix3(TB, q.p, lie); fat *= 1 + (Math.min(1, 1.18 * Math.sqrt(dist / a.wrist)) - 1) * lie; }
+		const q0 = qMul(qFromTo(qRot(b.q, a.dir), unit(D.mix3(t0, unit(sub(TA, b.p)), lie))), b.q);
+		const { st, rad, F, tw } = sausage(c, 0, 8, a.wrist, b.p, TA, TB, W, q0, hq, fat, 0);
 		setLimb(1 + k, st, rad); dbg.st[k] = +st.toFixed(2); dbg.tw[k] = tw;
-		for (let i = 9; i < c.n; i++) setBone(c.first + i, add(a.root, mul(a.dir, i * step)), add(W, mul(d, i * step - a.wrist)), hq, a.dir, 1, 1);
+		for (let i = 9; i < c.n; i++) setBone(c.first + i, add(a.root, mul(a.dir, i * step)), add(W, mul(d, (i * step - a.wrist) * g)), hq, a.dir, g, g);
 		const upA = unit(cross(a.dir, a.palm)), sg = dot(upA, a.up) > 0 ? 1 : -1; // turning about it curls toward the palm
 		a.fingers.forEach((f, j) => {
-			const fc = f.chain, cu = P.fingers[k][j], sp = P.spread[k] * f.b * 2.2, ax = unit(cross(fc.dir, a.palm)); let q = qMul(hq, qMul(qAxis(a.palm, -sp * sg), qId)), p = add(W, qRot(hq, sub(f.p0, add(a.root, mul(a.dir, a.wrist)))));
+			const fc = f.chain, cu = P.fingers[k][j] * (1 - 0.62 * lie), sp = P.spread[k] * f.b * 2.2, ax = unit(cross(fc.dir, a.palm)); let q = qMul(hq, qMul(qAxis(a.palm, -sp * sg), qId)), p = add(W, qRot(hq, mul(sub(f.p0, add(a.root, mul(a.dir, a.wrist))), g)));
 			const fs = fc.len / (fc.n - 1);
-			for (let i = 0; i < fc.n; i++) { q = qMul(q, qAxis(ax, cu * [0.32, 0.85, 1.1, 0.85][i])); setBone(fc.first + i, add(f.p0, mul(fc.dir, i * fs)), p, q, fc.dir, 1, 1); p = add(p, mul(qRot(q, fc.dir), fs)); }
+			for (let i = 0; i < fc.n; i++) { q = qMul(q, qAxis(ax, cu * [0.5, 0.95, 0.95, 0.72][i])); setBone(fc.first + i, add(f.p0, mul(fc.dir, i * fs)), p, q, fc.dir, g, g); p = add(p, mul(qRot(q, fc.dir), fs * g)); }
 		});
 		const o = (4 + k * 6) * 4, put = (i, p, r) => { spheres[o + i * 4] = p[0]; spheres[o + i * 4 + 1] = p[1]; spheres[o + i * 4 + 2] = p[2]; spheres[o + i * 4 + 3] = r; };
-		put(0, F[3].p, 0.27 * rad); put(1, F[4].p, 0.29 * rad); put(2, F[6].p, 0.27 * rad); put(3, F[8].p, 0.22 * rad); put(4, hand, 0.27); put(5, add(hand, add(mul(d, 0.3), mul(qRot(hq, a.palm), 0.08))), 0.24);
+		put(0, F[3].p, 0.27 * rad); put(1, F[4].p, 0.29 * rad); put(2, F[6].p, 0.27 * rad); put(3, F[8].p, 0.22 * rad); put(4, hand, 0.27 * g); put(5, add(hand, mul(add(mul(d, 0.3), mul(qRot(hq, a.palm), 0.08)), g)), 0.24 * g);
 	});
 	// the tail: its traced curvature, wound tighter or looser, with a wag that runs down it
 	{
 		const c = TAIL.chain, b = onBody(TAIL.root), step = c.len / (c.n - 1), pts = [], tr = P.tailLen ** -0.5; let p = b.p; setLimb(3, P.tailLen, tr);
 		const q0 = qMul(b.q, qMul(qAxis(TUP, P.wag), qAxis(TZ, P.tailUp)));
-		const th0 = COILTH.at(0), turn = (i) => { const f = i / (c.n - 1), g = COILTH.at(f * COILTH.total) - th0; return qMul(q0, qMul(qAxis(TUP, P.wag * 0.9 * f), qAxis(TZ, th0 + g * (1 - P.stiff) * (1 + (P.curl - 1) * (0.35 + 0.65 * f + 0.65 * (1 - f) * sstep(0.7, 0.25, P.curl))) + P.tailWave * Math.sin(f * 5) * f))); };
+		const th0 = COILTH.at(0), ang = (i) => { const f = i / (c.n - 1), g = COILTH.at(f * COILTH.total) - th0; return th0 + g * (1 - P.stiff) * (1 + (P.curl - 1) * (0.35 + 0.65 * f + 0.65 * (1 - f) * sstep(0.7, 0.25, P.curl))) + P.tailWave * Math.sin(f * 5) * f; }, turn = (i) => qMul(q0, qMul(qAxis(TUP, (P.wag * 0.9 * i) / (c.n - 1)), qAxis(TZ, ang(i))));
+		// wound tight, the inner turns press thinner instead of folding through themselves; the tip stays fat and plugs the middle
+		const thin = Array.from({ length: c.n }, (_, i) => { const bend = Math.abs(ang(Math.min(c.n - 1, i + 1)) - ang(i - 1)) / (2 * step * P.tailLen); return clamp(SNUG / Math.max(1e-3, bend * tr * D.tailR(i * step - TAIL.base)), 0.7, 1); }), slim = (i) => { const n = c.n - 1, v = 0.25 * thin[Math.max(0, i - 1)] + 0.5 * thin[i] + 0.25 * thin[Math.min(n, i + 1)]; return v + (PLUG - v) * sstep(n - 3.5, n - 0.5, i) * sstep(0.6, 0.95, P.curl) * (1 - P.stiff); };
 		for (let i = 0; i < c.n; i++) {
-			setBone(c.first + i, add(TAIL.root, mul(TAIL.dir, i * step)), p, turn(i), c.dir, P.tailLen, tr);
+			setBone(c.first + i, add(TAIL.root, mul(TAIL.dir, i * step)), p, turn(i), c.dir, P.tailLen, tr * slim(i));
 			pts.push(p); p = add(p, mul(qRot(turn(i + 0.5), c.dir), step * P.tailLen));
 		}
 		const put = (i, a, r) => { const o = (16 + i) * 4; spheres[o] = a[0]; spheres[o + 1] = a[1]; spheres[o + 2] = a[2]; spheres[o + 3] = r; };
 		put(0, pts[5], 0.32); put(1, pts[9], 0.28); put(2, D.mix3(pts[14], pts[24], 0.5), 0.5);
 		tailAxis.splice(0, 3, ...qRot(q0, TZ));
 	}
-	[[0.75, 1.32], [1.25, 1.3], [1.9, 1.12], [2.5, 0.8]].forEach(([y, r], i) => { const b = onBody([0, y, 0.05]); spheres.set([...b.p, r * (len(b.X) * 0.6 + 0.4)], i * 4); });
+	[[0.75, 1.32], [1.25, 1.3], [1.9, 1.12], [2.5, 0.8]].forEach(([y, r], i) => { const b = onBody(MID[i]); spheres.set([...b.p, r * (len(b.X) * 0.6 + 0.4) * (1 - FL) + 0.72 * FL], i * 4); });
 	// lips
 	const m = P.mouth;
 	for (let i = 0; i < NU; i++) {
@@ -160,16 +177,17 @@ export function solve(P) {
 	TEETH.forEach((t, i) => {
 		const T = P.tooth[i], x = ((t.u - U0) / (U1 - U0)) * (NU - 1), j = Math.floor(x), f = x - j, L = (k) => lips[j * 8 + k] * (1 - f) + lips[j * 8 + 8 + k] * f;
 		const gap = Math.max(0, L(0) + L(2) - L(1) - L(3)), shy = Math.max(0, 0.34 - gap), gape = t.top ? 0 : sstep(0.8, 1.6, gap); // a shut mouth: the big tooth hangs over the lip, the small one sinks into it
-		const off = add([0, L(t.top ? 2 : 3) - (t.top ? -0.12 : 1.05) * shy + 0.13 * gape, 0], add(mul(t.x, L(4)), mul(t.z, L(t.top ? 5 : 6) * 0.6 + T.z + (t.top ? 0.34 : -0.2) * shy + 0.03 * gape))), b = onBody(add(t.c, off));
+		const off = add([0, L(t.top ? 2 : 3) - (t.top ? -0.12 : 1.05) * shy + 0.13 * gape, 0], add(mul(t.x, L(4)), mul(t.z, L(t.top ? 5 : 6) * 0.6 + T.z + (t.top ? 0.34 + 0.7 * Math.max(0, P.sy - 1) : -0.2) * shy + 0.03 * gape))), b = onBody(add(t.c, off), t.c);
 		const q = qMul(b.q, qMul(qAxis(t.z, T.rz), qAxis(t.x, T.rx - (t.top ? 1.5 * shy : 0))));
-		setBone(t.bone, t.c, b.p, q, t.y, clamp(P.sy * 1.35 - 0.12 * sstep(0.5, 0.38, P.sy), 0.35, 1), 1);
+		const gone = sstep(0.25, 0.75, FL); // pressed right into him while he is a pancake
+		setBone(t.bone, t.c, D.mix3(b.p, onBody(LOW).p, gone * 0.6), q, t.y, clamp(P.sy * 1.35 - 0.12 * sstep(0.5, 0.38, P.sy), 0.35, 1) * (1 - 0.8 * gone), 1 - 0.8 * gone);
 	});
 	// the tongue: sunk in the floor of the mouth, riding half-way with the lower lip; it can lift, hang and carry a wave
 	{
-		const T = P.tongue, c = TONGUE.chain, j = (NU - 1) / 2, low = lips[j * 8 + 3], gap = clamp(lips[j * 8] + lips[j * 8 + 2] - lips[j * 8 + 1] - low, 0, 2), b = onBody(add(TONGUE.root, [-0.13 * sstep(0.8, 1.6, gap), low * 0.72 + 0.1 * sstep(0.35, 0.05, gap), 0])), room = clamp(gap * Math.min(1, P.sy) * 2.4, 0.3, 1), fat = T.fat * room;
+		const T = P.tongue, c = TONGUE.chain, j = (NU - 1) / 2, low = lips[j * 8 + 3], gap = clamp(lips[j * 8] + lips[j * 8 + 2] - lips[j * 8 + 1] - low, 0, 2), b = onBody(add(TONGUE.root, [-0.25 * sstep(0.8, 1.6, gap), low * 0.72 + 0.1 * sstep(0.35, 0.05, gap), 0]), TONGUE.root), wideOpen = sstep(0.8, 1.6, gap), room = clamp(gap * Math.min(1, P.sy) * 2.4, 0.3, 1), fat = T.fat * room;
 		let p = b.p; const step = (c.len / (c.n - 1)) * T.len;
 		for (let i = 0; i < c.n; i++) {
-			const at = (f) => qMul(b.q, qMul(qAxis([0, 1, 0], T.side * f), qAxis([1, 0, 0], -(T.up + T.curl * f + f * (T.ws * Math.cos(4.2 * f) - T.wc * Math.sin(4.2 * f)))))), f = i / (c.n - 1), q = at(f);
+			const at = (f) => qMul(b.q, qMul(qAxis([0, 1, 0], T.side * f - 0.16 * wideOpen), qAxis([1, 0, 0], -(T.up + T.curl * f + f * (T.ws * Math.cos(4.2 * f) - T.wc * Math.sin(4.2 * f)))))), f = i / (c.n - 1), q = at(f);
 			setBone(c.first + i, add(TONGUE.root, mul(TONGUE.dir, (i * c.len) / (c.n - 1))), p, q, c.dir, T.len, fat);
 			p = add(p, mul(qRot(at(f + 0.5 / (c.n - 1)), c.dir), step));
 		}
@@ -181,7 +199,9 @@ export function solve(P) {
 export const limbS = new Float32Array(11 * 4); const setLimb = (i, along, rad) => { limbS[i * 4] = along; limbS[i * 4 + 1] = rad; };
 /** Where the eyes hang (in his own frame) when he drops from under them. Set once by the performance. */
 export const hangAt = EYES.map((e) => [...e.c]);
-const CHEST = [0, 1.75, 0.3];
+const LOW = [0, 0.6, 0], MID = [0.75, 1.25, 1.9, 2.5].map((y) => [0, y, 0.05]), CHEST = [0, 1.75, 0.3];
+// the middle of him has no skin to follow: say where it goes when he is flat (rest units: heights count for 0.4, widths for 1.6)
+for (const [k, to] of [[CHEST, [0, 1.75, 0.3]], [LOW, [0, 1.4, 0.4]], ...[[-0.75, 1.35, 0], [0.75, 1.35, 0], [0, 1.35, 0.5], [0, 1.35, -0.5]].map((q, i) => [MID[i], q])]) FLAT.set(k, sub(to, k));
 export const dbg = { st: [], tw: [] };
 export const tailAxis = [0, 0, 1];
 /** Skin one rest point on the CPU (picking). */
