@@ -124,7 +124,7 @@ export class Nav {
       if (!ok && dy > 0.3 && dy < jump * 1.4) ok = tryIt({ kind: 'spring', to }); if (!ok && dy > 1.5 && size > 1 && dx < 4) { const d = (delta(s, u, n.u) < 0 ? -1 : 1) as 1 | -1; if (!tryIt({ kind: 'step', dir: d, to })) tryIt({ kind: 'step', dir: -d as 1 | -1, to }); }
     }
     for (const b of s.bands) if (!b.grow && n.y > b.y0 - 0.25 && n.y < b.y1 - 0.4 && within(s, b.u0, b.u1, n.u) !== null) for (const dir of [1, -1] as const) for (const l of s.ledges) { if (l.id === n.on || l.path[0][1] < n.y + 1.5 || l.path[0][1] > b.y1 + jump * 0.8 || l.id.startsWith('glaze')) continue; tryIt({ kind: 'pull', dir, to: { shell: n.shell, on: l.id, u: l.path[0][0], y: l.path[0][1] } }); }
-    for (const d of w.level.doors) if (!d.flag || w.flags[d.flag]) for (const [a, b] of [[d.a, d.b], [d.b, d.a]] as const) if (a.shell === n.shell && Math.hypot(delta(s, a.u, n.u) * R, a.y - n.y) < d.r * 0.75) { const e = settle(w, this.level, b, size); if (e) out.push({ move: { kind: 'door', to: e }, end: e, cost: 1.1 }); }
+    for (const d of w.level.doors) if (!d.flag || w.flags[d.flag]) for (const [a, b] of [[d.a, d.b], [d.b, d.a]] as const) if (d.id === 'mouth' ? a === d.a && n.on === 'rim' : a.shell === n.shell && Math.hypot(delta(s, a.u, n.u) * R, a.y - n.y) < d.r * 0.75) { const e = settle(w, this.level, b, size); if (e) out.push({ move: { kind: 'door', to: e }, end: e, cost: 1.1 }); }
     this.cache.set(key, { n, out }); return out;
   }
   /** Would this move work from exactly here, now? */
