@@ -13,9 +13,9 @@ export const castGym: Level = {
     // ring 1 (y 5): the goat, the cast. ring 2 (y 10): the thumb and the scenes. The pan (y 0): hints. Ring 3 (y 15): prints and more scenes
     { id: 'goat', kind: 'frieze', art: 'goat', shell: 'out', u: 0, y: 5.35, frames: 5, span: 2.0 },
     { id: 'goatin', kind: 'frieze', art: 'goat', shell: 'in', u: 0.5, y: 2.75, span: 2.2 }, { id: 'pin', kind: 'print', shell: 'in', u: -1, y: 2.4 }, { id: 'fi', kind: 'friend', who: 'slice', shell: 'in', u: 1.9, y: 2.4 },
-    { id: 'f1', kind: 'friend', who: 'crust', shell: 'out', u: 3.3, y: 5 },
+    { id: 'f1', kind: 'friend', who: 'crust', shell: 'out', u: 3.0, y: 5 },
     { id: 'f2', kind: 'friend', who: 'cutout', shell: 'out', u: 3.6, y: 5 },
-    { id: 'f3', kind: 'friend', who: 'slice', shell: 'out', u: 3.9, y: 5 },
+    { id: 'f3', kind: 'friend', who: 'slice', shell: 'out', u: 4.2, y: 5 },
     { id: 'thumb', kind: 'thumb', shell: 'out', u: 0, y: 10 },
     { id: 'fin', kind: 'finial', shell: 'out', u: 2.2, y: 5 },
     ...['making', 'forgotten', 'shelf', 'wheel'].map((art, i) => ({ id: art, kind: 'frieze', art, shell: 'out', u: i * 1.57, y: 10.5, span: 1.4 })),

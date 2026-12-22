@@ -58,7 +58,7 @@ export class Limbs {
       // the hand: its fingers go `turn`, a palm, one finger that can point, two that fold away, a thumb
       const b = L.big * o, dx = Math.cos(A.turn), dy = Math.sin(A.turn), nx = -dy, ny = dx, P = A.point, up = A.roll, side = dx < 0 ? -1 : 1, fz = up > 0 ? 0.35 : 0, cx = H[0] + dx * b * 0.55, cy = H[1] + dy * b * 0.55, cz = H[2];
       const finger = (off: number, a: number, len: number, r: number) => { const c = Math.cos(a), s = Math.sin(a), fx = dx * c + nx * s, fy = dy * c + ny * s, gx = -fy, gy = fx, x0 = cx + nx * off * b + dx * b * 0.45, y0 = cy + ny * off * b + dy * b * 0.45; for (let j = 0; j < FR; j++) { const t = [0, 0.4, 0.75, 0.95, 1][j], w = r * b * [1.0, 1, 0.95, 0.62, 0.01][j], curl = (1 - P) * 0.25 * t * t * b; this.ring(k, x0 + fx * len * b * t, y0 + fy * len * b * t + curl * (up > 0 ? 1 : -1), cz + fz * b * t, gx, gy, 0, 0, 0, 1, w, w * Math.max(0.42, L.flat), fx, fy, 0, j > 2 ? 0.8 : 0); k += n; } };
-      finger(0.18 * side * (1 - P) + 0.1 * side * P, 0.16 * side * (1 - P), 1.15 + 0.75 * P, 0.36); finger(-0.34 * side, -0.16 * side, 1.1 * (1 - P) + 0.12, 0.33); finger(0.62 * side, 0.5 * side, 0.95 * (1 - P) + 0.1, 0.3); finger(up * 0.55 * side, up * (1.15 + 0.2 * P) * side, 0.75 + 0.1 * P, 0.31);
+      finger(0.18 * side * (1 - P) + 0.1 * side * P, 0.16 * side * (1 - P), 1.15 + 1.15 * P, 0.38); finger(-0.34 * side, -0.16 * side, 1.1 * (1 - P) + 0.12, 0.33); finger(0.62 * side, 0.5 * side, 0.95 * (1 - P) + 0.1, 0.3); finger(up * 0.55 * side, up * (1.15 + 0.2 * P) * side, 0.75 + 0.1 * P, 0.31);
       for (let j = 0; j < 5; j++) { const w = -1 + j * 0.5, q = Math.sqrt(Math.max(0.0001, 1 - w * w)); this.ring(k, cx + dx * w * b * 0.86, cy + dy * w * b * 0.86, cz, nx, ny, 0, 0, 0, 1, b * 0.84 * q, b * 0.84 * q * Math.max(0.42, L.flat), dx, dy, 0, w * 1.4); k += n; }
     }
     if (!any && this.gone) return; this.gone = !any; this.g.setDrawRange(0, any ? this.to : this.from); if (any) this.P.needsUpdate = this.N.needsUpdate = true;
@@ -66,7 +66,7 @@ export class Limbs {
 }
 
 /** How far the tip of a pointing finger is from the wrist, for a hand of this size. */
-export const TIP = 2.75;
+export const TIP = 3.1;
 /** Sets an arm out: shoulder, elbow, hand, where the fingers go. */
 export function reach(a: Arm, out: number, S: number[], E: number[], H: number[], turn: number, point: number, roll = 1) { a.out = out; a.sx = S[0]; a.sy = S[1]; a.sz = S[2]; a.ex = E[0]; a.ey = E[1]; a.ez = E[2]; a.hx = H[0]; a.hy = H[1]; a.hz = H[2]; a.turn = turn; a.point = point; a.roll = roll; }
 /** Eases the arms toward where they should be. An arm that is not out yet starts from where it is going. */
