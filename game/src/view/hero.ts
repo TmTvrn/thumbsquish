@@ -1,36 +1,61 @@
-/** src/view/hero.ts: Thumbsquish as he stands today, borrowed from his acting test. The hero agent makes him really act in here. */
+/**
+ * src/view/hero.ts: Thumbsquish on the stage. His place is smooth, every frame; his pose is a new drawing on every beat.
+ * The acting is in src/hero/actor.ts, the skeleton in rig.js, the clay in clay.js, the pieces he throws in lumps.ts. The body is baked: see bake/lighten.mjs.
+ */
 // @ts-nocheck
-import { BufferAttribute, BufferGeometry, Mesh, MeshStandardNodeMaterial, IcosahedronGeometry, Vector3 } from 'three/webgpu';
-import { loadSculpt } from '../../../thumbsquish/src/load.js';
-import { makeDetail, makePrints } from '../../../thumbsquish/src/detail.js';
-import { clayMaterial, U, upload } from '../../../thumbsquish/src/clay.js';
-import { solve, eyeInfo, tailAxis } from '../../../thumbsquish/src/rig.js';
-import { perform, fill, base, LOOP } from '../../../thumbsquish/src/act.js';
-import { EYES, REF_YAW, clamp } from '../../../thumbsquish/src/rigdef.js';
+import { Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import { exp, float, length, uniform, uv, vec4 } from 'three/tsl';
+import { clamp, wrap, type Frame, type World } from '../types';
+import { wallAngle, walkR } from '../geom';
+import { groundAt } from '../sim';
 import { scaleOf } from '../sim/tune';
-import { LIGHT } from './stage';
+import { LIGHT, type Stage } from './stage';
+import { detail } from './clay';
+import { loadHero, loadPrints } from '../hero/load.js';
+import { U, clayMaterial, upload } from '../hero/clay.js';
+import { eyeInfo, tailAxis } from '../hero/rig.js';
+import { EYES } from '../hero/rigdef.js';
+import { flatness } from '../hero/flat.js';
+import { MODEL, createActor } from '../hero/actor';
+import { createLumps } from '../hero/lumps';
 
-const MODEL = 0.2;
-export async function createHeroView(stage, w) {
-  const S = await loadSculpt(), geo = new BufferGeometry(), at = (n, a, s, norm = false) => geo.setAttribute(n, new BufferAttribute(a, s, norm));
-  at('position', S.position, 3); at('normal', S.normal, 3); for (const [n, a, norm] of [['data', S.data, true], ['ids', S.ids], ['boneA', S.boneA], ['boneB', S.boneB], ['limb', S.limb], ['wA', S.wA, true], ['wB', S.wB, true], ['mark', S.mark, true]]) at(n, a, 4, !!norm);
-  geo.setIndex(new BufferAttribute(S.index, 1));
-  const mesh = new Mesh(geo, clayMaterial(makeDetail(), await makePrints())); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; stage.scene.add(mesh);
-  U.key.value = LIGHT.key.dir; U.rim.value = LIGHT.rim.dir; U.keyI.value = 1.5; U.ambI.value = 0.34; U.fillI.value = 0.16; U.rimI.value = 1.5; U.detail.value = 0.22; U.keyC.value.set(1, 0.85, 0.66);
-  const COS = EYES.map((e) => Math.sqrt(1 - (e.open / e.rb) ** 2)), show = perform(), vec = new Float64Array(show.n), P = base(); let beat = -1, yaw = 0.5;
-  const lumpGeo = new IcosahedronGeometry(0.26, 3), lm = new MeshStandardNodeMaterial({ color: 0xacc202, roughness: 0.7 }), pool = [];
+export async function createHeroView(stage: Stage, w: World) {
+  const [geo, prints] = await Promise.all([loadHero(), loadPrints()]), mesh = new Mesh(geo, clayMaterial(detail(), prints)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; stage.scene.add(mesh);
+  const actor = createActor(), lumps = createLumps(stage), COS = EYES.map((e) => Math.sqrt(1 - (e.open / e.rb) ** 2)); if (new URLSearchParams(location.search).has('still')) (window as any).__hero = { actor, mesh, U };
+  // the dark under him: where he touches, no light gets in. In the air it waits for him on the ground below
+  const dark = uniform(0.6), bm = new MeshBasicNodeMaterial(); { const r = length(uv().sub(0.5).mul(2)); bm.colorNode = vec4(0.03, 0.012, 0.008, 1); bm.opacityNode = exp(r.mul(r).mul(-3.2)).sub(0.04).max(0).mul(dark); } bm.transparent = true; bm.depthWrite = false; bm.polygonOffset = true; bm.polygonOffsetFactor = -3; bm.polygonOffsetUnits = -6;
+  const blob = new Mesh(new PlaneGeometry(1, 1, 6, 6).rotateX(-Math.PI / 2), bm); blob.frustumCulled = false; blob.renderOrder = 2; stage.scene.add(blob);
+  let beat = -1, tick = 0, last = 0, slope = 0, round = 0, broke = 0, redo = 0, keep = '';
+  const white = new Color(1, 1, 1), tint = new Color();
+
+  function light() {
+    const k = LIGHT.key, r = LIGHT.rim, f = LIGHT.fill;
+    U.key.value.copy(k.dir); U.rim.value.copy(r.dir); U.keyC.value.set(k.color.r, k.color.g, k.color.b); tint.copy(k.color).lerp(white, 0.25); U.keyC.value.set(tint.r, tint.g, tint.b); U.keyI.value = (k.power / Math.PI) * 1.12;
+    U.rimC.value.set(r.color.r, r.color.g, r.color.b); U.rimI.value = (r.power / Math.PI) * 1.9; U.fillI.value = 0.03 + 0.2 * f; U.ambI.value = 0.16 + 0.5 * f; U.ambC.value.set(0.92, 0.96, 1.12); U.detail.value = 0.8;
+  }
+  function draw(f: Frame, dt: number, turn: number) {
+    const h = w.hero, P = actor.beat(w, dt, turn, slope), b = ++tick, q = (x: number) => { const s = Math.sin(b * x) * 43758.5453; return (s - Math.floor(s)) * 6.2832; };
+    U.boil.value.set(q(12.9898), q(78.233), q(37.719), 0.003 + 0.002 * (1 - scaleOf(h.size)));
+    const now = h.mode + (h.act ?? '') + (actor.S.fid?.[0] ?? ''); if (now !== keep) { keep = now; U.redo.value = ++redo % 22; } // somebody's thumbs have been at him between poses
+    const F = flatness(P.sy); U.flat.value = F; U.contact.value.set(P.x, P.z, 1.1, 0); U.fist.value.set(...P.spread.map((s: number) => clamp(1 - (s + 0.45) / 0.5, 0, 1)), 0); U.wet.value = 0.7; U.tail.value.set(...tailAxis, clamp(P.curl * 1.6 - 0.6, 0, 1) * (1 - P.stiff)); U.glaze.value = h.glaze;
+    upload(eyeInfo, COS.map((c, i) => c + (-0.1 - c) * clamp((P.eye[i].ball - 1) * 2.2, 0, 1)), P.eye.map((e: any) => 1 + clamp(e.pupil, -0.84, 0.65)), P.eye.map((e: any) => e.ball));
+  }
   return {
-    update(w, f) {
-      const h = w.hero, sh = w.level.shells[h.shell], k = MODEL * scaleOf(h.size); mesh.position.copy(stage.onStage(sh, h.u, h.y, h.r)); mesh.scale.setScalar(k);
-      yaw += (h.face * 0.55 - yaw) * (1 - Math.exp(-f.dt * 9));
-      if (f.beat !== beat || f.dt === 0) {
-        beat = f.beat; const run = Math.min(1, Math.abs(h.vx) / 5); fill(P, show.at((f.t + 15) % LOOP, vec)); P.yaw = -REF_YAW + yaw; P.lean = 0; P.side = -h.face * run * 0.16;
-        P.sy = clamp(1 - 0.55 * h.squash + (h.on ? 0.04 * Math.sin(f.t * 20) * run : clamp(h.vy * 0.03, -0.12, 0.3)), 0.35, 1.5); P.y = 0;
-        solve(P); const q = (x) => { const s = Math.sin(beat * x) * 43758.5453; return (s - Math.floor(s)) * 6.2832; }; U.boil.value.set(q(12.9898), q(78.233), q(37.719), 0.003); U.contact.value.set(P.x, P.z, 1.12, 0); U.tail.value.set(...tailAxis, 0.6);
-        upload(eyeInfo, COS, P.eye.map((e) => 1 + clamp(e.pupil, -0.84, 0.65)), P.eye.map((e) => e.ball));
-      }
-      while (pool.length < w.lumps.length) { const m = new Mesh(lumpGeo, lm); m.castShadow = m.receiveShadow = true; stage.pot.add(m); pool.push(m); }
-      pool.forEach((m, i) => { const l = w.lumps[i]; m.visible = !!l && l.shell === stage.cam.shell; if (!l) return; const s = w.level.shells[l.shell], a = l.u * s.side; m.position.set(l.r * Math.sin(a), l.y + 0.1, l.r * Math.cos(a)); const v = l.state === 'stuck' ? 0.6 : 1; m.scale.set(1.35 / Math.sqrt(v) * 1.1, v, 1.2); m.rotation.y = a; });
+    update(w: World, f: Frame) {
+      const h = w.hero, s = w.level.shells[h.shell], size = scaleOf(h.size), S = actor.S; actor.hear(w, f.events, f.dt);
+      // which way is out of the wall here, seen from the camera: he turns with it a little when the wheel carries him round
+      const az = s.flat ? 0 : wrap(wallAngle(s, h.u) + stage.pot.rotation.y - (s.side < 0 ? Math.PI : 0)), nb = f.beat !== beat || f.dt === 0, u = h.mode === 'door' ? h.modeT : 9, into = u < 0.42 ? clamp(u / 0.4, 0, 1) ** 2 : clamp(1 - (u - 0.42) / 0.3, 0, 1);
+      // going up or down through a ledge, he swings out round its lip, so that it never hides him
+      broke -= f.dt; for (const e of f.events) if (e.type === 'crumble' && !h.on) broke = 0.4;
+      const lip = !h.on && h.mode !== 'door' && h.mode !== 'held' && !s.flat && groundAt(w, h.shell, h.u, 0.35 * size, h.y - 0.05, h.y + 1.35 * size + 0.3); round += ((broke > 0 || (lip && !lip.id.startsWith('lump')) ? 1.05 : 0) - round) * (1 - Math.exp(-f.dt * (lip || broke > 0 ? 26 : 9)));
+      slope += (clamp(h.on ? Math.atan(h.slope) * 0.85 : 0, -0.6, 0.6) - slope) * (1 - Math.exp(-f.dt * 14)); const at = stage.onStage(s, h.u, h.y, h.r + (round - into * 0.9) * s.side); mesh.position.copy(at); mesh.position.y += into * 0.25; mesh.scale.setScalar(MODEL * size * (1 - 0.75 * into)); mesh.visible = !(h.mode === 'lost' && h.modeT > 0.8);
+      light();
+      if (nb) { const dt = f.dt === 0 && beat === f.beat ? 0 : clamp(f.t - last, 1 / 24, 1 / 8); if (dt > 0 || beat < 0) { last = f.t; draw(f, dt || 1 / 12, az * 0.8); } }
+      const fresh = f.beat !== beat; beat = f.beat;
+      lumps.update(w, f, fresh, actor.held, mesh.position, size);
+
+      const below = h.on ? { y: h.y, slope: h.slope } : groundAt(w, h.shell, h.u, 0.1, h.y - 5, h.y + 0.1), gap = below ? h.y - below.y : 9; blob.visible = !!below && gap < 5 && h.mode !== 'door' && mesh.visible && !S.wet;
+      if (blob.visible) { const R = s.flat ? 1 : walkR(s, below!.y), wide = size * (0.92 + 0.5 * flatness(actor.P.sy)) * (1 - 0.1 * gap), end = (d: number) => { for (let i = 4; i > 0; i--) if (groundAt(w, h.shell, h.u + (d * i * wide * 0.17) / R, 0, below!.y - 0.4, below!.y + 0.4)) return i * wide * 0.17; return 0.05; }, r = end(1), l = end(-1); blob.position.copy(stage.onStage(s, h.u, below!.y, h.r)); blob.position.x += (r - l) / 2; blob.position.y += 0.02; blob.scale.set((r + l) * 1.08, 1, wide * 1.15); blob.rotation.set(0, 0, Math.atan(below!.slope)); dark.value = 0.8 * Math.exp(-gap * 0.55); }
     },
   };
 }

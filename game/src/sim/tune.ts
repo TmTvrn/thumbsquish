@@ -13,21 +13,42 @@ export const speedOf = (size: number) => at([6.0, 5.75, 5.5, 5.3, 5.1, 4.9], siz
 
 export const T = {
   half: 0.4, tall: 0.95, low: 0.34, // half width, height standing, height pressed flat (at full size)
-  apex: 0.42, fall: 1.7, cut: 2.6, maxFall: 13, // seconds to the top of a jump; heavier on the way down, heavier still when jump is let go
-  accel: 42, brake: 55, air: 28, flatSpeed: 2.1,
+  // ---- jumping. Seconds to the top; heavier on the way down, heavier still when jump is let go; lighter for a moment at the top while it is held
+  apex: 0.42, fall: 1.7, cut: 2.6, maxFall: 13, hang: 0.5, hangV: 1.3,
   coyote: 0.1, buffer: 0.13,
+  step: 0.36, stepUp: 8, // steps this high are climbed without stopping, this fast
+  lip: 0.22, // missing a ledge by this much is not missing it
+  edge: 0.24, // coming down just beside something to stand on, he drifts over it
+  corner: 0.34, // clipping a corner from below by this much slides him round it
+  // ---- running
+  accel: 42, brake: 58, turn: 78, air: 28, flatSpeed: 2.1, over: 14, overAir: 3, // over: how fast borrowed speed wears off
+  skid: 2.6,
   press: 14, // how fast he goes flat and springs back (per second)
-  spring: 1.38, // a jump out of a full squash goes this much higher
-  slam: 19, slideDown: 1.6, wallJump: [5.6, 10] as const,
-  throwFwd: [8.6, 5.4] as const, throwUp: [1.15, 2.05] as const, throwDown: [3.4, -5] as const, lumpG: 24, // up: where the step lands, not a speed
-  tear: 0.1, throwTime: 0.26, homeSpeed: 15,
-  lumpHalf: 0.44, lumpTop: 0.22,
-  hold: { wet: 0.9, firm: 2.6, dry: 1.1, fired: 3.2, glazed: 0 }, // seconds a lump on the wall bears him before it peels
-  pullSpeed: 6.6, pullRise: 0.235, // the ridge climbs this much per unit run
+  spring: 1.38, charge: 0.1, grace: 0.12, // a jump out of a full squash goes this much higher; it needs this long, and forgives letting go this early
+  slam: 19, slamWait: 0.07, slideDown: 1.6, wallJump: [5.6, 0.8] as const, // sideways speed, share of his jump height
+  // ---- his clay
+  throwFwd: [6.95, 5.4] as const, throwDown: [3, -3] as const, lumpG: 24, throwUp: [1.15, 2.05] as const, throwUpT: 0.28, // up: where the step lands, and when
+  tear: 0.05, throwTime: 0.26, whistle: 0.33, homeSpeed: 15,
+  lumpHalf: 0.44, lumpTop: 0.22, lumpR: 0.26,
+  hold: { wet: 0.9, firm: 2.6, dry: 1.1, fired: 3.2, glazed: 0 }, // seconds a lump on the wall bears him (at four pinches) before it peels
+  bear: [0.4, 0.15] as const, // how fast that time runs: this, plus this per pinch
+  sink: 0.022, sinkMax: 0.17, // a lump settling into wet clay, units a second
+  // ---- the pull
+  pullStart: 2.8, pullSpeed: 7.4, pullAccel: 6.5, pullRise: [0.19, 0.27] as const, // climbs this much per unit run: setting off, and at full speed
   growRise: 0.13, // in the finale: how much the whole pot rises per unit he runs on the rim
+  ridges: 5, slump: 0.9, ridgeDepth: 0.95, nose: 0.3, // the ridge runs this far ahead of his middle
+  catchUp: 0.3, // the wheel turns by itself: he runs up to this much faster while he is behind
+  // ---- trouble
   hurt: 0.55, safe: 1.4,
   crumble: 0.75, regrow: 3.5,
-  bounce: 14.5,
+  splatFall: 6, splat: 0.85, peel: 0.3,
+  bounce: 4, bounceBig: 5.2, spongeTop: 0.35, spongeHalf: 0.6,
+  wireAt: 0.55, // the wire sweeps this high above its place
+  swim: 2.3, sunk: 0.72, // how much of him is under water: only the eyes stay dry
+  // ---- staying out of the clay in the picture
+  thick: 0.62, swing: 0.3, body: 0.42, // how thick a shelf is; how long before it he starts to lean out; how round he is
 };
-/** Gravity while rising, for a jump of height h that peaks at T.apex. */
+/** Gravity while rising, for a jump of height h that peaks at about T.apex. */
 export const gravityFor = (h: number) => (2 * h) / (T.apex * T.apex);
+/** The speed to leave the ground with, to rise exactly this high with jump held (the light moment at the top included). */
+export const launch = (g: number, h: number) => Math.sqrt(Math.max(1, 2 * g * h - T.hangV * T.hangV * (1 / T.hang - 1)));
