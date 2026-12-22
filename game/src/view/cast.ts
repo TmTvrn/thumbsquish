@@ -7,6 +7,7 @@ import { createFinial } from '../cast/finial';
 import { createCrust } from '../cast/crust';
 import { createCutout } from '../cast/cutout';
 import { createSlice } from '../cast/slice';
+import { createThumb } from '../cast/thumb';
 import { cl, type Mode } from '../cast/act';
 
 const WHO = { crust: createCrust, cutout: createCutout, slice: createSlice };
@@ -26,6 +27,9 @@ export async function createCast(stage: Stage, w: World) {
         if (f.beat === beat && f.dt > 0) return; const dt = Math.max(1e-3, w.t - pt); if (w.t !== pt) { vx = (delta(s, t.u, pu) * R) / dt; vy = (t.y - py) / dt; if (Math.hypot(vx, vy) > 40) vx = vy = 0; } pu = t.u; py = t.y; pt = w.t; beat = f.beat;
         lx = same ? cl(dx / 1.6, -1, 1) : 0; ly = same ? cl(dy / 1.4, -1, 1) : 0; a.pose({ mode: mode as Mode, t: Math.max(own, t.t), beat: f.beat, since: Math.min(0.2, since), lookX: lx, lookY: ly, far, vx, vy, given: t.on >= 1 && mode !== 'need' && mode !== 'see', light: 0.35 + 0.65 * LIGHT.fill }); since = 0; void LX;
       });
+    } else if (t.def.kind === 'thumb') {
+      let it: ReturnType<typeof createThumb> | null = null; // made when it is first needed: nobody sees it before the very end
+      seats.push((w, f) => { const mode = String(t.data.mode ?? ''); if (t.on <= 0.001 && !mode) { root.visible = false; return; } seat(0); if (!root.visible) return; if (!it) { it = createThumb(); root.add(it.root); } it.pose(t.on, mode || 'down', f.t, f.beat, LIGHT.key.color, w.dawn); });
     } else if (t.def.kind === 'finial') {
       const she = createFinial(); root.add(she.root); let yaw = 0, was = '';
       seats.push((w, f) => {

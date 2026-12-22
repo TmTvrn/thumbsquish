@@ -13,6 +13,7 @@ export const castGym: Level = {
     { id: 'f1', kind: 'friend', who: 'crust', shell: 'out', u: 3.3, y: 5 },
     { id: 'f2', kind: 'friend', who: 'cutout', shell: 'out', u: 3.6, y: 5 },
     { id: 'f3', kind: 'friend', who: 'slice', shell: 'out', u: 3.9, y: 5 },
+    { id: 'thumb', kind: 'thumb', shell: 'out', u: 0, y: 10 },
     { id: 'fin', kind: 'finial', shell: 'out', u: 2.2, y: 5 },
   ],
 };
