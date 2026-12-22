@@ -46,16 +46,16 @@ function hoist(w: World, tale: Tale, dt: number) {
 /** What he gets to see for having looked: from the very back and very high, all of it. And where the weight inside has its effect. */
 function view(w: World, tale: Tale) {
   if (tale.scene || w.shot) return; const h = w.hero;
-  if (w.events.some((e) => e.type === 'print' && e.id === 'print-view')) track(tale, glance(w, { shell: 'out', u: h.u, y: 15 }, 40, 3.2, 1.2));
+  if (w.events.some((e) => e.type === 'print' && e.id === 'print-view')) track(tale, (function* () { yield 4.4; if (w.hero.y > 22) yield* glance(w, { shell: 'out', u: w.hero.u, y: 15 }, 40, 3.2, 1.2); })()); // after the drawing has had its time
   if (w.flags.shade && h.shell === 'in' && once(tale, 'shade')) { const d = w.level.doors.find((x) => x.id === 'window2')!; track(tale, glance(w, { ...d.b, y: d.b.y + 0.8 }, 6, 1.3, 3)); }
 }
 
 function triggers(w: World, tale: Tale) {
   const h = w.hero; if (h.mode === 'held' || h.mode === 'lost' || h.mode === 'door') return;
   if (tale.running) { if (w.grow >= CAP[Math.min(3, w.friends.length)] - 1e-4 && h.on) play(tale, stopping(w, tale)); return; }
-  if (h.shell === 'out' && h.on && h.y > 5 && h.y < 8 && once(tale, 'far-finial')) play(tale, farOff(w, tale));
+  if (h.shell === 'out' && h.on && h.y > 5 && h.y < 8 && h.onClay !== 'dry' && !w.shot && !tale.tracks.length && once(tale, 'far-finial')) play(tale, farOff(w, tale));
   if (h.on === 'rim' && tale.friends.every((f) => !f.busy || f.mode === 'idle')) { const n = w.friends.length; tale.press = h.squash > 0.5 && Math.abs(h.vx) > 0.6 ? tale.press + 1 / 120 : 0; if (n === 3 || (n && tale.press > 0.25)) play(tale, pushing(w, tale)); else if (once(tale, `rim${n}`)) play(tale, notYet(w, tale)); }
-  if (h.shell === 'floor') { h.u = clamp(h.u, -9.5, 9.5); const down = h.on ? tale.air > 0.12 && Math.abs(h.u) < 1.3 : false; tale.air = h.on ? 0 : tale.air + 1 / 120; if (down) play(tale, flung(w)); return; }
+  if (h.shell === 'floor') { h.u = clamp(h.u, -9.5, 9.5); const down = h.on ? tale.air > 0.12 && h.on === 'tread' : false; tale.air = h.on ? 0 : tale.air + 1 / 120; if (down) play(tale, flung(w)); return; }
   if (h.shell === 'shelf' && h.on && h.u > 10.2 && once(tale, 'morning')) play(tale, morning(w, tale));
 }
 
@@ -88,7 +88,7 @@ function* notYet(w: World, tale: Tale): Scene {
 }
 /** Down by the pedal, long before it is time: he jumps on it. He is much too light. It thinks about that, and gives him back. */
 function* flung(w: World): Scene {
-  const h = w.hero, p = thing(w, 'pedal'), y = h.y; hold(w, 'cheer'); shot(w, { shell: 'floor', u: h.u, y: -13.6 }, 6.4, { rate: 4 }); bump(w, 'thump', h, 0.5, 'hero'); yield { dur: 0.5, f: (k) => { p.on = 0.4 * smooth(0, 1, k); h.y = y - 0.12 * k; } }; yield 0.9; act(w, 'wonder'); yield 0.7;
+  const h = w.hero, p = thing(w, 'pedal'), y = h.y; hold(w, 'cheer'); shot(w, { shell: 'floor', u: h.u, y: -13.6 }, 6.4, { rate: 4 }); bump(w, 'thump', h, 0.5, 'hero'); yield { dur: 0.5, f: (k) => { p.on = 0.4 * smooth(0, 1, k); h.y = y - 0.1 * k; } }; yield 0.9; act(w, 'wonder'); yield 0.7;
   w.spin = 0.6; p.on = 0; bump(w, 'toss', h, 1); yield* hop(w, h, { u: h.u, y: -7 }, 0.5, 1.2);
   Object.assign(h, { shell: 'out', u: w.level.start.u - 0.55, y: 1.2, on: null, onClay: null }); shot(w, { shell: 'out', u: h.u, y: 3.4 }, 8, { cut: true }); const u = h.u; yield { dur: 0.75, f: (k) => { h.u = u + 0.3 * k; h.y = 0.3 + 6 * Math.sin(k * Math.PI * 0.56); } }; free(w); h.vy = -1; w.spin = 0.15;
 }
