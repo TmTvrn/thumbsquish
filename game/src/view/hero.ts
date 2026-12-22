@@ -3,7 +3,7 @@
  * The acting is in src/hero/actor.ts, the skeleton in rig.js, the clay in clay.js, the pieces he throws in lumps.ts. The body is baked: see bake/lighten.mjs.
  */
 // @ts-nocheck
-import { Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import { Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3 } from 'three/webgpu';
 import { exp, float, length, uniform, uv, vec4 } from 'three/tsl';
 import { clamp, wrap, type Frame, type World } from '../types';
 import { wallAngle, walkR } from '../geom';
@@ -28,6 +28,10 @@ export async function createHeroView(stage: Stage, w: World) {
   let beat = -1, tick = 0, last = 0, slope = 0, round = 0, broke = 0, small = 0, redo = 0, keep = '';
   const white = new Color(1, 1, 1), tint = new Color();
 
+  const spot = new Vector3();
+  /** Could any of him, or his shadow, be in the picture? If not, he can sit still until he is. */
+  function inPicture() { const c = stage.camera, d = spot.copy(mesh.position).sub(c.position).length(), half = Math.tan((c.fov * Math.PI) / 360) * d; spot.copy(mesh.position); spot.y += 0.5; spot.project(c); const m = 1 + 2.6 / half; return spot.z < 1 && Math.abs(spot.y) < m && Math.abs(spot.x) < 1 + 2.6 / (half * c.aspect); }
+
   function light() {
     const k = LIGHT.key, r = LIGHT.rim, f = LIGHT.fill;
     U.key.value.copy(k.dir); U.rim.value.copy(r.dir); U.keyC.value.set(k.color.r, k.color.g, k.color.b); tint.copy(k.color).lerp(white, 0.25); U.keyC.value.set(tint.r, tint.g, tint.b); U.keyI.value = (k.power / Math.PI) * 1.12;
@@ -47,10 +51,11 @@ export async function createHeroView(stage: Stage, w: World) {
       const az = s.flat ? 0 : wrap(wallAngle(s, h.u) + stage.pot.rotation.y - (s.side < 0 ? Math.PI : 0)), nb = f.beat !== beat || f.dt === 0, u = h.mode === 'door' ? h.modeT : 9, into = u < 0.42 ? clamp(u / 0.4, 0, 1) ** 2 : clamp(1 - (u - 0.42) / 0.3, 0, 1);
       // going up or down through a ledge, he swings out round its lip, so that it never hides him
       broke -= f.dt; for (const e of f.events) if (e.type === 'crumble' && !h.on) broke = 0.4;
-      const lip = !h.on && h.mode !== 'door' && h.mode !== 'held' && !s.flat && groundAt(w, h.shell, h.u, 0.35 * size, h.y - 0.05, h.y + 1.35 * size + 0.3); round += ((broke > 0 || (lip && !lip.id.startsWith('lump')) ? 1.05 : 0) - round) * (1 - Math.exp(-f.dt * (lip || broke > 0 ? 26 : 9)));
+      const lip = !h.on && h.mode !== 'door' && h.mode !== 'held' && !s.flat && groundAt(w, h.shell, h.u, 0.35 * size, h.y - 0.05, h.y + 1.35 * size + 0.3); round += ((broke > 0 || (lip && !lip.id.startsWith('lump')) ? 1.05 : h.mode === 'cling' ? 0.34 : 0) - round) * (1 - Math.exp(-f.dt * (lip || broke > 0 ? 26 : 9)));
       slope += (clamp(h.on ? Math.atan(h.slope) * 0.85 : 0, -0.6, 0.6) - slope) * (1 - Math.exp(-f.dt * 14)); const at = stage.onStage(s, h.u, h.y, h.r + (round - into * 0.9) * s.side); mesh.position.copy(at); mesh.position.y += into * 0.25; mesh.scale.setScalar(MODEL * size * (1 - 0.75 * into)); mesh.visible = !(h.mode === 'lost' && h.modeT > 0.8);
       light(); { const c = stage.camera, far = c.position.distanceTo(mesh.position), H = stage.renderer.domElement.height, unit = (H / (2 * Math.tan((c.fov * Math.PI) / 360) * far)) * MODEL * size; U.near.value = clamp((unit - 20) / 55, 0, 1); small = clamp((60 - unit) / 40, 0, 1); }
-      if (nb) { const dt = f.dt === 0 && beat === f.beat ? 0 : clamp(f.t - last, 1 / 24, 1 / 8); if (dt > 0 || beat < 0) { last = f.t; draw(f, dt || 1 / 12, az * 0.8); } }
+      const shown = mesh.visible && inPicture(); mesh.visible = shown;
+      if (nb && !shown) { const dt = clamp(f.t - last, 0, 1); last = f.t; actor.unseen(w, dt); } else if (nb) { const dt = f.dt === 0 && beat === f.beat ? 0 : clamp(f.t - last, 1 / 24, 1 / 8); if (dt > 0 || beat < 0) { last = f.t; draw(f, dt || 1 / 12, az * 0.8); } }
       const fresh = f.beat !== beat; beat = f.beat;
       lumps.update(w, f, fresh, actor.held, mesh.position, size);
 
