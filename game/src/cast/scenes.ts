@@ -4,8 +4,8 @@ import { gallop, goat, grass, journey, leaf, tree } from './goat';
 import { W, at, blob, child, crustMan, cutoutGirl, dashes, dot, hand, hatch, moon, pawn, pot, sliceMan, squish, star, ticks } from './draw';
 import { clamp, mix, smooth } from '../types';
 
-export interface At { dir: 1 | -1; i: number; n: number; t: number; alive: number; /** 0..1 through this drawing's own moment (only `stay`) */ p: number; /** he is passing this very one */ here: boolean }
-export interface Back { L: number; n: number; d: number; t: number; alive: number; pos: number }
+export interface At { dir: 1 | -1; i: number; n: number; /** length of the strip */ L: number; t: number; alive: number; /** 0..1 through this drawing's own moment (only `stay`) */ p: number; /** he is passing this very one */ here: boolean }
+export interface Back { L: number; n: number; d: number; t: number; alive: number; pos: number; dir: 1 | -1 }
 export interface Scene { how: 'travel' | 'stay'; frames: number; height: number; draw(q: number, a: At): Drawing; back?(b: Back): Drawing }
 export const flip = (d: Drawing, dir: number): Drawing => (dir > 0 ? d : d.map((s) => ({ ...s, p: s.p.map((v, i) => (i & 1 ? v : -v)) })));
 const ground = (L: number, y = 0): Drawing => { const n = Math.ceil(L / 1.7), d: Drawing = []; for (let i = 0; i < n; i++) { const a = -L / 2 + (i * L) / n, b = a + (L / n) * 0.93; d.push({ p: curve([a, y - 0.03, a + (b - a) * 0.35, y - 0.012 - 0.02 * Math.sin(i * 3), a + (b - a) * 0.7, y - 0.035, b, y - 0.015], 0.12), w: 0.022, d: 0.85 }); } return d; };
@@ -13,12 +13,14 @@ const board = (L: number, y = 0): Drawing => [...ground(L, y), ...ground(L, y - 
 const each = (b: Back, f: (x: number, i: number) => Drawing) => Array.from({ length: b.n }, (_, i) => f((i + 0.5) * b.d - b.L / 2, i)).flat();
 const ease = (a: number, b: number, x: number) => smooth(a, b, x), hop = (x: number) => Math.sin(clamp(x, 0, 1) * Math.PI);
 
+/** How far in front of him the leaf hangs when a goat is at the top of its leap. */
+const TREE = 0.66;
 export const SCENES: Record<string, Scene> = {
   /** A wild goat runs, leaps, bites the best leaf off the top of a tree, and runs on with it. */
   goat: {
     how: 'travel', frames: 5, height: 1.9,
-    draw(q, a) { const k = a.dir > 0 ? q : 1 - q, j = journey(k); return flip(goat(j.pose, { leaf: j.leaf, chew: k > 0.6 ? Math.abs(Math.sin(k * 60)) : 0, tail: 0.5 + 0.5 * Math.sin(k * 40) }), a.dir); },
-    back({ L, n, pos, alive }) { const d = ground(L), f = ((pos % 1) + 1) % 1, bit = alive > 0.05 && f > 0.02 && f < 0.5 ? 0.15 + f * 1.7 : 0; for (let i = 0; i < n * 2; i++) d.push(...put(grass(i), -L / 2 + ((i + 0.3 + 0.4 * Math.abs(Math.sin(i * 7))) * L) / (n * 2), 0)); d.push(...put(tree(1.18, bit), n % 2 ? (L / n) * 0.62 : (L / n) * 0.1, 0)); return d; },
+    draw(q, a) { const k = a.dir > 0 ? q : 1 - q + (2 * TREE) / a.L, j = journey(k); return flip(goat(j.pose, { leaf: j.leaf, chew: k > 0.6 ? Math.abs(Math.sin(k * 60)) : 0, tail: 0.5 + 0.5 * Math.sin(k * 40) }), a.dir); }, // coming from the other side, the leap starts later: there is only one tree
+    back({ L, n, d: w, pos, alive, dir }) { const d = ground(L), at = (dir > 0 ? L / 2 : L / 2 + 2 * TREE) / w - 0.5, f = (((dir > 0 ? pos - at : at - pos) % 1) + 1) % 1, bit = alive > 0.05 && f > 0.02 && f < 0.5 ? 0.15 + f * 1.7 : 0; for (let i = 0; i < n * 2; i++) d.push(...put(grass(i), -L / 2 + ((i + 0.3 + 0.4 * Math.abs(Math.sin(i * 7))) * L) / (n * 2), 0)); d.push(...put(tree(1.18, bit), TREE, 0)); return d; },
   },
   /** Just goats, for long walls and whole rings: running, all the way round. */
   herd: { how: 'travel', frames: 6, height: 1.6, draw: (q, a) => flip(goat(gallop(a.dir * q * a.n * 1.0 + a.i * 0.17), { tail: 0.5 + 0.5 * Math.sin(q * 90 + a.i) }), a.dir), back: ({ L, n }) => [...ground(L), ...Array.from({ length: n * 2 }, (_, i) => put(grass(i + 3), -L / 2 + ((i + 0.6) * L) / (n * 2), 0)).flat()] },

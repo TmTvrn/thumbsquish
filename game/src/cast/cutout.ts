@@ -61,7 +61,7 @@ export function createCutout(): Actor {
       for (const k of Object.keys(F) as (keyof typeof F)[]) F[k] += (G[k] - F[k]) * (k === 'blink' ? 1 : fresh && mode !== 'gift' && mode !== 'see' ? 0.45 : snap);
       const sq = 1 - 0.13 * F.sq, wd = 1 / Math.sqrt(sq), cz = Math.SQRT1_2;
       for (let i = 0; i < count; i++) {
-        let x = B.rest[i * 3], y = B.rest[i * 3 + 1], z = B.rest[i * 3 + 2]; if (i >= B.plug) { const u = fill < 0.03 ? 0 : fill * (1 + 0.4 * (1 - fill) * Math.sin(Math.atan2(y - HY, x) * 3 + beat)), th = 1 + 1.6 * (1 - fill), an = Math.atan2(y - HY, x), rr = Math.hypot(x, y - HY), ro = 0.62 * (1 - fill) ** 2 * (rr / starR(an)) * 0.25, k = rr > 1e-5 ? (ro + rr * u * (1 - (1 - fill) ** 2)) / rr : 0; x *= k; y = HY + (y - HY) * k; z *= fill < 0.03 ? 0 : th; }
+        let x = B.rest[i * 3], y = B.rest[i * 3 + 1], z = B.rest[i * 3 + 2]; if (i >= B.plug) { const u = fill < 0.03 ? 0 : fill * (1 + 0.4 * (1 - fill) * Math.sin(Math.atan2(y - HY, x) * 3 + beat)), th = 1 + 1.6 * (1 - fill), an = Math.atan2(y - HY, x), rr = Math.hypot(x, y - HY), ro = 0.62 * (1 - fill) ** 2 * (rr / starR(an)) * 0.25, k = fill < 0.03 ? 0 : rr > 1e-5 ? (ro + rr * u * (1 - (1 - fill) ** 2)) / rr : 0; x *= k; y = HY + (y - HY) * k; z *= fill < 0.03 ? 0 : th; }
         // top corners, along a slanting line
         for (const s of [1, -1]) { const A = s > 0 ? F.tr : F.tl; if (Math.abs(A) < 0.02) continue; const p = (x * s + (y - 0.55)) * cz, q = (x * s - (y - 0.55)) * cz, [P, Z] = fold(p, z, 0.395, 0.06, A * 1.7); x = s * (P + q) * cz; y = 0.55 + (P - q) * cz; z = Z; }
         if (Math.abs(F.bow) > 0.01) { const [Y, Z] = fold(y, z, 0.42, 0.5, F.bow); y = Y; z = Z; } // the whole of her bends at the middle

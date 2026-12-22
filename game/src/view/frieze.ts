@@ -42,9 +42,9 @@ export function createFriezes(stage: Stage, w: World) {
   }
   function build(q: Strip, f: Frame, x: number, awake: boolean) {
     const { sc, n, d, k, s } = q, L = n * d, ring = !s.flat && q.span > 6.2, boil = awake ? 1 + (f.beat % 7) : 0, depth = 0.66 + 0.34 * q.alive, half = L / 2, ends = (X: number) => (ring ? 1 : clamp((half + 0.35 - Math.abs(X)) / 0.45, 0, 1)), t = f.beat / 12; q.fg.clear(); q.bg.clear();
-    if (sc.back) q.bg.draw(sized(sc.back({ L: L / k, n, d: d / k, t, alive: q.alive, pos: q.pos }), k), 0, 0, { depth: 0.62 + 0.2 * q.alive, only: ends });
-    if (sc.how === 'travel') { const part = ((q.pos % 1) + 1) % 1; for (let i = part > 1e-3 && !ring ? -1 : 0; i < n; i++) { const sl = i + part, X = (sl + 0.5) * d - half; q.fg.draw(sized(sc.draw((sl + 0.5) / n, { dir: q.dir, i, n, t, alive: q.alive, p: part, here: false }), k), X, 0, { boil: boil && boil + ((i + 9) % 5), depth, fresh: q.alive, only: ends }); } }
-    else for (let i = 0; i < n; i++) { const X = (i + 0.5) * d - half, p = clamp((x - X) / d + 0.5, 0, 1), here = awake && q.alive > 0.12 && p > 0 && p < 1, a = here ? q.alive : 0; q.fg.draw(sized(sc.draw((i + (here ? p : 0.5)) / n, { dir: q.dir, i, n, t, alive: a, p: here ? p : 0.5, here }), k), X, 0, { boil: here ? boil : 0, depth: 0.66 + 0.34 * a, fresh: a }); }
+    if (sc.back) q.bg.draw(sized(sc.back({ L: L / k, n, d: d / k, t, alive: q.alive, pos: q.pos, dir: q.dir }), k), 0, 0, { depth: 0.62 + 0.2 * q.alive, only: ends });
+    if (sc.how === 'travel') { const part = ((q.pos % 1) + 1) % 1; for (let i = part > 1e-3 && !ring ? -1 : 0; i < n; i++) { const sl = i + part, X = (sl + 0.5) * d - half; q.fg.draw(sized(sc.draw((sl + 0.5) / n, { dir: q.dir, i, n, L: L / k, t, alive: q.alive, p: part, here: false }), k), X, 0, { boil: boil && boil + ((i + 9) % 5), depth, fresh: q.alive, only: ends }); } }
+    else for (let i = 0; i < n; i++) { const X = (i + 0.5) * d - half, p = clamp((x - X) / d + 0.5, 0, 1), here = awake && q.alive > 0.12 && p > 0 && p < 1, a = here ? q.alive : 0; q.fg.draw(sized(sc.draw((i + (here ? p : 0.5)) / n, { dir: q.dir, i, n, L: L / k, t, alive: a, p: here ? p : 0.5, here }), k), X, 0, { boil: here ? boil : 0, depth: 0.66 + 0.34 * a, fresh: a }); }
     q.bg.done(); q.fg.done();
   }
   const dist = (t: Thing, s: Shell, w: World) => (w.hero.shell === t.shell ? Math.hypot(delta(s, w.hero.u, t.u) * rad(s, t.y), w.hero.y - t.y) : 99);
