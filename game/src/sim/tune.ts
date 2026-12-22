@@ -46,7 +46,7 @@ export const T = {
   splatFall: 6, splat: 0.85, peel: 0.3,
   bounce: 4, bounceBig: 5.2, spongeTop: 0.35, spongeHalf: 0.6,
   haul: 0.6, haulLate: 0.2, haulTime: 0.22, haulOver: 0.12, haulOff: 2.4, // an edge this little above his feet he hauls himself over; steering there counts this long; up, across, and off at this speed
-  pourAfter: 0.5, pour: [0.22, 0.24] as const, // lying still on the rim this long; out over the lip, then down
+  pourAfter: 0.5, pourRing: 0.75, pour: [0.22, 0.24] as const, // lying still on the rim this long, or on a ring that goes all the way round; out over the lip, then down
   stringUp: 5, string: [0.16, 1.15] as const, stringOut: 2.3, // the string of tags: only for tags this much higher; when it starts and ends; how far from the wall
   doorR: 1.1, wish: 0.25, // how near a hole he must be; `up` counts this long after it was let go
   freed: 0.3, // a jump pressed this shortly before a scene lets him go still happens

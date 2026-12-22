@@ -18,14 +18,14 @@ export function script(w: World, dt: number) {
   const tale = taleOf(w), h = w.hero;
   if (once(tale, 'waking')) play(tale, waking(w));
   // ---- the scene that is playing. If something else took him (a tool, a test), the story lets go
-  const m = mindOf(w), i = m.prev, keys = `${Math.sign(i.x)}${Math.sign(i.y)}${i.jump}${i.squash}${i.throw}${i.call}`, none = !i.x && !i.y && !i.jump && !i.squash && !i.throw && !i.call, press = keys !== tale.keys && !none; tale.keys = keys;
+  const m = mindOf(w), i = m.prev, keys = (i.x > 0.4 ? 1 : 0) | (i.x < -0.4 ? 2 : 0) | (i.y > 0.4 ? 4 : 0) | (i.y < -0.4 ? 8 : 0) | (i.jump ? 16 : 0) | (i.squash ? 32 : 0) | (i.throw ? 64 : 0) | (i.call ? 128 : 0), none = !i.x && !i.y && !i.jump && !i.squash && !i.throw && !i.call, press = (keys & ~tale.keys) !== 0; tale.keys = keys;
   if (tale.owed && h.mode !== 'held') { tale.owed = false; if (i.throw) { m.called = false; m.hold = 0; } } // the key that ended the scene counts: he throws. A step later, for the rules let go of the throw key with him
   tale.still = none && h.on && Math.abs(h.vx) < 0.3 && (h.mode === 'ground' || h.mode === 'flat') ? tale.still + dt : 0;
   view(w, tale);
   if (tale.scene) {
     if (tale.scene.hold && tale.scene.age > 0 && h.mode !== 'held' && !w.flags.ask) { tale.scene = null; w.shot = null; w.front = null; h.act = null; }
-    else { const over = press && tale.scene.light; if ((over || w.flags.skip) && tale.scene.age > 0.35) { tale.scene.skip(); tale.owed = i.throw; } tale.scene.step(dt); if (tale.scene?.done) tale.scene = null; }
-  }
+    else { const over = press && tale.scene.light; if ((over || w.flags.skip) && tale.scene.age > 0.35) { tale.scene.skip(); tale.owed = i.throw; } else if (press && tale.scene.age > 0.35) { tale.scene.hurry(); tale.rush = true; } if (!keys) tale.rush = false; tale.scene.step(tale.rush ? dt * 2.4 : dt); if (tale.scene?.done) tale.scene = null; }
+  } else tale.rush = false;
   w.flags.skip = 0;
   for (const p of tale.tracks) p.step(dt); if (tale.tracks.some((p) => p.done)) tale.tracks = tale.tracks.filter((p) => !p.done);
   ride(w, tale); hoist(w, tale, dt); friends(w, tale, dt); finial(w, tale, dt); if (tale.look) h.look = tale.look; patches(w, tale); if (tale.running) running(w, tale, dt);
@@ -53,11 +53,12 @@ function view(w: World, tale: Tale) {
   if (h.shell === 'out' && h.y < 18.4 && h.y > 18 && off(door.a) < 2.5) { const tag = thing(w, 'check-neck2'); glimpse(w, tale, 'gap', 2.2, () => ({ at: { shell: 'out', u: (h.u + tag.u) / 2, y: 20.4 }, view: 8, look: tag })); } // the gap, and the label above it
 }
 
+const STRAIN = 2.4;
 function triggers(w: World, tale: Tale) {
   const h = w.hero; if (h.mode === 'held' || h.mode === 'lost' || h.mode === 'door') return;
   if (tale.running) { if (w.grow >= CAP[Math.min(3, w.friends.length)] - 1e-4 && h.on) play(tale, stopping(w, tale)); return; }
   if (h.shell === 'out' && h.on && h.y > 5 && h.y < 7.6 && h.onClay !== 'dry') farOff(w, tale);
-  if (h.on === 'rim' && tale.friends.every((f) => !f.busy || f.mode === 'idle')) { const n = w.friends.length; tale.press = h.squash > 0.5 && Math.abs(h.vx) > 0.6 ? tale.press + 1 / 120 : 0; if (n === 3 || (n && tale.press > 0.25)) play(tale, pushing(w, tale)); else if (once(tale, `rim${n}`)) play(tale, notYet(w, tale)); }
+  if (h.on === 'rim' && tale.friends.every((f) => !f.busy || f.mode === 'idle')) { const n = w.friends.length, was = tale.press; tale.press = tale.seen.has(`rim${n}`) && h.squash > 0.5 && Math.abs(h.vx) > 0.6 ? was + 1 / 120 : 0; if (n === 3) play(tale, pushing(w, tale)); else if (once(tale, `rim${n}`)) play(tale, notYet(w, tale)); else if (n && tale.press > STRAIN) play(tale, pushing(w, tale)); /* with fewer than three he has to mean it: it groans, and he goes on */ else if (was < 0.3 && tale.press >= 0.3) cue(w, 'grind'); }
   if (h.shell === 'floor') { h.u = clamp(h.u, -9.5, 9.5); const down = h.on === 'tread' && Math.abs(h.u) < 1.9 && (tale.air > 0.12 || tale.still > 0.3); tale.air = h.on ? 0 : tale.air + 1 / 120; if (down) play(tale, flung(w, tale, TREAD)); return; } // he may walk over it: it takes him when he stands on it, or jumps on it
   const tag = thing(w, 'check-neck2'); if (h.on === 'collarB' && w.check.y < 20) { w.check = { shell: tag.shell, u: tag.u, y: tag.y }; bump(w, 'check', tag, 1, 'check-neck2'); } // through is through, however far he flew past it
   if (h.shell === 'shelf' && h.on && h.u > 10.2 && once(tale, 'morning')) play(tale, morning(w, tale));
@@ -83,7 +84,7 @@ function farOff(w: World, tale: Tale) {
 const pushers = (w: World, tale: Tale): Friend[] => w.friends.map((id) => tale.friends.find((f) => f.who === id)!);
 /** The camera goes along the pot from where it is to somewhere else, a little further back on the way: so one sees where that is. */
 function* travel(w: World, to: Spot, view: number, dur: number): Scene {
-  const a = { ...w.shot! }, d = delta(w.level.shells[to.shell], to.u, a.u); yield { dur, f: (k) => { const e = smooth(0, 1, k); w.shot = { shell: to.shell, u: a.u + d * e, y: mix(a.y, to.y, e), view: mix(a.view, view, e) + 2.4 * Math.sin(Math.PI * e), rate: 14 }; } };
+  const a = { ...w.shot! }, d = delta(w.level.shells[to.shell], to.u, a.u); yield { dur, cam: true, f: (k) => { const e = smooth(0, 1, k); w.shot = { shell: to.shell, u: a.u + d * e, y: mix(a.y, to.y, e), view: mix(a.view, view, e) + 2.4 * Math.sin(Math.PI * e), rate: 14 }; } };
 }
 /** The pedal, with too few on it. Then down along the pot to each who is missing, where he sits and waits; then back up here, where there is nobody to tell. */
 function* notYet(w: World, tale: Tale): Scene {
@@ -99,17 +100,17 @@ function* notYet(w: World, tale: Tale): Scene {
 function* pushing(w: World, tale: Tale): Scene {
   const h = w.hero, who = pushers(w, tale); w.flags.finale = 1; outlines(w, tale, []); tale.tracks = []; hold(w, 'wonder'); // his clay comes home first
   for (const l of w.lumps) if (l.state !== 'given' && l.state !== 'taken') { l.state = 'given'; l.on = 'home'; } h.size = h.max; h.glaze = 0; yield 0.5;
-  shot(w, { shell: 'floor', u: -0.6, y: -14 }, 6.6, { cut: true }); cue(w, 'pedal'); who.forEach((f, k) => { Object.assign(f, { shell: 'floor', u: -5 - k * 1.3, y: -16, mode: 'leave', modeT: 0, busy: true }); }); yield 0.4;
-  for (const [k, f] of who.entries()) { yield* hop(w, f, { u: foot(k).u - 1.7, y: -16 }, 0.42, 0.5); yield* hop(w, f, foot(k), 0.4, 1.2); f.mode = 'pedal'; f.modeT = 0; bump(w, 'thump', f, 0.6 + 0.2 * k, f.who); outlines(w, tale, w.friends.slice(0, k + 1)); thing(w, 'pedal').on = (k + 1) / 3; w.spin = 0.25 + (0.75 * (k + 1)) / who.length; yield 0.28; }
+  shot(w, { shell: 'floor', u: -0.6, y: -14 }, 6.6, { cut: true }); cue(w, 'pedal'); who.forEach((f, k) => { Object.assign(f, { shell: 'floor', u: foot(0).u - 1.95 - k * 0.95, y: -16, mode: 'leave', modeT: 0, busy: true }); }); yield 0.15;
+  for (const [k, f] of who.entries()) { yield* hop(w, f, { u: foot(k).u - 1.2, y: -16 }, 0.34, 0.5); yield* hop(w, f, foot(k), 0.4, 1.2); f.mode = 'pedal'; f.modeT = 0; bump(w, 'thump', f, 0.6 + 0.2 * k, f.who); outlines(w, tale, w.friends.slice(0, k + 1)); thing(w, 'pedal').on = (k + 1) / 3; w.spin = 0.25 + (0.75 * (k + 1)) / who.length; yield 0.28; }
   cue(w, 'wheel'); yield 0.8; shot(w, { ...h, y: h.y + 1.3 }, 6, { cut: true }); act(w, 'effort'); w.front = h.u; yield 0.5; free(w); w.front = h.u; tale.running = true; thing(w, 'check-rim').y = -60; soften(w); tale.finial.laps = 0; tale.finial.lastSide = 0;
 }
 /** From now on the rim itself can be pulled up. This game gets its own copy of the wall: the level belongs to every game. */
 function soften(w: World) { const o = w.level.shells.out; w.level = { ...w.level, shells: { ...w.level.shells, out: { ...o, bands: [...o.bands, { id: 'lip', u0: 0, u1: TAU, y0: 24.8, y1: 45, grow: true }] } } }; }
-/** The wheel turns by itself now. Stand still and it carries him round the back, and round to the front again. */
+/** The wheel turns by itself now. Stand still and it carries him to the edge of the picture, and there it waits for him: it is his weight it has to drag. */
 function running(w: World, tale: Tale, dt: number) {
-  const h = w.hero, s = w.level.shells.out, cap = CAP[Math.min(3, w.friends.length)]; w.grow = Math.min(w.grow, cap); w.spin = 1;
+  const h = w.hero, s = w.level.shells.out, cap = CAP[Math.min(3, w.friends.length)]; w.grow = Math.min(w.grow, cap);
   if (h.mode !== 'held' && h.y < 25 + w.groups.rim.dy - 2.5) Object.assign(h, { shell: 'out', u: w.front ?? h.u, y: 25.6 + w.groups.rim.dy, vx: 0, vy: 0, on: null, onClay: null, mode: 'air', modeT: 0 }); // the rim never leaves him behind
-  if (w.front !== null && h.shell === 'out') { const ahead = delta(s, h.u, w.front) * walkR(s, h.y), v = 4.3 + 0.7 * (w.grow / cap) + clamp(ahead - 1.6, 0, 3) * 1.6; w.front += (v * dt) / walkR(s, h.y); }
+  if (w.front !== null && h.shell === 'out') { const ahead = delta(s, h.u, w.front) * walkR(s, h.y), v = (4.3 + 0.7 * (w.grow / cap) + clamp(ahead - 1.6, 0, 3) * 1.6) * smooth(-2.2, -0.8, ahead); w.front += (v * dt) / walkR(s, h.y); w.spin = damp(w.spin, clamp(v / 4.3, 0.15, 1), 5, dt); }
   thing(w, 'pedal').on = 0.75 + 0.25 * Math.sin(w.t * 6); rimLap(w, tale, dt);
 }
 /** The wheel stops. For the first time in her life she has to stand by herself. */

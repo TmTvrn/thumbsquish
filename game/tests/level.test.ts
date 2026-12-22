@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { createWorld, step } from '../src/sim';
 import { noInput, type World } from '../src/types';
-import { delta, walkR } from '../src/geom';
+import { delta, isOpen, walkR } from '../src/geom';
 import { pot } from '../src/level/pot';
 import { createBot, type BotOptions } from '../src/level/bot';
 import { Nav, here, keyOf, type Node } from '../src/level/nav';
@@ -110,6 +110,37 @@ describe('the story', () => {
   });
   it('gives him back when he jumps on the pedal', () => {
     const w = awake(); Object.assign(w.hero, { shell: 'floor', u: 0, y: -14, on: null, mode: 'air' }); for (let k = 0; k < 120 * 8; k++) { step(w, noInput()); w.events.length = 0; } expect(w.hero.shell).toBe('out'); expect(w.hero.on).not.toBeNull(); expect(w.hero.mode).not.toBe('held');
+  });
+  it('keeps on every dish what he lays down on it, wherever on it he stands', () => {
+    for (const id of ['plate1', 'plate2', 'plate3']) for (const size of [5, 4]) for (const off of [-0.8, -0.4, 0, 0.4, 0.8]) for (const lying of [true, false]) {
+      const w = awake(), t = w.things.find((q) => q.def.id === id)!, s = pot.shells[t.shell], R = walkR(s, t.y), half = (t.def.w ?? 1.4) / 2; for (const q of ['saw-crust', 'saw-cutout', 'saw-slice', 'asked', 'plate2']) taleOf(w).seen.add(q);
+      put(w, t.u + (off * half) / R, t.y + 0.4, { shell: t.shell, size }); wait(w, 0.5); for (let k = 0; k < t.def.need!; k++) { if (lying) wait(w, 0.15, { squash: true }); wait(w, 0.1, { squash: true, throw: true }); wait(w, 0.5); }
+      wait(w, 0.4); put(w, t.u + 3 / R, t.y + 1, { shell: t.shell }); wait(w, 0.3); expect(t.data.load, `${id}, size ${size}, ${off}, ${lying ? 'lying first' : 'at once'}`).toBeGreaterThanOrEqual(t.def.need!); expect(t.data.stays).toBe(t.data.load);
+    }
+  });
+  it('washes a pinch out from under the falling slip, once', () => {
+    for (const t of pot.things.filter((q) => q.kind === 'slip')) for (const du of [-0.3, 0, 0.3]) { const w = awake(), s = pot.shells[t.shell], l = { id: 77, shell: t.shell, u: t.u + du / walkR(s, t.y), y: t.y - 0.6, r: 5, vx: 0, vy: 0, state: 'fly' as const, t: 0, on: null }; put(w, 0, 0); w.lumps.push(l); let slides = 0; wait(w, 3, {}, () => { for (const e of w.events) if (e.type === 'slide') slides++; }); expect(slides, `${t.id} ${du}`).toBeLessThan(4); }
+  });
+  it('brings Cutout from wherever he hides to somebody who lies flat, once he has been seen', () => {
+    const s = pot.shells.out; for (const [spot, x, y] of [[0, 0, 9.4], [1, 3.2, 12.4], [2, 1.6, 5.2]] as const) for (const at of ['beside him', 'below', 'above'] as const) {
+      const w = awake(), T = taleOf(w), f = T.friends.find((q) => q.who === 'cutout')!, base = f.u; f.u = base + x / walkR(s, y); f.y = y; f.spot = spot; T.seen.add('saw-cutout'); T.seen.add('asked'); put(w, at === 'beside him' ? f.u - 1.2 / walkR(s, y) : base + 0.1, at === 'beside him' ? y : at === 'below' ? 5.4 : 12.6); wait(w, 0.4); if (!w.hero.on || Math.abs(w.hero.y - y) > 7) continue;
+      wait(w, 4, { squash: true }); expect(f.trust, `hides at ${y}, he lies ${at} at ${w.hero.y.toFixed(1)}`).toBe(1); expect(f.mode).toBe('ask'); expect(Math.abs(f.y - w.hero.y)).toBeLessThan(0.3); expect(Math.abs(delta(s, f.u, w.hero.u)) * walkR(s, f.y)).toBeLessThan(1.8);
+    }
+  });
+  it('starts the last act early only if he means it, and then the wheel waits for him', () => {
+    const w = awake(), T = taleOf(w), f = T.friends[0], s = pot.shells.out, scene = () => { for (let k = 0; k < 40 && w.hero.mode === 'held'; k++) wait(w, 0.5); expect(w.hero.mode).not.toBe('held'); }; Object.assign(f, { given: true, u: f.home, y: 0, mode: 'idle', busy: false }); w.friends.push(f.who); f.t.on = 1;
+    put(w, 1.2, 25, { vx: 5 }); wait(w, 0.4, { squash: true, x: 1 }); expect(w.hero.act).toBe('wonder'); scene(); wait(w, 1.8, { squash: true, x: 1 }); expect(T.scene).toBeNull(); wait(w, 0.5); wait(w, 1.8, { squash: true, x: 1 }); expect(T.scene).toBeNull(); wait(w, 1, { squash: true, x: 1 }); expect(T.scene).not.toBeNull(); wait(w, 0.5); scene(); expect(T.running).toBe(true);
+    let far = 0; wait(w, 8, {}, () => { far = Math.max(far, Math.abs(delta(s, w.hero.u, w.front!)) * walkR(s, w.hero.y)); }); expect(far, 'he stands still, and stays in the picture').toBeLessThan(2.4); const g = w.grow; wait(w, 3, { squash: true, x: 1 }); expect(w.grow).toBeGreaterThan(g + 0.02);
+  });
+  it('leaves the way into the neck open once he has come out of it', () => {
+    const w = awake(), d = pot.doors.find((q) => q.id === 'window2')!; expect(isOpen(w, d)).toBe(false); const c = w.things.find((t) => t.def.id === d.stay)!; put(w, c.u, c.y); wait(w, 0.6); expect(isOpen(w, d)).toBe(true); put(w, d.a.u, d.a.y); wait(w, 0.4); wait(w, 1.2, { y: 1 }); expect(w.hero.shell).toBe('in');
+  });
+  it('lets him flow down from both rings, however big he is, but not beside what is sharp', () => {
+    for (const [y, on] of [[18.2, 'collarA'], [21.1, 'collarB']] as const) for (const size of [5, 1]) { const w = awake(); put(w, 2.15, y, { size }); wait(w, 0.3); expect(w.hero.on).toContain(on); wait(w, 1.4, { squash: true }); wait(w, 1); expect(w.hero.y, `${on}, size ${size}`).toBeLessThan(y - 1.5); expect(w.hero.on).not.toBeNull(); }
+    const w = awake(), n = w.things.find((t) => t.def.id === 'needle1')!; put(w, n.u + 1.2 / 4.7, 21.1); wait(w, 0.3); wait(w, 2, { squash: true }); expect(w.hero.on).toBe('collarB');
+  });
+  it('hurries a scene along for whoever is already moving', () => {
+    const long = (i: object) => { const w = awake(), T = taleOf(w); w.friends.push('crust'); Object.assign(T.friends[0], { given: true, busy: false, mode: 'idle', y: 0, u: T.friends[0].home }); T.friends[0].t.on = 1; put(w, 1.2, 25); wait(w, 0.4); expect(w.hero.mode).toBe('held'); wait(w, 0.5); let t = 0; for (; t < 20 && w.hero.mode === 'held'; t += 0.1) wait(w, 0.1, i); return t; }; expect(long({ x: 1 })).toBeLessThan(long({}) * 0.6);
   });
   it('makes an ornament of him if he stays beside her, and squashing keeps it off', () => {
     const near = (press: boolean) => { const w = awake(); taleOf(w).seen.add('meeting'); beside(w); let done = false; for (let k = 0; k < 120 * 9; k++) { step(w, { ...noInput(), squash: press && k % 60 < 30 }); done ||= w.events.some((e) => e.id === 'finished'); w.events.length = 0; } return { done, w }; };

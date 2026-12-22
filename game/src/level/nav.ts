@@ -4,7 +4,7 @@
  */
 import { createWorld, isGone, step, DT } from '../sim';
 import { jumpOf } from '../sim/tune';
-import { delta, ledgeY, walkR, within } from '../geom';
+import { delta, isOpen, ledgeY, walkR, within } from '../geom';
 import { TAU, noInput, type Input, type Level, type World } from '../types';
 
 export interface Node { shell: string; on: string; u: number; y: number }
@@ -100,7 +100,7 @@ export class Nav {
   private refresh() {
     const w = this.w; this.level = trialLevel(w); this.near.clear(); const now = new Map<string, { v: string; shell: string; u: number; y: number }>();
     for (const [id, s] of Object.entries(w.level.shells)) { for (const l of s.ledges) { if (l.id.startsWith('glaze')) continue; const g = l.group ? w.groups[l.group] : undefined, m = l.path[l.path.length >> 1]; now.set(l.id, { v: `${w.clay[l.id] ?? ''}${isGone(w, l.id) ? 'x' : ''}${g ? `${Math.round(g.dy * 5)},${Math.round(g.du * 9)}` : ''}`, shell: id, u: m[0] + (g?.du ?? 0), y: m[1] + (g?.dy ?? 0) }); } }
-    for (const d of w.level.doors) if (d.flag) now.set(d.id, { v: String(w.flags[d.flag] ?? 0), shell: d.a.shell, u: d.a.u, y: d.a.y });
+    for (const d of w.level.doors) if (d.flag) now.set(d.id, { v: String(isOpen(w, d)), shell: d.a.shell, u: d.a.u, y: d.a.y });
     for (const [id, a] of now) { const b = this.state.get(id); if (!b || b.v === a.v) continue; const moved = a.u !== b.u || a.y !== b.y; for (const p of [a, b]) for (const [k, c] of this.cache) if (c.n.on === id || c.out.some((e) => e.end.on === id || e.move.to.on === id) || (moved && c.n.shell === p.shell && Math.abs(c.n.y - p.y) < 6 && Math.abs(delta(w.level.shells[p.shell], c.n.u, p.u)) < 1)) this.cache.delete(k); }
     this.state = now;
   }
@@ -124,7 +124,7 @@ export class Nav {
       if (!ok && dy > 0.3 && dy < jump * 1.4) ok = tryIt({ kind: 'spring', to }); if (!ok && dy > 1.5 && size > 1 && dx < 4) { const d = (delta(s, u, n.u) < 0 ? -1 : 1) as 1 | -1; if (!tryIt({ kind: 'step', dir: d, to })) tryIt({ kind: 'step', dir: -d as 1 | -1, to }); }
     }
     for (const b of s.bands) if (!b.grow && n.y > b.y0 - 0.25 && n.y < b.y1 - 0.4 && within(s, b.u0, b.u1, n.u) !== null) for (const dir of [1, -1] as const) for (const l of s.ledges) { if (l.id === n.on || l.path[0][1] < n.y + 1.5 || l.path[0][1] > b.y1 + jump * 0.8 || l.id.startsWith('glaze')) continue; tryIt({ kind: 'pull', dir, to: { shell: n.shell, on: l.id, u: l.path[0][0], y: l.path[0][1] } }); }
-    for (const d of w.level.doors) if (!d.flag || w.flags[d.flag]) for (const [a, b] of [[d.a, d.b], [d.b, d.a]] as const) if (d.id === 'mouth' ? a === d.a && n.on === 'rim' : a.shell === n.shell && Math.hypot(delta(s, a.u, n.u) * R, a.y - n.y) < d.r * 0.75) { const e = settle(w, this.level, b, size); if (e) out.push({ move: { kind: 'door', to: e }, end: e, cost: 1.1 }); }
+    for (const d of w.level.doors) if (isOpen(w, d)) for (const [a, b] of [[d.a, d.b], [d.b, d.a]] as const) if (d.id === 'mouth' ? a === d.a && n.on === 'rim' : a.shell === n.shell && Math.hypot(delta(s, a.u, n.u) * R, a.y - n.y) < d.r * 0.75) { const e = settle(w, this.level, b, size); if (e) out.push({ move: { kind: 'door', to: e }, end: e, cost: 1.1 }); }
     this.cache.set(key, { n, out }); return out;
   }
   /** Would this move work from exactly here, now? */

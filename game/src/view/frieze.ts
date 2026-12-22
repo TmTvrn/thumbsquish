@@ -100,9 +100,9 @@ export function createFriezes(stage: Stage, w: World) {
   }
   // ---------------------------------------------------------------- a heavy plate: as many lumps as it wants, and the ones it has are filled in
   function count(q: Count, f: Frame) {
-    const load = clamp(Math.floor(Number(q.t.data.load ?? q.t.data.weight ?? 0) + 1e-3), 0, q.need); if (load !== q.load) { if (load > q.load) q.pop = f.beat; q.load = load; }
-    const show = seen(q.t, q.s, q.a, 0.3, f, 1.5); q.pl.show(show); if (!show) return; const fresh = clamp(f.beat - q.pop, 0, 6), key = q.load * 8 + fresh; if (key === q.built) return; q.built = key; if (!q.pl.k) q.pl.slip(0, 0.22 * TALLY, q.need * 0.42 * TALLY + 0.8, 0.8 * TALLY).keep();
-    let I = q.pages.get(key); if (!I) q.pages.set(key, (I = ink(tally(q.need, q.load, fresh / 6), TALLY))); q.pl.clear().draw(I, 0, 0, fresh < 6 ? 1 + fresh : 0, 1, fresh < 6 ? 1 : 0.4).done();
+    const load = clamp(Math.floor(Number(q.t.data.load ?? q.t.data.weight ?? 0) + 1e-3), 0, q.need); const stays = Math.min(load, Math.floor(Number(q.t.data.stays ?? load) + 1e-3)); if (load !== q.load) { if (load > q.load) q.pop = f.beat; q.load = load; }
+    const show = seen(q.t, q.s, q.a, 0.3, f, 1.5); q.pl.show(show); if (!show) return; const fresh = clamp(f.beat - q.pop, 0, 6), key = (q.load * 8 + stays) * 8 + fresh; if (key === q.built) return; q.built = key; if (!q.pl.k) q.pl.slip(0, 0.22 * TALLY, q.need * 0.42 * TALLY + 0.8, 0.8 * TALLY).keep();
+    let I = q.pages.get(key); if (!I) q.pages.set(key, (I = ink(tally(q.need, q.load, fresh / 6, stays), TALLY))); q.pl.clear().draw(I, 0, 0, fresh < 6 ? 1 + fresh : 0, 1, fresh < 6 ? 1 : 0.4).done();
   }
   // ---------------------------------------------------------------- thumbprints: he presses himself in, and the wall remembers
   const still = new Map<Film, Ink>();

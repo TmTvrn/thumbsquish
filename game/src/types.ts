@@ -56,7 +56,7 @@ export interface Block { id: string; u0: number; u1: number; y0: number; y1: num
 export interface Band { id: string; u0: number; u1: number; y0: number; y1: number; grow?: boolean }
 
 /** A hole between two places. Walk into it and press up (or just fall in, if `auto`). */
-export interface Door { id: string; a: Spot; b: Spot; r: number; auto?: boolean; flag?: string }
+export interface Door { id: string; a: Spot; b: Spot; r: number; auto?: boolean; flag?: string; /** a label's name: once that carries his thumb, the door stays open whatever the flag says */ stay?: string }
 
 /** Anything placed in the level that is not ground. */
 export interface ThingDef extends Spot {

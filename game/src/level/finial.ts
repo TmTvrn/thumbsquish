@@ -39,6 +39,7 @@ export function finial(w: World, tale: Tale, dt: number) {
   const level = h.shell === f.spot.shell && Math.abs(h.y - f.spot.y) < 1.6, close = level && d < 5.5; t.data.frost = clamp(((t.data.frost as number) ?? 0) + dt * (close ? 1.3 : -3), 0, 4.4);
   // running, he goes past in front of her; standing, he makes room: two figures, not one
   if (h.on && Math.abs(h.vx) < 1.2 && level && f.area !== 'rim') { const s = w.level.shells[h.shell], R = walkR(s, h.y), gap = beside(w, f.spot) * R; if (Math.abs(gap) > 0.01) h.u += clamp(gap, -2.4 * dt, 2.4 * dt) / R; }
+  if (area === 'rim') { h.glaze = Math.min(h.glaze, 0.85); return; } // the last act stops for nobody
   if (h.glaze >= 1 && h.on) play(tale, once(tale, 'meeting') ? meeting(w, tale) : finished(w, tale));
 }
 /** How far he would have to move (in radians) to stand next to her and not in her; 0: he does already. To the side where there is ground. */

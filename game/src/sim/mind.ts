@@ -5,7 +5,7 @@ import { T } from './tune';
 import type { Way } from './ways';
 
 /** What a lump remembers. grip: the block it hangs on. g, end: its own gravity and the seconds left while it flies up to take hold. mark: his press when it landed. */
-export interface LumpMind { grip: string | null; bear: number; sink: number; g: number; end: number; mark: number; delay: number; slide: number; o: number; ov: number; seen: number }
+export interface LumpMind { grip: string | null; bear: number; sink: number; g: number; end: number; mark: number; delay: number; slide: number; /** this long the falling slip lets it go */ dry: number; o: number; ov: number; seen: number }
 export interface Mind {
   prev: Input; coyote: number; buffer: number; jumping: boolean; bounce: boolean; charge: number; grace: number;
   /** Where this jump began, the highest point since, whether a lip has helped already, and what a moving ledge gave him. */
@@ -37,7 +37,7 @@ export function newMind(w: World): Mind {
   };
   minds.set(w, m); return m;
 }
-export const lumpMind = (m: Mind, l: Lump): LumpMind => { let a = m.lumps.get(l.id); if (!a) m.lumps.set(l.id, (a = { grip: null, bear: 0, sink: 0, g: 0, end: 0, mark: -1, delay: 0, slide: 0, o: WALK, ov: 0, seen: 0 })); return a; };
+export const lumpMind = (m: Mind, l: Lump): LumpMind => { let a = m.lumps.get(l.id); if (!a) m.lumps.set(l.id, (a = { grip: null, bear: 0, sink: 0, g: 0, end: 0, mark: -1, delay: 0, slide: 0, dry: 0, o: WALK, ov: 0, seen: 0 })); return a; };
 
 export const emit = (w: World, type: Ev['type'], at: Spot, more: Partial<Ev> = {}) => { w.events.push({ type, shell: at.shell, u: at.u, y: at.y, ...more }); };
 export const setMode = (h: Hero, m: HeroMode) => { if (h.mode !== m) { h.mode = m; h.modeT = 0; } };

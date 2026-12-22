@@ -207,7 +207,7 @@ function float(w: World, m: Mind, floatY: number, half: number, H: number, dt: n
 export function standOut(w: World, m: Mind, dt: number) {
   const h = w.hero, s = shellOf(w, h.shell), k = scaleOf(h.size), H = m.over.near && h.on && m.over.t === 0 ? T.low * scaleOf(h.size) : heightOf(w), body = T.body * k * (1 + 0.15 * h.squash), g = gravityFor(jumpOf(h.size)), grounded = h.on !== null, over = grounded ? T.step + 0.03 : 0.12;
   let rest = WALK; const lump = h.on?.startsWith('lump') ? w.lumps.find((l) => `lump${l.id}` === h.on) : undefined; if (lump) rest = clamp(lumpMind(m, lump).o + 0.12, 0.44, WALK);
-  if (h.mode === 'door') rest = h.modeT < 0.42 ? -0.35 : WALK; if (m.way?.kind === 'pour') rest = 1.45; if (m.way?.kind === 'string') rest = m.way.t < T.string[1] - 0.2 ? T.stringOut : WALK;
+  if (h.mode === 'door') rest = h.modeT < 0.42 ? -0.35 : WALK; if (m.way?.kind === 'pour') rest = m.way.out; if (m.way?.kind === 'string') rest = m.way.t < T.string[1] - 0.2 ? T.stringOut : WALK;
   const R = walkR(s, h.y), vy = grounded ? h.slope * h.vx : h.vy, up = m.jumping || m.bounce || h.mode === 'hurt' ? 1 : T.cut, ride = groupOf(w, h.on);
   // where he will come down, so that landing on a shelf does not look like falling past it
   const ax = grounded ? 0 : (h.vx * 0.12) / R, high = vy > 0 ? h.y + (vy * vy) / (2 * g * up) : h.y + 0.12, bed = grounded ? null : groundAt(w, h.shell, h.u + ax, T.half * k, h.y - 3, high), soon = !grounded && Math.abs(h.vx) > 1 ? groundAt(w, h.shell, h.u + 2 * ax, T.half * k, h.y - 3, high) : bed, floor = bed && soon ? Math.max(bed.y, soon.y) : -Infinity;

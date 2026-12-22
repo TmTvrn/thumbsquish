@@ -10,7 +10,7 @@ import { act, bump, cue, drop, face, far, free, hold, hop, hops, say, shot, twee
 import { glimpse, once, play, thing, track, type Friend, type Tale } from './tale';
 import { fits } from './pedal';
 import { DRY, HANDLE, SLIP, kit } from './kit';
-import { delta, walkR } from '../geom';
+import { delta, ledgeY, walkR } from '../geom';
 
 const mode = (f: Friend, m: string) => { if (f.mode !== m) { f.mode = m; f.modeT = 0; } };
 const hides = (w: World) => { const o = kit(w.level.shells.out); return [o.at(HANDLE, -0.7, 9.4), o.at(HANDLE, 2.5, 12.4), o.at(HANDLE, 0.9, 5.2)]; };
@@ -59,21 +59,32 @@ function* asking(w: World, tale: Tale, f: Friend): Scene {
   track(tale, room(w, f)); yield go(1.9); say(w, 'hero', 'ask'); yield go(1.5); free(w);
 }
 
-/** Cutout before the gift. Upright and near: he is off round the handle. Flat and still: he comes closer, and shows you. */
+/** Beside him, on what he lies on: on the friend's own side if there is room. */
+function beside(w: World, f: Friend): { u: number; y: number } {
+  const h = w.hero, s = w.level.shells[h.shell], R = walkR(s, h.y), l = s.ledges.find((x) => x.id === h.on), side = Math.sign(delta(s, f.u, h.u)) || 1;
+  if (l) for (const gap of [1.5, 1.2, 0.9, 0.6]) for (const k of [side, -side]) { const u = h.u + (k * gap) / R, y = ledgeY(s, l, u, -0.25 / R, h.y, l.group ? w.groups[l.group] : undefined); if (y !== null && Math.abs(y - h.y) < 0.8) return { u, y }; }
+  return { u: h.u + (side * (l ? 0.5 : 1.5)) / R, y: h.y };
+}
+/** Cutout before the gift. Upright and near: he is off round the handle. Flat and still: he comes, from wherever he hides, and shows you. */
 function shy(w: World, tale: Tale, f: Friend, d: number, dt: number) {
-  const h = w.hero, flat = h.squash > 0.8 && h.on !== null, lump = w.lumps.some((l) => l.state === 'fly' && far(w, l, f) < 2.6);
+  const h = w.hero, flat = h.squash > 0.8 && h.on !== null, lump = w.lumps.some((l) => l.state === 'fly' && far(w, l, f) < 2.6), near = d < 3.6 && Math.abs(h.y - f.y) < 1.2;
+  const called = d < 11 && Math.abs(h.vx) < 0.4 && tale.seen.has('saw-cutout') && (h.on === 'floor' || w.level.shells[h.shell].ledges.some((l) => l.id === h.on)); // somebody as flat as he is: he has to see that
   if (f.trust >= 1) { if (f.mode !== 'ask' && f.mode !== 'miss') mode(f, 'see'); if (d > 9) f.trust = f.calm = 0; return; }
-  if (d < 3.6 && flat && Math.abs(h.y - f.y) < 1.2) {
+  if (flat && (near || called)) {
     mode(f, 'see'); f.calm += dt; f.near = 0; f.trust = clamp(f.calm / 1.3, 0, 0.99);
-    if (f.calm > 1.3 && !f.scared) { // he is just about to show his face... and the Potter snores
-      f.scared = true; f.busy = true; track(tale, (function* () { say(w, 'cutout', 'oh', f); yield* hops(w, f, f.u + Math.sign(h.u - f.u) * 0.08, 0.5, 0.22); yield 0.6; cue(w, 'snore', f); w.flags.snore = 1; yield 0.5; flee(w, tale, f, 0.05); w.flags.snore = 0; })()); return;
+    if (f.calm > 1.1) { // he comes nearer, not sure yet... then the Potter snores, and he is with him in one jump
+      const first = !f.scared; let to = beside(w, f); f.trust = 1; f.busy = f.scared = true;
+      track(tale, (function* () {
+        say(w, 'cutout', 'oh', f); yield 0.25; const again = () => { if (h.on && h.shell === f.shell && far(w, h, { shell: f.shell, ...to }) > 2.4) to = beside(w, f); return far(w, { shell: f.shell, ...to }, f); };
+        if (first) { yield* hop(w, f, { u: f.u, y: f.y }, 0.22, 0.3); yield 0.35; cue(w, 'snore', f); w.flags.snore = 1; yield 0.4; say(w, 'cutout', 'eek', f); }
+        const x = again(); if (first || x > 2.4 || Math.abs(to.y - f.y) > 0.3) yield* hop(w, f, to, 0.3 + 0.035 * x, 0.9 + 0.06 * x); else yield* hops(w, f, to.u, 0.5, 0.22); bump(w, 'land', f, 0.2, 'cutout'); w.flags.snore = 0; f.busy = false;
+      })());
     }
-    if (f.calm > 1.3) { f.trust = 1; f.busy = true; const s = w.level.shells[f.shell], side = Math.sign(f.u - h.u) || 1; track(tale, (function* () { say(w, 'cutout', 'oh', f); yield 0.25; yield* hops(w, f, h.u + (side * 1.5) / walkR(s, f.y), 0.5, 0.22); f.busy = false; })()); }
     return;
   }
   f.calm = Math.max(0, f.calm - dt * 0.7); mode(f, d < 6 ? 'see' : 'need');
   f.near = d < 2.4 && Math.abs(h.y - f.y) < 1.6 ? f.near + dt : 0; // a moment's grace: time to lie down
-  if (f.near > 0.45 || lump) {
+  if (f.near > 0.85 || lump) {
     flee(w, tale, f, lump ? 0.02 : 0.18);
   }
 }

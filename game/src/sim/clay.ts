@@ -55,16 +55,20 @@ function bend(w: World, h: Hero, l: Lump, at: Spot): boolean {
   }
   l.vx = vx0; l.vy = vy0; return false;
 }
-const freshLump = (): LumpMind => ({ grip: null, bear: 0, sink: 0, g: 0, end: 0, mark: 0, delay: 0, slide: 0, o: WALK, ov: 0, seen: 0 });
+const freshLump = (): LumpMind => ({ grip: null, bear: 0, sink: 0, g: 0, end: 0, mark: 0, delay: 0, slide: 0, dry: 0, o: WALK, ov: 0, seen: 0 });
 
+/** The heavy dish he stands on, and where on it. What he lays down there shall lie on it, wherever on it he happens to stand. */
+function dishAt(w: World, at: Spot): { x: number; half: number; y: number } | null {
+  const s = shellOf(w, at.shell), t = w.things.find((q) => q.def.kind === 'plate' && q.shell === at.shell && at.y > q.y - 0.2 && at.y < q.y + 1.8 && Math.abs(delta(s, at.u, q.u)) * walkR(s, at.y) < (q.def.w ?? 1.4) / 2 + 0.35); return t ? { x: delta(s, at.u, t.u) * walkR(s, at.y), half: (t.def.w ?? 1.4) / 2, y: t.y } : null;
+}
 /** Leaves his hand. Used for the real thing and for the drawn path. */
 function launchLump(w: World, h: Hero, aimY: number, id: number): [Lump, LumpMind] {
   const s = shellOf(w, h.shell), k = scaleOf(h.size), R = walkR(s, h.y), l: Lump = { id, shell: h.shell, u: h.u, y: h.y + 0.55 * k, r: h.r, vx: 0, vy: 0, state: 'fly', t: 0, on: null };
   const a = freshLump();
-  if (h.squash > 0.5) l.y = h.y + 0.2 * k; const shut = (side: number) => !!blockAt(w, h.shell, h.u + (side * (0.25 * k + 0.55)) / R, h.y + 0.25, 0.25, 0.7), face = aimY < 0 && shut(h.face) && !shut(-h.face) ? -h.face : h.face; // dropped where there is room: not against a wall, or into the door he means to crawl through
+  if (h.squash > 0.5) l.y = h.y + 0.2 * k; const shut = (side: number) => !!blockAt(w, h.shell, h.u + (side * (0.25 * k + 0.55)) / R, h.y + 0.25, 0.25, 0.7), dish = aimY < 0 ? dishAt(w, h) : null, bad = (side: number) => shut(side) || (!!dish && Math.abs(dish.x + side * (0.3 * k + 0.35)) > dish.half - 0.05), face = aimY < 0 && bad(h.face) && !bad(-h.face) ? -h.face : h.face; // dropped where there is room: not against a wall, or into the door he means to crawl through, or beside the dish he stands on
   const hand = (face * 0.3 * k) / R; if (!blockAt(w, h.shell, l.u + hand, l.y, 0.2, 0.3)) l.u += hand;
   if (aimY > 0) { const [dx, dy] = T.throwUp, t = T.throwUpT, up = h.y + dy - l.y; l.vx = (h.face * dx - delta(s, l.u, h.u) * R) / t; l.vy = (2 * up) / t; a.g = (2 * up) / (t * t); a.end = t; l.on = 'wall'; } // rises to exactly there and takes hold
-  else { const v = aimY < 0 ? T.throwDown : T.throwFwd; l.vx = face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35); l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2); if (aimY === 0) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break; }
+  else { const v = aimY < 0 ? T.throwDown : T.throwFwd; l.vx = face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35); l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2); if (aimY === 0) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break; if (dish) { const x = dish.x + delta(s, l.u, h.u) * R, fall = (l.vy + Math.sqrt(l.vy * l.vy + 2 * T.lumpG * Math.max(0.02, l.y - dish.y))) / T.lumpG, land = x + l.vx * fall; if (Math.abs(land) > dish.half - 0.2) l.vx += (clamp(land, 0.2 - dish.half, dish.half - 0.2) - land) / fall; } }
   return [l, a];
 }
 function throwLump(w: World, m: Mind) {
@@ -158,7 +162,7 @@ export function moveLumps(w: World, m: Mind, dt: number) {
       l.vx = (dx / d) * v; l.vy = (dy / d) * v; l.u += (l.vx * dt) / R; l.y += (l.vy + Math.sin(l.t * 16) * 1.6) * dt; lumpOut(w, l, a, dt); continue;
     }
     if (l.state === 'stuck') { keep(w, m, l, a, dt); lumpOut(w, l, a, dt); continue; }
-    const slip = w.things.find((t) => t.def.kind === 'slip' && t.shell === l.shell && l.y < t.y && l.y > (t.def.y1 ?? 0) + t.y - t.def.y && Math.abs(delta(s, l.u, t.u)) * R < (t.def.w ?? 1) / 2); if (slip) { l.vy = Math.min(l.vy, -4); l.vx *= 1 - 6 * dt; if (a.g) { a.g = 0; l.on = null; } }
+    const slip = w.things.find((t) => t.def.kind === 'slip' && t.shell === l.shell && l.y < t.y && l.y > (t.def.y1 ?? 0) + t.y - t.def.y && Math.abs(delta(s, l.u, t.u)) * R < (t.def.w ?? 1) / 2); if (a.dry > 0) a.dry -= dt; else if (slip) { l.vy = Math.min(l.vy, -4); l.vx *= 1 - 6 * dt; if (a.g) { a.g = 0; l.on = null; } }
     const fate = flight(w, l, a, dt, say); lumpOut(w, l, a, dt);
     if (fate === 'stuck') { l.state = 'stuck'; l.t = 0; l.vx = l.vy = 0; a.bear = 0; a.g = 0; a.mark = m.pressN; shove(w, m, l, a); } else if (fate === 'lost' || l.t > 6 || blockAt(w, l.shell, l.u, l.y + 0.03, 0.1, 0.2)) goHome(w, m, l, 0);
   }
@@ -167,8 +171,8 @@ export function moveLumps(w: World, m: Mind, dt: number) {
 
 /** A lump that has taken hold: rides, sags, sinks, peels, falls. */
 function keep(w: World, m: Mind, l: Lump, a: LumpMind, dt: number) {
-  const h = w.hero, s = shellOf(w, l.shell), R = walkR(s, l.y), borne = h.on === `lump${l.id}`, off = () => { l.state = 'fly'; l.on = null; l.t = 0; l.vx = l.vy = 0; a.grip = null; a.bear = 0; emit(w, 'slide', l, { id: String(l.id), n: l.id }); };
-  const slip = w.things.some((t) => t.def.kind === 'slip' && t.shell === l.shell && l.y < t.y && l.y > (t.def.y1 ?? 0) + t.y - t.def.y && Math.abs(delta(s, l.u, t.u)) * R < (t.def.w ?? 1) / 2);
+  const h = w.hero, s = shellOf(w, l.shell), R = walkR(s, l.y), borne = h.on === `lump${l.id}`;
+  const slip = w.things.find((t) => t.def.kind === 'slip' && t.shell === l.shell && l.y < t.y && l.y > (t.def.y1 ?? 0) + t.y - t.def.y && Math.abs(delta(s, l.u, t.u)) * R < (t.def.w ?? 1) / 2), off = () => { const ground = l.on !== 'wall'; l.state = 'fly'; l.on = null; l.t = 0; l.vx = l.vy = 0; a.grip = null; a.bear = 0; if (slip && ground) { l.vx = 2.4 * (Math.sign(delta(s, l.u, slip.u)) || 1); l.vy = 3; a.dry = 0.35; } emit(w, 'slide', l, { id: String(l.id), n: l.id }); }; // under falling slip nothing stays lying: it is washed out at the side
   if (l.on === 'wall') {
     if (slip || (a.grip && (isGone(w, a.grip) || !itemOf(w, a.grip)))) return off();
     const g = groupOf(w, a.grip); if (g) { l.u += g.vu * dt; l.y += g.vy * dt; }

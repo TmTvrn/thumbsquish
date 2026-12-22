@@ -57,12 +57,13 @@ export const HINTS: Record<string, Hint> = {
   drop: { time: 3.6, still: 0.78, w: 2.7, h: 1.5, draw(t) { const on = smooth(0.02, 0.1, t), q = smooth(0.18, 0.24, t) - smooth(0.36, 0.42, t), left = t > 0.36, off = clamp((t - 0.5) / 0.12, 0, 1), dn = smooth(0.08, 0.14, t) * (1 - smooth(0.96, 1, t)), y = 0.2 * (1 - dn), lift = 0.8 * smooth(0.1, 0.26, t) * (1 - smooth(0.96, 1, t)), x = mix(mix(-1.2, -0.78, on), -0.02, off), hy = off >= 1 ? 0 : off > 0 ? mix(y + 0.02, 0, off) + 0.4 * hop(off) : y * on + 0.02 + 0.3 * hop(t / 0.1);
     return [...floor(-1.3, 0.28), { p: line(-1.12, y + 0.02, -0.42, y + 0.02), w: W * 2 }, ...(y > 0.05 ? [{ p: line(-0.77, y, -0.77, 0), w: W }] : []), ...(left ? blob(off > 0 ? -0.78 : -0.98, y + 0.12, 0.13, 0.4, W * 1.1) : []), ...squish(x, hy, { k: S * (left ? 0.8 : 0.95), sq: q, lx: off >= 1 ? 0.8 : 0.2, ly: off >= 1 ? 1 : 0, m: 0.7, lid: q > 0.8 ? 0.4 : 0, hands: off > 0 && off < 1 ? up : undefined }), ...(t > 0.13 && t < 0.36 ? arrow(-0.78, 1.12 - 0.12 * q, -0.78, 0.74 - 0.12 * q) : []), { p: line(0.6, 0.05 + lift, 1.25, 0.05 + lift), w: W * 2 }, { p: line(0.6, -0.06 + lift, 1.25, -0.06 + lift), w: W * 0.9 }, ...(lift > 0.1 ? arrow(0.92, 0.02, 0.92, Math.max(0.14, lift - 0.16)) : [])]; } },
 };
-/** What a heavy plate still wants: as many lumps as it takes, sitting on it. Empty ones are only wished for. fresh 0..1: how long ago the last one came. */
-export function tally(need: number, load: number, fresh = 1): Drawing {
+/** What a heavy plate still wants: as many lumps as it takes, sitting on it. Empty ones are only wished for; from `stays` on it is only he himself who weighs it down, and he has eyes. fresh 0..1: how long ago the last one came. */
+export function tally(need: number, load: number, fresh = 1, stays = load): Drawing {
   const D = 0.42, full = load >= need, y = full ? -0.07 : 0, d: Drawing = [{ p: line((-need * D) / 2 - 0.02, y, (need * D) / 2 + 0.02, y), w: W * 2 }, { p: line((-need * D) / 2 - 0.02, -0.14, (need * D) / 2 + 0.02, -0.14), w: W * 0.8, d: 0.7 }];
   for (let i = 0; i < need; i++) {
     const x = (i - (need - 1) / 2) * D, r = 0.155, last = i === load - 1 && fresh < 1, k = last ? 1 + 0.35 * Math.sin(fresh * 6.283) * (1 - fresh) : 1;
-    if (i < load) { d.push(...blob(x, y + 0.17 * k, r * k, last ? 0.4 * (1 - fresh) : 0.1, W * 1.2), ...hatch(x, y + 0.16, r * 0.8, r * 0.75, 7, W * 1.15, 1)); if (last) d.push(...ticks(x, y + 0.17, 5, 0.24, 0.24 + 0.12 * fresh + 0.04, 0.3, 2.84)); }
+    if (i >= stays && i < load) { d.push(...blob(x, y + 0.13 * k, r * 0.82 * k, 0.1, W * 1.1)); if (i === Math.max(0, stays)) for (const q of [-0.085, 0, 0.085]) d.push({ p: line(x + q * 0.7, y + 0.24, x + q * 1.25, y + (q ? 0.36 : 0.41)), w: W * 0.9 }, dot(x + q * 1.25, y + (q ? 0.38 : 0.43), 0.036)); }
+    else if (i < load) { d.push(...blob(x, y + 0.17 * k, r * k, last ? 0.4 * (1 - fresh) : 0.1, W * 1.2), ...hatch(x, y + 0.16, r * 0.8, r * 0.75, 7, W * 1.15, 1)); if (last) d.push(...ticks(x, y + 0.17, 5, 0.24, 0.24 + 0.12 * fresh + 0.04, 0.3, 2.84)); }
     else d.push(...dashes([x - 0.13, y + 0.05, x - 0.155, y + 0.16, x - 0.08, y + 0.3, x + 0.06, y + 0.31, x + 0.155, y + 0.18, x + 0.13, y + 0.05], 0.075, 0.055, W * 0.85, 0.8));
   }
   return d;

@@ -9,20 +9,22 @@ import type { Hero, HeroMode, Input, Shot, Spot, Thing, World } from '../types';
 import { mix, smooth } from '../types';
 import { delta, walkR } from '../geom';
 
-export type Beat = number | { dur: number; f(k: number): void } | { until(): boolean; max?: number };
+export type Beat = number | { dur: number; f(k: number): void; /** only the camera moves: a tap may cut it short */ cam?: boolean } | { until(): boolean; max?: number };
 export type Scene = Generator<Beat, void, void>;
 
 export class Player {
-  private beat: Beat | null = null; private t = 0; private fast = false; age = 0; done = false;
+  private beat: Beat | null = null; private t = 0; private fast = false; private tap = false; age = 0; done = false;
   /** hold: it has him. light: any fresh key ends it. */
   constructor(private g: Scene, readonly hold = false, readonly light = false) {}
   skip() { this.fast = true; }
+  /** The wait that is on, or the next one, is over at once. */
+  hurry() { this.tap = true; }
   step(dt: number) {
     this.age += dt;
     for (let n = 0; n < 500; n++) {
       if (this.beat === null) { const r = this.g.next(); if (r.done) { this.done = true; return; } this.beat = r.value; this.t = 0; }
       const b = this.beat; let over: boolean;
-      if (typeof b === 'number') over = this.fast || this.t >= b; else if ('f' in b) { const k = this.fast ? 1 : Math.min(1, this.t / b.dur); b.f(k); over = k >= 1; } else over = b.until() || this.t >= (b.max ?? Infinity);
+      if (typeof b === 'number') { over = this.fast || this.t >= b || this.tap; if (over && this.tap && b > 0.2) this.tap = false; } else if ('f' in b) { const k = this.fast || (this.tap && b.cam) ? 1 : Math.min(1, this.t / b.dur); b.f(k); over = k >= 1; if (b.cam) this.tap = false; } else over = b.until() || this.t >= (b.max ?? Infinity);
       if (!over) { this.t += dt; return; } if (typeof b === 'object' && 'until' in b) this.fast = false; this.beat = null;
     }
   }

@@ -149,7 +149,7 @@ const things: ThingDef[] = [
 export const pot: Level = {
   id: 'pot', name: 'The Unfinished Pot', start: o.at(DOOR, -0.2, 0.02), shells: { out, in: inn, shelf, floor },
   doors: [{ id: 'cave', a: o.at(SLIP, 0.6, 3.4), b: n.at(1.42, 0, 4.3), r: 0.8 }, { id: 'tube', a: o.at(HANDLE_FROM[0], 0.35, 6.76), b: o.at(DOOR, 1.7, 12.0), r: 0.8 }, { id: 'under', a: o.at(DRY, -0.65, 0), b: { shell: 'floor', u: -6, y: -16 }, r: 0.8 },
-    { id: 'hole', a: o.at(DOOR, 0, 9.4), b: n.at(0, 0, 9.4), r: 0.8 }, { id: 'window', a: o.at(DOOR, -1.6, 15.2), b: n.at(6.2, 0, 15.2), r: 0.8 }, { id: 'window2', a: o.at(OUT, 0, 18.2), b: n.at(TAU - OUT, 0, 18.2), r: 0.8, flag: 'shade' }, { id: 'mouth', a: { shell: 'out', u: 0.9, y: 25 }, b: { shell: 'in', u: 1.1, y: 8.6 }, r: 0.8, flag: 'mouth' }],
+    { id: 'hole', a: o.at(DOOR, 0, 9.4), b: n.at(0, 0, 9.4), r: 0.8 }, { id: 'window', a: o.at(DOOR, -1.6, 15.2), b: n.at(6.2, 0, 15.2), r: 0.8 }, { id: 'window2', a: o.at(OUT, 0, 18.2), b: n.at(TAU - OUT, 0, 18.2), r: 0.8, flag: 'shade', stay: 'check-neck' }, { id: 'mouth', a: { shell: 'out', u: 0.9, y: 25 }, b: { shell: 'in', u: 1.1, y: 8.6 }, r: 0.8, flag: 'mouth' }],
   things,
   zones: [
     { id: 'inside', shell: 'in', u0: 0, u1: TAU, y0: 0, y1: 26, music: 'inside', mood: 0.8 },

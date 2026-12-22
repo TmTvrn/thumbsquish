@@ -1,5 +1,5 @@
 /** src/geom.ts: where things are on the pot. Shared by the sim, the views and the tools. */
-import { mix, clamp, wrap, TAU, type Shell, type Ledge, type World } from './types';
+import { mix, clamp, wrap, TAU, type Door, type Shell, type Ledge, type World } from './types';
 
 /** How far in front of the bare wall he walks. */
 export const WALK = 0.62;
@@ -45,3 +45,5 @@ export function ledgeY(s: Shell, l: Ledge, u: number, pad = 0, near = Infinity, 
   }
   return best;
 }
+/** Can he go through? */
+export const isOpen = (w: World, d: Door): boolean => { if (!d.flag || w.flags[d.flag]) return true; if (d.stay) for (const t of w.things) if (t.def.id === d.stay) return !!t.data.stamped; return false; };

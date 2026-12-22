@@ -1,6 +1,6 @@
 /** src/sim/things.ts: everything in the level that does something: plates, movers, sponge, needle, wire, prints, checkpoints, friends, holes. */
 import { TAU, clamp, damp, type Input, type Spot, type World } from '../types';
-import { delta } from '../geom';
+import { delta, isOpen } from '../geom';
 import { T, scaleOf } from './tune';
 import { arrive, emit, lumpMind, mindOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
 import { heightOf } from './hero';
@@ -11,9 +11,9 @@ const apart = (w: World, a: Spot, b: Spot) => Math.hypot(delta(shellOf(w, a.shel
 /** Are these two places closer than d (along the wall)? */
 export const near = (w: World, a: Spot, b: Spot, d: number) => a.shell === b.shell && apart(w, a, b) < d;
 /** How much clay is pressing on a place this wide. */
-export function weightAt(w: World, at: Spot, width: number): number {
+export function weightAt(w: World, at: Spot, width: number, him = true): number {
   const s = shellOf(w, at.shell), R = walkR(s, at.y), over = (o: Spot) => o.shell === at.shell && Math.abs(delta(s, o.u, at.u)) * R < width / 2 + 0.15 && o.y > at.y - 0.4 && o.y < at.y + 1;
-  let n = over(w.hero) && w.hero.on ? w.hero.size : 0; for (const l of w.lumps) if (l.state === 'stuck' && l.on !== 'wall' && over(l)) n++; for (const t of w.things) if (t.def.kind === 'friend' && t.on >= 1 && over(t)) n += 2; return n;
+  let n = him && over(w.hero) && w.hero.on ? w.hero.size : 0; for (const l of w.lumps) if (l.state === 'stuck' && l.on !== 'wall' && over(l)) n++; for (const t of w.things) if (t.def.kind === 'friend' && t.on >= 1 && over(t)) n += 2; return n;
 }
 
 /** How far a machine with this flag wants to go: all the way when it is on; with some of the clay its plate needs, some of the way. */
@@ -74,14 +74,14 @@ export function runThings(w: World, m: Mind, i: Input, dt: number) {
   for (const d of w.level.doors) {
     const r = d.auto ? d.r : Math.max(d.r, T.doorR), by = (p: Spot) => near(w, h, p, r) && Math.abs(h.y - p.y) < Math.max(0.8, d.r), a = by(d.a), b = d.id !== 'mouth' && by(d.b); if (!a && !b) { if (m.doorLock === d.id && !near(w, h, d.a, r * 1.3) && !near(w, h, d.b, r * 1.3)) m.doorLock = null; continue; }
     if (!d.auto && able && h.on && m.doorLock === d.id && i.y < 0.3) { m.doorLock = null; m.wish = 0; } // up must be let go before the hole takes him back
-    if (!able || m.door || h.mode === 'hurt' || m.doorLock === d.id || h.glaze >= 0.98) continue; if (d.flag && !w.flags[d.flag]) { if (m.wish > 0 && !m.shut && !m.upLock) { m.shut = true; emit(w, 'shut', a ? d.a : d.b, { id: d.id }); } continue; }
+    if (!able || m.door || h.mode === 'hurt' || m.doorLock === d.id || h.glaze >= 0.98) continue; if (!isOpen(w, d)) { if (m.wish > 0 && !m.shut && !m.upLock) { m.shut = true; emit(w, 'shut', a ? d.a : d.b, { id: d.id }); } continue; }
     if (d.auto || go(0.05)) { enter(w, m, d.id, a ? d.b : d.a, a ? d.a : d.b); break; }
   }
   const tag = able && h.on && h.mode !== 'hurt' && h.mode !== 'door' && !m.door && !m.swimming && h.glaze < 0.98 && !w.flags.finale && !w.flags.ask && go(0.12) ? w.things.find((t) => t.def.id === 'check-pan') : undefined; if (tag && near(w, h, tag, T.doorR)) takeString(w, m, tag);
   for (const t of w.things) {
     const d = t.def, s = shellOf(w, t.shell); if (!s) continue; const R = walkR(s, t.y), here = h.shell === t.shell && h.mode !== 'lost' && h.mode !== 'door';
     if (d.group && w.groups[d.group] && d.kind !== 'mover') { const g = w.groups[d.group], du = (t.data.gu as number) ?? 0, dy = (t.data.gy as number) ?? 0; if (d.kind !== 'wire') t.u += g.du - du; t.y += g.dy - dy; t.data.gu = g.du; t.data.gy = g.dy; } // on top of wherever the story has put it
-    if (d.kind === 'plate') { const n = weightAt(w, t, d.w ?? 1.4), on = n >= (d.need ?? 1), was = t.data.down === true; t.data.down = on; t.data.weight = n; t.data.need = d.need ?? 1; if (n !== ((t.data.load as number) ?? 0)) emit(w, 'load', t, { id: d.id, n, power: n / (d.need ?? 1) }); t.data.load = n; t.on = damp(t.on, clamp(n / (d.need ?? 1), 0, 1), 10, dt); if (d.flag) w.flags[d.flag] = on ? 1 : 0; if (on !== was) emit(w, 'plate', t, { id: d.id, power: on ? 1 : 0 }); }
+    if (d.kind === 'plate') { const n = weightAt(w, t, d.w ?? 1.4), on = n >= (d.need ?? 1), was = t.data.down === true; t.data.down = on; t.data.weight = n; t.data.need = d.need ?? 1; t.data.stays = weightAt(w, t, d.w ?? 1.4, false); /* what is still there when he steps off */ if (n !== ((t.data.load as number) ?? 0)) emit(w, 'load', t, { id: d.id, n, power: n / (d.need ?? 1) }); t.data.load = n; t.on = damp(t.on, clamp(n / (d.need ?? 1), 0, 1), 10, dt); if (d.flag) w.flags[d.flag] = on ? 1 : 0; if (on !== was) emit(w, 'plate', t, { id: d.id, power: on ? 1 : 0 }); }
     else if (d.kind === 'sponge') { t.t += dt; t.on = damp(t.on, h.on === d.id ? 0.4 : 0, 8, dt); }
     else if (d.kind === 'needle') { if (here && near(w, { ...h, y: h.y + H * 0.4 }, { ...t, y: t.y + 0.35 }, 0.26 + T.half * scaleOf(h.size) * 0.85)) hurt(w, t.u, d.id); }
     else if (d.kind === 'wire') { // it sweeps at knee height: lie flat, or jump it

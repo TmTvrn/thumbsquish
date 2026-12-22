@@ -1,5 +1,5 @@
 /** src/sim/ways.ts: moments in which he is on his way and the rules carry him: hauling himself over an edge, pouring over the rim, up the string of tags. */
-import { clamp, clayOf, smooth, type Input, type Thing, type World } from '../types';
+import { clamp, clayOf, smooth, type Block, type Input, type Thing, type World } from '../types';
 import { delta } from '../geom';
 import { T, scaleOf } from './tune';
 import { emit, itemOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
@@ -7,7 +7,7 @@ import { clearOf, fits, groundAt, headroom, isGone } from './space';
 
 export type Way =
   | { kind: 'haul'; t: number; id: string; side: 1 | -1; from: number; top: number; rise: number; u: number; to: number; room: number }
-  | { kind: 'pour'; t: number; y: number }
+  | { kind: 'pour'; t: number; y: number; /** how far down it takes him, and how far from the wall */ deep: number; out: number }
   | { kind: 'string'; t: number; from: Thing; to: Thing; u: number; y: number; du: number };
 
 /** An edge just above his feet, beside him, that he is (or was a moment ago) leaning to: he takes hold of it. */
@@ -26,10 +26,15 @@ export function grab(w: World, m: Mind, half: number, low: number, tall: number,
   }
   return false;
 }
-/** Pressing down on the rim without moving, long enough: he pours over the outer lip. */
+/** The fired rings under the rim: he could run round them for ever and never step off. */
+function ringOf(w: World, id: string | null): Block | null { const it = id ? itemOf(w, id) : undefined, b = it?.block ? (it.item as Block) : null; return b && b.u1 - b.u0 > 2.5 ? b : null; }
+/** Pressing down without moving, long enough, on the rim or on a ring: he pours over the outer lip. It is the way down from where there is no edge to step off. */
 export function pourOver(w: World, m: Mind, i: Input, dt: number) {
-  const h = w.hero; m.down = h.on === 'rim' && !w.flags.finale && !w.flags.ask && i.squash && !i.throw && Math.abs(i.x) < 0.2 && Math.abs(h.vx) < 0.2 && h.mode === 'flat' ? m.down + dt : 0;
-  if (m.down < T.pourAfter) return; m.down = 0; m.way = { kind: 'pour', t: 0, y: h.y }; emit(w, 'pour', h, { id: 'rim', power: scaleOf(h.size) }); h.on = null; h.onClay = null; h.slope = 0; h.vx = 0; m.charge = 0; setMode(h, 'air');
+  const h = w.hero, still = h.on !== null && h.mode === 'flat' && i.squash && !i.throw && Math.abs(i.x) < 0.2 && Math.abs(h.vx) < 0.2 && !w.flags.finale && !w.flags.ask, ring = still && h.on !== 'rim' ? ringOf(w, h.on) : null; if (!still || (h.on !== 'rim' && !ring)) { m.down = 0; return; }
+  const k = scaleOf(h.size), s = shellOf(w, h.shell), tall = (T.tall + (T.low - T.tall) * 0.2) * k /* as he hangs there */, deep = ring ? ring.y1 - ring.y0 + tall + 0.1 : 1.15; m.down += dt; if (m.down < (ring ? T.pourRing : T.pourAfter)) return;
+  // not when he only keeps his head down under something sharp, and not into something that is in the way below
+  if (ring && (!fits(w, h.shell, h.u, h.y - deep, T.half * k, tall) || w.things.some((t) => (t.def.kind === 'wire' || t.def.kind === 'needle') && t.shell === h.shell && Math.abs(t.y - h.y) < 1.8 && Math.abs(delta(s, t.u, h.u)) * walkR(s, h.y) < 1.7))) return;
+  m.down = 0; m.way = { kind: 'pour', t: 0, y: h.y, deep, out: ring ? ring.depth + T.half * k + 0.08 : 1.45 }; emit(w, 'pour', h, { id: h.on!, power: k }); h.on = null; h.onClay = null; h.slope = 0; h.vx = 0; m.charge = 0; setMode(h, 'air');
 }
 /** Up at the tag on the wheel: to the highest one outside that carries his thumb. */
 export function takeString(w: World, m: Mind, t: Thing): boolean {
@@ -48,7 +53,7 @@ export function carry(w: World, m: Mind, i: Input, dt: number) {
     if (over < 1) return; const on = groundAt(w, h.shell, h.u, half, top - 0.05, top + 0.05); if (!on) return drop(w, m); m.way = null; Object.assign(h, { y: on.y, vy: 0, vx: i.x * a.side > 0.4 ? a.side * T.haulOff : 0, on: on.id, onClay: on.clay, slope: on.slope, wall: 0 }); m.peak = m.fromY = h.y; m.noHaul = null; m.coyote = T.coyote; if (waiting(m, i)) m.buffer = T.buffer; setMode(h, 'ground'); emit(w, 'land', h, { power: 0.12, clay: on.clay, id: on.id }); return;
   }
   if (a.kind === 'pour') { // first out over the lip, then down
-    const e = clamp((a.t - T.pour[0]) / T.pour[1], 0, 1), y = a.y - 1.15 * e * e; h.vy = (y - h.y) / dt; h.y = y; h.squash = a.t < T.pour[0] ? 1 : 1 - 0.8 * e; if (e >= 1) { drop(w, m, -4.6); h.vx = 0; } return;
+    const e = clamp((a.t - T.pour[0]) / (T.pour[1] * Math.sqrt(a.deep / 1.15)), 0, 1), y = a.y - a.deep * e * e; h.vy = (y - h.y) / dt; h.y = y; h.squash = a.t < T.pour[0] ? 1 : 1 - 0.8 * e; if (e >= 1) { drop(w, m, -4.6); h.vx = 0; } return;
   }
   const e = smooth(T.string[0], T.string[1], a.t), y1 = a.to.y + 0.03; h.safe = Math.max(h.safe, 0.3); const y = a.y + (y1 - a.y) * e; h.vy = (y - h.y) / dt; h.y = y; h.u = a.u + a.du * e; h.vx = 0;
   if (a.t >= T.string[1]) { drop(w, m); emit(w, 'stringOut', h, { id: a.to.def.id }); }
