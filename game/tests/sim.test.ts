@@ -242,3 +242,80 @@ describe('nothing eats a jump', () => {
     }
   });
 });
+
+describe('hauling himself over an edge', () => {
+  /** Beside a block whose top is this far above his feet, falling, or on the way up without the strength to get there. */
+  const beside = (size: number, side: 1 | -1, above: number, i: In, more: Partial<Shell> = {}, clay2: 'fired' | 'glazed' = 'fired') => { const w = world({ blocks: [block('b', side > 0 ? a(1) : a(-9), side > 0 ? a(9) : a(-1), 0, 4, clay2), ...(more.blocks ?? [])] }); put(w, 0, 0, size); Object.assign(w.hero, { u: a(side * (1 - T.half * scaleOf(size) - 0.02)), y: 4 - above, vy: 0, on: null, mode: 'air' }); const ev = run(w, 0.7, i); return { w, ev }; };
+  it('at every size, on both sides, up to 0.6 below the edge', () => { for (const size of [1, 2, 3, 4, 5]) for (const side of [1, -1] as const) for (const above of [0.1, 0.3, 0.55]) { const { w, ev } = beside(size, side, above, { x: side }); expect(ev.includes('haul') || above < 0.2, `${size} ${side} ${above}`).toBe(true); expect(w.hero.on, `${size} ${side} ${above}`).toBe('b'); } });
+  it('not when the edge is higher, glazed, roofed over, or he does not want to', () => {
+    expect(beside(5, 1, 0.75, { x: 1 }).ev).not.toContain('haul'); expect(beside(5, 1, 0.4, { x: 1 }, {}, 'glazed').ev).not.toContain('haul'); expect(beside(5, 1, 0.4, {}).ev).not.toContain('haul'); expect(beside(5, 1, 0.4, { x: -1 }).ev).not.toContain('haul');
+    expect(beside(5, 1, 0.4, { x: 1 }, { blocks: [block('roof', a(0.9), a(3), 4.1, 6)] }).ev).not.toContain('haul');
+  });
+  it('steering a moment too late, or letting go a moment too soon, is no reason to fall', () => {
+    for (const late of [true, false]) { const w = world({ blocks: [block('b', a(1), a(3), 0, 4)] }); put(w, 0, 0); Object.assign(w.hero, { u: a(0.58), y: 3.9, vy: 0, on: null, mode: 'air' }); const ev = late ? [...run(w, 0.1), ...run(w, 0.6, { x: 1 })] : [...run(w, 0.02, { x: 1 }), ...run(w, 0.6)]; expect(ev, String(late)).toContain('haul'); expect(w.hero.on).toBe('b'); }
+  });
+  it('lies down where there is only room to lie, and can let go again', () => {
+    const { w } = beside(5, 1, 0.4, { x: 1 }, { blocks: [block('roof', a(1), a(3), 4.5, 6)] }); expect(w.hero.on).toBe('b'); expect(w.hero.squash).toBeGreaterThan(0.9); expect(blockAt(w, 'out', w.hero.u, w.hero.y, 0.35, heightOf(w) - 0.02)).toBe(null);
+    const v = world({ blocks: [block('b', a(1), a(3), 0, 4)] }); put(v, 0, 0); Object.assign(v.hero, { u: a(0.58), y: 3.5, vy: 0, on: null, mode: 'air' }); run(v, 0.05, { x: 1 }); const ev = run(v, 1.2, { x: -1 }); expect(ev).not.toContain('haul'); expect(v.hero.on).toBe('floor');
+  });
+  it('a jump that gets there by itself is left alone, and one pressed on the way over still comes', () => {
+    const w = world({ blocks: [block('b', a(1), a(9), 0, 1.5)] }); expect(run(w, 0.8, { x: 1, jump: true })).not.toContain('haul'); expect(w.hero.on).toBe('b');
+    const v = world({ blocks: [block('b', a(1), a(3), 0, 4)] }); put(v, 0, 0); Object.assign(v.hero, { u: a(0.58), y: 3.5, vy: 0, on: null, mode: 'air' }); run(v, 0.1, { x: 1 }); expect([...run(v, 0.05, { x: 1, jump: true }), ...run(v, 0.4, { x: 1 })]).toContain('jump');
+  });
+  it('stays out of the picture\'s clay on the way', () => { for (const size of [1, 5]) { const w = world({ blocks: [block('b', a(1), a(3), 3.6, 4)] }); put(w, 0, 0, size); Object.assign(w.hero, { u: a(0.98 - T.half * scaleOf(size)), y: 3.5, vy: 0, on: null, mode: 'air' }); run(w, 0.5, { x: 1 }, () => { expect(blockAt(w, 'out', w.hero.u, w.hero.y, T.half * scaleOf(w.hero.size) - 0.03, heightOf(w) - 0.03)).toBe(null); }); expect(w.hero.on).toBe('b'); } });
+});
+
+describe('ways in, out, down and up', () => {
+  const hole = (flag?: string) => world({}, [], { doors: [{ id: 'd', a: { shell: 'out', u: a(5), y: 0 }, b: { shell: 'out', u: a(-8), y: 0 }, r: 0.8, flag }] });
+  it('a hole takes him from 1.1 away, not from further', () => { for (const [x, yes] of [[1.0, true], [-1.0, true], [1.25, false]] as const) { const w = hole(); put(w, 5 + x, 0); expect(run(w, 0.3, { y: 1 }).includes('door'), String(x)).toBe(yes); } });
+  it('up a quarter of a second too early counts, running in or landing; earlier does not; and it is one trip only', () => {
+    for (const [early, yes] of [[0.1, true], [0.2, true], [0.45, false]] as const) { const w = hole(); put(w, 0, 0); until(w, () => X(w) > 3.9 - 5.1 * early, { x: 1 }); const ev = [...run(w, 0.04, { x: 1, y: 1 }), ...run(w, early + 0.02, { x: 1 }), ...run(w, 3)]; expect(ev.filter((e) => e === 'door').length, String(early)).toBe(yes ? 1 : 0); if (yes) expect(X(w)).toBeCloseTo(-8, 0); }
+    const v = hole(); put(v, 5, 0); const ev = [...run(v, 1.2, { y: 1 }), ...run(v, 2)]; expect(ev.filter((e) => e === 'door').length).toBe(1); expect([...run(v, 0.06, { y: 1 }), ...run(v, 0.5)]).toContain('door');
+  });
+  it('letting go of up inside, and brushing it once more on the way out, does not send him back', () => { const w = hole(); put(w, 5, 0); const ev = [...run(w, 0.1, { y: 1 })]; until(w, () => w.hero.mode === 'air'); ev.push(...run(w, 0.04, { y: 1 }), ...run(w, 1.5)); expect(ev.filter((e) => e === 'door').length).toBe(1); });
+  it('a throw upwards beside a hole is a throw', () => { const w = hole(); put(w, 5, 0); const ev = [...run(w, 0.03, { y: 1 }), ...run(w, 0.05, { y: 1, throw: true }), ...run(w, 0.5)]; expect(ev).toContain('throw'); expect(ev).not.toContain('door'); });
+  it('a shut one says so once', () => { const w = hole('key'); put(w, 5, 0); expect(run(w, 0.6, { y: 1 }).filter((e) => e === 'shut').length).toBe(1); expect([...run(w, 0.2), ...run(w, 0.03, { y: 1 }), ...run(w, 0.4)].filter((e) => e === 'shut').length).toBe(0); run(w, 0.5); expect(run(w, 0.1, { y: 1 })).toContain('shut'); });
+
+  const rim = (flags: Record<string, number> = {}) => { const inn: Shell = { id: 'in', side: -1, clay: 'firm', floor: -5, profile: [[-5, 3.5], [60, 3.5]], blocks: [], bands: [], ledges: [ledge('deep', 0, TAU, 7, 7)] }, base = world({ ledges: [ledge('rim', 0, TAU, 25, 25, { depth: 0.8 })] }); const w = createWorld({ ...base.level, shells: { ...base.level.shells, in: inn }, doors: [{ id: 'mouth', a: { shell: 'out', u: 0.9, y: 25 }, b: { shell: 'in', u: 1.1, y: 8 }, r: 0.8, flag: 'mouth' }] }); Object.assign(w.flags, { mouth: 1, ...flags }); return w; };
+  it('from anywhere on the rim he leaps into the pot; never while the wheel turns, and never back up that way', () => {
+    for (const u of [0.9, 3, -2]) { const w = rim(); put(w, u * R, 25); expect(run(w, 0.2, { y: 1 })).toContain('door'); expect(Math.abs(delta(w.level.shells.out, w.hero.u, u))).toBeLessThan(0.01); run(w, 1.5); expect(w.hero.shell).toBe('in'); expect(w.hero.on).toBe('deep'); expect(run(w, 0.5, { y: 1 })).not.toContain('door'); }
+    const f = rim({ finale: 1, mouth: 0 }); put(f, 3 * R, 25); expect(run(f, 0.5, { y: 1 })).not.toContain('door');
+  });
+  it('lying still on the rim for half a second he pours over it, down the outside', () => {
+    for (const size of [1, 5]) { const w = rim(); put(w, 9, 25, size); expect(run(w, 0.4, { squash: true })).not.toContain('pour'); let deep = 0; const ev = run(w, 0.8, { squash: true }, () => { const h = w.hero; deep = Math.max(deep, clearance(w, 'out', h.u, h.y, heightOf(w), T.body * scaleOf(h.size), h.on ? T.step + 0.04 : 0.14) - Math.abs(h.r - 4)); }); expect(ev).toContain('pour'); expect(deep).toBeLessThan(0.04); expect(w.hero.y).toBeLessThan(24); until(w, () => !!w.hero.on, {}, 6); expect(w.hero.on).toBe('floor'); expect(w.hero.size).toBe(size); }
+  });
+  it('not while he moves, not in the finale, not anywhere else', () => { const w = rim(); put(w, 9, 25); expect(run(w, 2, { squash: true, x: 1 })).not.toContain('pour'); const f = rim({ finale: 1 }); put(f, 9, 25); expect(run(f, 2, { squash: true })).not.toContain('pour'); const g = rim(); put(g, 9, 0); expect(run(g, 2, { squash: true })).not.toContain('pour'); });
+
+  const tags = () => { const w = world({ ledges: [ledge('lo', a(4), a(8), 4), ledge('hi', a(-9), a(-5), 14), ledge('top', a(3), a(7), 20)] }, [['check-pan', 0, 0], ['c-lo', 6, 4], ['c-hi', -7, 14], ['c-top', 5, 20]].map(([id, x, y]) => ({ id: id as string, kind: 'check', shell: 'out', u: a(x as number), y: y as number }))); return w; };
+  it('the string takes him from the lowest tag to the highest he has stamped', () => {
+    const w = tags(); run(w, 0.3); expect(w.things[0].data.stamped).toBe(true); expect(run(w, 0.4, { y: 1 })).not.toContain('string'); run(w, 0.2);
+    put(w, 6, 4); expect(w.things[1].data.stamped).toBe(true); put(w, 0, 0); run(w, 0.3); expect(run(w, 0.4, { y: 1 })).not.toContain('string'); run(w, 0.4); // only 4 above
+    put(w, -7, 14); put(w, 0, 0); run(w, 0.3); let taut = 0, both = true, last = w.hero.y, jump = 0; const ev = run(w, 1.6, { y: 1 }, () => { const p = w.things[0].data.pull as number, q = w.things[2].data.pull as number; taut = Math.max(taut, p); both &&= p === q; jump = Math.max(jump, Math.abs(w.hero.y - last)); last = w.hero.y; });
+    expect(ev.indexOf('string')).toBeGreaterThan(-1); expect(ev.indexOf('stringOut')).toBeGreaterThan(ev.indexOf('string')); expect(taut).toBe(1); expect(both).toBe(true); expect(jump).toBeLessThan(0.4); expect(w.hero.on).toBe('hi'); expect(X(w)).toBeCloseTo(-7, 0); expect(w.things[0].data.pull).toBe(0); expect(ev).not.toContain('splat');
+  });
+  it('a tap is enough; a throw upwards, a scene and the finale are not', () => {
+    const at = () => { const w = tags(); put(w, 5, 20); put(w, 0, 0); run(w, 0.3); return w; }; let w = at(); expect([...run(w, 0.05, { y: 1 }), ...run(w, 0.2)]).toContain('string');
+    w = at(); expect([...run(w, 0.06, { y: 1 }), ...run(w, 0.05, { y: 1, throw: true }), ...run(w, 0.5)]).not.toContain('string'); w = at(); w.flags.finale = 1; expect(run(w, 0.5, { y: 1 })).not.toContain('string'); w = at(); w.hero.mode = 'held'; expect(run(w, 0.5, { y: 1 })).not.toContain('string');
+    w = at(); run(w, 0.5, { y: 1 }); w.hero.mode = 'held'; run(w, 0.1); expect(w.things[0].data.pull).toBe(0);
+  });
+});
+
+describe('a scene gives him back alive', () => {
+  const scene = (i: (t: number) => In) => { const base = world(); let left = 0.8; const w = createWorld({ ...base.level, script: (q, dt) => { if (left > 0) { q.hero.mode = 'held'; q.hero.vx = 0; if ((left -= dt) <= 0) q.hero.mode = 'ground'; } } }); const ev: string[] = []; let vx = -1; for (let t = 0; t < 1.2; t += DT) { step(w, { ...noInput(), ...i(t) }); if (vx < 0 && t > 0.1 && w.hero.mode !== 'held') vx = Math.abs(w.hero.vx); ev.push(...w.events.map((e) => e.type)); w.events.length = 0; } return { ev, vx, w }; };
+  it('running goes on at speed, and stands still when nothing is held', () => { expect(scene(() => ({ x: 1 })).vx).toBeCloseTo(speedOf(5), 1); expect(scene(() => ({ x: -1 })).w.hero.face).toBe(-1); expect(scene(() => ({})).vx).toBe(0); });
+  it('a jump of the last 0.3 seconds happens, an older one does not', () => { for (const [at, yes] of [[0.55, true], [0.75, true], [0.2, false]] as const) expect(scene((t) => ({ jump: t > at && t < at + 0.05 })).ev.includes('jump'), String(at)).toBe(yes); });
+});
+
+describe('tink', () => {
+  const by = (x = 3, more: ThingDef[] = []) => world({}, [{ id: 'fin', kind: 'finial', shell: 'out', u: a(x), y: 0 }, ...more]);
+  it('a lump that hits her is china: it bounces off, lies near by, bears nobody, and is clay again once it is home', () => {
+    for (const face of [1, -1] as const) for (const i of [{}, { y: 1 }] as In[]) {
+      const x = i.y ? 0.9 : 3, w = by(face * x); if (i.y) w.things[0].y = 1; w.hero.face = face; run(w, 0.05, { throw: true, ...i }); const ev = run(w, 2), l = w.lumps[0]; expect(ev.filter((e) => e === 'tink').length).toBe(1); expect(l.china).toBe(true); expect(l.state).toBe('stuck'); expect(l.y).toBeCloseTo(0, 1); expect(Math.abs(l.u * R - face * x)).toBeLessThan(2.5);
+      put(w, l.u * R, 0.6); run(w, 0.3); expect(w.hero.on).toBe('floor'); expect(clay(w)).toBe(5); run(w, 0.05, { call: true }); run(w, 1.5); expect(w.hero.size).toBe(5); expect(l.china).toBe(false);
+    }
+  });
+  it('still weighs something, and is no gift for a friend', () => { const w = by(3, [{ id: 'p', kind: 'plate', shell: 'out', u: a(6), y: 0, need: 3, flag: 'go', w: 2 }, { id: 'f', kind: 'friend', who: 'crust', shell: 'out', u: a(-3), y: 0 }]); w.lumps.push({ id: 90, shell: 'out', u: a(6), y: 0.3, r: 4.6, vx: 0, vy: 0, state: 'fly', t: 0, on: null, china: true }, { id: 91, shell: 'out', u: a(-3), y: 0.3, r: 4.6, vx: 0, vy: 0, state: 'fly', t: 0, on: null, china: true }); w.hero.size = 3; run(w, 1); expect(w.things[1].data.load).toBe(1); expect(w.friends).toEqual([]); });
+  it('is a gift while she asks', () => { const w = by(); w.flags.ask = 1; run(w, 0.05, { throw: true }); expect(run(w, 1.5)).not.toContain('tink'); expect(w.lumps[0].china).toBeFalsy(); });
+});
+
+it('his head stays out of what it bumps into', () => { for (const size of [1, 3, 5]) { const w = world({ blocks: [block('b', a(-2), a(2), 1.6, 2)] }); put(w, 0, 0, size); let gap = 9, dent = 0; expect(run(w, 0.6, { jump: true }, () => { gap = Math.min(gap, 1.6 - w.hero.y - heightOf(w)); if (!w.hero.on) dent = Math.max(dent, w.hero.squash); })).toContain('bump'); expect(gap).toBeGreaterThan(-0.001); expect(dent).toBeGreaterThan(0.2); } });

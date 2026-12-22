@@ -41,7 +41,7 @@ export function groundAt(w: World, shell: string, u: number, half: number, lo: n
     if (y !== null && y <= hi + 1e-6 && y >= lo && (!best || y > best.y)) { const e = 0.04, a = topAt(s, l, u - e, pad, y, g) ?? y, b = topAt(s, l, u + e, pad, y, g) ?? y; best = { id: l.id, y, clay: clayOf(w, l), slope: clamp((b - a) / (2 * e * walkR(s, y)), -2, 2), group: l.group }; }
   }
   for (const b of s.blocks) { if (b.id === skip) continue; const g = b.group ? w.groups[b.group] : undefined, y = b.y1 + (g?.dy ?? 0); if (y <= hi + 1e-6 && y >= lo && (!best || y > best.y) && !isGone(w, b.id) && within(s, b.u0 + (g?.du ?? 0), b.u1 + (g?.du ?? 0), u, pad - 0.012 / walkR(s, y)) !== null) best = { id: b.id, y, clay: clayOf(w, b), slope: 0, group: b.group }; }
-  for (const l of w.lumps) if (l.state === 'stuck' && l.shell === shell) { const y = l.y + T.lumpTop, id = `lump${l.id}`; if (id !== skip && y <= hi + 1e-6 && y >= lo && (!best || y > best.y) && Math.abs(delta(s, u, l.u)) * walkR(s, y) < T.lumpHalf + half * 0.55) best = { id, y, clay: 'firm', slope: 0 }; }
+  for (const l of w.lumps) if (l.state === 'stuck' && !l.china && l.shell === shell) { const y = l.y + T.lumpTop, id = `lump${l.id}`; if (id !== skip && y <= hi + 1e-6 && y >= lo && (!best || y > best.y) && Math.abs(delta(s, u, l.u)) * walkR(s, y) < T.lumpHalf + half * 0.55) best = { id, y, clay: 'firm', slope: 0 }; }
   for (const t of w.things) if (t.def.kind === 'sponge' && t.shell === shell) { const y = t.y + T.spongeTop; if (y <= hi + 1e-6 && y >= lo && (!best || y > best.y) && Math.abs(delta(s, u, t.u)) * walkR(s, y) < (t.def.w ?? 2 * T.spongeHalf) / 2 + half * 0.45) best = { id: t.def.id, y, clay: 'firm', slope: 0, group: t.def.group, sponge: true }; }
   return best;
 }

@@ -5,6 +5,7 @@ import { T, scaleOf } from './tune';
 import { arrive, emit, lumpMind, mindOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
 import { heightOf } from './hero';
 import { blockAt } from './space';
+import { pullOf, takeString } from './ways';
 
 const apart = (w: World, a: Spot, b: Spot) => Math.hypot(delta(shellOf(w, a.shell), a.u, b.u) * walkR(shellOf(w, a.shell), a.y), a.y - b.y);
 /** Are these two places closer than d (along the wall)? */
@@ -58,19 +59,25 @@ export function comeBack(w: World, m: Mind) {
   Object.assign(h, { shell: c.shell, u: c.u, y: c.y + 0.05, vx: 0, vy: 0, size: Math.max(1, h.max - w.lumps.filter((l) => l.state === 'taken').length), on: null, onClay: null, squash: 0, safe: 1.2, aim: null }); m.tear = -1; arrive(m, h); setMode(h, 'air'); emit(w, 'back', h);
 }
 export function throughDoor(w: World, m: Mind, i: Input, dt: number) {
-  const h = w.hero, asked = waiting(m, i); if (h.modeT <= 0.42 && m.door) { const d = w.level.doors.find((d) => d.id === m.door!.id)!, here = m.door.to === d.b ? d.a : d.b; h.u += delta(shellOf(w, h.shell), here.u, h.u) * (1 - Math.exp(-9 * dt)); return; }
+  const h = w.hero, asked = waiting(m, i); if (h.modeT <= 0.42 && m.door) { const here = m.door.from; h.u += delta(shellOf(w, h.shell), here.u, h.u) * (1 - Math.exp(-9 * dt)); return; }
   if (m.door) { Object.assign(h, { shell: m.door.to.shell, u: m.door.to.u, y: m.door.to.y + 0.02, vx: 0, vy: 0, on: null, onClay: null, squash: 0 }); m.doorLock = m.door.id; m.door = null; h.modeT = 0.43; arrive(m, h); m.o = -0.35; emit(w, 'doorOut', h, { id: m.doorLock }); }
   if (h.modeT > (asked ? 0.55 : 0.8)) { setMode(h, 'air'); if (asked) m.buffer = T.buffer; } // who is in a hurry is out sooner, and jumps
 }
 
+function enter(w: World, m: Mind, id: string, to: Spot, from: Spot) { const h = w.hero; m.door = { to, from, id }; m.wish = 0; setMode(h, 'door'); h.vx = h.vy = 0; h.on = null; h.aim = null; m.splat = 0; m.pulling = false; m.ridge = null; emit(w, 'door', h, { id }); }
+
 export function runThings(w: World, m: Mind, i: Input, dt: number) {
-  const h = w.hero, H = heightOf(w), able = h.mode !== 'door' && h.mode !== 'lost' && h.mode !== 'held', upNow = i.y > 0.5 && !i.throw && m.upT > 0 && m.tear < 0; m.upHeld = upNow ? m.upHeld + dt : 0;
+  const h = w.hero, H = heightOf(w), able = h.mode !== 'door' && h.mode !== 'lost' && h.mode !== 'held' && !m.way, upNow = i.y > 0.5 && !i.throw && m.upT > 0 && m.tear < 0; m.upHeld = upNow ? m.upHeld + dt : 0;
+  if (i.y < 0.3) m.upLock = false; m.wish = upNow && able ? T.wish : i.throw || m.tear >= 0 || !able ? 0 : Math.max(0, m.wish - dt); if (m.wish <= 0) m.shut = false; const go = (s: number) => !m.upLock && (upNow ? m.upHeld > s : m.wish > 0); // a touch too early still counts, a throw upwards does not
+  // from anywhere on the rim he can leap into the pot
+  const mouth = w.level.doors.find((d) => d.id === 'mouth'); if (mouth && able && h.on === 'rim' && h.shell === mouth.a.shell && h.mode !== 'hurt' && h.glaze < 0.98 && m.doorLock !== mouth.id && !w.flags.finale && (!mouth.flag || w.flags[mouth.flag]) && go(0.05)) enter(w, m, mouth.id, mouth.b, { shell: h.shell, u: h.u, y: h.y });
   for (const d of w.level.doors) {
-    const a = near(w, h, d.a, d.r), b = near(w, h, d.b, d.r); if (!a && !b) { if (m.doorLock === d.id && !near(w, h, d.a, d.r * 1.3) && !near(w, h, d.b, d.r * 1.3)) m.doorLock = null; continue; }
-    if (!d.auto && m.doorLock === d.id && i.y < 0.3) m.doorLock = null; // up must be let go before the hole takes him back
-    if (!able || h.mode === 'hurt' || m.doorLock === d.id || h.glaze >= 0.98) continue; if (d.flag && !w.flags[d.flag]) { if (upNow && m.upHeld <= dt * 1.5) emit(w, 'shut', a ? d.a : d.b, { id: d.id }); continue; }
-    if (d.auto || (upNow && m.upHeld > 0.05)) { m.door = { to: a ? d.b : d.a, id: d.id }; setMode(h, 'door'); h.vx = h.vy = 0; h.on = null; h.aim = null; m.splat = 0; m.pulling = false; m.ridge = null; emit(w, 'door', h, { id: d.id }); break; }
+    const r = d.auto ? d.r : Math.max(d.r, T.doorR), by = (p: Spot) => near(w, h, p, r) && Math.abs(h.y - p.y) < Math.max(0.8, d.r), a = by(d.a), b = d.id !== 'mouth' && by(d.b); if (!a && !b) { if (m.doorLock === d.id && !near(w, h, d.a, r * 1.3) && !near(w, h, d.b, r * 1.3)) m.doorLock = null; continue; }
+    if (!d.auto && able && h.on && m.doorLock === d.id && i.y < 0.3) { m.doorLock = null; m.wish = 0; } // up must be let go before the hole takes him back
+    if (!able || m.door || h.mode === 'hurt' || m.doorLock === d.id || h.glaze >= 0.98) continue; if (d.flag && !w.flags[d.flag]) { if (m.wish > 0 && !m.shut && !m.upLock) { m.shut = true; emit(w, 'shut', a ? d.a : d.b, { id: d.id }); } continue; }
+    if (d.auto || go(0.05)) { enter(w, m, d.id, a ? d.b : d.a, a ? d.a : d.b); break; }
   }
+  const tag = able && h.on && h.mode !== 'hurt' && h.mode !== 'door' && !m.door && !m.swimming && h.glaze < 0.98 && !w.flags.finale && !w.flags.ask && go(0.12) ? w.things.find((t) => t.def.id === 'check-pan') : undefined; if (tag && near(w, h, tag, T.doorR)) takeString(w, m, tag);
   for (const t of w.things) {
     const d = t.def, s = shellOf(w, t.shell); if (!s) continue; const R = walkR(s, t.y), here = h.shell === t.shell && h.mode !== 'lost' && h.mode !== 'door';
     if (d.group && w.groups[d.group] && d.kind !== 'mover') { const g = w.groups[d.group], du = (t.data.gu as number) ?? 0, dy = (t.data.gy as number) ?? 0; if (d.kind !== 'wire') t.u += g.du - du; t.y += g.dy - dy; t.data.gu = g.du; t.data.gy = g.dy; } // on top of wherever the story has put it
@@ -83,9 +90,9 @@ export function runThings(w: World, m: Mind, i: Input, dt: number) {
       for (const l of w.lumps) if (l.state === 'stuck' && l.shell === t.shell && l.y < t.y + T.wireAt && l.y + T.lumpTop + 0.1 > t.y + T.wireAt && Math.abs(delta(s, l.u, t.u)) * R < 0.3) { l.state = 'fly'; l.on = null; l.t = 0; l.vx = 2.5 * Math.sign(delta(s, l.u, t.u) || 1); l.vy = 4; emit(w, 'slide', l, { id: d.id, n: l.id }); }
     }
     else if (d.kind === 'print') { if (!t.on) { if (here && h.squash >= 1 && near(w, h, t, 0.7)) { t.t += dt; if (t.t > 0.35) { t.on = 1; if (!w.prints.includes(d.id)) w.prints.push(d.id); emit(w, 'print', t, { id: d.id, n: w.prints.length }); } } else t.t = 0; } }
-    else if (d.kind === 'check') { t.on = damp(t.on, w.check.shell === t.shell && w.check.u === t.u ? 1 : 0, 6, dt); if (here && h.on && !m.swimming && near(w, h, t, 1.6) && (w.check.shell !== t.shell || w.check.u !== t.u || Math.abs(w.check.y - t.y) > 0.01)) { w.check = { shell: t.shell, u: t.u, y: t.y }; emit(w, 'check', t, { id: d.id }); } }
+    else if (d.kind === 'check') { t.on = damp(t.on, w.check.shell === t.shell && w.check.u === t.u ? 1 : 0, 6, dt); if (here && h.on && !m.swimming && near(w, h, t, 1.6) && (w.check.shell !== t.shell || w.check.u !== t.u || Math.abs(w.check.y - t.y) > 0.01)) { w.check = { shell: t.shell, u: t.u, y: t.y }; emit(w, 'check', t, { id: d.id }); } if (w.check.shell === t.shell && w.check.u === t.u && Math.abs(w.check.y - t.y) <= 0.01) t.data.stamped = true; t.data.pull = pullOf(m, t); }
     else if (d.kind === 'friend') {
-      if (!t.on) { const at = { ...t, y: t.y + 0.5 }, l = w.lumps.find((l) => (l.state === 'fly' && near(w, l, at, 0.95)) || (l.state === 'stuck' && l.t < 1 && near(w, l, at, 0.85))); if (l) { l.state = 'given'; l.on = d.id; l.vx = l.vy = 0; h.max = Math.max(1, h.max - 1); t.on = 1; w.friends.push(d.who ?? d.id); emit(w, 'friend', t, { id: d.id, who: d.who }); } }
+      if (!t.on) { const at = { ...t, y: t.y + 0.5 }, l = w.lumps.find((l) => !l.china && ((l.state === 'fly' && near(w, l, at, 0.95)) || (l.state === 'stuck' && l.t < 1 && near(w, l, at, 0.85)))); if (l) { l.state = 'given'; l.on = d.id; l.vx = l.vy = 0; h.max = Math.max(1, h.max - 1); t.on = 1; w.friends.push(d.who ?? d.id); emit(w, 'friend', t, { id: d.id, who: d.who }); } }
       else for (const l of w.lumps) if (l.state === 'given' && l.on === d.id) { l.shell = t.shell; l.u = t.u; l.y = t.y + 0.4; }
     }
   }
