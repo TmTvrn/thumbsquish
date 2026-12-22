@@ -21,16 +21,16 @@ export const CLIPS = [
   // ---- the offcuts and the white one
   ...['crust', 'cutout', 'slice'].flatMap((n, k) => [pal(`${n}-need`, `f${k + 1}`, 'need'), pal(`${n}-ask`, `f${k + 1}`, 'ask', 3.4), pal(`${n}-glad`, `f${k + 1}`, 'glad', 3.4, { js: `const t=w.things.find(t=>t.def.id==='f${k + 1}');t.on=1;t.data.force='glad';` })]),
   { id: 'finial', ...gym('fin', -2), cam: ['fin', -0.6, 0.7, 3], do: 'w0.4 r0.25 w0.5 j0.3 s0.4 w1.8' },
-  { id: 'crust-give', at: ['crust', -2.6], cam: ['crust', -0.7, 0.8, 4.4], pre: 'w1.5', do: 'w0.4 t0.12 w5' },
+  { id: 'crust-give', bot: [81.6, 85.6] },
   // ---- things in the world
   { id: 'plate', at: ['plate1', -0.9], cam: ['plate1', 1.3, 1.2, 5.2], do: 'w0.3 r0.3 w1.6 s0.2 s+t0.12 w1.4', still: true },
-  { id: 'sponge', at: ['sponge1', -2.2], cam: ['sponge1', 0, 2.2, 6.4], do: 'r+j0.45 r0.2 w0.5 j0.9 w1' },
+  { id: 'sponge', at: ['sponge1', 0, 1.6], cam: ['sponge1', 0, 2.2, 7], do: 'w1.2 j2 w0.8' },
   { id: 'wire', at: ['wire1', -4], cam: ['wire1', 0, 0.6, 3], do: 'w3.4' },
   { id: 'fall', at: ['slip1', -2.4], cam: ['slip1', 0, -3.6, 5.6], js: `w.hero.y=3.45`, do: 'w3' },
   { id: 'step', at: ['hint-throwUp4', -0.4], cam: ['hint-throwUp4', 0.4, 0.8, 5], do: 'w0.3 u0.1 u+t0.12 w0.7 r+j0.35 r0.2 w1' },
-  { id: 'ridge', at: [{ shell: 'out', u: -Math.PI / 2 - 0.55, y: 11.8 }, 0], cam: ['me', 0.4, 0.6, 5], up: true, do: 'w0.2 s0.2 s+r2.4 w0.8' },
+  { id: 'ridge', bot: [142, 146.5] },
   { id: 'tools', at: ['check-pan', -9], cam: ['print-rib', 0, -0.9, 5.6], do: 'w2.4' },
-  { id: 'label', at: ['check-porch', -1.4], cam: ['check-porch', 0, 0.6, 3.2], do: 'w0.3 r0.6 w1.6' },
+  { id: 'label', at: ['check-porch', -1.2], cam: ['check-porch', -0.3, 0.6, 3.4], do: 'w0.3 r0.18 w2' },
   { id: 'moth', at: [{ shell: 'in', u: 0.3, y: 2.4 }, 0], cam: ['me', 0.8, 1.6, 5.4], pre: 'w2', do: 'w1.2 r1 w2' },
   { id: 'water', at: [{ shell: 'in', u: 3.0, y: 2.4 }, 0], cam: ['me', 0, 1, 4], pre: 'w1.5', do: 'w1 r1.4 w1' },
   // ---- places
