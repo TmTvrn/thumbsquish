@@ -34,11 +34,11 @@ Honest neighbours: *Nebulus* (1987) had towers that turned as you ran. Double Fi
 
 - **Run, jump.** Quick and forgiving, a little sticky.
 - **Press** (hold): goes flat. Slips under things, sticks to things. Jump out of it to **spring** higher. In the air it is a **slam**.
-- **Tear and throw.** Forward: an arc that lands and stays. Up: it takes hold on the wall in front of him, as a step. He gets smaller with each one: 5 pinches of clay, the last one is himself.
+- **Tear and throw.** Forward: an arc that lands and stays. Up: it takes hold on the wall in front of him, as a step. Down: he lays it beside his feet, and if he stands on a dish it always lies on the dish. He gets smaller with each one: 5 pinches of clay, the last one is himself. A small row of pinches over his head shows, for a moment, how much of him is left.
 - **Whistle.** Every lump he has left comes hopping home.
 - **Pull** (press and run on wet wall): a ridge rises under him and winds him up the pot.
 - **Haul.** An edge he misses by a hair is not a miss: eyes first, then one hand, then the rest of him like dough.
-- **Pour.** Standing on the rim, press and hold: he bulges over the lip and drops down the outside. Up leaps into the pot.
+- **Pour.** Standing on the rim, press and hold: he bulges over the lip and drops down the outside. The same way down from the two rings below the rim. Up leaps into the pot.
 - **The string.** The paper labels hang on one long string. Falling is the only price in this game, so at the lowest label, press up and it takes him back to the highest one he has stamped.
 - *Later in the full game:* plant an **eye** somewhere and see what it sees. Take the **print** of a thing and be it for a while.
 
@@ -59,7 +59,7 @@ Each needs one thing: a piece of you. Give it, and it is theirs for good: a lime
 
 > **Every friend costs you a piece of yourself. In the end, the pieces add up.**
 
-**Finial.** The knob off the lid of something very expensive. White porcelain, perfectly round, perfectly smooth, like a chess pawn dipped in milk, with a small painted sleeping face. **She never moves.** You run round the pot and she is standing on a ledge. You run round again, and she is on a nearer one. Where she has stood, the clay is white, glazed and slippery. She is not cruel. She thinks everyone would be happier *finished*.
+**Finial.** The knob off the lid of something very expensive. White porcelain, perfectly round, perfectly smooth, like a chess pawn dipped in milk, with a small painted sleeping face. **She never moves.** You run round the pot and she is standing on a ledge. You run round again, and she is on a nearer one. Where she has stood, the clay is white, glazed and slippery. She is not cruel. She thinks everyone would be happier *finished*. Hit her, or stamp beside her, and she does what china does: she rings, and rocks on the edge of her foot like a coin, and stands again.
 
 **The Potter.** Asleep at the bench, enormous and out of focus: a sleeve, a slow breath, sometimes a snore that shakes the ledges.
 
@@ -87,7 +87,7 @@ Falling never kills. He lands flat, *splat*, looks at you, peels himself off. Th
 3. **The belly.** The middle of the game, open in every direction: terraces, tools left in the clay, dry shelves, things round the back you only see when you get there. Three offcuts to find, in any order. The first one you mend hops down to the pedal and into its own outline, *clonk*, and the wheel gives a little. Two places are still empty. Nobody says a word, and now you know what the night is about. Thirteen hidden thumbprints, and with each one two more bars of a lullaby. Drawings that come alive as you run past. And far above, something white, very still.
 4. **Inside.** Through a hole in the wall: dark, echoing, moonlight falling from the open top, black water at the bottom where only his three eyes show above the surface. This is where Finial gets close. A pale moth sits on the next ledge of the way up and waits for you; and beside every hole a small drawing of the pot shows where it comes out.
 5. **The neck.** Soft wet wall and nothing to stand on. Here he learns to **pull**: run, press, and a ridge rises under his feet. He winds his own road up to the rim.
-6. **The rim.** By now he is small. Far below, his friends climb onto the wheel's pedal, one, two, three, *thump*, and it is their weight, which is partly his, that sends the wheel round. Now the world is running and he has to keep up. He runs, he presses, and **the whole pot rises** under him: past the lamp, past the window, up into the moonlight. Finial stands on that rim too. She never moves, but the rim does: every time round she comes at him again, with more white glaze around her feet. Three friends reach the top shelf; fewer reach a lower one.
+6. **The rim.** By now he is small. Far below, his friends climb onto the wheel's pedal, one, two, three, *thump*, and it is their weight, which is partly his, that sends the wheel round. Now the world is running and he has to keep up. He runs, he presses, and **the whole pot rises** under him: past the lamp, past the window, up into the moonlight. Finial stands on that rim too. She never moves, but the rim does: every time round she comes at him again, with more white glaze around her feet. Three friends reach the top shelf; fewer reach a lower one, and with fewer the wheel only groans until he leans in and means it. It never leaves him behind: at the edge of the picture it waits.
 7. **She moves.** The wheel stops. For the first time in her life Finial wobbles. She stands on the very edge, perfect, hard and round, and she cannot take a step to save herself. Nothing sticks to her. But something soft *under* her... He has one pinch left to give. (Five pinches: three friends, one for her, and the last one is himself.)
 8. **The shelf.** He steps out among the finished ones. Silent, still, perfect. He sees himself in a glaze: very small, very green. He looks back at the pot he made. Then the light changes. Morning. Footsteps. He does the only thing he can think of: he stands very still and tries to look like an ornament.
 9. **The thumb.** A child's hand comes into the light. It passes the vase. It passes the bowl. One small thumb stops above him. All three eyes look up. It comes down, gently, and it fits. *Squish.* Three eyes pop out of a flat lime pancake, look at each other, and grin.
@@ -116,6 +116,18 @@ The studio is the map; each place is another stage of clay, and another way of b
 - **Hand-sized world.** It must always look like something on a table: big soft shadows, a blurred room, visible fingerprints, real tools stuck into the clay.
 - **On twos.** Characters, drawings and crumbs change 12 times a second. The pot, the camera and his path stay smooth.
 - **Everything could be made by hand.** Water is water because potters have it; dust is dust. No magic sparkles, no glowing outlines, no floating coins, no neon.
+
+## What first-time players taught us
+
+It was played by AI helpers who had never seen it and were told nothing, only shown the pictures. No substitute for people, but what they tripped over became rules:
+
+- **A drawing shows the whole story, in order.** Cutout's says: lie flat, somebody comes, then a pinch. Not only the pinch.
+- **A thing that counts shows what it counts.** A dish has a light for every pinch it wants. The one that is only his own weight flickers and has his eyes on it.
+- **What cuts is never unfair.** Whoever falls or climbs into its reach has half a second to land and look, and it does not sweep where one has to jump.
+- **Lying flat is a way of asking.** Wherever Cutout hides, somebody lying as flat as a sheet brings that shy sheet out.
+- **Nothing important starts by accident**, and no scene is a cage: any key hurries it along.
+- **Every way up is a way down.**
+- **A sign goes away once it has been followed**, points towards the thing it is about, and shows a closing ring where a key has to be held.
 
 ## How it sounds
 
