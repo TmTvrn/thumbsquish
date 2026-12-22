@@ -1,0 +1,21 @@
+/** src/cast/mesh.ts: lumps of clay from a formula: the skin of any distance function, as an even net. */
+import { BufferAttribute, BufferGeometry } from 'three/webgpu';
+export type Sdf = (x: number, y: number, z: number) => number;
+export const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+export const smax = (a: number, b: number, k: number) => -smin(-a, -b, k);
+const h3 = (x: number, y: number, z: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+export const noise3 = (x: number, y: number, z: number) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, h = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = h * h * (3 - 2 * h), L = (a: number, b: number, t: number) => a + (b - a) * t; return L(L(L(h3(i, j, k), h3(i + 1, j, k), u), L(h3(i, j + 1, k), h3(i + 1, j + 1, k), u), v), L(L(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), L(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w) * 2 - 1; };
+export const capsule = (x: number, y: number, z: number, a: number[], b: number[], ra: number, rb: number) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], t = Math.min(1, Math.max(0, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz))); return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - (ra + (rb - ra) * t); };
+
+/** Surface nets: one point in every cell the skin passes through. `cell`: how fine. */
+export function skin(f: Sdf, lo: number[], hi: number[], cell: number): BufferGeometry {
+  const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / cell) + 1), [nx, ny, nz] = n, V = new Float32Array(nx * ny * nz), at = (i: number, j: number, k: number) => i + nx * (j + ny * k); for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[at(i, j, k)] = f(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+  const id = new Int32Array(nx * ny * nz).fill(-1), pos: number[] = [], nor: number[] = [], idx: number[] = [], e = cell * 0.35;
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let c = 0, X = 0, Y = 0, Z = 0; for (let q = 0; q < 12; q++) { const ax = q >> 2, a = q & 1, b = (q >> 1) & 1, o = ax === 0 ? [0, a, b] : ax === 1 ? [a, 0, b] : [a, b, 0], p = [...o]; p[ax] = 1; const v0 = V[at(i + o[0], j + o[1], k + o[2])], v1 = V[at(i + p[0], j + p[1], k + p[2])]; if (v0 < 0 !== v1 < 0) { const t = v0 / (v0 - v1); X += o[0] + (p[0] - o[0]) * t; Y += o[1] + (p[1] - o[1]) * t; Z += o[2] + (p[2] - o[2]) * t; c++; } }
+    if (!c) continue; let x = lo[0] + (i + X / c) * cell, y = lo[1] + (j + Y / c) * cell, z = lo[2] + (k + Z / c) * cell; const g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)], l = Math.hypot(...g) || 1, d = f(x, y, z) / Math.max(0.4, l / (2 * e)); x -= (g[0] / l) * d; y -= (g[1] / l) * d; z -= (g[2] / l) * d; id[at(i, j, k)] = pos.length / 3; pos.push(x, y, z); nor.push(g[0] / l, g[1] / l, g[2] / l);
+  }
+  const quad = (a: number, b: number, c: number, d: number, s: boolean) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (s) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c); };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v = V[at(i, j, k)] < 0; if (v !== V[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], v); if (v !== V[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], v); if (v !== V[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], v); }
+  const G = new BufferGeometry(); G.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); G.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); G.setIndex(idx); return G;
+}
