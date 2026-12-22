@@ -4,7 +4,7 @@
 
 Reference attached — thumbsquish.jpg
 
-```text
+````text
 Reference for clay material and craft ONLY. Completely new silhouette, anatomy and palette. A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Lounging back into an impossible lean, one coil lifted like a raised eyebrow, waving us away; smug.
 
 Built entirely from one endless rolled clay rope stacked into a leaning pot shape, the loose end curling over the top as a crest, two eyes peering from the gap between two coils, small rope hands. Main and accent colours respectively: burnt orange / teal.
@@ -69,13 +69,13 @@ Then please invent **at least four of your own** (C11 onward) by the same rule. 
 We are leaving the overhead grid behind. The idea to test: **he is made of the stuff he throws.** He tears lumps off himself, gets smaller, and needs them back. Size is health, ammo and strength at once. Each image below is a different *game*, not just a different background, so the camera matters most.
 
 Shared style, add to every W prompt: Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution square canvas. One character only. No props or writing.
-```
+````
 
 ## C02
 
 Reference attached — none
 
-```text
+````text
 A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Flapping mid-stagger like a flag in the wind, arms out in a huge "ta-da!"; dazed and very proud.
 
 Rolled completely flat by a rolling pin: a thin wavy pancake on two stubby feet, eyes smeared to different sizes, rolling-pin ridges across its face. Main and accent colours respectively: coral pink / navy.
@@ -140,13 +140,13 @@ Then please invent **at least four of your own** (C11 onward) by the same rule. 
 We are leaving the overhead grid behind. The idea to test: **he is made of the stuff he throws.** He tears lumps off himself, gets smaller, and needs them back. Size is health, ammo and strength at once. Each image below is a different *game*, not just a different background, so the camera matters most.
 
 Shared style, add to every W prompt: Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution square canvas. One character only. No props or writing.
-```
+````
 
 ## C03
 
 Reference attached — thumbsquish.jpg
 
-```text
+````text
 Reference for clay material and craft ONLY. Completely new silhouette, anatomy and palette. A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Both hands clamped on its head to stop the eruption, cheeks bulging, one eye popping; total panic.
 
 A round lump squeezed through a clay press, a wild mop of thick strands bursting from the top, tiny face crushed low between fat cheeks. Main and accent colours respectively: egg-yolk yellow / magenta.
@@ -211,13 +211,13 @@ Then please invent **at least four of your own** (C11 onward) by the same rule. 
 We are leaving the overhead grid behind. The idea to test: **he is made of the stuff he throws.** He tears lumps off himself, gets smaller, and needs them back. Size is health, ammo and strength at once. Each image below is a different *game*, not just a different background, so the camera matters most.
 
 Shared style, add to every W prompt: Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution portrait canvas. One character only. No props or writing.
-```
+````
 
 ## C04
 
 Reference attached — thumbsquish.jpg
 
-```text
+````text
 Reference for clay material and craft ONLY. Completely new silhouette, anatomy and palette. A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Curled protectively round its missing star piece, cheek pressed to it, one eye watching us; lonely and tender.
 
 A chunky body with a star cut right through its middle so the grey shows through, two small close-set eyes above the hole. Main and accent colours respectively: cobalt blue / warm yellow.
@@ -282,13 +282,13 @@ Then please invent **at least four of your own** (C11 onward) by the same rule. 
 We are leaving the overhead grid behind. The idea to test: **he is made of the stuff he throws.** He tears lumps off himself, gets smaller, and needs them back. Size is health, ammo and strength at once. Each image below is a different *game*, not just a different background, so the camera matters most.
 
 Shared style, add to every W prompt: Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution square canvas. One character only. No props or writing.
-```
+````
 
 ## C05
 
 Reference attached — none
 
-```text
+````text
 A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Tearing itself in opposite directions, both faces shouting out of the same mouth, one hand shoving the other face.
 
 Two colours badly kneaded into one swirling body with two faces that share a single wide mouth. Main and accent colours respectively: red / sky blue.
@@ -353,13 +353,27 @@ Then please invent **at least four of your own** (C11 onward) by the same rule. 
 We are leaving the overhead grid behind. The idea to test: **he is made of the stuff he throws.** He tears lumps off himself, gets smaller, and needs them back. Size is health, ammo and strength at once. Each image below is a different *game*, not just a different background, so the camera matters most.
 
 Shared style, add to every W prompt: Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution landscape canvas. One character only. No props or writing.
+````
+
+## C05b
+
+Reference attached — none
+
+```text
+A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Tearing itself in opposite directions, both faces shouting out of the same mouth, one hand shoving the other face.
+
+Two colours badly kneaded into one swirling body with two faces that share a single wide mouth. Main and accent colours respectively: red / sky blue.
+
+Hand-modelled plasticine: chunky thumb-pressed facets, fingerprints, tool marks, slightly uneven surfaces, matte, saturated clay colours. Bold asymmetrical silhouette that reads instantly in solid black, a clear line of action, clear gaps between limbs and body, and a funny, specific, deeply felt expression. Appealing and full of life.
+
+The creature fills the frame, almost touching all four edges, nothing cropped. Plain flat mid-grey background, nothing else in the image: no floor, scenery, cast shadow or text. Soft studio light from the upper front, everything in sharp focus. Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution landscape canvas. One character only. No props or writing. Two joined heads like a pulled piece of saltwater taffy, four eyes inset in the faces, one single long mouth. No eyestalks, no tail, no spots.
 ```
 
 ## C06
 
 Reference attached — thumbsquish.jpg
 
-```text
+````text
 Reference for clay material and craft ONLY. Completely new silhouette, anatomy and palette. A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Hunched and twisted away, snarling over its shoulder, one hand hiding the soft patch; bitter, scared of being seen.
 
 Very old dried-out clay: squat boulder body, deep cracks, flaking edges, heavy brow slab, a soft bright patch showing deep in one crack. Main and accent colours respectively: dusty terracotta / hidden mint.
@@ -424,13 +438,13 @@ Then please invent **at least four of your own** (C11 onward) by the same rule. 
 We are leaving the overhead grid behind. The idea to test: **he is made of the stuff he throws.** He tears lumps off himself, gets smaller, and needs them back. Size is health, ammo and strength at once. Each image below is a different *game*, not just a different background, so the camera matters most.
 
 Shared style, add to every W prompt: Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution landscape canvas. One character only. No props or writing.
-```
+````
 
 ## C07
 
 Reference attached — thumbsquish.jpg
 
-```text
+````text
 Reference for clay material and craft ONLY. Completely new silhouette, anatomy and palette. A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: The tower mid-topple, the top one pointing heroically forward, the bottom one cross-eyed with effort; gleeful, no plan.
 
 Seven tiny pinched crumbs, each with one oversized eye and stubby legs, stacked as a wobbling tower. Main and accent colours respectively: lime / purple.
@@ -495,6 +509,104 @@ Then please invent **at least four of your own** (C11 onward) by the same rule. 
 We are leaving the overhead grid behind. The idea to test: **he is made of the stuff he throws.** He tears lumps off himself, gets smaller, and needs them back. Size is health, ammo and strength at once. Each image below is a different *game*, not just a different background, so the camera matters most.
 
 Shared style, add to every W prompt: Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution tall portrait canvas. One character only. No props or writing.
+````
+
+## C08
+
+Reference attached — none
+
+```text
+A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Top half sliding off, lower arms stretched up to catch it, giant fixed "I'm fine!" grin, eyes screaming.
+
+A tall loaf cut diagonally by a wire, smooth cut faces showing swirled clay inside. Main and accent colours respectively: lavender / tomato red.
+
+Hand-modelled plasticine: chunky thumb-pressed facets, fingerprints, tool marks, slightly uneven surfaces, matte, saturated clay colours. Bold asymmetrical silhouette that reads instantly in solid black, a clear line of action, clear gaps between limbs and body, and a funny, specific, deeply felt expression. Appealing and full of life.
+
+The creature fills the frame, almost touching all four edges, nothing cropped. Plain flat mid-grey background, nothing else in the image: no floor, scenery, cast shadow or text. Soft studio light from the upper front, everything in sharp focus. Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution portrait canvas. One character only. No props or writing.
+```
+
+## C09
+
+Reference attached — none
+
+```text
+A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Folded in a long spidery crouch, one endless arm reaching right at us, fingers spread; hungry envy.
+
+Clay pulled too thin over a bent wire skeleton, bare wire at elbows and fingertips, one glass bead eye, one empty pressed socket. Main and accent colours respectively: bone white / rust.
+
+Hand-modelled plasticine: chunky thumb-pressed facets, fingerprints, tool marks, slightly uneven surfaces, matte, saturated clay colours. Bold asymmetrical silhouette that reads instantly in solid black, a clear line of action, clear gaps between limbs and body, and a funny, specific, deeply felt expression. Appealing and full of life.
+
+The creature fills the frame, almost touching all four edges, nothing cropped. Plain flat mid-grey background, nothing else in the image: no floor, scenery, cast shadow or text. Soft studio light from the upper front, everything in sharp focus. Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution landscape canvas. One character only. No props or writing.
+```
+
+## C10
+
+Reference attached — none
+
+```text
+A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Tottering on the very edge of its base, arms windmilling, still trying to look superior; haughty terror (glossy on purpose).
+
+A plump bottle shape fired in a kiln: hard, glossy, frozen drips at the hem, a hairline crack. Main and accent colours respectively: jade / gold.
+
+Hand-modelled plasticine: chunky thumb-pressed facets, fingerprints, tool marks, slightly uneven surfaces, glossy fired surface, saturated clay colours. Bold asymmetrical silhouette that reads instantly in solid black, a clear line of action, clear gaps between limbs and body, and a funny, specific, deeply felt expression. Appealing and full of life.
+
+The creature fills the frame, almost touching all four edges, nothing cropped. Plain flat mid-grey background, nothing else in the image: no floor, scenery, cast shadow or text. Soft studio light from the upper front, everything in sharp focus. Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution portrait canvas. One character only. No props or writing.
+```
+
+## C11
+
+Reference attached — none
+
+```text
+A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: creeping open sideways in perfect silent patience, listening for one wrong step.
+
+A heavy lump folded like an accordion whose pleats are one gigantic clamped sideways mouth, the last sliver of the opening is lined with blunt ivory wedges. One minuscule unblinking inset eye, huge elongated mitten palms quietly closing the folds. Uncanny, genuinely frightening. Main and accent colours respectively: midnight indigo / vermilion inside folds.
+
+Hand-modelled plasticine: chunky thumb-pressed facets, fingerprints, tool marks, slightly uneven surfaces, matte, saturated clay colours. Bold asymmetrical silhouette that reads instantly in solid black, a clear line of action, clear gaps between limbs and body, and a funny, specific, deeply felt expression. Appealing and full of life.
+
+The creature fills the frame, almost touching all four edges, nothing cropped. Plain flat mid-grey background, nothing else in the image: no floor, scenery, cast shadow or text. Soft studio light from the upper front, everything in sharp focus. Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution landscape canvas. One character only. No props or writing.
+```
+
+## C12
+
+Reference attached — thumbsquish.jpg
+
+```text
+Reference for clay material and craft ONLY. Completely new silhouette, anatomy and palette. A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Caught mid forbidden sneeze, one eye bulging accusingly at its own nose, other lid clenched shut. Utter mortification.
+
+A fat pear squeezed into a ridiculously long hollow trumpet nose, nose curls back up behind its head and blasts its own cheeks inside out. Two tiny feet flying, tiny hands desperately pinching the horn. Puffy cheeks.. Main and accent colours respectively: persimmon / cornflower blue horn bell and feet.
+
+Hand-modelled plasticine: chunky thumb-pressed facets, fingerprints, tool marks, slightly uneven surfaces, matte, saturated clay colours. Bold asymmetrical silhouette that reads instantly in solid black, a clear line of action, clear gaps between limbs and body, and a funny, specific, deeply felt expression. Appealing and full of life.
+
+The creature fills the frame, almost touching all four edges, nothing cropped. Plain flat mid-grey background, nothing else in the image: no floor, scenery, cast shadow or text. Soft studio light from the upper front, everything in sharp focus. Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution square canvas. One character only. No props or writing.
+```
+
+## C13
+
+Reference attached — none
+
+```text
+A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Sweeping sideways into an absurdly deep theatrical bow while squinting up to check for applause, desperate vanity.
+
+A slab fan-folded into an enormous scalloped concertina ruff, comically tiny face and pinched feet, one oversized mitten holding the ruff open. Main and accent colours respectively: raspberry / butter yellow inner folds.
+
+Hand-modelled plasticine: chunky thumb-pressed facets, fingerprints, tool marks, slightly uneven surfaces, matte, saturated clay colours. Bold asymmetrical silhouette that reads instantly in solid black, a clear line of action, clear gaps between limbs and body, and a funny, specific, deeply felt expression. Appealing and full of life.
+
+The creature fills the frame, almost touching all four edges, nothing cropped. Plain flat mid-grey background, nothing else in the image: no floor, scenery, cast shadow or text. Soft studio light from the upper front, everything in sharp focus. Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution landscape canvas. One character only. No props or writing.
+```
+
+## C14
+
+Reference attached — thumbsquish.jpg
+
+```text
+Reference for clay material and craft ONLY. Completely new silhouette, anatomy and palette. A single original clay creature from a stop-motion adventure, caught mid-performance in one big, exaggerated pose: Curled tightly over its treasure, scowling suspiciously sideways, one enormous thumb barring entry, fiercely possessive.
+
+A ball hollowed by a spoon into an almost empty thick crescent bowl, two drooping eye beads on its lip, a pair of tiny bent arms hugging the last little marble of clay inside. Main and accent colours respectively: petrol teal / apricot inner clay and marble.
+
+Hand-modelled plasticine: chunky thumb-pressed facets, fingerprints, tool marks, slightly uneven surfaces, matte, saturated clay colours. Bold asymmetrical silhouette that reads instantly in solid black, a clear line of action, clear gaps between limbs and body, and a funny, specific, deeply felt expression. Appealing and full of life.
+
+The creature fills the frame, almost touching all four edges, nothing cropped. Plain flat mid-grey background, nothing else in the image: no floor, scenery, cast shadow or text. Soft studio light from the upper front, everything in sharp focus. Irregular thumb-pressed planes of very different sizes, rough edges, no repeating surface pattern. Cream eyes with black clay pupils. Long lens straight on at mid height. Highest resolution square canvas. One character only. No props or writing.
 ```
 
 ## T1a
