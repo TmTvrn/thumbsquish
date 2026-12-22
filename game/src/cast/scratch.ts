@@ -7,9 +7,9 @@ import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, Me
 import * as TSL from 'three/tsl';
 import { wallR } from '../geom';
 import { clamp, type Shell } from '../types';
-import { detail } from '../view/clay';
+import { detail, frostAt } from '../view/clay';
 import { relief } from '../view/pot/map';
-const { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp: tclamp, cos: tcos, float, int, length, max: tmax, mix: tmix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionLocal, sin: tsin, smoothstep, texture, uniformArray, varying, vec2, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
+const { atan, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp: tclamp, cos: tcos, float, int, length, max: tmax, mix: tmix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, positionLocal, sin: tsin, smoothstep, texture, uniformArray, varying, vec2, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
 
 /** p: x, y, x, y ... already smooth enough to join with straight lines. w: how wide the point is, in units. */
 export interface Stroke { p: number[]; w: number; /** how hard it was pressed, 0..1 */ d?: number; /** when it is drawn, 0..1 */ o?: number; /** which way the ends thin out: both (default), none, start, end */ e?: 0 | 1 | 2 | 3 }
@@ -59,7 +59,10 @@ function scratchMaterial(): MeshStandardNodeMaterial {
   const burr = smoothstep(edge, edge.add(0.12), a).mul(float(1).sub(smoothstep(0.72, 0.98, a))).toVar();
   const light = tmix(vec3(0.5, 0.29, 0.17), vec3(0.86, 0.66, 0.46), depth.mul(0.75).add(fresh.mul(0.25))).mul(g2.z.mul(0.5).add(0.74));
   const lineCol = tmix(slip.mul(1.5).add(vec3(0.02, 0.011, 0.007)), light, core), lineA = tmax(core.mul(tclamp(skip.oneMinus().add(depth).sub(0.3), 0.3, 1)), burr.mul(0.92)).mul(smoothstep(0, 0.12, depth));
-  m.colorNode = vec4(tmix(slip, lineCol, isLine), 1); m.opacityNode = tmix(slipA, lineA, isLine);
+  m.colorNode = vec4(tmix(slip, lineCol, isLine), 1);
+  // Finial's glaze runs over it like over everything else: over the slip at once, into the scratches a little later. What it leaves when it goes is a thin milky skin
+  const on: any = varying(P), turn: any = varying(wall.y), an: any = (atan as any)(on.x, on.z), ice: any = turn.greaterThan(0).select(frostAt(1, an, on.y), frostAt(-1, an, on.y)).mul(turn.abs().greaterThan(0.5).select(1, 0)).toVar(), sunk = tmix(ice.x, smoothstep(0.75, 1, ice.x).mul(smoothstep(0.5, 0, ice.w)).mul(0.88), isLine);
+  m.opacityNode = tmix(slipA, lineA, isLine).mul(sunk.oneMinus());
   const slope = v.sign().mul(burr.mul(1.1).sub(core.mul(smoothstep(0.1, 0.5, a)).mul(1.5))).mul(isLine).mul(depth.mul(0.6).add(0.5)), grain = side.mul(g1.x.sub(0.5)).mul(0.5).add(vec3(0, 1, 0).mul(g1.y.sub(0.5)).mul(0.5));
   m.normalNode = normalize(cameraViewMatrix.transformDirection((modelWorldMatrix as any).transformDirection(normalize((varying(nrm) as any).add(side.mul(slope)).sub(grain)))));
   m.roughnessNode = tmix(float(0.62).sub(streak.mul(0.1)), tmix(float(0.42), float(0.9), core), isLine); m.metalnessNode = float(0);

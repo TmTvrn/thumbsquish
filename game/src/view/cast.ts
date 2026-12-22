@@ -16,12 +16,12 @@ const WHO = { crust: createCrust, cutout: createCutout, slice: createSlice };
 export async function createCast(stage: Stage, w: World) {
   const f0 = w.t, seats: ((w: World, f: Frame) => void)[] = [];
   for (const t of w.things) {
-    const root = new Group(), k = t.def.s ?? 1; root.visible = false; let home: Group | null = null;
+    if (!['friend', 'thumb', 'finial'].includes(t.def.kind)) continue; const root = new Group(), k = t.def.s ?? 1; root.visible = false; root.scale.setScalar(k); let home = (w.level.shells[t.shell].flat ? stage.scene : stage.pot) as Group; home.add(root); // there from the start, so that the warm-up finds everybody
     /** Puts the root where the thing is, turned `yaw` away from straight out of the wall. Returns how far round the pot it is from the camera. */
     const seat = (yaw: number) => {
       const s = w.level.shells[t.shell], c = stage.cam, off = s.flat ? 0 : wrap(wallAngle(s, t.u) - c.a), side = s.flat ? t.u - c.a : Math.sin(off) * walkR(s, t.y), wide = c.view * 0.5 * stage.camera.aspect;
       root.visible = c.shell === t.shell && Math.abs(off) < (s.side > 0 ? 1.75 : 2) && Math.abs(side) < wide * (s.side < 0 ? 1.4 : 1) + 1.5 * k && Math.abs(c.y - t.y - 0.4) < c.view * 0.56 + 1.4 * k; if (!root.visible) return off; // nobody acts for an empty house
-      const parent = (s.flat ? stage.scene : stage.pot) as Group; if (home !== parent) { home = parent; parent.add(root); root.scale.setScalar(k); } const at = place(s, t.u, t.y, walkR(s, t.y)); root.position.set(at[0], at[1], at[2]); root.rotation.set(0, (s.flat ? 0 : wallAngle(s, t.u) + (s.side < 0 ? Math.PI : 0)) + yaw, 0); return off;
+      const parent = (s.flat ? stage.scene : stage.pot) as Group; if (home !== parent) { home = parent; parent.add(root); } const at = place(s, t.u, t.y, walkR(s, t.y)); root.position.set(at[0], at[1], at[2]); root.rotation.set(0, (s.flat ? 0 : wallAngle(s, t.u) + (s.side < 0 ? Math.PI : 0)) + yaw, 0); return off;
     };
     if (t.def.kind === 'friend') {
       const a = (WHO[t.def.who as keyof typeof WHO] ?? createCrust)(); root.add(a.root); let beat = -1, mode = '', since = 0, own = 0, pu = t.u, py = t.y, pt = f0, hello = 0; const q: Cue = { mode: 'need', t: 0, beat: 0, since: 0, lookX: 0, lookY: 0, far: 99, vx: 0, vy: 0, given: false, light: 1, level: false };
@@ -36,8 +36,8 @@ export async function createCast(stage: Stage, w: World) {
         a.pose(q); since = 0;
       });
     } else if (t.def.kind === 'thumb') {
-      let it: ReturnType<typeof createThumb> | null = null; // made when it is first needed: nobody sees it before the very end
-      seats.push((w, f) => { const mode = String(t.data.mode ?? ''); if (t.on <= 0.001 && !mode) { root.visible = false; return; } seat(0); if (!root.visible) return; if (!it) { it = createThumb(); root.add(it.root); } it.pose(t.on, mode || 'down', f.t, f.beat, LIGHT.key.color, w.dawn); });
+      const it = createThumb(); root.add(it.root); // seen only at the very end, but made now, while everybody is waiting anyway
+      seats.push((w, f) => { const mode = String(t.data.mode ?? ''); if (t.on <= 0.001 && !mode) { root.visible = false; return; } seat(0); if (root.visible) it.pose(t.on, mode || 'down', f.t, f.beat, LIGHT.key.color, w.dawn); });
     } else if (t.def.kind === 'finial') {
       const she = createFinial(); root.add(she.root); let yaw = 0, wu = 99, wy = 99;
       seats.push((w, f) => {

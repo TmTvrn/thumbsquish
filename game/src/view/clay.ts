@@ -77,7 +77,7 @@ export interface Skin {
 /** Finial's glaze on the wall, one for outside and one for inside. x, y: her place (pot angle, height), z: how far it reaches, w: how far a thin skin of it still lies. */
 export const FROST = { out: { at: uniform(new Vector4(0, 0, 0, 0)), R: uniform(4) }, in: { at: uniform(new Vector4(0, 0, 0, 0)), R: uniform(4) } };
 /** How it lies at a place: x cover, y and z slope along the wall and up it, w the wet bead at its edge (1), or the thin skin it leaves (up to -1). */
-const frostAt = (side: number, a: any, y: any): any => Fn(() => {
+export const frostAt = (side: number, a: any, y: any): any => Fn(() => {
   const F: any = side > 0 ? FROST.out : FROST.in, o = vec4(0).toVar(), wv = weave(), dx = sin(a.sub(F.at.x).mul(0.5)).mul(2).mul(F.R), dy = y.sub(F.at.y), far = dx.mul(dx).add(dy.mul(dy).mul(dy.lessThan(0).select(0.8, 1.15))).sqrt().toVar(), reach = F.at.z.max(F.at.w);
   If(reach.greaterThan(0.02).and(far.lessThan(reach.mul(1.5).add(1))), () => {
     // round her, tongues: each direction has its own pace, and the long ones are thin. Near her it has closed up to one smooth pool

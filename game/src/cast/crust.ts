@@ -15,7 +15,7 @@ const { attribute, positionLocal, smoothstep, uniform, varying, vec4, positionGe
 const SPLIT = [[0.05, 0.98], [0.0, 0.79], [0.075, 0.7], [0.03, 0.6], [0.065, 0.53]], WIDE = [0.13, 0.082, 0.052, 0.026, 0.0];
 const cleft = (x: number, y: number, z: number, more = 0) => { let d = 9; for (let i = 0; i < 4; i++) { const a = SPLIT[i], b = SPLIT[i + 1], t = cl(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), 0, 1); d = Math.min(d, Math.hypot(x - a[0] - (b[0] - a[0]) * t, y - a[1] - (b[1] - a[1]) * t) - (WIDE[i] + (WIDE[i + 1] - WIDE[i]) * t) - more); } void z; return d; };
 const lump = (x: number, y: number, z: number) => {
-  const X = x / 0.52, Y = (y - 0.36) / 0.44, Z = z / 0.36, r = (Math.abs(X) ** 3.2 + Math.abs(Y) ** 3.4 + Math.abs(Z) ** 2.8) ** (1 / 3.1); let d = (r - 1) * 0.36;
+  const X = x / 0.52, Y = (y - 0.36) / 0.44, Z = z / 0.36, r = (Math.abs(X) ** 3.2 + Math.abs(Y) ** 3.4 + Math.abs(Z) ** 2.8) ** (1 / 3.1); let d = (r - 1) * 0.36; if (d > 0.25) return d; // nothing below brings it back from there
   d = smax(d, x * 0.93 + y * 0.36 - 0.66, 0.03); d = smax(d, -x * 0.82 + y * 0.55 - 0.655, 0.04); d = smax(d, -x * 0.95 - y * 0.3 - 0.485, 0.05); d = smax(d, z * 0.8 + y * 0.6 - 0.68, 0.06); d = smax(d, -z * 0.7 + x * 0.55 + y * 0.45 - 0.6, 0.03); // where it was hacked and snapped
   d -= 0.05 * Math.exp(-(((y - 0.655) / 0.075) ** 2)) * Math.max(0, 1 - Math.abs(z - 0.16) / 0.5) * (0.6 + 0.5 * noise3(x * 5, 3, z * 4)); // the brow: a dry rim, curled over
   d = smax(d, 0.13 - Math.hypot(x + 0.5, y - 0.13, z - 0.24), 0.02); d = smax(d, 0.1 - Math.hypot(x - 0.51, y - 0.6, z - 0.26), 0.02); // bites
