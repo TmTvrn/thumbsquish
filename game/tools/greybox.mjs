@@ -1,7 +1,7 @@
 // The grey scenes of tools/greybox.ts as pictures.   node tools/greybox.mjs <folder> [names] [--small]
 import { createServer } from 'vite'; import { chromium } from 'playwright'; import { mkdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
 const a = process.argv.slice(2), small = a.includes('--small'), [dir = 'shots', ...names] = a.filter((x) => !x.startsWith('--')), [W, H] = small ? [960, 540] : [1920, 1080]; mkdirSync(dir, { recursive: true });
-const ACT = { run: null, peek: 'peek', effort: 'effort', wonder: 'wonder' }, SC = { open: 'run', hide: 'peek', rope: 'effort', climb: 'wonder' };
+const ACT = { run: null, peek: 'peek', effort: 'effort', wonder: 'wonder' }, SC = { open: 'run', hide: 'peek', rope: 'effort', climb: 'wonder', shore: 'run' };
 const s = await createServer({ server: { port: 0, hmr: false, ws: false, watch: null }, logLevel: 'error' }); await s.listen(); const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const name of names.length ? names : Object.keys(SC)) {
   const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', (e) => console.log(name, 'ERR', String(e.stack).slice(0, 400))); await p.goto(`http://127.0.0.1:${s.httpServer.address().port}/?still&dpr=1&level=cast&go&wait=0.5`); await p.waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 90000 });

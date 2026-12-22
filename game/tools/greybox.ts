@@ -79,6 +79,27 @@ export const SCENES = {
     for (const [x, y, z, h, s] of [[-4.6, 0, -3.5, 2.6, 2], [-6.4, 0, -7, 3.6, 5], [9.5, 0, -8, 3, 4], [3.6, 0.1, -1.6, 0.9, 3], [-2.8, 0, -9, 2, 7]]) K.plant(x, y, z, h, MID, s); K.lump(0.05, 3.6, -0.5, 4.2, [1.5, 0.95, 0.8], 5); K.plant(-3.9, -0.3, 4.4, 1.3, 0.05, 6);
     K.slab(0.36, [[-60, 0], [-44, 9], [-26, 3], [-8, 8], [10, 3], [30, 9], [60, 2], [60, -6], [-60, -6]], -58, -62); K.lump(0.45, -18, 16, -60, [7, 1.6, 2], 3); K.lump(0.45, 24, 24, -62, [9, 2, 2], 6);
   } },
+  /** 5. The end of the level: out of the rock onto a shore at night. A raft for him and his mass, a slope up, and a cup of stone just its size. */
+  shore: { act: 'run', cam: [[4.7, 3.0, 21], [4.7, 2.62, 0], 27], fog: [26, 110, 0.5], build(K) {
+    // the shelf he comes out on, the mouth of the tunnel behind him
+    K.slab(WALK, [[-14, 0], [-5, 0.03], [1.0, 0.0], [2.0, -0.12], [2.35, -0.6], [2.1, -5], [-14, -5]], 1.8, -2.6); K.slab(MID, [[-14, 7.6], [-6.5, 6.6], [-3.6, 5.2], [-2.35, 3.2], [-2.5, 1.3], [-2.9, 0.15], [-3.55, 0.1], [-3.4, 1.4], [-4.0, 2.5], [-5.2, 2.7], [-14, 2.7]], 1.5, -3.4, [], { bevel: 0.35 }); K.add(new BoxGeometry(9, 4, 0.3), 0.04, -8.2, 1.4, -3.3);
+    // his mass, in his own clay, spots and all
+    const mass = (x, y, z, r) => { K.lump(LIME, x, y, z, [r, r * 0.9, r], 6, 0.1); for (const [a, b, q] of [[0.3, 0.5, 0.3], [-0.7, 0.1, 0.26], [0.9, -0.3, 0.24], [0.05, -0.5, 0.2], [-0.3, 0.95, 0.24]]) K.lump('#7d3fa6', x + Math.sin(a) * Math.cos(b) * r * 0.86, y + Math.sin(b) * r * 0.78, z + Math.cos(a) * Math.cos(b) * r * 0.86, r * q, 3, 0.08); }; mass(1.12, 0.62, 0, 0.72);
+    // water, and foam where it meets the rock
+    K.add(new BoxGeometry(150, 0.1, 90), 0.2, 0, -1.05, -38, { cast: false }); K.add(new BoxGeometry(60, 0.1, 9), 0.17, 4, -1.08, 5, { cast: false }); for (let i = 0; i < 26; i++) { const x = -5 + i * 0.75, k = Math.sin(i * 7.7); if (x < 2.4 || x > 6.6) K.lump(0.7, x, -1.0, 2.05 + 0.25 * k, [0.42 + 0.15 * k, 0.1, 0.22], i); } for (const [x, z, w] of [[-9, -14, 8], [8, -18, 10], [-2, -26, 12], [16, -12, 6]]) K.lump(0.42, x, -1.0, z, [w, 0.12, 0.3], 2);
+    // the raft: bound bundles, a rope over it to pull it across by
+    for (let i = 0; i < 7; i++) K.tube(MID, [[2.72 + i * 0.5, -0.62, 1.35], [2.72 + i * 0.5, -0.56, 0], [2.72 + i * 0.5, -0.62, -1.5]], 0.27, { n: 20 }); for (const z of [0.85, -1.0]) K.rope([[2.4, -0.3, z], [3.6, -0.26, z], [5.0, -0.26, z], [6.0, -0.3, z]], 0.07); K.add(new BoxGeometry(3.5, 0.08, 2.7), WALK, 4.22, -0.32, -0.05);
+    for (const [x, y] of [[2.0, 0], [6.75, 0.05]]) K.add(new CylinderGeometry(0.14, 0.19, 2.1, 12), MID, x, y + 0.75, -1.35, { r: [0, 0, x < 4 ? -0.1 : 0.12] }); K.rope([[2.08, 1.6, -1.35], [3.2, 1.2, -1.35], [4.4, 1.06, -1.35], [5.6, 1.18, -1.35], [6.65, 1.65, -1.35]], 0.06);
+    // the far bank: a long slope for the mass, the cup at its top, and a bouncy jelly to the high way
+    K.slab(WALK, [[6.5, -0.32], [7.2, -0.12], [8.4, 0.12], [9.8, 0.72], [10.7, 1.12], [12.9, 1.18], [22, 1.3], [22, -5], [6.8, -5], [6.3, -1.2]], 1.8, -2.6);
+    K.add(new CylinderGeometry(1.16, 0.62, 0.95, 48, 1, true), MID, 11.75, 1.62, 0, { mat: { side: 2 } }); K.add(new TorusGeometry(1.16, 0.13, 14, 48), WALK, 11.75, 2.1, 0, { r: [Math.PI / 2, 0, 0] }); K.add(new CylinderGeometry(1.08, 1.0, 0.1, 40), 0.85, 11.75, 1.96, 0, { mat: { emissive: new Color(0.6, 0.6, 0.6) } }); K.slab(WALK, [[9.6, 0.6], [10.5, 1.96], [10.62, 1.96], [10.75, 1.0]], 0.8, -0.8, [], { bevel: 0.05 });
+    for (const [a, h] of [[0.6, 5.2], [2.35, 5.9], [4.4, 4.6]]) { const x = 11.75 + 1.55 * Math.cos(a), z = -1.4 - Math.abs(Math.sin(a)); K.tube(MID, [[x, 0.9, z], [x + 0.25 * Math.cos(a), h * 0.6, z], [11.75 + 0.8 * Math.cos(a), h, z + 0.5]], 0.2, { n: 40 }); K.lump(0.8, 11.75 + 0.8 * Math.cos(a), h + 0.1, z + 0.5, 0.42, 3, 0.05); }
+    K.add(new CylinderGeometry(0.2, 0.32, 0.8, 20), MID, 8.05, 0.2, -1.1); K.add(new SphereGeometry(0.85, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), 0.75, 8.05, 0.52, -1.1, { s: [1, 0.72, 1] }); K.slab(WALK, [[4.6, 4.1], [7.0, 4.15], [6.95, 3.75], [5.8, 3.35], [4.7, 3.7]], 0.9, -1.3); for (const x of [5.1, 6.5]) K.rope([[x, 3.95, -0.9], [x + 0.1, 11, -1.5]], 0.055);
+    // plants, a wading giant, the moon, the long line of the land
+    for (const [x, y, z, h, s] of [[-1.8, 0, -1.9, 1.5, 2], [9.9, 0.7, -2.1, 1.2, 4], [5.0, 4.1, -0.7, 0.7, 5], [13.4, 1.2, -1.2, 1.6, 6]]) K.plant(x, y, z, h, 0.72, s); K.plant(-2.4, -1.4, 6.2, 2.2, 0.06, 2); K.lump(0.05, 12.4, -1.7, 6, [2.2, 1.3, 1], 5); K.plant(11.4, -0.8, 6.4, 1.5, 0.06, 4);
+    K.lump(0.34, -3.2, 2.6, -24, [5.0, 4.1, 3.6], 5, 0.09); K.lump(0.34, 1.7, 5.6, -23, [2.2, 1.9, 2], 8, 0.09); K.eye(3.0, 6.2, -21.4, 0.55, [0.55, -0.45, 0.8], 0.42); K.tube(0.34, [[0.4, 3.4, -21.6], [0.9, 1.2, -21.3], [0.8, -1.4, -21.3]], 0.95, { n: 30 }); K.add(new CylinderGeometry(3.4, 3.4, 0.1, 64), 1, 17, 17, -66, { r: [Math.PI / 2, 0, 0], cast: false, mat: { emissive: new Color(0.6, 0.6, 0.6), fog: false } });
+    K.slab(0.3, [[-60, 1], [-40, 5], [-24, 2], [-6, 3.5], [8, 0.8], [22, 2.6], [40, 6.5], [64, 3], [64, -4], [-60, -4]], -52, -55);
+  } },
 };
 /** Put a scene round him. `at`: where his feet are. Returns the camera; draw(renderer) makes the picture. */
 export function stand(name, scene, hero, at) {

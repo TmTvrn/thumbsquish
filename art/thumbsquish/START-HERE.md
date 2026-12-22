@@ -2,7 +2,7 @@
 
 You make the images, Claude writes direction and builds the 3D, the owner decides. This page is all you need. It replaces everything older, the shoeboxes included. Rewrite any prompt you can beat, and disagree out loud.
 
-**The job now: find the look of the world.** We have grey block scenes with the real hero standing in them. Please paint them: same layout, real materials.
+**The job now: the shore painting, and textures.** The look is chosen. Go to [Next](#next-the-shore-and-textures).
 
 ## The game in six lines
 
@@ -46,49 +46,36 @@ Pictures of ours the owner loves, for materials and colour only, all in `batch-1
 
 **`climb`** 1 him, at the foot. 2 a sleeping giant of his own kind, so old that it has become a mountain. 3 the road that winds up around it. 4 a rope ladder. 5 a way in. 6 the villain, waiting at the top: thin, hunched, long arms, a face like a goblin's. 7 plants as big as trees.
 
-## Round 1: five pictures → `art/thumbsquish/look-1/`
+## Where we are
 
-Four different worlds on the **same** scene, so that the owner compares looks and nothing else, and one inside.
+Round 1 is done and it's wonderful. The owner chose **`L1` → `L5` → `L4`** as three stretches of one level: canyon, inside the rock, shore at night. We're building them in 3D now.
 
-### The prompt
+## Next: the shore, and textures
 
-```text
-Turn the attached grey block-out into a finished frame from a side-view 3D platform game. Keep its camera, composition, platform positions, sizes and silhouettes exactly as they are. Replace every grey surface with real, touchable materials.
+**The shore.** Paint [shore.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/shore.png) ([numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/shore-numbered.jpg)) in the look of `L4`, with him and `L4` attached → `look-1/L7.png`.
 
-The hero is the small lime-green clay creature with purple spots, three eyestalks, two mismatched teeth and a striped curly tail. Keep him exactly like the attached character reference, in the same pose, place and size as in the block-out. He is the brightest, most saturated thing in the picture and stands out at once from everything around him.
+1 him, running up behind his mass. 2 his mass: lime clay with his purple spots, as tall as he is. 3 the way out of the rock. 4 a raft of bound-together stalks, just big enough for both. 5 the rope he pulls it across by. 6 a long slope to push the mass up, with a clean light edge. 7 **the goal**: a cup of wet stone exactly the size of his mass, glowing softly inside. 8 a bouncy jelly cap. 9 a hanging ledge, the high way round. 10 one of the big ones, wading, half see-through and lit from inside. It's looking for him. 11 calm dark water with foam at the rocks. 12 three tall stalks with jelly tops that lean over the cup and light up when the mass lands in it.
 
-The place: <PLACE>
-Materials: <MATERIALS>
-Colours: <COLOURS>
-Light: <LIGHT>
+**How our materials work**
 
-It is a wild natural place on a strange small world, never made by people: odd rounded landforms, unfamiliar plants, funny little creatures, and one enormous slow creature in the distance. Near-photoreal macro detail with a real sense of touch: visible fibres, grain, pores, wear, moisture, soft light passing through thin edges. Bold, simple, friendly shapes with fine detail only up close. Everything he can stand on has a clean, slightly lighter top edge. The strip he moves along is perfectly sharp; the far distance and the nearest foreground are gently out of focus, like a tilt-shift photograph. Deep layers, soft contact shadows, rich but controlled colour. Cute, quirky, inviting, slightly dangerous.
+- Nothing is unwrapped. Every texture is projected from three sides at a fixed size in the world (one tile is about 3 units, he's 1 unit tall). So: square, repeating in both directions, no big feature that would show as a pattern, and no baked light.
+- Things with a direction (wood, rope) run along the **vertical** of the picture.
+- We need **colour** and **height** (grey, white is high). We make the normal map from the height ourselves, so you can skip normals. Roughness only where it varies: wet against dry.
+- 1024 × 1024 is plenty: the whole game has to load as one small page.
+- Layers, moss lines, wet edges and spots are placed by code, so plain materials like your first five are exactly right.
 
-No people, hands, rooms, tools, pottery, tables, toys, buttons, Earth animals, Earth plants, text, logos or interface.
-```
+**Still needed, most useful first** (into `textures/source/`)
 
-### The five
-
-| File | Scene | PLACE | MATERIALS | COLOURS | LIGHT |
-|---|---|---|---|---|---|
-| **`L1`** | `open` | A canyon country of soft, slumped hills, where the ground itself is clay in layers | Four natural clays pressed together in thick bands, damp and smooth on top, darker and rougher in the cracks. Coarse twisted rope. Short velvety moss. Pebbles sunk into the ground | Burnt orange, brick red and warm ochre, with near-black oxblood in every crevice; dusty blue-teal sky and moss | Low warm sun from the upper left, cool blue shadow |
-| **`L2`** | `open` | A forest of giant roots and old metal that grows like coral | Silvery driftwood and deep red-brown bark with raised grain. Hammered copper with worn bright edges and turquoise tarnish. Thick wax that has dripped and set. Rope, tarred and frayed | Plum-brown wood, bright copper, turquoise, a cream sky | Late afternoon, long glints on the metal, light glowing through the wax |
-| **`L3`** | `open` | Rolling country where the hills have a pelt | Dense felted wool, thick woven cloth hanging in natural folds, long soft fringes instead of grass, seed pods like polished beads. It grew this way: no seams, stitches or knitted figures | Warm cream, coral pink and faded sky blue, small touches of deep red | Bright soft morning, a glowing rim on every fuzzy edge |
-| **`L4`** | `open` | A shore at night, wet and quietly glowing | Dark, smooth, wet stone. Wobbling clear jelly in the plants and in the big creature, lit from within. Beads of water, soft foam, dark rope with a wet shine | Deep indigo and blue-grey, glowing amber and coral, pale moonlight | Moonlight from behind, warm light coming out of the living things |
-| **`L5`** | `hide` | Inside a hill in the `L1` canyon country, cut open so that we see the tunnels | The clays of `L1` in cross-section, wet and shiny in the tunnels, small stalactites, fine roots hanging in | `W2`'s colours: orange, red, ochre and a fourth, darker clay, the crevices nearly black | Dark and cool inside. One hard shaft of warm daylight bursts through the crack past the giant eye, and lights him from behind |
-
-For `L5`, swap "one enormous slow creature in the distance" for "the huge eye of a giant creature pressed against the opening".
-
-**Bonus, if you feel like it:** `L6`, scene `open`, a look of your own that beats all of these.
-
-## Then stop and wait
-
-The owner picks a look, or mixes two. Then comes round 2: `rope` and `climb` in that look, a close-up of the ground at his height, and first ideas for the big ones, the villain (start from the head of `C09`, new colours, no bones or wire) and the plants.
+1. `shorestone`: the dark, wet, blue-grey stone of `L4`, with a little olive growth.
+2. `wood`: the worn brown posts and planks of `L1`, grain vertical.
+3. `rope`: loose tan fibres, all running vertical. We twist the strands in 3D.
+4. `skin`: the big creature's hide in `L1`, dusty pink clay, very soft.
+5. `berry`: the knobbly plants' coral red, waxy, with tiny pits.
+6. `sky-canyon` and `sky-shore`: only sky and clouds, no land, no moon, 3:1 and as wide as you can. The left and right edges should meet.
 
 ## How to deliver
 
-1. Branch **`thumbsquish-art`**, folder `art/thumbsquish/look-1/`. Only touch the art folder, and don't merge to `main`.
-2. **Send `L1` on its own first**, comment on [issue 2](https://github.com/stevencasteel/bubble-trouble/issues/2), then carry on with the others without waiting.
-3. If the layout drifts from the grey picture, try again: that matters more than beauty. Tell us when it won't hold.
-4. Put the final prompts in `look-1/NOTES.md`.
-5. Tidying: the owner has now also turned down Slab, so please delete `batch-1/C02.png` from the branch.
+1. Branch **`thumbsquish-art`**. Only touch the art folder, and don't merge to `main`.
+2. Comment on [issue 2](https://github.com/stevencasteel/bubble-trouble/issues/2) when something is up. One file at a time is fine.
+3. If the layout drifts from the grey picture, try again: that matters more than beauty.
+4. Prompts go in the `NOTES.md` or `PROMPTS.md` next to the pictures.
