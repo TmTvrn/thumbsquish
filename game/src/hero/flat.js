@@ -1,6 +1,6 @@
 // The pancake. Squashing a face only turns its folds into sheets, so as he goes flat the body is remodelled instead: every
 // point of his skin has a second home on one fat, round-rimmed pat of clay, with the mouth pressed shut to a line.
-import { add, sub, dot, len, unit, clamp, sstep, table, pear, lipTop, lipBot, MR, MW, MX, SPINE } from "./rigdef.js";
+import { v3, add, sub, dot, len, unit, clamp, sstep, table, pear, lipTop, lipBot, MR, MW, MX, SPINE } from "./rigdef.js";
 
 /** How flat he is: 0 himself, 1 all pancake. */
 export const flatness = (sy) => sstep(0.74, 0.47, sy);
@@ -15,7 +15,7 @@ export function pat(az, a, out) {
 	const c = Math.max(0, Math.cos(a)), s = Math.sin(a), up = s > 0, e = up ? 0.74 : 0.62, hh = up ? CROWN : RIM, R = rimR(az);
 	const r = R * c ** e, y = RIM + hh * spow(s, e);
 	let nr = c ** (2 - e) / R, ny = spow(s, 2 - e) / hh; const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l;
-	const q = r + nr * out; return { p: [Math.sin(az) * q, y + ny * out, Math.cos(az) * q], n: [Math.sin(az) * nr, ny, Math.cos(az) * nr] };
+	const q = r + nr * out; return { p: v3(Math.sin(az) * q, y + ny * out, Math.cos(az) * q), n: v3(Math.sin(az) * nr, ny, Math.cos(az) * nr) };
 }
 /** Where a rest-pose point of the body goes on the pat, and how deep in the mouth's crease it lies (1 at the bottom of it). */
 export function flatten(p) {
@@ -34,7 +34,7 @@ export function flatten(p) {
 const wide = (t) => 1 + (SY ** -0.5 - 1) * (1.15 - 0.3 * t);
 export const flatRest = (p) => { const f = flatten(p), r = wide(clamp(p[1] / SPINE.len, 0, 1)); return { p: [f.p[0] / r, f.p[1] / SY, f.p[2] / r], fold: f.fold }; };
 /** A place on the rim of the pat, for an arm to lie along. */
-export const rim = (az, a, out) => { const f = pat(az, a, out), r = wide(0.2); return { p: [f.p[0] / r, f.p[1] / SY, f.p[2] / r], n: f.n, t: [Math.cos(az), 0, -Math.sin(az)] }; };
+export const rim = (az, a, out) => { const f = pat(az, a, out), r = wide(0.2); return { p: v3(f.p[0] / r, f.p[1] / SY, f.p[2] / r), n: f.n, t: v3(Math.cos(az), 0, -Math.sin(az)) }; };
 
 // the thumb's planes, laid out on the pat itself: [where, facing, reach, how deep]
 const PLANES = (() => {
