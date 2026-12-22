@@ -222,3 +222,7 @@ A face marked "expression only" is to be kept as an expression, on somebody made
 | The scales (`W7`) | The platform on the far left; the spikes; throwing yourself on a scale to get across | The scale must be part of the place, not a human scale in the middle of nowhere |
 | The spiked barrel (`W8`) | The materials: copper, wood, metal, with green oozing out | |
 
+
+## His mass is a beanbag chair (the owner, after seeing the first build)
+"It looks like a ball, but in the reference image it looks like a big lump of clay that has a saggy … it should have the physics of a beanbag chair. You're pushing this beanbag chair that kind of sloshes, not a soccer ball."
+Built so: `src/world/bag.ts` (a loose skin round a fixed amount of heavy clay), `mass.ts` (he sinks in before it moves, it goes in heaves, stops soon, takes him in and flings him up when he lands on it), `massview.ts`. Look at it with `node tools/lump.mjs shots/lump.png`.
