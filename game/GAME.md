@@ -18,6 +18,8 @@
 - **Everybody wants to squish him.** Tiny guy, big world, big creatures who want to squish and splat him.
 - **A level is a journey**, and winding up around something huge is one part of it, with a boss at the top.
 - **Open:** what he wants, why he is made of clay, and whether everybody else is too or only he is.
+- **Rope, pulleys and levers**, and more materials with as much feel as rope.
+- **Going inside is also hiding** from something big, with the light and colours of the outside coming through.
 - **Nothing from Earth:** creatures and plants belong to this world.
 - More notes are coming, card by card, in the gallery (`gallery/`).
 

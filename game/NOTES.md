@@ -2,7 +2,7 @@
 
 Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner has been through the whole gallery.** The name in brackets is the card's id (`gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in `GAME.md`.
 
-Status: **Moves**, **Acts**, **The others** and **Things to play with** done, places begun. Still to come: more on places, drawings, signs, memories, story, music, sounds, references.
+Status: **Moves**, **Acts**, **The others** and **Things to play with** **Places** and **Drawings on the wall** done. Still to come: signs (drawings that teach a move), memories, story, music, sounds, references.
 
 ## What keeps coming back
 
@@ -36,6 +36,12 @@ Said while looking at the places, and at the reference picture of the climb (W3)
 
 **Going inside things** is good and should be used more. Inside the pot was a first try at it.
 
+**Hiding.** Sometimes you go inside because a big monster is about to get you: squeezing into something in the scenery, like a bug crawling into a rock. Light punches through the openings, and you can see the colours and light of the outside, as you do from inside the pot. What exactly he squeezes into is open.
+
+**Rope, pulleys and levers.** "I like rope. We should use rope." A great texture, and you can almost feel it. The owner wants **more materials like that**, ones that look great in real time: clay for him, rope, and what else?
+
+**The moving drawings have to live on.** "Lovely and really cool", "really fresh". No antelopes, since those are from Earth. How they belong in the new world is open.
+
 **The feeling:** Kirby, Yoshi and Mario for how cute, charming and quirky their worlds are. (The feeling only; nobody of theirs.)
 
 Open questions, asked by the owner and not answered yet:
@@ -44,6 +50,14 @@ Open questions, asked by the owner and not answered yet:
 2. Why is he made of this stuff?
 3. Are the others around him like him, or is he the only one? Kirby does things nobody else in his world can. **So "everything is clay" is open again**: is it the world, or just him?
 4. How do paths branch when you move left and right?
+5. Which materials go with clay and rope?
+6. What are the moving drawings in this world: who drew them, on what, and why do they move?
+7. What does he squeeze into when he hides?
+
+Suggestions made in chat, **not decided**:
+
+- Materials: moss and fuzz, felt and woven cloth, jelly you can see light through, wax, bark and cork, paper, beads and seeds, wet shine. Each with its own job (soft, bouncy, sticky, slippery), so that you know by looking what it does to him.
+- Drawings: marks left by those like him who came through before and scratched down how they got away from the big ones. They move when he comes near.
 
 ## Thumbsquish moves
 
@@ -106,6 +120,16 @@ Open questions, asked by the owner and not answered yet:
 | Card | Keep | Change |
 |---|---|---|
 | The whole pot (`place-whole`) | Winding up and around something, as one section with a boss at the top | Not the whole level, and not where it starts. No human home |
-| Inside (`place-inside`) | Going inside of things: "a cool idea" | |
+| Inside (`place-inside`, `place-moon`) | Going inside of things: "a cool idea". The echo; the mood changing; the music getting slower with fewer instruments; light punching in and the outside showing through | Use it for hiding too (above) |
+| Under the wheel (`place-under`) | | **Goes**, with its silhouette shapes: "I don't really like those" |
+| The top shelf (`place-shelf`) | | **Goes** |
 
-Nothing said yet about the other places one by one.
+Nothing said about the sides of the pot one by one (front, handle, dry, wet, neck). They go with the pottery.
+
+## Drawings on the wall
+
+| Card | Keep | Change |
+|---|---|---|
+| The antelopes (`draw-goat`, `draw-herd`) | "I really liked how the antelope were animated and jumped", like the first film ever of a running horse | Not an Earth animal |
+| The fish and the others (`draw-*`) | The whole idea, the animation and the design: "you got good design sense. Let's keep that somehow" | Subjects from this world, and a reason for being there |
+| The ones that teach (`sign-*`) | "Lovely and really cool" | More to come from the owner |
