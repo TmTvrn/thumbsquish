@@ -28,9 +28,9 @@ export async function createHeroView(stage: Stage, w: World) {
   let beat = -1, tick = 0, last = 0, slope = 0, round = 0, broke = 0, small = 0, redo = 0, keep = '';
   const white = new Color(1, 1, 1), tint = new Color();
 
-  const spot = new Vector3();
+  const spot = new Vector3(); let seen = true;
   /** Could any of him, or his shadow, be in the picture? If not, he can sit still until he is. */
-  function inPicture() { const c = stage.camera, d = spot.copy(mesh.position).sub(c.position).length(), half = Math.tan((c.fov * Math.PI) / 360) * d; spot.copy(mesh.position); spot.y += 0.5; spot.project(c); const m = 1 + 2.6 / half; return spot.z < 1 && Math.abs(spot.y) < m && Math.abs(spot.x) < 1 + 2.6 / (half * c.aspect); }
+  function inPicture() { const c = stage.camera; c.updateMatrixWorld(); const d = spot.copy(mesh.position).sub(c.position).length(), half = Math.tan((c.fov * Math.PI) / 360) * d; spot.copy(mesh.position); spot.y += 0.5; spot.project(c); const m = 1 + 2.6 / half; return spot.z < 1 && Math.abs(spot.y) < m && Math.abs(spot.x) < 1 + 2.6 / (half * c.aspect); }
 
   function light() {
     const k = LIGHT.key, r = LIGHT.rim, f = LIGHT.fill;
@@ -55,8 +55,8 @@ export async function createHeroView(stage: Stage, w: World) {
       slope += (clamp(h.on ? Math.atan(h.slope) * 0.85 : 0, -0.6, 0.6) - slope) * (1 - Math.exp(-f.dt * 14)); const at = stage.onStage(s, h.u, h.y, h.r + (round - into * 0.9) * s.side); mesh.position.copy(at); mesh.position.y += into * 0.25 - (h.on ? 0.035 * size : 0); mesh.scale.setScalar(MODEL * size * (1 - 0.75 * into)); mesh.visible = !(h.mode === 'lost' && h.modeT > 0.8);
       // (his round belly rests a little way into soft clay)
       light(); { const c = stage.camera, far = c.position.distanceTo(mesh.position), H = stage.renderer.domElement.height, unit = (H / (2 * Math.tan((c.fov * Math.PI) / 360) * far)) * MODEL * size; U.near.value = clamp((unit - 20) / 55, 0, 1); small = clamp((60 - unit) / 40, 0, 1); }
-      const shown = mesh.visible && inPicture(); mesh.visible = shown;
-      if (nb && !shown) { const dt = clamp(f.t - last, 0, 1); last = f.t; actor.unseen(w, dt); } else if (nb) { const dt = f.dt === 0 && beat === f.beat ? 0 : clamp(f.t - last, 1 / 24, 1 / 8); if (dt > 0 || beat < 0) { last = f.t; draw(f, dt || 1 / 12, az * 0.8); } }
+      const shown = mesh.visible && inPicture(), back = shown && !seen; mesh.visible = seen = shown; // back in the picture after a cut: a new drawing at once, not the old one until the next beat
+      if (nb && !shown) { const dt = clamp(f.t - last, 0, 1); last = f.t; actor.unseen(w, dt); } else if (nb || back) { const dt = back ? 1 / 12 : f.dt === 0 && beat === f.beat ? 0 : clamp(f.t - last, 1 / 24, 1 / 8); if (dt > 0 || beat < 0) { last = f.t; draw(f, dt || 1 / 12, az * 0.8); } }
       const fresh = f.beat !== beat; beat = f.beat;
       lumps.update(w, f, fresh, actor.held, mesh.position, size);
 
