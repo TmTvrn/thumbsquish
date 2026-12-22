@@ -27,6 +27,7 @@ describe('the feet', () => {
   });
 });
 describe('the climb', () => {
+  it('has ground all the way to both walls', () => { for (const x of [-1, 1]) for (const whole of [true, false]) { const w = start('climb', whole); if (!whole) massOf(w).x = 0; let low = 9; go(w, 9, { x }, (q) => { low = Math.min(low, q.hero.y); return false; }); expect(low).toBeGreaterThan(-0.05); } });
   const up = (cap: number, held: boolean, whole = true) => { const c = climb.CAPS[cap], w = start('climb', whole); Object.assign(w.hero, { u: c.u, y: c.y + 1.2, vx: 0, vy: 0, on: null, mode: 'air' }); if (!whole) massOf(w).x = -6; let top = 0, hit = false; go(w, 2.5, { jump: held }, (q) => { hit ||= q.hero.vy > 2; if (hit) top = Math.max(top, q.hero.y); return hit && q.hero.vy < -1; }); return top - c.y; };
   it('needs the big bounce when he is whole', () => { const a = [up(0, false), up(0, true), up(0, false, false), up(0, true, false)]; console.log('cap: whole', a[0].toFixed(2), a[1].toFixed(2), 'alone', a[2].toFixed(2), a[3].toFixed(2)); const need = [2.75 - climb.CAPS[0].y, 5.65 - climb.CAPS[1].y, 10.55 - climb.CAPS[2].y]; console.log('needed', need.map((v) => v.toFixed(2)).join(' ')); for (const n of need) { expect(a[1]).toBeGreaterThan(n + 0.25); expect(a[0]).toBeLessThan(n); } });
 });

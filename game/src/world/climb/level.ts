@@ -3,7 +3,7 @@ import type { Shell, ThingDef } from '../../types';
 import { land } from '../area';
 export const shell: Shell = land('climb', {
   floor: -5, ledges: [
-    { id: 'foot', path: [[-9, 0.02], [0, 0], [6.6, 0]], depth: 2, clay: 'firm' }, { id: 't1', path: [[6.3, 2.7], [9, 2.78], [12.4, 2.8]], depth: 2, clay: 'firm' },
+    { id: 'foot', path: [[-9, 0.02], [0, 0], [14, 0]], depth: 2, clay: 'firm' }, { id: 't1', path: [[6.3, 2.7], [9, 2.78], [12.4, 2.8]], depth: 2, clay: 'firm' },
     { id: 't2', path: [[3.2, 5.7], [6, 5.62], [9.0, 5.6]], depth: 2, clay: 'firm' }, { id: 'road', path: [[-6, 7.7], [-4, 7.6], [-1, 6.8], [1.6, 5.95], [3.3, 5.7]], depth: 2, clay: 'firm' },
     { id: 't4', path: [[-2.9, 10.5], [0, 10.6], [7, 10.6]], depth: 2, clay: 'firm' },
   ],
