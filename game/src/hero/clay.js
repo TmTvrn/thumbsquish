@@ -145,24 +145,26 @@ const lin = (h) => { const c = [16, 8, 0].map((s) => ((h >> s) & 255) / 255).map
 export const PAL = { lime: 0xacc202, purple: 0x8f4a98, cream: 0xe6d3b6, black: 0x262424, white: 0xe9e5dc, red: 0x86302f, tongue: 0xb9565c };
 const S = { Ng: null, alb: null, N: null, rough: null, thin: null, ao: null, gl: null };
 
-class ClayLight extends LightingModel {
+/** How light falls on his clay. S says what the clay is like here: Ng, N its facing (without and with the print), alb, rough, thin, sss, ao, dyn, maw, gl, eye. His lumps use it too. */
+export class ClayLight extends LightingModel {
+	constructor(skin) { super(); this.skin = skin; }
 	start(b) { this.shadow = float(1).toVar("keyShadow"); super.start(b); }
 	direct({ lightNode }) { if (lightNode.shadowNode) this.shadow.mulAssign(lightNode.shadowNode); }
 	finish({ context }) {
-		const is = (k) => abs(V.aux.x.sub(k)).lessThan(0.5); const { alb, N, rough, thin, ao, sss } = S, Vw = normalize(cameraPosition.sub(positionWorld)), nv = clamp(dot(N, Vw), 0.02, 1);
+		const S = this.skin, { alb, N, rough, thin, ao, sss } = S, Vw = normalize(cameraPosition.sub(positionWorld)), nv = clamp(dot(N, Vw), 0.02, 1);
 		// key: a big softbox. Light bleeds a little past the terminator, warmer and yellower the thinner the clay.
 		const w = sss.mul(float(0.22).add(thin.mul(0.5))).add(0.18), nl = dot(N, U.key), wrap = clamp(nl.add(w).div(w.add(1)), 0, 1).pow(1.1);
 		const sh = pow(mix(mix(float(1), this.shadow, smoothstep(-0.05, 0.5, dot(S.Ng, U.key))), float(0.3), S.maw), vec3(1).div(w.mul(1.6).add(1)));
 		const spec = (L, a, k) => { const H = normalize(L.add(Vw)), nh = clamp(dot(N, H), 0, 1), l = clamp(dot(N, L), 0, 1), a2 = a.mul(a).mul(a).mul(a), d = nh.mul(nh).mul(a2.sub(1)).add(1), D = a2.div(d.mul(d).mul(3.14159)), kk = a.add(1).pow2().div(8), G = l.div(l.mul(kk.oneMinus()).add(kk)).div(nv.mul(kk.oneMinus()).add(kk)).mul(0.25), F = float(0.045).add(clamp(dot(H, Vw), 0, 1).oneMinus().pow(5).mul(0.955)); return D.mul(G).mul(F).mul(k).mul(3.14159); };
 		const keyC = U.keyC.mul(U.keyI), fillC = vec3(0.78, 0.88, 1.0).mul(U.fillI), rimC = U.rimC.mul(U.rimI);
-		const diff = wrap.mul(sh).mul(pow(V.aux.z, 0.8)).mul(keyC).toVar();
+		const diff = wrap.mul(sh).mul(pow(S.dyn, 0.8)).mul(keyC).toVar();
 		diff.addAssign(clamp(dot(N, U.fill).mul(0.6).add(0.4), 0, 1).pow(1.5).mul(ao).mul(fillC));
 		// the room: a pale ceiling, a dim gray table, a touch of front bounce; clay lights its own creases (multi-bounce occlusion)
 		const up = N.y.mul(0.5).add(0.5), amb = mix(vec3(0.15, 0.15, 0.145), vec3(0.34, 0.35, 0.37), smoothstep(0, 1, up)).add(vec3(0.16, 0.158, 0.152).mul(clamp(N.z, 0, 1)));
 		const a = alb.mul(2.0404).sub(0.3324), bb = alb.mul(-4.7951).add(0.6417), c = alb.mul(2.7552).add(0.6903), mb = max(vec3(ao), ao.mul(a).add(bb).mul(ao).add(c).mul(ao));
 		diff.addAssign(amb.mul(mb).mul(U.ambI).mul(U.ambC));
 		// a low light rakes across him and picks out every plane, even where the key falls straight on it
-		diff.mulAssign(clamp(dot(N.sub(S.Ng), RAKE).mul(select(is(2), 0.6, 1)), -0.3, 0.3).add(1));
+		diff.mulAssign(clamp(dot(N.sub(S.Ng), RAKE).mul(S.eye.mul(-0.4).add(1)), -0.3, 0.3).add(1));
 		// rim, and what of it soaks through ears of thin clay
 		const back = clamp(dot(N, U.rim), 0, 1), edge = nv.oneMinus().pow(1.6);
 		diff.addAssign(rimC.mul(back.mul(float(0.35).add(edge.mul(0.9)))).mul(ao));
@@ -233,8 +235,18 @@ export function clayMaterial(detailTex, printTex) {
 	S.thin = smoothstep(0.75, 0.12, V.data.w).mul(dark.oneMinus()); S.sss = mix(vec3(0.5, 0.42, 0.12), mix(vec3(0.42, 0.18, 0.4), vec3(0.45, 0.3, 0.2), select(is(2).or(is(4)), 1, 0)), select(is(0), inB, 1)).mul(dark.mul(0.8).oneMinus());
 	S.ao = pow(clamp(mix(V.aux.y, V.aux.y.mul(0.62).add(0.2), inC), 0, 1), near.mul(0.35).add(0.65)).toVar("clayAO");
 	m.colorNode = vec4(S.alb, 1);
-	m.setupLightingModel = () => new ClayLight();
+	S.dyn = V.aux.z; S.eye = select(is(2), 1, 0); m.setupLightingModel = () => new ClayLight(S);
 	m.opacityNode = null;
+	return m;
+}
+/** What shows of him through the skin of the water: the same drawing once more, dim and blue, wavering, gone a little way down. level: where the water stands. */
+export function sunkMaterial(level, clock) {
+	const m = new NodeMaterial(); m.name = "sunk"; m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -4e5; m.stencilWrite = false;
+	const q = deform(true); m.positionNode = vec3(q.x.add(sin(q.y.mul(2.3).add(clock.mul(2.6))).mul(0.13)), q.y, q.z);
+	const nR = normalize(V.nor), n = normalize(V.c0.mul(nR.x).add(V.c1.mul(nR.y)).add(V.c2.mul(nR.z))), kind = V.aux.x, is = (k) => abs(kind.sub(k)).lessThan(0.5), d = level.sub(positionWorld.y);
+	const spot = smoothstep(0.012, -0.012, V.data.x.mul(255 / 127 * 0.2).sub(0.2 * 128 / 127)).mul(select(is(0), 1, 0)), alb = mix(select(is(0), lin(PAL.lime), select(is(2).or(is(4)), lin(PAL.cream), lin(PAL.purple))), lin(PAL.purple), spot);
+	const light = clamp(n.y.mul(0.5).add(0.5), 0, 1).pow(1.3).mul(0.8).add(0.12).mul(V.aux.y.mul(0.6).add(0.4));
+	m.fragmentNode = vec4(alb.mul(light).mul(vec3(0.3, 0.52, 0.62)).add(vec3(0.004, 0.012, 0.02)), exp(d.mul(-1.9)).mul(0.66).mul(step(0.0, d))); m.maskNode = d.greaterThan(0);
 	return m;
 }
 export { S, lin };

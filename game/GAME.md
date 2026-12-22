@@ -37,6 +37,9 @@ Honest neighbours: *Nebulus* (1987) had towers that turned as you ran. Double Fi
 - **Tear and throw.** Forward: an arc that lands and stays. Up: it takes hold on the wall in front of him, as a step. He gets smaller with each one: 5 pinches of clay, the last one is himself.
 - **Whistle.** Every lump he has left comes hopping home.
 - **Pull** (press and run on wet wall): a ridge rises under him and winds him up the pot.
+- **Haul.** An edge he misses by a hair is not a miss: eyes first, then one hand, then the rest of him like dough.
+- **Pour.** Standing on the rim, press and hold: he bulges over the lip and drops down the outside. Up leaps into the pot.
+- **The string.** The paper labels hang on one long string. Falling is the only price in this game, so at the lowest label, press up and it takes him back to the highest one he has stamped.
 - *Later in the full game:* plant an **eye** somewhere and see what it sees. Take the **print** of a thing and be it for a while.
 
 As he shrinks, his eyes stay the same size. The smaller he is, the more he is eyes.
@@ -49,6 +52,8 @@ As he shrinks, his eyes stay the same size. The smaller he is, the more he is ey
 - **Crust**: dried out, cracked, grumpy. Moves as little as possible, and when he must, bits fall off. Acts with **cracks**.
 - **Cutout**: a flat sheet with a star-shaped hole where someone took the best part. Shy, always turning sideways to hide it. Acts by **folding**.
 - **Slice**: cut clean in half by the wire and determined to be cheerful about it. The top half keeps sliding off mid-sentence. Acts by **sliding**.
+
+Each has a dark little hollow with a red edge, the same as the dishes that want a lump. When you come near they ask with their whole body: they point at the hollow, they point at *you*, they hold both hands open. Each in its own way: Crust looks somewhere else while his hand asks, Cutout hides behind his own edge and lets only the hand come out, Slice beams and holds on to his top half.
 
 Each needs one thing: a piece of you. Give it, and it is theirs for good: a lime star, a lime seam, lime-filled cracks. You are one pinch smaller from then on.
 
@@ -69,7 +74,7 @@ A pot is round, so it is easy to get lost on. Every side has its own face, its o
 | **The Door side** (front) | 0 | Where you start. Firm, honest clay. The hole into the inside, half way up. Leaping goats scratched into the wall |
 | **The Handle** (right) | π/2 | A huge ribbed clay handle arches out from the pot from low to high. You can run up it. Cobalt brush strokes |
 | **The Dry side** (back) | π | Turned to the heater all evening: pale, chalky, cracked. Everything gives way. Crust lives here |
-| **The Slip side** (left) | -π/2 | Dark and wet. Slow falls of liquid clay. The Potter left the tools here: sponge, brush, wooden rib, wire |
+| **The Slip side** (left) | -π/2 | Dark and wet. Slow falls of liquid clay. The Potter left the tools here: sponge, brush, wooden rib. And the cutting wire, still sawing to and fro. It can be heard before it can be seen |
 
 Floors: the **pan** (y 0), the **foot**, the **belly**, the **shoulder** (a ring all the way round, y 15), the **neck** (soft wet wall, y 15 to 25), the **rim** (y 25). In the end the pot grows to y 44.
 
@@ -77,10 +82,10 @@ Falling never kills. He lands flat, *splat*, looks at you, peels himself off. Th
 
 ## The slice: The Unfinished Pot (10 to 15 minutes)
 
-1. **Waking.** Dark studio, rain on the window, a radio. A lime lump lies flat in the wheel's pan. *Bonk, bonk, bonk*: three eyes. High up on the shelf, a row of finished pots shines in the moonlight. He wants to be up there.
+1. **Waking.** Dark studio, rain on the window, a radio. A lime lump lies flat in the wheel's pan. *Bonk, bonk, bonk*: three eyes. High up on the shelf, a row of finished pots shines in the moonlight. He wants to be up there. And under it all, in the dark: a pedal, and on the board behind it three empty outlines.
 2. **The pan and the foot.** Learn by doing: run, jump, press under a wooden rib, tear off a pinch to hold a plate down, whistle it back. Scratched pictures on the wall show each move.
-3. **The belly.** The middle of the game, open in every direction: terraces, tools left in the clay, dry shelves, things round the back you only see when you get there. Three offcuts to find, in any order. Thirteen hidden thumbprints, and with each one two more bars of a lullaby. Drawings that come alive as you run past. And far above, something white, very still.
-4. **Inside.** Through a hole in the wall: dark, echoing, moonlight falling from the open top, black water at the bottom where only his three eyes show above the surface. This is where Finial gets close.
+3. **The belly.** The middle of the game, open in every direction: terraces, tools left in the clay, dry shelves, things round the back you only see when you get there. Three offcuts to find, in any order. The first one you mend hops down to the pedal and into its own outline, *clonk*, and the wheel gives a little. Two places are still empty. Nobody says a word, and now you know what the night is about. Thirteen hidden thumbprints, and with each one two more bars of a lullaby. Drawings that come alive as you run past. And far above, something white, very still.
+4. **Inside.** Through a hole in the wall: dark, echoing, moonlight falling from the open top, black water at the bottom where only his three eyes show above the surface. This is where Finial gets close. A pale moth sits on the next ledge of the way up and waits for you; and beside every hole a small drawing of the pot shows where it comes out.
 5. **The neck.** Soft wet wall and nothing to stand on. Here he learns to **pull**: run, press, and a ridge rises under his feet. He winds his own road up to the rim.
 6. **The rim.** By now he is small. Far below, his friends climb onto the wheel's pedal, one, two, three, *thump*, and it is their weight, which is partly his, that sends the wheel round. Now the world is running and he has to keep up. He runs, he presses, and **the whole pot rises** under him: past the lamp, past the window, up into the moonlight. Finial stands on that rim too. She never moves, but the rim does: every time round she comes at him again, with more white glaze around her feet. Three friends reach the top shelf; fewer reach a lower one.
 7. **She moves.** The wheel stops. For the first time in her life Finial wobbles. She stands on the very edge, perfect, hard and round, and she cannot take a step to save herself. Nothing sticks to her. But something soft *under* her... He has one pinch left to give. (Five pinches: three friends, one for her, and the last one is himself.)
