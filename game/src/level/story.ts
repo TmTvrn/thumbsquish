@@ -29,7 +29,7 @@ export function script(w: World, dt: number) {
   w.flags.skip = 0;
   for (const p of tale.tracks) p.step(dt); if (tale.tracks.some((p) => p.done)) tale.tracks = tale.tracks.filter((p) => !p.done);
   ride(w, tale); hoist(w, tale, dt); friends(w, tale, dt); finial(w, tale, dt); if (tale.look) h.look = tale.look; patches(w, tale); if (tale.running) running(w, tale, dt);
-  w.flags.mouth = w.flags.finale ? 0 : 1; // until the wheel runs, the rim is also a way back in
+  w.flags.mouth = w.flags.finale || !tale.seen.has(`rim${w.friends.length}`) ? 0 : 1; // until the wheel runs, the rim is also a way back in, once he has looked round from up there
   if (!tale.scene) triggers(w, tale);
   const zone = w.level.zones.find((z) => z.shell === h.shell && h.y >= z.y0 && h.y < z.y1); if (zone && zone.id !== tale.zone) { tale.zone = zone.id; w.events.push({ type: 'zone', id: zone.id, shell: h.shell, u: h.u, y: h.y }); }
 }
