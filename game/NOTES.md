@@ -1,8 +1,8 @@
 # The owner's notes on the gallery
 
-Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner has been through the whole gallery.** The name in brackets is the card's id (`gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in `GAME.md`.
+Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner says go.** The name in brackets is the card's id (`gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in `GAME.md`.
 
-Status: **Moves**, **Acts**, **The others**, **Things to play with**, **Places**, **Drawings on the wall** and **Drawings that teach a move** done. Still to come: memories, story, music, sounds, references.
+Status: **the whole gallery has been gone through.** Cards without a note were skipped on purpose: nothing special to say about them.
 
 ## What keeps coming back
 
@@ -137,3 +137,23 @@ Nothing said about the sides of the pot one by one (front, handle, dry, wet, nec
 | The antelopes (`draw-goat`, `draw-herd`) | "I really liked how the antelope were animated and jumped", like the first film ever of a running horse | Not an Earth animal |
 | The fish and the others (`draw-*`) | The whole idea, the animation and the design: "you got good design sense. Let's keep that somehow" | Subjects from this world, and a reason for being there |
 | The ones that teach, all thirteen (`sign-*`) | "Lovely and really cool". Cute, and right for teaching the player inside the world | Played by the helper who splats itself on the wall (above) |
+
+## Hidden thumbprint memories
+
+Skipped, nothing special to say. (They show a human child, so they can't stay as they are.)
+
+## Story scenes
+
+| Card | Keep | Change |
+|---|---|---|
+| He sees himself (`story-mirror`) | Him seeing himself in a reflection: "really cute" | Needs something of this world that reflects |
+| The thumb comes, and the squish (`story-thumb`, `story-squish`, `act-squished`) | The whole animation: squished flat, then recovering | Goes into the **title screen**: a big old animal squishes him, he recovers the way he does now, and that leads straight into the start of the game |
+| The title as it is | Him jumping around, and the title sequence | All of it can be part of the new title |
+
+**He or she?** Left open, "it doesn't matter". **He**, for now.
+
+The other story scenes were skipped.
+
+## Music, sounds, references
+
+Skipped here, nothing special to say. Said before: the music is liked and "makes me feel something"; keep how it changes inside. The one sound to fix is the whistle (`hero-call`).

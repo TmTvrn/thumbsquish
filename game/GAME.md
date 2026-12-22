@@ -22,8 +22,9 @@
 - **Going inside is also hiding** from something big, with the light and colours of the outside coming through.
 - **A helper of his own kind** turns up now and then, splats itself on the wall, and the moving drawing that teaches you plays inside its body.
 - **Nothing is laid on top of the world**: what the player must read is made of the world's own stuff.
+- **The title screen**: he jumps about, a big old animal squishes him, he pulls himself together, and the game begins.
 - **Nothing from Earth:** creatures and plants belong to this world.
-- More notes are coming, card by card, in the gallery (`gallery/`).
+- The owner has been through the whole gallery. Every note is in `NOTES.md`.
 
 The owner's notes card by card are in `NOTES.md`.
 
