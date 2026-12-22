@@ -1,3 +1,4 @@
+import { keep, restore, type Kept } from '../src/level/keep';
 import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { createWorld, step } from '../src/sim';
@@ -52,5 +53,16 @@ describe('the story', () => {
   it('makes an ornament of him if he stays beside her, and squashing keeps it off', () => {
     const near = (press: boolean) => { const w = awake(), f = taleOf(w).finial; Object.assign(w.hero, { u: 0.2, y: 15.3, on: null, mode: 'air' }); for (let k = 0; k < 30; k++) step(w, noInput()); w.check = { shell: 'out', u: 0, y: 0 }; Object.assign(f.spot, { shell: 'out', u: 0.45, y: 15.2, on: 'shoulder2' }); let done = false; for (let k = 0; k < 120 * 9; k++) { step(w, { ...noInput(), squash: press && k % 60 < 30 }); done ||= w.events.some((e) => e.id === 'finished'); w.events.length = 0; } return { done, w }; };
     const a = near(false); expect(a.done).toBe(true); expect(a.w.hero.glaze).toBeLessThan(0.5); expect(near(true).done).toBe(false);
+  });
+});
+
+describe('coming back', () => {
+  it('goes on from what was kept: mended friends, open ways, his last label', { timeout: LONG }, () => {
+    const a = createWorld(pot); for (let k = 0; k < 120; k++) step(a, noInput()); const all = a.things, check = all.find((t) => t.def.id === 'check-shoulder' || t.def.id === 'check-porch')!;
+    const kept: Kept = { v: 1, friends: ['crust', 'slice'], prints: [all.find((t) => t.def.kind === 'print')!.def.id], check: check.def.id };
+    const w = createWorld(pot); restore(w, kept); for (let k = 0; k < 240; k++) step(w, noInput());
+    expect(w.hero.mode).not.toBe('held'); expect(w.hero.size).toBe(3); expect(w.hero.max).toBe(3); expect(Math.abs(w.hero.y - check.y)).toBeLessThan(0.5); expect(keep(w)).toEqual(kept);
+    expect(w.groups.shard2.dy).toBeGreaterThan(1); // the stairs Crust mended are up
+    const bot = createBot(w, { friends: [], prints: false }); let t = 0; for (; t < 240 && !w.flags.end; t += 1 / 120) { step(w, bot.read()); w.events = []; } expect(w.flags.end).toBe(1); expect(w.flags.shelf).toBe(2);
   });
 });

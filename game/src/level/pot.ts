@@ -94,7 +94,7 @@ const things: ThingDef[] = [
   { id: 'dark', kind: 'frieze', art: 'night', span: 0.8, ...n.at(3.6, 0, 13.6) }, { id: 'her', kind: 'frieze', art: 'finial', span: 0.6, ...n.at(1.6, 0, 12.6) }, { id: 'deep', kind: 'frieze', art: 'fish', span: 1.4, ...n.at(4.6, 0, 3.8) },
   { id: 'left', kind: 'frieze', art: 'forgotten', span: 0.9, ...o.at(3.17, 0, 18.75) }, { id: 'birds', kind: 'frieze', art: 'birds', span: 1.3, ...o.at(0.1, 0, 19.0) }, { id: 'three', kind: 'frieze', art: 'friends', span: 1.3, ...o.at(2.5, 0, 22.3) },
   // ---- doors and checkpoints
-  { id: 'check-pan', kind: 'check', ...o.at(DOOR, -0.2, 0) }, { id: 'check-porch', kind: 'check', ...o.at(DOOR, 0.9, 9.4) }, { id: 'check-in', kind: 'check', ...n.at(0, 1.0, 9.4) }, { id: 'check-in2', kind: 'check', ...n.at(3.55, 0, 13.0) },
+  { id: 'check-pan', kind: 'check', ...o.at(DOOR, 1.5, 0) }, { id: 'check-porch', kind: 'check', ...o.at(DOOR, 0.9, 9.4) }, { id: 'check-in', kind: 'check', ...n.at(0, 1.0, 9.4) }, { id: 'check-in2', kind: 'check', ...n.at(3.55, 0, 13.0) },
   { id: 'check-shoulder', kind: 'check', ...o.at(DOOR, 0, 15.2) }, { id: 'check-shoulder2', kind: 'check', ...o.at(DRY, 0, 15.2) }, { id: 'check-neck', kind: 'check', ...o.at(OUT, 0.8, 18.2) }, { id: 'check-neck2', kind: 'check', ...o.at(BITE, 1.9, 21.7) },
   // ---- HANDLE: the plate that lifts the way up
   { id: 'plate1', kind: 'plate', ...o.at(HANDLE, 0.8, 0), need: 1, flag: 'lift', w: 1.8 }, { id: 'lifter', kind: 'mover', ...o.at(HANDLE, 3.4, 0), group: 'lift', flag: 'lift', dy: 5.1 },

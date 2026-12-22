@@ -111,11 +111,11 @@ function* stopping(w: World, tale: Tale): Scene {
 // ------------------------------------------------------------------ the shelf
 function* morning(w: World, tale: Tale): Scene {
   const h = w.hero, y = h.y, t = thing(w, 'thumb'), n = w.flags.shelf || 3, mirror = thing(w, `mirror${n - 1}`), put = (u: number, on: number) => { t.shell = 'shelf'; t.u = u; t.y = y; t.on = on; }; w.flags.morning = 1; void tale;
-  hold(w, 'wonder'); face(w, { ...mirror, y: y + 0.8 }); shot(w, { shell: 'shelf', u: 11.2, y: y + 1.1 }, 3.6, { rate: 1.8 }); cue(w, 'mirror'); yield 2.6; // very small, very green
+  hold(w, 'wonder'); face(w, { ...mirror, y: y + 0.8 }); shot(w, { shell: 'shelf', u: 11.1, y: y + 0.95 }, 2.9, { rate: 1.8 }); cue(w, 'mirror'); yield 2.6; // very small, very green
   act(w, 'peek'); shot(w, { shell: 'out', u: 0, y: 22 }, 46, { rate: 1.1 }); cue(w, 'look-back'); yield 3.2; // he made that
   shot(w, { shell: 'shelf', u: 9, y: y + 1.6 }, 6.4, { cut: true }); act(w, null); const d0 = w.dawn; yield* tween(3, (k) => { w.dawn = mix(d0, 1, k); }); cue(w, 'steps'); act(w, 'peek'); yield 1.2; h.face = -1; act(w, 'pretend'); say(w, 'hero', 'gulp'); yield 1.3; // an ornament. What else
   t.data.mode = 'pass'; cue(w, 'thumb', { ...t, y: y + 3 }); yield* tween(1.4, (k) => put(mix(1.5, 4.6, k), 0.46 * k)); yield 0.8; yield* tween(1.0, (k) => put(mix(4.6, 7.8, k), 0.46)); yield 0.95; // not the vase. Not the bowl
-  yield* tween(1.1, (k) => put(mix(7.8, h.u, k), 0.46 - 0.05 * Math.sin(k * Math.PI))); t.data.mode = 'stop'; shot(w, { shell: 'shelf', u: h.u, y: y + 1.2 }, 4.4, { rate: 1.6 }); yield 1.2;
-  act(w, 'thumb'); yield { dur: 0.7, f: (k) => put(h.u, 0.46 + 0.04 * k) }; t.data.mode = 'down'; yield* tween(1.9, (k) => put(h.u, 0.5 + 0.5 * k)); act(w, 'squished'); bump(w, 'squash', h, 0.5); cue(w, 'squish'); yield 0.15; // it fits
-  t.data.mode = 'up'; yield* tween(1.5, (k) => put(h.u, 1 - k)); yield 2.2; act(w, 'cheer'); w.flags.end = 1; cue(w, 'end'); yield { until: () => false }; // he stays there, grinning
+  yield* tween(1.1, (k) => put(mix(7.8, h.u, k), 0.46 - 0.05 * Math.sin(k * Math.PI))); t.data.mode = 'stop'; shot(w, { shell: 'shelf', u: h.u + 0.1, y: y + 0.9 }, 3.1, { rate: 1.6 }); yield 1.5;
+  act(w, 'thumb'); yield { dur: 0.7, f: (k) => put(h.u, 0.46 + 0.04 * k) }; t.data.mode = 'down'; shot(w, { shell: 'shelf', u: h.u, y: y + 0.66 }, 2.1, { rate: 1.1 }); yield* tween(1.9, (k) => put(h.u, 0.5 + 0.5 * k)); act(w, 'squished'); bump(w, 'squash', h, 0.5); cue(w, 'squish'); yield 0.15; // it fits
+  t.data.mode = 'up'; shot(w, { shell: 'shelf', u: h.u, y: y + 0.42 }, 1.6, { rate: 1.1 }); yield* tween(1.5, (k) => put(h.u, 1 - k)); yield 1.7; shot(w, { shell: 'shelf', u: h.u, y: y + 0.86 }, 2.6, { rate: 1.6 }); yield 0.8; act(w, 'cheer'); w.flags.end = 1; cue(w, 'end'); yield { until: () => false }; // he stays there, grinning
 }
