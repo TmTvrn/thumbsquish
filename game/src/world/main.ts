@@ -5,28 +5,21 @@
  */
 import { Group } from 'three/webgpu';
 import { createWorld, step, DT } from '../sim';
-import { damp, noInput, type Ev, type Frame, type Input, type Level, type World } from '../types';
-import { weightAt } from '../sim';
+import { noInput, type Ev, type Frame, type Input, type World } from '../types';
 import { createInput } from '../input';
 import { createHeroView } from '../view/hero';
 import { createFx } from '../view/fx';
 import type { Area, Live, Look } from './area';
 import { createWorldStage } from './stage';
 import { loadStack } from './tex';
-import { addMass, massView, massOf, rollMass } from './mass';
-import { hollow } from './canyon/level';
-import * as cave from './cave/level';
-import * as shore from './shore/level';
+import { addMass, massOf } from './mass';
+import { massView } from './massview';
+import { journey } from './journey';
 
 const Q = new URLSearchParams(location.search), only = Q.get('area'), still = Q.has('still'), LOAD: Record<string, () => Promise<{ area: Area }>> = { canyon: () => import('./canyon'), cave: () => import('./cave'), shore: () => import('./shore') };
 async function boot() {
-  const canvas = document.getElementById('c') as HTMLCanvasElement, [stage] = await Promise.all([createWorldStage(canvas), loadStack()]), areas = (await Promise.all((only ? [only] : ['canyon', 'cave', 'shore']).map((n) => LOAD[n]()))).map((m) => m.area), first = areas[0], has = (id: string) => areas.some((a) => a.id === id);
-  const sink: Record<string, number> = { dish: 0.62, raft: 0.05 }, cup = { shell: 'shore', ...shore.cup };
-  const level: Level = {
-    id: 'one', name: 'Canyon to Shore', start: { shell: first.id, ...first.start }, shells: Object.fromEntries(areas.map((a) => [a.id, a.shell])), things: areas.flatMap((a) => a.things), zones: areas.flatMap((a) => a.zones),
-    doors: [...areas.flatMap((a) => a.doors), ...(has('canyon') && has('cave') ? [{ id: 'in', a: { shell: 'canyon', ...hollow }, b: { shell: 'cave', ...cave.from }, r: 0.55, auto: true }] : []), ...(has('cave') && has('shore') ? [{ id: 'on', a: { shell: 'cave', ...cave.out }, b: { shell: 'shore', ...shore.from }, r: 0.55, auto: true }] : [])],
-    script(w: World, dt: number) { for (const g in sink) { const G = w.groups[g]; if (!G) continue; const s = w.level.shells, id = Object.keys(s).find((k) => s[k].ledges.some((l) => l.group === g))!, l = s[id].ledges.find((q) => q.group === g)!, x = (l.path[0][0] + l.path[l.path.length - 1][0]) / 2, m = massOf(w), n = weightAt(w, { shell: id, u: x, y: l.path[0][1] + G.dy }, l.path[l.path.length - 1][0] - l.path[0][0]) + (m?.on === g ? 8 : 0), y = damp(G.dy, -sink[g] * Math.min(1.6, n / 5), 3.2, dt); G.vy = (y - G.dy) / dt; G.dy = y; } rollMass(w, dt, cup); },
-  };
+  const canvas = document.getElementById('c') as HTMLCanvasElement, [stage] = await Promise.all([createWorldStage(canvas), loadStack()]), areas = (await Promise.all((only ? [only] : ['canyon', 'cave', 'shore']).map((n) => LOAD[n]()))).map((m) => m.area), first = areas[0];
+  const level = journey(areas);
   const w = createWorld(level), input = createInput(window), look: Look[] = areas.map((a) => structuredClone(a.look)), roots = areas.map(() => new Group()), lives: Live[] = []; stage.scene.add(...roots); if (!Q.has('nomass')) addMass(w, first.id, first.start.u + 1.6, first.start.y);
   for (let i = 0; i < areas.length; i++) { const t0 = performance.now(), env = stage.enter(areas[i]); lives.push(await areas[i].build({ stage: stage as never, w, root: roots[i], env })); console.log(areas[i].id, 'built in', Math.round(performance.now() - t0), 'ms'); }
   const mass = massView(); stage.scene.add(mass.root); const views = [await createHeroView(stage as never, w), createFx(stage as never, w)]; stage.enter(first);

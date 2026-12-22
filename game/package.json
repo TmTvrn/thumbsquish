@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node tools/onefile.mjs",
+    "world": "PAGE=world.html vite build --outDir dist-world --emptyOutDir && PAGE=world.html DIST=dist-world node tools/onefile.mjs journey.html",
     "test": "vitest run",
     "check": "tsc --noEmit",
     "shot": "node tools/shot.mjs",

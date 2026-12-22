@@ -60,7 +60,7 @@ Said while looking at the places, and at the reference picture of the climb (W3)
 
 Open questions, asked by the owner and not answered yet:
 
-1. What does he want? What is the goal?
+1. What does he want? What is the goal? **First answer, to be tried:** to get his own mass, the big spotted lump, through the stage to the finish. Taking clay from it helps now and costs later.
 2. Why is he made of this stuff?
 3. Are the others around him like him, or is he the only one? Kirby does things nobody else in his world can. **So "everything is clay" is open again**: is it the world, or just him?
 4. How do paths branch when you move left and right?
