@@ -35,6 +35,8 @@ export function finial(w: World, tale: Tale, dt: number) {
   Object.assign(t, { shell: f.spot.shell, u: f.spot.u, y: f.spot.y }); t.data.seen = seen; t.data.near = near; t.on = near; t.t += dt;
   if (seen && d < 9) h.look ??= { shell: f.spot.shell, u: f.spot.u, y: f.spot.y + 0.8 }; else if (h.mode !== 'held') h.look = null;
   if (h.mode === 'held' || h.mode === 'lost') return;
+  // she does not stir. But she is china, and heavy: stamped beside, she rocks on her foot until she stands again
+  if (h.shell === f.spot.shell && d < 3.4 && Math.abs(h.y - f.spot.y) < 1.2) for (const e of w.events) if (e.type === 'slam' && e.power) { w.events.push({ type: 'tink', shell: f.spot.shell, u: f.spot.u, y: f.spot.y + 0.4, id: 'shaken', power: 0.35 + 0.3 * e.power * smooth(3.4, 1, d) }); break; }
   // the white creeps out along the clay from her feet while he is near. What it does to him when his feet are in it is a rule of the game (sim)
   const level = h.shell === f.spot.shell && Math.abs(h.y - f.spot.y) < 1.6, close = level && d < 5.5; t.data.frost = clamp(((t.data.frost as number) ?? 0) + dt * (close ? 1.3 : -3), 0, 4.4);
   // running, he goes past in front of her; standing, he makes room: two figures, not one

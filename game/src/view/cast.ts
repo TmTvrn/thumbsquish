@@ -39,10 +39,10 @@ export async function createCast(stage: Stage, w: World) {
       const it = createThumb(); root.add(it.root); // seen only at the very end, but made now, while everybody is waiting anyway
       seats.push((w, f) => { const mode = String(t.data.mode ?? ''); if (t.on <= 0.001 && !mode) { root.visible = false; return; } seat(0); if (root.visible) it.pose(t.on, mode || 'down', f.t, f.beat, LIGHT.key.color, w.dawn); });
     } else if (t.def.kind === 'finial') {
-      const she = createFinial(); root.add(she.root); let yaw = 0, wu = 99, wy = 99;
+      const she = createFinial(); root.add(she.root); let yaw = 0, wu = 99, wy = 99, rock = 0, rocks = 9;
       seats.push((w, f) => {
         const off = seat(yaw); if (Math.abs(t.u - wu) + Math.abs(t.y - wy) > 0.01 || Math.abs(off) > 1.75) { wu = t.u; wy = t.y; const s = w.level.shells[t.shell]; yaw = Math.max(-0.55, Math.min(0.55, delta(s, w.hero.u, t.u) * (s.flat ? 0.2 : 0.6))); seat(yaw); } // she is always facing the way you will come
-        if (t.data.gone) root.visible = false; if (!root.visible) return; she.light(LIGHT.key.color, LIGHT.rim.color, 0.35 + 0.65 * LIGHT.fill); she.eyes(Number(t.data.eyes ?? 0)); she.wobble(Number(t.data.wobble ?? 0), f.t);
+        if (t.data.gone) root.visible = false; if (!root.visible) return; she.light(LIGHT.key.color, LIGHT.rim.color, 0.35 + 0.65 * LIGHT.fill); she.eyes(Number(t.data.eyes ?? 0)); for (const e of f.events) if (e.type === 'tink' && e.shell === t.shell && Math.abs(e.y! - t.y) < 1.8 && Math.abs(delta(w.level.shells[t.shell], e.u!, t.u)) < 0.4) { rock = Math.max(0.5, e.power ?? 0.5); rocks = 0; } /* hit, she rolls round on the edge of her foot, lower and faster, like a coin */ rocks += f.dt; const k = Math.max(0, 1 - rocks / (0.7 + rock)), own = Number(t.data.wobble ?? 0); if (own > 0 || k <= 0) she.wobble(own, f.t); else she.wobble(rock * k * k, rocks * 2.2);
       });
     }
   }

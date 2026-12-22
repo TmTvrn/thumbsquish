@@ -4,7 +4,7 @@
  *   CUTOUT  hides whenever he is run at. Lie down flat, as he is, and he comes to you. Mended, he folds himself into a dart and brings the brush round.
  *   SLICE   sits on the light side of the scales. Leave clay on the heavy side. Mended, the clay goes home, and up they go.
  */
-import type { World } from '../types';
+import type { Ledge, World } from '../types';
 import { clamp } from '../types';
 import { act, bump, cue, drop, face, far, free, hold, hop, hops, say, shot, tween, type Scene } from './play';
 import { glimpse, once, play, thing, track, type Friend, type Tale } from './tale';
@@ -59,16 +59,20 @@ function* asking(w: World, tale: Tale, f: Friend): Scene {
   track(tale, room(w, f)); yield go(1.9); say(w, 'hero', 'ask'); yield go(1.5); free(w);
 }
 
+/** What he stands or lies on, as a ledge: the top of a block is as good as one. */
+function under(w: World): Ledge | undefined {
+  const h = w.hero, s = w.level.shells[h.shell], b = s.blocks.find((x) => x.id === h.on); return b ? { id: b.id, path: [[b.u0, b.y1], [b.u1, b.y1]], depth: b.depth, clay: b.clay, group: b.group } : s.ledges.find((x) => x.id === h.on);
+}
 /** Beside him, on what he lies on: on the friend's own side if there is room. */
 function beside(w: World, f: Friend): { u: number; y: number } {
-  const h = w.hero, s = w.level.shells[h.shell], R = walkR(s, h.y), l = s.ledges.find((x) => x.id === h.on), side = Math.sign(delta(s, f.u, h.u)) || 1;
+  const h = w.hero, s = w.level.shells[h.shell], R = walkR(s, h.y), l = under(w), side = Math.sign(delta(s, f.u, h.u)) || 1;
   if (l) for (const gap of [1.5, 1.2, 0.9, 0.6]) for (const k of [side, -side]) { const u = h.u + (k * gap) / R, y = ledgeY(s, l, u, -0.25 / R, h.y, l.group ? w.groups[l.group] : undefined); if (y !== null && Math.abs(y - h.y) < 0.8) return { u, y }; }
   return { u: h.u + (side * (l ? 0.5 : 1.5)) / R, y: h.y };
 }
 /** Cutout before the gift. Upright and near: he is off round the handle. Flat and still: he comes, from wherever he hides, and shows you. */
 function shy(w: World, tale: Tale, f: Friend, d: number, dt: number) {
   const h = w.hero, flat = h.squash > 0.8 && h.on !== null, lump = w.lumps.some((l) => l.state === 'fly' && far(w, l, f) < 2.6), near = d < 3.6 && Math.abs(h.y - f.y) < 1.2;
-  const called = d < 11 && Math.abs(h.vx) < 0.4 && tale.seen.has('saw-cutout') && (h.on === 'floor' || w.level.shells[h.shell].ledges.some((l) => l.id === h.on)); // somebody as flat as he is: he has to see that
+  const called = d < 11 && Math.abs(h.vx) < 0.4 && tale.seen.has('saw-cutout') && (h.on === 'floor' || !!under(w)); // somebody as flat as he is: he has to see that
   if (f.trust >= 1) { if (f.mode !== 'ask' && f.mode !== 'miss') mode(f, 'see'); if (d > 9) f.trust = f.calm = 0; return; }
   if (flat && (near || called)) {
     mode(f, 'see'); f.calm += dt; f.near = 0; f.trust = clamp(f.calm / 1.3, 0, 0.99);
