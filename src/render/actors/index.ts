@@ -37,7 +37,7 @@ import type { BiomeId, EnemyState, GameState, PlayerState, Vec2 } from '../../si
 import type { RenderContext, RenderModule } from '../context';
 import { ClawdView } from './clawd';
 import { FishView, type FishFrame } from './fish';
-import { SpritePool, damp, glowTexture, lerp, softTexture } from './paint';
+import { damp, lerp } from './paint';
 
 /** How dark each biome's floor is (drives rim glow vs drop shadow). */
 const DARK: Record<BiomeId, number> = { shallows: 0, reef: 0.55, wreck: 0.75, abyss: 1 };
@@ -48,22 +48,11 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
   const entities = ctx.layers.entities;
   const shadows = new Container({ label: 'actors-shadows' });
   ctx.layers.decals.addChild(shadows);
-  // Floor-level tells (Spitz aim lane): glow under the dashes, both under
-  // every bubble and character.
-  const aimGlowC = new Container({ label: 'actors-aim-glow' });
-  aimGlowC.zIndex = -100001;
-  entities.addChild(aimGlowC);
-  const aimHalos = new SpritePool(aimGlowC, softTexture, 'normal');
-  const aimGlows = new SpritePool(aimGlowC, glowTexture);
+  // Spitz's aim lane: on the floor, under every bubble and character.
   const aim = new Graphics({ label: 'actors-aim' });
   aim.zIndex = -100000;
   entities.addChild(aim);
   // Wind-up tells on the target bubble and its lane: above every entity.
-  const tellGlowC = new Container({ label: 'actors-tell-glow' });
-  tellGlowC.zIndex = 999999;
-  entities.addChild(tellGlowC);
-  const tellHalos = new SpritePool(tellGlowC, softTexture, 'normal');
-  const tellGlows = new SpritePool(tellGlowC, glowTexture);
   const tells = new Graphics({ label: 'actors-tells' });
   tells.zIndex = 1000000;
   entities.addChild(tells);
@@ -157,8 +146,8 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       frame.stack = Math.max(0, Math.round((dist - ATTACH_OFFSET) / ATTACH_SPACING));
     }
     v.update(e, frame);
-    if (e.state === 'charge' && e.aim) v.drawAim(aim, aimGlows, aimHalos, e, at, ctx.time.world);
-    else if (e.state === 'windup' && e.windup) v.drawTell(tells, tellGlows, tellHalos, e, at, e.windup.push || e.kind === 'spitz' ? laneCells(at, e.windup.dir) : 0);
+    if (e.state === 'charge' && e.aim) v.drawAim(aim, e, at, ctx.time.world);
+    else if (e.state === 'windup' && e.windup) v.drawTell(tells, e, at, e.windup.push ? laneCells(at, e.windup.dir) : 0);
   }
 
   /** Free cells past the bubble a fish is about to push (where it will slide). */
@@ -198,10 +187,6 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       celebrate = state.phase === 'clear';
       aim.clear();
       tells.clear();
-      aimHalos.begin();
-      aimGlows.begin();
-      tellHalos.begin();
-      tellGlows.begin();
       grid = state.grid;
       lerpPos(state.player, alpha, frame.player);
       updatePlayer(state.player, dt, alpha);
@@ -235,12 +220,6 @@ export async function createActors(ctx: RenderContext): Promise<RenderModule> {
       clear();
       aim.destroy();
       tells.destroy();
-      aimHalos.clear();
-      aimGlows.clear();
-      tellHalos.clear();
-      tellGlows.clear();
-      aimGlowC.destroy();
-      tellGlowC.destroy();
       shadows.destroy();
     },
   };

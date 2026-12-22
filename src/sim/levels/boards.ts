@@ -69,7 +69,7 @@ export const TEMPLATES: readonly BoardTemplate[] = [
       'E#:##:#.#:##:#E',
     ],
   },
-  // 2 · Coral Commons — open galleries between coral heads of different
+  // 2 · Tidepool Commons — open galleries between bubble heads of different
   // sizes: big rounded heads in the upper corners and at the bottom centre,
   // small branching heads at the top centre and lower corners, fan corals on
   // the side walls. Every head hides something in its heart (an egg, a
@@ -143,7 +143,7 @@ export const TEMPLATES: readonly BoardTemplate[] = [
       'E#+#+##+#E#+##E',
     ],
   },
-  // 5 · Rebound Reef — a walled rebound court. The reef wall has four doors
+  // 5 · Ricochet Wreck — a walled rebound court. The hull wall has four doors
   // set like a pinwheel; blue and purple bubbles are set into the wall, so a
   // kick from the moat outside sends them ricocheting across the court.
   // Three jewels float free in a triangle: joining them is a game of bank
@@ -166,7 +166,7 @@ export const TEMPLATES: readonly BoardTemplate[] = [
       'E............:E',
     ],
   },
-  // 6 · Whirlpool Crossing — a two-armed whirlpool. Each arm starts as a
+  // 6 · Whirlpool Hold — a two-armed whirlpool. Each arm starts as a
   // stub next to the start (dynamite on its tip, ready to kick outward),
   // swells into a thick current across the top or bottom, then curls down
   // the side wall and frays out. Lots of open water for the fast starfish,
@@ -212,7 +212,7 @@ export const TEMPLATES: readonly BoardTemplate[] = [
       '#E.:#:...###.E#',
     ],
   },
-  // 8 · Abyssal Finale — the opening puzzle. Clawd starts in a 3×3 room
+  // 8 · Rock Bottom — the opening puzzle. Clawd starts in a 3×3 room
   // sealed by two rings. The four jewels are the inner ring's compass doors
   // and the only cells that slide free (shoving one out leaves it in the
   // moat, to be fetched back later); every other first shove pops a bubble.

@@ -25,7 +25,7 @@ const C = {
   rim: RIM_COLOR.spitz,
 };
 /** Rim stroke width: Spitz's slate body sits among grey bubbles, so its band is the widest (~4 px of light). */
-const RIM_W = RIM_BASE + 1.5;
+const RIM_W = RIM_BASE;
 
 let ctxs: Record<string, GraphicsContext> | null = null;
 
@@ -183,7 +183,7 @@ export class SpitzArt implements FishArt {
     this.spit.position.set(25.5 + ch * 2, 3.5);
     // Light rim: a near-solid pale-blue sticker band on every floor (the slate
     // body would otherwise sink into grey bubbles and dark floors).
-    const rimA = rimAlpha(p.dark, p.flat, true);
+    const rimA = rimAlpha(p.dark, p.flat);
     this.rim.visible = rimA > 0.03;
     if (this.rim.visible) {
       this.rim.alpha = rimA;

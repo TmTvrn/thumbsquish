@@ -144,7 +144,8 @@ describe('callouts', () => {
     const done = ofType(ev, 'tallyDone');
     expect(done).toHaveLength(1);
     expect(done[0].big).toBe(true);
-    expect(ofType(ev, 'callout').map((c) => c.text)).toContain('BONUS JACKPOT!');
+    // The round-clear ribbon counts the bonus itself; no second headline.
+    expect(ofType(ev, 'callout').filter((c) => /BONUS/.test(c.text))).toHaveLength(0);
   });
 });
 

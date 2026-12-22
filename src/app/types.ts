@@ -8,7 +8,16 @@
 
 import type { EnemyKind } from '../sim/types';
 
-export type AppMode = 'boot' | 'title' | 'play' | 'pause' | 'over';
+/** 'ending': Rock Bottom is cleared; the sim is held while ui shows the ending (resume() dives on). */
+export type AppMode = 'boot' | 'title' | 'play' | 'pause' | 'over' | 'ending';
+
+/** What the player did this game (for the ending and game-over screens). */
+export interface RunStats {
+  /** Fish beaten, any way. */
+  fish: number;
+  /** Most fish squished in one push. */
+  bestChain: number;
+}
 
 /**
  * Adaptive render quality (src/app/quality.ts). The app lowers the renderer
@@ -85,6 +94,7 @@ export interface AppView {
   hiScore: number;
   /** The game that just ended set a new high score. */
   newBest: boolean;
+  readonly run: Readonly<RunStats>;
   /** True when the bot is driving (title attract mode or ?autoplay). */
   botDriving: boolean;
   gallery: boolean;

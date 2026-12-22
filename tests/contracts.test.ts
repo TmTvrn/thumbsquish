@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { biomeForRound, EGG_CRACK_SCHEDULED, eggVisibility, ROUND_COUNT, SIM_DT } from '../src/sim/constants';
+import { biomeForRound, depthForRound, EGG_CRACK_SCHEDULED, eggVisibility, ROUND_COUNT, SIM_DT } from '../src/sim/constants';
 import { SIM_EVENT_TYPES } from '../src/sim/events';
 import { Game } from '../src/sim/game';
 import { emptyInput, InputLatch } from '../src/sim/input';
@@ -127,7 +127,10 @@ describe('constants', () => {
     const counts: Record<string, number> = {};
     for (let r = 1; r <= ROUND_COUNT; r++) counts[biomeForRound(r)] = (counts[biomeForRound(r)] ?? 0) + 1;
     expect(counts).toEqual({ shallows: 2, reef: 2, wreck: 2, abyss: 2 });
-    expect(biomeForRound(2)).toBe('reef');
+    // The dive only goes down: biomes never come back within a lap.
+    expect(Array.from({ length: ROUND_COUNT }, (_, i) => biomeForRound(i + 1))).toEqual(['shallows', 'shallows', 'reef', 'reef', 'wreck', 'wreck', 'abyss', 'abyss']);
+    for (let r = 1; r < ROUND_COUNT; r++) expect(depthForRound(r + 1)).toBeGreaterThan(depthForRound(r));
+    expect(depthForRound(ROUND_COUNT)).toBe(1000);
     expect(biomeForRound(9)).toBe(biomeForRound(1));
   });
 

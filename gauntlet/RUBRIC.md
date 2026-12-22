@@ -1,6 +1,6 @@
 # Gauntlet rubric: Clawd's Deep Dive
 
-A push-and-squish undersea maze arcade game for the browser: the hero swims a 15×11 grid of bubbles, shoves bubbles down lanes to squish fish, pops blocked bubbles, and clears each round before the time bonus runs out. Eight rounds across four biomes (Sunlit Shallows, Coral Reef, Sunken Wreck, Abyss), ending in round 8, "Abyssal Finale".
+A push-and-squish undersea maze arcade game for the browser: the hero swims a 15×11 grid of bubbles, shoves bubbles down lanes to squish fish, pops blocked bubbles, and clears each round before the time bonus runs out. Eight rounds across four biomes (Sunlit Shallows, Coral Reef, Sunken Wreck, Abyss), ending in round 8, "Rock Bottom", and an ending screen.
 
 Each review round scores **numbered full-viewport screenshots** (1280×720) and a **telemetry.json** captured from the production build by a deterministic harness: the game's real-time clock is frozen and frames are stepped at a fixed dt, so every picture is an exact moment (for example 0.3 s after the third squish). The telemetry gives, per shot, the scenario, the game state that produced it, and every console error, warning, page error and failed or external request.
 

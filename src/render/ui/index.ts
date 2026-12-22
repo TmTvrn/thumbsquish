@@ -8,10 +8,12 @@
  *   sparks.ts   pooled screen-space particles (stars, confetti, bubbles)
  *   button.ts   pill button (mouse + touch)
  *   hud.ts      side panels (layers.panels) + live readouts (layers.hud)
- *   banners.ts  ROUND/READY/GO/HURRY/ROUND CLEAR + tally, every 'callout'
+ *   announce.ts round intro, HURRY, round clear + bonus, every sim 'callout'
+ *   dive.ts     the wall of water between two rounds
+ *   coach.ts    first-game key hints that float by Clawd
  *   card.ts     first-encounter card (overlays z 500)
  *   title.ts    title screen + logo (overlays z 100)
- *   menus.ts    pause (z 600) and game over (z 700)
+ *   menus.ts    pause (z 600), game over (z 700) and the ending (z 700)
  *
  * Layers: panels (outside the shaking world), hud, overlays (zIndex 0..999;
  * the app's touch controls sit at 1000). Screens set eventMode 'static' only
@@ -23,25 +25,31 @@
 
 import type { GameState } from '../../sim/types';
 import type { RenderContext, RenderModule } from '../context';
-import { createBanners } from './banners';
+import { createAnnouncer } from './announce';
 import { createCard } from './card';
+import { createCoach } from './coach';
+import { createDive } from './dive';
 import { createHud } from './hud';
-import { createGameOver, createPause } from './menus';
+import { createEnding, createGameOver, createPause } from './menus';
 import { TextKit } from './theme';
 import { createTitle } from './title';
 
 export async function createUi(ctx: RenderContext): Promise<RenderModule> {
   const kit = new TextKit(ctx);
   const hud = createHud(ctx, kit);
-  const banners = createBanners(ctx, kit);
+  const dive = createDive(ctx);
+  const announce = createAnnouncer(ctx, kit);
+  const coach = createCoach(ctx, kit);
   const title = createTitle(ctx, kit);
   const card = createCard(ctx, kit);
   const pause = createPause(ctx, kit);
   const over = createGameOver(ctx, kit);
+  const ending = createEnding(ctx, kit);
 
   const reset = () => {
     hud.reset();
-    banners.reset();
+    announce.reset();
+    dive.reset();
   };
   ctx.appEvents.on('sourceReset', reset);
 
@@ -49,11 +57,14 @@ export async function createUi(ctx: RenderContext): Promise<RenderModule> {
     update(dt: number, s: Readonly<GameState>) {
       const app = ctx.getApp();
       hud.update(dt, s, app);
-      banners.update(dt, s, app);
+      dive.update(dt, s, app.mode !== 'title');
+      announce.update(dt, s, app.mode === 'play' || app.mode === 'pause');
+      coach.update(dt, s, app);
       title.update(dt, s, app);
       card.update(dt, s, app);
       pause.update(dt, s, app);
       over.update(dt, s, app);
+      ending.update(dt, s, app);
     },
   };
 }

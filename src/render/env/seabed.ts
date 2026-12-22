@@ -1,12 +1,7 @@
 /**
  * src/render/env/seabed.ts — bakes the seabed floor of one biome into a
- * RenderTexture. Three passes, once per round (static, so it costs nothing
- * per frame):
- *   1. base: tinted, low-contrast texture detail or a procedural pattern
- *   2. the biome's floor art (floorart.ts: coral, planks, shells, lichen …)
- *   3. finish: light, vignette, the luminance window (BiomeLook.floorClamp,
- *      which keeps every floor pixel out of the actors' band), sunken edge
- * Owner: environment agent.
+ * RenderTexture (shader: tinted, low-contrast texture detail or a procedural
+ * pattern). Static, so it costs nothing per frame. Owner: environment agent.
  */
 
 import { RenderTexture, Sprite, Texture, TilingSprite, Container, Graphics, type Renderer } from 'pixi.js';
@@ -74,8 +69,8 @@ export function prepareTiling(tex: Texture): void {
 export interface SeabedBake {
   sprite: Sprite;
   rt: RenderTexture | null;
-  /** Re-render (texture or floor art arrived, resolution changed). */
-  bake(tex: Texture | null, resolution: number, art?: Texture | null): void;
+  /** Re-render (texture arrived, resolution changed). */
+  bake(tex: Texture | null, resolution: number): void;
   destroy(): void;
 }
 
@@ -109,42 +104,14 @@ export function createSeabedBake(renderer: Renderer, look: BiomeLook, useShader:
         { uTex: Texture.WHITE },
       )
     : null;
-  const finish = useShader
-    ? makeQuadMesh(
-        FRAG.finish,
-        { x: 0, y: 0, w: FIELD_W, h: FIELD_H },
-        {
-          uField: { value: new Float32Array([FIELD_W, FIELD_H]), type: 'vec2<f32>' },
-          uEdge: { value: look.floorEdge, type: 'f32' },
-          uVignette: { value: look.floorVignette, type: 'f32' },
-          uClamp: { value: new Float32Array(look.floorClamp), type: 'vec4<f32>' },
-          uSeed: { value: seed, type: 'f32' },
-        },
-        { uSrc: Texture.WHITE },
-      )
-    : null;
-  // The floor art (a canvas texture painted at 2 px per arena px).
-  const artSprite = new Sprite();
-  artSprite.alpha = look.floorArt;
 
-  function drawArt(art: Texture | null | undefined, target: RenderTexture): void {
-    if (!art) return;
-    artSprite.texture = art;
-    artSprite.width = FIELD_W;
-    artSprite.height = FIELD_H;
-    renderer.render({ container: artSprite, target, clear: false });
-    // The art is only needed again for a rebake: free its GPU copy now (the
-    // canvas stays, and is re-uploaded on the next bake).
-    art.source.unload();
-  }
-
-  function bake(tex: Texture | null, resolution: number, art?: Texture | null): void {
+  function bake(tex: Texture | null, resolution: number): void {
     if (!rt || Math.abs(rt.source.resolution - resolution) > 0.01) {
       rt?.destroy(true);
       rt = RenderTexture.create({ width: FIELD_W, height: FIELD_H, resolution, antialias: false });
       sprite.texture = rt;
     }
-    if (mesh && finish) {
+    if (mesh) {
       const res = mesh.shader!.resources as Record<string, any>;
       const u = res.envUniforms.uniforms;
       if (tex) {
@@ -158,14 +125,7 @@ export function createSeabedBake(renderer: Renderer, look: BiomeLook, useShader:
         res.uTex = Texture.WHITE.source;
         u.uHasTex = 0;
       }
-      // Base + art into a scratch target, then the finish pass into the floor.
-      const tmp = RenderTexture.create({ width: FIELD_W, height: FIELD_H, resolution, antialias: false });
-      renderer.render({ container: mesh, target: tmp, clear: true, clearColor: [0, 0, 0, 1] });
-      drawArt(art, tmp);
-      (finish.shader!.resources as Record<string, any>).uSrc = tmp.source;
-      renderer.render({ container: finish, target: rt, clear: true, clearColor: [0, 0, 0, 1] });
-      (finish.shader!.resources as Record<string, any>).uSrc = Texture.WHITE.source;
-      tmp.destroy(true);
+      renderer.render({ container: mesh, target: rt, clear: true, clearColor: [0, 0, 0, 1] });
     } else {
       // WebGPU fallback: tinted tiling sprite over a gradient.
       const c = new Container();
@@ -185,7 +145,6 @@ export function createSeabedBake(renderer: Renderer, look: BiomeLook, useShader:
       }
       renderer.render({ container: c, target: rt, clear: true, clearColor: [0, 0, 0, 1] });
       c.destroy({ children: true });
-      drawArt(art, rt);
     }
   }
 
@@ -200,8 +159,6 @@ export function createSeabedBake(renderer: Renderer, look: BiomeLook, useShader:
       rt?.destroy(true);
       rt = null;
       mesh?.destroy();
-      finish?.destroy();
-      artSprite.destroy();
     },
   };
 }

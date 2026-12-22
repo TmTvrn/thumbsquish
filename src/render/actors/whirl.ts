@@ -99,7 +99,7 @@ export class WhirlArt implements FishArt {
     }
     smoothClosed(g, pts);
     if (rim) {
-      g.fill(0xffffff).stroke({ width: RIM_W + 1, color: 0xffffff, join: 'round' });
+      g.fill(0xffffff).stroke({ width: RIM_W, color: 0xffffff, join: 'round' });
       return;
     }
     g.fill(radial(q(pale, 8))).stroke({ width: 3.3, color: mix(C.ink, 0x6a3a48, pale * 0.4), join: 'round' });

@@ -200,53 +200,29 @@ export function pushPuff(p: Particles, pos: Vec2, dir: Dir): void {
 const INK = 0x0d1b26;
 
 /**
- * Fish squished on the front of a bubble: a comic "pow" starburst with an ink
- * outline, an ink + fish-colour splash thrown sideways off the bubble's nose,
- * water droplets and a soft coloured ring (the crisp rings are vector rings,
- * fx/index.ts). Everything grows with the chain step. `dark` (abyss / wreck
- * floors) adds a big pool of light so it reads from across the arena.
+ * Fish squished on the front of a bubble: a splash of ink and fish colour
+ * thrown sideways off the bubble's nose, and water droplets. It grows with the
+ * chain step; fx/index.ts adds the one crisp ring. Nothing covers the catch.
  */
-/**
- * `finale`: the Abyssal Finale's heavier kill: the POW sits well behind the
- * bubble's travel and every ring starts outside the bubble (thin and faint
- * where it sweeps the flattened fish), so the catch itself stays readable.
- */
-export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: number, dark = false, amount = 1, finale = false): void {
+export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: number, dark = false, amount = 1): void {
   const k = Math.max(1, Math.min(6, chain));
-  const s = (1 + 0.17 * (k - 1)) * (dark ? 1.3 : 1);
-  const x = pos.x;
-  const y = pos.y;
+  const s = 1 + 0.17 * (k - 1);
+  const { x, y } = pos;
   const side = { x: -dir.y, y: dir.x };
-  const hot = finale ? 0xffd23a : k >= 4 ? 0xffb0e8 : k >= 3 ? 0xffd27a : k >= 2 ? 0xfff0a0 : 0xffffff;
-  // POW: ink silhouette under a bright starburst, gone in a blink. It stays
-  // small and sits a little behind the catch point (the bubble carries the
-  // flattened fish forwards), so the squished fish reads right after the hit;
-  // the size of the moment lives in the rings, the splash and the flash.
-  const rot = rand(0, TAU);
-  const powLife = (0.1 + 0.012 * k) * (finale ? 1.9 : 1);
-  const powS = (0.6 + 0.05 * k) * (finale ? 1.25 : 1);
-  const back = finale ? 38 : 10;
-  const px = x - dir.x * back;
-  const py = y - dir.y * back;
-  p.emit({ frame: 'pow', x: px, y: py, life: powLife, s0: 0.4, s1: powS * 1.14, ease: 'out', rot, color: INK, alpha: 0.85, fade: 'end' });
-  p.emit({ frame: 'pow', x: px, y: py, life: powLife, s0: 0.4, s1: powS, ease: 'out', rot, color: hot, alpha: 1, fade: 'end' });
-  // Splash: blobs of ink and fish colour spray out sideways off the bubble's nose and forwards.
-  const nBlob = Math.round((10 + k * 4) * amount * (dark ? 1.3 : 1));
-  for (let i = 0; i < nBlob; i++) {
+  const blob = dark ? lighten(color, 0.25) : color;
+  for (let i = 0, n = Math.round((10 + k * 4) * amount); i < n; i++) {
     const sd = i % 2 === 0 ? 1 : -1;
     const fwd = rand(-40, 160);
     const v = rand(140, 340) * s;
-    const ink = i % 3 === 0;
+    const ink = !dark && i % 4 === 0;
     const sz = rand(0.3, 0.62) * (ink ? 0.85 : 1) * Math.sqrt(s);
     p.emit({
       frame: 'dot', x: x + dir.x * 8, y: y + dir.y * 8,
       vx: side.x * sd * v + dir.x * fwd + rand(-40, 40), vy: side.y * sd * v + dir.y * fwd + rand(-40, 40),
-      ay: 160, drag: 5, life: rand(0.42, 0.7), s0: sz, s1: sz * 0.35, color: ink ? INK : color, fade: 'late',
+      ay: 160, drag: 5, life: rand(0.42, 0.7), s0: sz, s1: sz * 0.35, color: ink ? INK : blob, fade: 'late',
     });
   }
-  // Water droplets (stretched, bright): they read on dark floors where ink does not.
-  const nDrop = Math.round((8 + k * 2) * amount);
-  for (let i = 0; i < nDrop; i++) {
+  for (let i = 0, n = Math.round((7 + k * 2) * amount); i < n; i++) {
     const a = rand(0, TAU);
     const v = rand(160, 380) * s;
     p.emit({
@@ -254,24 +230,7 @@ export function squish(p: Particles, pos: Vec2, dir: Dir, color: number, chain: 
       life: rand(0.3, 0.5), s0: rand(0.5, 0.85) * s, s1: 0.12, align: true, stretch: 0.002, color: 0xeefcff, alpha: 0.95, fade: 'fade',
     });
   }
-  sparks(p, x, y, Math.round((6 + k * 2) * amount), 0xfff2c0, [260, 520 * s], { size: 0.6, offset: 14 });
-  // A soft coloured ring (fx/index.ts adds the crisp ink-edged one). Thin on
-  // dark floors, where additive light would wash out the fish it sweeps over.
-  if (finale) ring(p, px, py, 40, (48 + k * 10) * s * 1.5, color, 0.45, { delay: 0.04, alpha: 0.35 });
-  else ring(p, x, y, 10, (48 + k * 10) * s * 1.35, color, 0.5, { delay: 0.04, thick: !dark, alpha: 0.5 });
-  // A small, quick hot spot behind the catch (a big white flare here would wash the fish out).
-  flare(p, px, py, 12 + k * 3, 0xfff0d0, 0.09, 0.75, 22 + k * 4);
-  stars(p, x, y, Math.round((3 + k) * amount), hot, 14, { speed: 150 * s, size: 0.55 });
-  if (dark) {
-    // Light that reads from anywhere in a dark arena, shaped as rings so the
-    // middle stays dark and the flattened fish keeps its colours (fx/index.ts
-    // adds a wide crisp ring and a tinted screen flash).
-    // (The first races out past the flattened fish before it reads; the second follows later.)
-    ring(p, x, y, finale ? 70 : 60, 170 + k * 16, lighten(color, 0.45), 0.34, { alpha: finale ? 0.55 : 0.95 });
-    ring(p, x, y, finale ? 70 : 50, 240 + k * 22, lighten(color, 0.65), 0.55, { alpha: finale ? 0.4 : 0.6, delay: 0.1 });
-    // A faint pool of light, set back behind the catch (the fish rides away from it).
-    flare(p, x - dir.x * 30, y - dir.y * 30, 50 + k * 6, lighten(color, 0.4), 0.4, 0.16, 130 + k * 14);
-  }
+  if (k >= 3) stars(p, x, y, Math.round((2 + k) * amount), 0xffd27a, 14, { speed: 150 * s, size: 0.55 });
 }
 
 /** The bubble stopped and let go: the fish bursts against whatever stopped it. */
@@ -469,175 +428,6 @@ export function explosion(p: Particles, pos: Vec2, radius: 1 | 2, cells: Readonl
   // (that one is a vector ring drawn by fx/index.ts, see shockRing()).
   ring(p, x, y, reach * 0.5, reach * 2.0, 0xe8fbff, 0.55, { delay: 0.07, alpha: 0.35, add: false });
   airBubbles(p, x, y, q(12 + radius * 8), reach * 0.6, [0.3, 0.8], [1, 1.8]);
-}
-
-/**
- * The Abyssal Finale's kill: a bright gold starburst ringing the catch. Long
- * streaks and twinkles start a body-length out from the squished fish and
- * race outward (so the pancake stays readable), a gold spiked halo ring
- * spins out behind the bubble, and a few late glints hang in the air.
- */
-export function finaleBurst(p: Particles, pos: Vec2, dir: Dir, chain: number, amount = 1): void {
-  const k = Math.max(1, Math.min(6, chain));
-  const x = pos.x - dir.x * 12;
-  const y = pos.y - dir.y * 12;
-  const q = (n: number) => Math.max(1, Math.round(n * amount));
-  // Spokes: evenly spaced long gold streaks (a starburst silhouette in a still frame).
-  const n = q(14 + k * 2);
-  const a0 = rand(0, TAU);
-  for (let i = 0; i < n; i++) {
-    const a = a0 + (TAU * i) / n + rand(-0.08, 0.08);
-    const ca = Math.cos(a), sa = Math.sin(a);
-    const v = rand(520, 820) * (1 + 0.05 * k);
-    const off = 34 + rand(0, 6);
-    p.emit({
-      frame: 'spark', x: x + ca * off, y: y + sa * off, vx: ca * v, vy: sa * v, drag: 3.2,
-      life: rand(0.42, 0.6), s0: rand(1.5, 1.9), s1: 0.4, align: true, stretch: 0.0018,
-      color: i % 3 === 0 ? 0xfff6d0 : 0xffc93a, alpha: 1, fade: 'late', add: true,
-    });
-    // An ink-backed copy every other spoke keeps the burst readable on bright floors.
-    if (i % 2 === 0) {
-      p.emit({
-        frame: 'spark', x: x + ca * (off - 2), y: y + sa * (off - 2), vx: ca * v * 0.97, vy: sa * v * 0.97, drag: 3.2,
-        life: rand(0.36, 0.5), s0: 1.7, s1: 0.5, align: true, stretch: 0.0018, color: 0xffa21c, alpha: 0.95, fade: 'late',
-      });
-    }
-  }
-  // Gold twinkles flung out between the spokes.
-  for (let i = 0, m = q(8 + k); i < m; i++) {
-    const a = rand(0, TAU);
-    const v = rand(220, 420);
-    p.emit({
-      frame: 'star', x: x + Math.cos(a) * 40, y: y + Math.sin(a) * 40, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5,
-      life: rand(0.5, 0.8), s0: rand(0.8, 1.15), s1: 0.2, rot: rand(0, TAU), vr: rand(-6, 6), color: GOLD_HOT, alpha: 1, fade: 'late', add: true,
-    });
-  }
-  // Spiked gold halo: a thick gold ring racing out from just outside the bubble.
-  ring(p, x, y, 46, 150 + k * 18, 0xffc23a, 0.42, { thick: true, alpha: 0.85 });
-  ring(p, x, y, 40, 110 + k * 12, 0xfff2b0, 0.3, { alpha: 0.9, delay: 0.02 });
-  // A warm gold glow pooled behind the bubble (behind the catch, never on it).
-  flare(p, pos.x - dir.x * 44, pos.y - dir.y * 44, 34 + k * 4, 0xffb830, 0.32, 0.5, 70 + k * 8);
-}
-
-const GOLD_HOT = 0xffe27a;
-
-/**
- * Celebration firework: a short rising trail, then a shell of coloured stars
- * that droops as it fades (normal blend, so the colour holds on bright sand
- * as well as in the abyss), thin additive streaks, a small flash and a late
- * white crackle. fx/index.ts adds the crisp coloured ring.
- */
-export function firework(p: Particles, x: number, y: number, color: number, size = 1, amount = 1, rise = 110, climb = 0.32): void {
-  if (climb > 0.06) {
-    // Trail: embers left along the path (emitted now, each appears when the shell passes).
-    const nTrail = Math.max(4, Math.round(10 * amount));
-    for (let i = 0; i < nTrail; i++) {
-      const k = i / nTrail;
-      p.emit({
-        frame: 'dot', x: x + rand(-2, 2), y: y + rise * (1 - k), vx: rand(-12, 12), vy: rand(10, 40), drag: 2,
-        life: rand(0.3, 0.5), delay: climb * k, s0: rand(0.3, 0.45), s1: 0.05, color: lighten(color, 0.3), fade: 'fade',
-      });
-    }
-    p.emit({ frame: 'star', x, y: y + rise, vy: -rise / climb, life: climb, s0: 0.6, s1: 0.8, color: lighten(color, 0.6), fade: 'end', add: true });
-  }
-  // Burst.
-  const d = climb;
-  flare(p, x, y, 18 * size, lighten(color, 0.5), 0.16, 0.7, 46 * size, d);
-  const n = Math.max(10, Math.round(24 * amount * size));
-  const deep = saturate(color);
-  for (let i = 0; i < n; i++) {
-    const a = (TAU * i) / n + rand(-0.06, 0.06);
-    const v = rand(230, 270) * size;
-    // Outer shell: big coloured stars.
-    p.emit({
-      frame: 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 80, drag: 2.2, life: rand(0.95, 1.25), delay: d,
-      s0: rand(1.0, 1.25), s1: 0.25, rot: rand(0, 0.6), vr: rand(-3, 3), color: deep, fade: 'late',
-    });
-    // Inner shell: smaller dots in a lighter tint.
-    if (i % 2 === 0) {
-      p.emit({
-        frame: 'dot', x, y, vx: Math.cos(a + 0.2) * v * 0.6, vy: Math.sin(a + 0.2) * v * 0.6, ay: 70, drag: 2.2, life: rand(0.8, 1.05), delay: d,
-        s0: rand(0.45, 0.6), s1: 0.1, color: lighten(color, 0.45), fade: 'late',
-      });
-      p.emit({
-        frame: 'spark', x, y, vx: Math.cos(a) * v * 1.3, vy: Math.sin(a) * v * 1.3, ay: 60, drag: 3, life: rand(0.3, 0.45), delay: d,
-        s0: 0.55, s1: 0.1, align: true, stretch: 0.0024, color: lighten(color, 0.4), fade: 'fade', add: true,
-      });
-    }
-  }
-  // Glitter: slow coloured flecks that drift down after the shell.
-  for (let i = 0, m = Math.round(8 * amount * size); i < m; i++) {
-    const a = rand(0, TAU);
-    const v = rand(40, 160) * size;
-    p.emit({
-      frame: 'square', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, ay: 90, drag: 2.5, life: rand(1.0, 1.5), delay: d + rand(0, 0.1),
-      s0: rand(0.8, 1.2), s1: 0.5, rot: rand(0, TAU), vr: rand(-10, 10), color: i % 2 ? deep : lighten(color, 0.5), fade: 'late',
-    });
-  }
-  // Crackle: tiny white glints popping where the shell has spread to.
-  for (let i = 0, m = Math.round(10 * amount); i < m; i++) {
-    const a = rand(0, TAU);
-    const r = rand(60, 130) * size;
-    p.emit({
-      frame: 'star', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r + 24, life: rand(0.18, 0.3), delay: d + rand(0.45, 0.85),
-      s0: rand(0.4, 0.65), s1: 0.05, rot: rand(0, 1), color: 0xffffff, fade: 'flash', add: true,
-    });
-  }
-}
-
-/**
- * The blow that clears the round: a star burst and long light streaks fanning
- * out from the last kill, with a hollow core (a ring of light, not a blob) so
- * the kill itself stays visible. `big` is the Abyssal Finale. Emitted into the
- * real-time celebration pool, so it plays at full speed over the slow motion.
- */
-export function finalBlow(p: Particles, x: number, y: number, color: number, big: boolean, amount = 1): void {
-  const q = (n: number) => Math.max(2, Math.round(n * amount));
-  const s = big ? 1.35 : 1;
-  // Long streaks first (they reach furthest), then stars.
-  const nStreak = q(big ? 34 : 22);
-  for (let i = 0; i < nStreak; i++) {
-    const a = (TAU * i) / nStreak + rand(-0.08, 0.08);
-    const v = rand(700, 1250) * s;
-    p.emit({
-      frame: 'spark', x: x + Math.cos(a) * 26, y: y + Math.sin(a) * 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.2,
-      life: rand(0.35, 0.6), s0: rand(0.8, 1.15), s1: 0.15, align: true, stretch: 0.0026, color: i % 3 ? color : 0xffffff, fade: 'fade', add: true,
-    });
-  }
-  const nStar = q(big ? 30 : 18);
-  for (let i = 0; i < nStar; i++) {
-    const a = rand(0, TAU);
-    const v = rand(220, 520) * s;
-    p.emit({
-      frame: 'star', x: x + Math.cos(a) * 20, y: y + Math.sin(a) * 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 60, drag: 2.6,
-      life: rand(0.7, 1.2), s0: rand(0.8, 1.3) * s, s1: 0.1, rot: rand(0, 0.6), vr: rand(-3, 3), color: i % 2 ? color : lighten(color, 0.55), fade: 'late', add: true,
-    });
-  }
-  for (let i = 0, n = q(big ? 26 : 14); i < n; i++) {
-    const a = rand(0, TAU);
-    const v = rand(120, 360) * s;
-    p.emit({
-      frame: 'square', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, ay: 120, drag: 2.2, life: rand(1.0, 1.6),
-      s0: rand(0.9, 1.3), s1: 0.5, rot: rand(0, TAU), vr: rand(-10, 10), color: i % 2 ? color : 0xffffff, fade: 'late',
-    });
-  }
-  // Light: a hollow halo (ring) plus a short, small core.
-  ring(p, x, y, 40, 190 * s, color, 0.5, { thick: true, alpha: 0.45 });
-  ring(p, x, y, 40, 260 * s, 0xffffff, 0.7, { delay: 0.05, alpha: 0.6 });
-  flare(p, x, y, 16 * s, 0xffffff, 0.08, 0.55, 36 * s);
-  flare(p, x, y, 110 * s, color, 0.7, 0.14, 260 * s);
-}
-
-/** Push a colour towards full saturation (same hue), for shapes that must hold colour on bright floors. */
-function saturate(hex: number): number {
-  const r = (hex >> 16) & 255;
-  const g = (hex >> 8) & 255;
-  const b = hex & 255;
-  const mx = Math.max(r, g, b);
-  const mn = Math.min(r, g, b);
-  if (mx - mn < 8) return hex;
-  const k = (v: number) => Math.round(((v - mn) / (mx - mn)) * mx);
-  return (k(r) << 16) | (k(g) << 8) | k(b);
 }
 
 export function lighten(hex: number, k: number): number {

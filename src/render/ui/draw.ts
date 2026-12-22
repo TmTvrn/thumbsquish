@@ -496,23 +496,6 @@ export function fishContext(kind: EnemyKind): GraphicsContext {
   return c;
 }
 
-/** Egg icon (for fish still in their eggs). */
-export function drawEgg(g: Graphics, color: number): Graphics {
-  g.ellipse(0, 1, 12, 14.5)
-    .fill(
-      vgrad([
-        [0, 0xfffbea],
-        [1, 0xe6dcbc],
-      ]),
-    )
-    .stroke({ width: 2, color: UI.ink });
-  g.circle(-4, -3, 2.6).fill({ color, alpha: 0.9 });
-  g.circle(4, 4, 2.2).fill({ color, alpha: 0.9 });
-  g.circle(3, -6, 1.6).fill({ color, alpha: 0.9 });
-  g.ellipse(-4, -6, 3, 4).fill({ color: 0xffffff, alpha: 0.7 });
-  return g;
-}
-
 /** Speaker glyph (on or muted), ~26 px. */
 export function drawSpeaker(g: Graphics, muted: boolean, color: number = UI.foam): Graphics {
   g.clear();
@@ -538,38 +521,6 @@ export function bubble(g: Graphics, x: number, y: number, r: number, tint = 0xbf
 
 export { rgba };
 
-let bandTex: Texture | null = null;
-/**
- * White soft band (alpha fades to 0 at all four edges, smooth in both axes),
- * generated once on a 2D canvas. Tint it and stretch it for banner ribbons.
- */
-export function softBandTexture(): Texture {
-  if (bandTex) return bandTex;
-  const w = 512;
-  const h = 128;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d')!;
-  const v = g.createLinearGradient(0, 0, 0, h);
-  v.addColorStop(0, 'rgba(255,255,255,0)');
-  v.addColorStop(0.22, 'rgba(255,255,255,1)');
-  v.addColorStop(0.78, 'rgba(255,255,255,1)');
-  v.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = v;
-  g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'destination-in';
-  const hz = g.createLinearGradient(0, 0, w, 0);
-  hz.addColorStop(0, 'rgba(255,255,255,0)');
-  hz.addColorStop(0.18, 'rgba(255,255,255,1)');
-  hz.addColorStop(0.82, 'rgba(255,255,255,1)');
-  hz.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = hz;
-  g.fillRect(0, 0, w, h);
-  bandTex = Texture.from(c);
-  return bandTex;
-}
-
 let discTex: Texture | null = null;
 /**
  * White radial soft disc (opaque centre easing to transparent at the rim),
@@ -593,32 +544,4 @@ export function softDiscTexture(): Texture {
   g.fillRect(0, 0, s, s);
   discTex = Texture.from(c);
   return discTex;
-}
-
-let holeTex: Texture | null = null;
-/**
- * The inverse of softDiscTexture: transparent in the middle, opaque white at
- * the edge (a soft spotlight hole). Tint it and ring it with plain rects to
- * dim a whole area except around one point.
- */
-export function spotHoleTexture(): Texture {
-  if (holeTex) return holeTex;
-  const s = 256;
-  const c = document.createElement('canvas');
-  c.width = s;
-  c.height = s;
-  const g = c.getContext('2d')!;
-  const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  for (let i = 0; i <= 10; i++) {
-    const t = i / 10;
-    // Clear core to ~45 % of the radius, then a smooth ramp to opaque.
-    const k = Math.min(1, Math.max(0, (t - 0.45) / 0.5));
-    const a = k * k * (3 - 2 * k);
-    r.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`);
-  }
-  g.fillStyle = r;
-  // Past the radius the last stop holds, so the corners are opaque too.
-  g.fillRect(0, 0, s, s);
-  holeTex = Texture.from(c);
-  return holeTex;
 }

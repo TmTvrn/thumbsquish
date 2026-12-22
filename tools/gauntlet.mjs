@@ -101,7 +101,7 @@ const SCENARIOS = [
   {
     id: '02',
     name: 'gameplay',
-    what: 'Round 2 (Coral Reef) mid-play in a real game with the bot as the player: 0.1 s after a bubble starts moving once 2+ fish swim.',
+    what: 'Round 2 (Tidepool Commons) mid-play in a real game with the bot as the player: 0.1 s after a bubble starts moving once 2+ fish swim.',
     query: 'round=2&autoplay=1&seed=11&cards=0',
     async run(page) {
       await realGame(page);
@@ -149,7 +149,7 @@ const SCENARIOS = [
   {
     id: '06',
     name: 'finale_climax',
-    what: 'Round 8 (Abyssal Finale) in a real game with the bot as the player: 0.1 s after the first squish, blast or kill once 3+ fish swim (else at 45 s).',
+    what: 'Round 8 (Rock Bottom) in a real game with the bot as the player: 0.1 s after the first squish, blast or kill once 3+ fish swim (else at 45 s).',
     query: 'round=8&autoplay=1&seed=3&cards=0',
     async run(page) {
       await realGame(page);
@@ -224,7 +224,7 @@ const SCENARIOS = [
   {
     id: '11',
     name: 'hurry',
-    what: 'Round 5 (Rebound Reef) in a real game with the bot as the player; staged: after 8 s the time bonus is drained to 0, which starts HURRY. 1.5 s after hurryStart.',
+    what: 'Round 5 (Ricochet Wreck) in a real game with the bot as the player; staged: after 8 s the time bonus is drained to 0, which starts HURRY. 1.5 s after hurryStart.',
     query: 'round=5&autoplay=1&seed=5&cards=0',
     async run(page) {
       await realGame(page);
@@ -240,12 +240,25 @@ const SCENARIOS = [
   {
     id: '12',
     name: 'finale_clear',
-    what: 'Round 8 (Abyssal Finale) in a real game with the bot as the player: 0.35 s of real time after the last fish goes down and the finale is cleared (the climax beat). The sim is held in hit-stop slow motion then, so sim phaseT still reads 0.',
+    what: 'Round 8 (Rock Bottom) in a real game with the bot as the player: 0.35 s of real time after the last fish goes down and the finale is cleared (the climax beat). The sim is held in hit-stop slow motion then, so sim phaseT still reads 0.',
     query: 'round=8&autoplay=1&seed=3&cards=0',
     async run(page) {
       await realGame(page);
       const t = await until(page, `(g) => g.state.round === 8 && g.state.phase === 'clear'`, 240, 30);
       await step(page, 0.35);
+      return { waitedS: t };
+    },
+  },
+  {
+    id: '13',
+    name: 'ending',
+    what: 'The ending after Rock Bottom, 2.5 s after it opens; staged: the last board is emptied so the round clears at once.',
+    query: 'round=8&autoplay=1&seed=3&cards=0',
+    async run(page) {
+      await realGame(page);
+      await page.evaluate(() => window.__game.game.stage({ round: 8, cells: [], active: 0 }));
+      const t = await until(page, `(g) => g.mode === 'ending'`, 10, 60);
+      await step(page, 2.5);
       return { waitedS: t };
     },
   },

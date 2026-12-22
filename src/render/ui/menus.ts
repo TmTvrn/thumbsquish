@@ -1,7 +1,7 @@
 /**
- * src/render/ui/menus.ts — pause menu and game-over screen (overlays layer).
+ * src/render/ui/menus.ts — pause menu, game-over screen and the ending (overlays layer).
  *
- * Owner: ui agent. zIndex: pause 600, game over 700. Each screen sets
+ * Owner: ui agent. zIndex: pause 600, game over and ending 700. Each screen sets
  * eventMode 'static' only while visible.
  */
 
@@ -11,9 +11,10 @@ import { GAME_OVER_INPUT_DELAY } from '../../sim/constants';
 import type { GameState } from '../../sim/types';
 import type { RenderContext } from '../context';
 import { Button } from './button';
+import { fmtDepth } from './announce';
 import { drawSpeaker, glass, mixHex, softDiscTexture } from './draw';
 import { Sparks } from './sparks';
-import { ARENA, type TextKit, UI, clamp01, easeOutBack, easeOutCubic, fmt, mix, setText, textStyle, vgrad } from './theme';
+import { type TextKit, UI, clamp01, easeOutBack, easeOutCubic, fmt, setText, textStyle, vgrad } from './theme';
 
 export interface Screen {
   update(dt: number, s: Readonly<GameState>, app: AppView): void;
@@ -108,7 +109,7 @@ export function createPause(ctx: RenderContext, kit: TextKit): Screen {
   titleRoot.y = -H / 2 + 62;
   card.addChild(titleRoot);
   const title = glyphs(kit, 'PAUSED', 66, 0x9fe8ff, titleRoot);
-  const info = kit.make('', { size: 15, weight: '600', fill: UI.muted, stroke: null, shadow: false, spacing: 1.5 });
+  const info = kit.make('', { size: 17, weight: '600', fill: UI.muted, stroke: null, shadow: false });
   info.y = -H / 2 + 116;
   card.addChild(info);
 
@@ -150,7 +151,7 @@ export function createPause(ctx: RenderContext, kit: TextKit): Screen {
         gl.t.y = Math.sin(time * 2.4 + i * 0.6) * 3;
         gl.t.rotation = Math.sin(time * 1.8 + i) * 0.03;
       });
-      setText(info, `ROUND ${s.round} · ${s.roundName.toUpperCase()} · ${fmt(s.score)} PTS`);
+      setText(info, `${s.roundName}  ·  ${fmtDepth(s.round)}`);
       sound.setLabel(app.muted ? 'SOUND: OFF' : 'SOUND: ON');
       for (const b of buttons) b.showKey(!app.touch);
       if (speakerMuted !== app.muted) {
@@ -168,7 +169,45 @@ export function createPause(ctx: RenderContext, kit: TextKit): Screen {
   };
 }
 
-// ------------------------------------------------------------------ game over
+// ------------------------------------------------------------------ results
+
+const plural = (n: number, one: string, many: string) => `${fmt(n)} ${n === 1 ? one : many}`;
+
+/** Fades and slides a set of rows in, one after another. */
+function cascade(items: Container[], t: number, start: number, gap = 0.12): void {
+  items.forEach((c, i) => {
+    const k = easeOutCubic(clamp01((t - start - i * gap) / 0.35));
+    c.alpha = k;
+    c.pivot.y = (k - 1) * 18;
+  });
+}
+
+interface ResultButtons {
+  root: Container;
+  update(dt: number, t: number, app: AppView): void;
+}
+
+/** One big way on (SPACE) and a small way out (Q), live after the input delay. */
+function resultButtons(kit: TextKit, y: number, on: { label: string; tap: () => void }, out: () => void): ResultButtons {
+  const root = new Container();
+  const main = new Button(kit, { label: on.label, key: 'SPACE', w: 300, h: 64, primary: true, onTap: on.tap });
+  const quit = new Button(kit, { label: 'SURFACE', key: 'Q', w: 190, h: 50, color: 0x3a6278, size: 18, onTap: out });
+  main.root.position.set(640 - 105, y);
+  quit.root.position.set(640 + 160, y);
+  root.addChild(quit.root, main.root);
+  return {
+    root,
+    update(dt, t, app) {
+      main.showKey(!app.touch);
+      quit.showKey(!app.touch);
+      const k = clamp01((t - GAME_OVER_INPUT_DELAY + 0.1) / 0.3);
+      root.alpha = k;
+      root.y = (1 - easeOutCubic(k)) * 20;
+      main.update(dt, 0.02 * (0.5 + 0.5 * Math.sin(t * 4)));
+      quit.update(dt, 0);
+    },
+  };
+}
 
 export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   const root = new Container({ label: 'ui.gameOver' });
@@ -176,203 +215,126 @@ export function createGameOver(ctx: RenderContext, kit: TextKit): Screen {
   root.visible = false;
   root.eventMode = 'none';
   ctx.layers.overlays.addChild(root);
-  const scrim = new Scrim(ctx, 0.78, 0.6, 0.85);
+  const scrim = new Scrim(ctx, 0.86, 0.78, 0.9);
   scrim.g.eventMode = 'static';
-  root.addChild(scrim.g);
-  // NEW BEST celebration layers: confetti and a gold sunburst live BEHIND the
-  // title, panel and buttons; the only sparks in front fly sideways off the
-  // ribbon's tails, where there is no text.
-  // Confetti stays inside the arena and above the buttons: it never flies
-  // over the side panels or the PLAY AGAIN / TITLE SCREEN row.
-  const confetti = new Sparks();
-  const confettiMask = new Graphics().rect(ARENA.x, ARENA.y, ARENA.w, 528 - ARENA.y).fill({ color: 0xffffff });
-  confetti.root.mask = confettiMask;
-  root.addChild(confettiMask, confetti.root);
-  const sunburst = new Container();
-  {
-    const mk = (color: number, n: number, r: number, alpha: number, w: number) => {
-      const g = new Graphics();
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        g.poly([0, 0, Math.cos(a - w) * r, Math.sin(a - w) * r, Math.cos(a + w) * r, Math.sin(a + w) * r]).fill({ color, alpha });
-      }
-      return g;
-    };
-    const b = mk(0xffffff, 22, 400, 0.05, 0.03);
-    b.rotation = Math.PI / 22;
-    sunburst.addChild(mk(UI.gold, 22, 560, 0.12, 0.045), b);
-  }
-  // Rays fade out radially (soft disc alpha mask on a still wrapper).
-  const sunWrap = new Container();
-  sunWrap.position.set(640, 464);
-  const sunMask = new Sprite(softDiscTexture());
-  sunMask.anchor.set(0.5);
-  sunMask.width = 1200;
-  sunMask.height = 760;
-  sunWrap.addChild(sunburst, sunMask);
-  sunWrap.mask = sunMask;
-  sunWrap.visible = sunburst.visible = false;
-  // A soft warm glow under the rays so the light reads as coming from the ribbon.
-  const sunGlow = new Sprite(softDiscTexture());
-  sunGlow.anchor.set(0.5);
-  sunGlow.width = 820;
-  sunGlow.height = 440;
-  sunGlow.tint = UI.gold;
-  sunGlow.position.copyFrom(sunWrap.position);
-  sunGlow.visible = false;
-  root.addChild(sunGlow, sunWrap);
-  const flair = new Sparks();
-
   const titleRoot = new Container();
   titleRoot.position.set(640, 170);
-  root.addChild(titleRoot);
-  const title = glyphs(kit, 'GAME OVER', 104, 0xff7a62, titleRoot);
-
-  const panel = new Container();
-  panel.position.set(640, 388);
-  root.addChild(panel);
-  const PW = 520;
-  const PH = 236;
-  const pg = new Graphics();
-  glass(pg, -PW / 2, -PH / 2, PW, PH, { r: 28, seed: 31 });
-  panel.addChild(pg);
-  const lbl = kit.label('FINAL SCORE', 15);
-  lbl.y = -PH / 2 + 34;
-  const score = kit.make('0', { size: 72, strokeW: 9, fill: vgrad([[0, 0xffffff], [0.6, 0xd9f6ff], [1, 0x8fd8ee]]) });
-  score.y = -PH / 2 + 92;
-  const reached = kit.make('', { size: 17, weight: '600', fill: UI.muted, stroke: null, shadow: false });
-  reached.y = -PH / 2 + 146;
-  // Best line: either a NEW BEST ribbon or the standing best.
-  const bestRoot = new Container();
-  bestRoot.y = PH / 2 - 42;
-  const ribbon = new Graphics();
-  {
-    const w = 300;
-    const h = 46;
-    ribbon.poly([-w / 2 - 26, -h / 2 + 6, -w / 2, -h / 2 + 6, -w / 2, h / 2 + 6, -w / 2 - 26, h / 2 + 6, -w / 2 - 12, 6]).fill({ color: 0xb8731c });
-    ribbon.poly([w / 2 + 26, -h / 2 + 6, w / 2, -h / 2 + 6, w / 2, h / 2 + 6, w / 2 + 26, h / 2 + 6, w / 2 + 12, 6]).fill({ color: 0xb8731c });
-    ribbon.roundRect(-w / 2, -h / 2, w, h, 8).fill(vgrad([[0, 0xffe599], [0.5, UI.gold], [1, 0xf09a2a]])).stroke({ width: 2.5, color: UI.ink });
-    ribbon.roundRect(-w / 2 + 6, -h / 2 + 4, w - 12, h * 0.35, 5).fill({ color: 0xffffff, alpha: 0.35 });
-  }
-  const newBest = kit.make('NEW BEST!', { size: 30, strokeW: 5 });
-  newBest.y = -1;
-  const bestLine = kit.make('', { size: 20, strokeW: 4 });
-  bestLine.tint = UI.gold;
-  bestRoot.addChild(ribbon, newBest, bestLine);
-  panel.addChild(lbl, score, reached, bestRoot);
-
-  // SPACE / Enter / pad Start continue to the title, so that is the primary
-  // (highlighted, pulsing) button; PLAY AGAIN shows R, the restart key.
-  const toTitle = new Button(kit, { label: 'TITLE SCREEN', key: 'SPACE', w: 290, h: 60, primary: true, onTap: () => ctx.commands.quitToTitle() });
-  const again = new Button(kit, { label: 'PLAY AGAIN', key: 'R', w: 230, h: 54, color: 0x2b8fae, size: 21, onTap: () => ctx.commands.start() });
-  toTitle.root.position.set(640 - 128, 568);
-  again.root.position.set(640 + 148, 568);
-  root.addChild(again.root, toTitle.root);
-  root.addChild(flair.root);
-  const CONFETTI = [0xff5d73, 0xffa142, 0xffe04f, 0x5ee07a, 0x54b6ff, 0xd59bff, 0xffffff];
-  /** A burst of paper up and out of both NEW BEST ribbon tails (behind the panel). */
-  const puff = (n: number, k: number) => {
-    const y = panel.y + bestRoot.y + 4;
-    for (const sgn of [-1, 1]) {
-      const angle = sgn < 0 ? -Math.PI + 0.75 : -0.75;
-      confetti.emit(640 + sgn * 176, y, { count: n, color: CONFETTI, shape: 'confetti', speed: [260 * k, 560 * k], angle, spread: 0.9, life: [1.1, 1.7], size: [0.85, 1.35], gravity: 520, drag: 1.4 });
-      confetti.emit(640 + sgn * 176, y, { count: Math.max(1, Math.round(n / 5)), color: CONFETTI, shape: 'streamer', speed: [240 * k, 480 * k], angle, spread: 0.7, life: [1.2, 1.8], size: [0.9, 1.3], gravity: 460, drag: 1.3 });
-    }
-  };
-
-  let wasOn = false;
-  let time = 0;
-  let celebrated = false;
-  let confettiT = 0;
+  const title = glyphs(kit, 'GAME OVER', 88, 0xff8a72, titleRoot);
+  const score = kit.make('0', { size: 104, strokeW: 12 });
+  score.position.set(640, 312);
+  const best = kit.make('', { size: 26, weight: '600', strokeW: 5, shadow: false });
+  best.position.set(640, 394);
+  const how = kit.make('', { size: 20, weight: '500', fill: UI.muted, stroke: null, shadow: false });
+  how.position.set(640, 436);
+  const buttons = resultButtons(kit, 548, { label: 'DIVE AGAIN', tap: () => ctx.commands.start() }, () => ctx.commands.quitToTitle());
+  root.addChild(scrim.g, titleRoot, score, best, how, buttons.root);
 
   return {
     update(dt, s, app) {
       const on = app.mode === 'over';
-      if (on !== wasOn) {
-        wasOn = on;
-        root.visible = on;
-        root.eventMode = 'none';
-        celebrated = false;
-        confettiT = 0;
-        confetti.clear();
-        flair.clear();
-        sunWrap.visible = sunburst.visible = sunGlow.visible = false;
-      }
+      root.visible = on;
       if (!on) return;
-      time += dt;
-      scrim.sync();
       const t = app.modeT;
-      scrim.g.alpha = clamp01(t / 0.6);
-      const ready = t > GAME_OVER_INPUT_DELAY;
-      root.eventMode = ready ? 'static' : 'none';
-
+      root.eventMode = t > GAME_OVER_INPUT_DELAY ? 'static' : 'none';
+      scrim.sync();
+      scrim.g.alpha = clamp01(t / 0.5);
       title.forEach((gl, i) => {
-        const lt = t - 0.1 - i * 0.06;
-        const k = clamp01(lt / 0.45);
-        const drop = (1 - easeOutBack(k, 2.4)) * -120;
-        gl.t.y = drop + Math.sin(time * 2.2 + i * 0.5) * 4 * clamp01(lt - 0.5);
-        gl.t.alpha = clamp01(lt / 0.1);
-        gl.t.rotation = (1 - k) * (i % 2 ? 0.4 : -0.4) + Math.sin(time * 1.7 + i) * 0.03;
+        const k = clamp01((t - 0.05 - i * 0.04) / 0.4);
+        gl.t.y = (1 - easeOutBack(k, 2)) * -70;
+        gl.t.alpha = clamp01(k * 4);
       });
-
-      const pk = clamp01((t - 0.55) / 0.4);
-      panel.alpha = pk;
-      panel.scale.set(0.9 + 0.1 * easeOutBack(pk));
-      const roll = easeOutCubic(clamp01((t - 0.75) / 1.3));
-      setText(score, fmt(s.score * roll));
-      score.scale.set(1 + (roll < 1 ? 0.02 * Math.sin(time * 40) : 0));
-      setText(reached, `Reached round ${s.round} · ${s.roundName}`);
-      const best = Math.max(app.hiScore, s.score);
+      setText(score, fmt(s.score));
       const isNew = app.newBest && s.score > 0;
-      ribbon.visible = newBest.visible = isNew;
-      bestLine.visible = !isNew;
-      // Nothing banked yet (no points this game or ever): an encouraging line, not "BEST 0".
-      const none = best <= 0;
-      setText(bestLine, none ? 'Squish a fish to set a best!' : `BEST  ${fmt(best)}`);
-      bestLine.tint = none ? UI.muted : UI.gold;
-      const bk = clamp01((t - 2.05) / 0.35);
-      bestRoot.alpha = bk;
-      bestRoot.scale.set(isNew ? 0.6 + 0.4 * easeOutBack(bk, 3) : 1);
-      sunWrap.visible = sunburst.visible = sunGlow.visible = isNew && bk > 0;
-      if (isNew) {
-        bestRoot.rotation = Math.sin(time * 3) * 0.025;
-        newBest.tint = mix(0xffffff, 0xfff3c4, 0.5 + 0.5 * Math.sin(time * 8));
-        const lowQ = ctx.getApp().quality === 'low';
-        if (bk > 0 && !celebrated) {
-          celebrated = true;
-          // Sideways bursts off the ribbon tails (clear of every line of text).
-          for (const sgn of [-1, 1]) {
-            flair.emit(640 + sgn * 182, panel.y + bestRoot.y + 4, { count: lowQ ? 8 : 18, color: [UI.gold, 0xffffff, 0xffa142], shape: 'star', speed: [200, 480], angle: sgn < 0 ? Math.PI : 0, spread: 0.8, life: [0.45, 0.9], size: [0.6, 1.3], drag: 2.6 });
-          }
-          puff(lowQ ? 14 : 34, 1);
-        }
-        // Rate-based puffs off the ribbon tails while the screen is up: the
-        // paper stays around the NEW BEST ribbon (masked above the buttons).
-        if (bk > 0) {
-          confettiT += dt;
-          if (confettiT >= 1.1) {
-            confettiT -= 1.1;
-            puff(lowQ ? 5 : 12, 0.7);
-          }
-        }
-        sunburst.rotation += dt * 0.2;
-        sunburst.alpha = clamp01(bk * 1.5) * (0.85 + 0.15 * Math.sin(time * 3));
-        sunburst.scale.set(0.6 + 0.4 * easeOutBack(bk, 1.6));
-        sunGlow.alpha = 0.24 * clamp01(bk * 1.5) * (0.85 + 0.15 * Math.sin(time * 2.2));
-      }
-
-      toTitle.showKey(!app.touch);
-      again.showKey(!app.touch);
-      const btk = clamp01((t - GAME_OVER_INPUT_DELAY) / 0.35);
-      for (const [i, b] of [toTitle, again].entries()) {
-        const k = clamp01(btk - i * 0.15);
-        b.root.alpha = k;
-        b.root.y = 568 + (1 - easeOutCubic(k)) * 26;
-        b.update(dt, i === 0 ? 0.03 * (0.5 + 0.5 * Math.sin(time * 4.2)) : 0);
-      }
-      confetti.update(dt);
-      flair.update(dt);
+      setText(best, isNew ? 'New best!' : app.hiScore > 0 ? `Best ${fmt(app.hiScore)}` : 'Squish a fish to get on the board');
+      best.tint = isNew ? UI.gold : UI.foam;
+      setText(how, `${fmtDepth(s.round)} down, in ${s.roundName}  ·  ${plural(app.run.fish, 'fish', 'fish')}`);
+      cascade([score, best, how], t, 0.35);
+      if (isNew) best.scale.set(1 + 0.04 * Math.sin(t * 5));
+      else best.scale.set(1);
+      buttons.update(dt, t, app);
     },
   };
 }
 
+/** Rock Bottom is cleared: the dive is done. The sim waits; diving on is a choice. */
+export function createEnding(ctx: RenderContext, kit: TextKit): Screen {
+  const root = new Container({ label: 'ui.ending' });
+  root.zIndex = 700;
+  root.visible = false;
+  root.eventMode = 'none';
+  ctx.layers.overlays.addChild(root);
+  const scrim = new Scrim(ctx, 0.93, 0.86, 0.97);
+  scrim.g.eventMode = 'static';
+  const bubbles = new Sparks();
+
+  // Clawd in his own bubble, glowing at the bottom of everything.
+  const hero = new Container();
+  hero.position.set(356, 372);
+  const glow = new Sprite(softDiscTexture());
+  glow.anchor.set(0.5);
+  glow.width = glow.height = 620;
+  glow.tint = 0x2fd8cf;
+  glow.alpha = 0.3;
+  const face = new Sprite();
+  face.anchor.set(0.5);
+  void ctx.assets.get('portrait_clawd').then((tex) => {
+    if (!tex) return;
+    face.texture = tex;
+    face.scale.set(250 / Math.max(tex.width, tex.height));
+  });
+  const ball = new Graphics();
+  ball.circle(0, 0, 188).fill({ color: 0x9ffcf2, alpha: 0.07 }).stroke({ width: 9, color: 0x9ffcf2, alpha: 0.16 });
+  ball.circle(0, 0, 190).stroke({ width: 2.5, color: 0xdffffb, alpha: 0.85 });
+  ball.ellipse(-92, -108, 46, 20).fill({ color: 0xffffff, alpha: 0.5 });
+  ball.circle(-138, -58, 9).fill({ color: 0xffffff, alpha: 0.45 });
+  ball.moveTo(Math.cos(0.35) * 172, Math.sin(0.35) * 172).arc(0, 0, 172, 0.35, 1.05).stroke({ width: 5, color: 0xffffff, alpha: 0.3, cap: 'round' });
+  hero.addChild(glow, face, ball);
+
+  const X = 604;
+  const left = (text: string, size: number, y: number, o: { fill?: number; weight?: '500' | '600' | '700'; plain?: boolean } = {}): Text => {
+    const t = kit.make(text, { size, weight: o.weight ?? '700', fill: o.fill ?? UI.white, stroke: o.plain ? null : undefined, shadow: !o.plain, anchor: [0, 0.5] });
+    t.position.set(X, y);
+    return t;
+  };
+  const head = left('Rock Bottom!', 82, 212, { fill: UI.gold });
+  const line = left('1,000 metres down. Nowhere to go but up.', 23, 280, { fill: 0xc9edf3, weight: '500', plain: true });
+  const score = left('0', 64, 362);
+  const best = left('', 21, 408, { weight: '600', plain: true });
+  const stats = left('', 21, 452, { fill: 0xc9edf3, weight: '500', plain: true });
+  const buttons = resultButtons(kit, 560, { label: 'NEXT DIVE', tap: () => ctx.commands.resume() }, () => ctx.commands.quitToTitle());
+  buttons.root.x = 218;
+  root.addChild(scrim.g, bubbles.root, hero, head, line, score, best, stats, buttons.root);
+  let drip = 0;
+
+  return {
+    update(dt, s, app) {
+      const on = app.mode === 'ending';
+      if (root.visible && !on) bubbles.clear();
+      root.visible = on;
+      if (!on) return;
+      const t = app.modeT;
+      root.eventMode = t > GAME_OVER_INPUT_DELAY ? 'static' : 'none';
+      scrim.sync();
+      root.alpha = clamp01(t / 0.5);
+      const k = easeOutBack(clamp01((t - 0.1) / 0.7), 1.3);
+      hero.scale.set(0.7 + 0.3 * k);
+      hero.y = 372 + Math.sin(t * 1.3) * 10;
+      face.rotation = Math.sin(t * 0.9) * 0.06;
+      setText(line, `${fmtDepth(s.round)}etres down. Nowhere to go but up.`);
+      setText(score, fmt(s.score));
+      setText(best, app.newBest ? 'New best!' : `Best ${fmt(app.hiScore)}`);
+      best.tint = app.newBest ? UI.gold : UI.muted;
+      const chain = app.run.bestChain;
+      setText(stats, `${plural(app.run.fish, 'fish', 'fish')} sent packing${chain > 1 ? `  ·  best push: ${chain} at once` : ''}`);
+      cascade([head, line, score, best, stats], t, 0.4, 0.16);
+      buttons.update(dt, t - 0.6, app);
+      drip += dt * 7;
+      while (drip > 1) {
+        drip--;
+        const v = ctx.view.visible;
+        bubbles.emit(v.x + Math.random() * v.w, v.y + v.h + 20, { count: 1, color: 0x9ff2ee, shape: 'bubble', speed: [60, 150], angle: -Math.PI / 2, spread: 0.3, life: [4, 7], size: [0.3, 1.3], drag: 0.05 });
+      }
+      bubbles.update(dt);
+    },
+  };
+}

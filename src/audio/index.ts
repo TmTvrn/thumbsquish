@@ -48,7 +48,7 @@
  */
 
 import type { AppEvent, AppMode, AppView } from '../app/types';
-import { FIELD_W, biomeForRound } from '../sim/constants';
+import { FIELD_W, ROUND_COUNT, biomeForRound } from '../sim/constants';
 import type { Emitter, SimEvent } from '../sim/events';
 import type { GameState, Vec2 } from '../sim/types';
 import { AudioEngine } from './engine';
@@ -343,7 +343,7 @@ export function createAudio(opts: AudioOptions): AudioManager {
   // -------------------------------------------------------------- app events
   opts.appEvents.on('mode', (e) => {
     mode = e.mode;
-    if (e.mode === 'play' && (e.prev === 'title' || e.prev === 'over' || e.prev === 'pause')) {
+    if (e.mode === 'play' && (e.prev !== 'boot' && e.prev !== 'play')) {
       if (e.prev === 'pause' && !restarting) eng.play('resume');
       else if (restarting) eng.play('select');
       else eng.play('ui_confirm');
@@ -352,7 +352,7 @@ export function createAudio(opts: AudioOptions): AudioManager {
       introPending = false;
     } else if (e.mode === 'pause') {
       eng.play('pause');
-    } else if (e.mode === 'title' && (e.prev === 'over' || e.prev === 'pause')) {
+    } else if (e.mode === 'title' && (e.prev === 'over' || e.prev === 'pause' || e.prev === 'ending')) {
       eng.stopAll(0.1);
       eng.play('ui_back');
     }
@@ -393,6 +393,7 @@ export function createAudio(opts: AudioOptions): AudioManager {
     if (forced !== undefined) return forced;
     switch (app.mode) {
       case 'title':
+      case 'ending':
         return 'title';
       case 'play':
       case 'pause':
@@ -422,12 +423,14 @@ export function createAudio(opts: AudioOptions): AudioManager {
       case 'play':
         add(st.biome);
         if (st.phase === 'clear') add(biomeForRound(st.round + 1));
+        if (st.phase === 'clear' && st.round % ROUND_COUNT === 0) add('title');
         break;
       case 'pause':
         // (the title loop is decoded on quit: its 1.2 s fade-in hides the wait)
         add(st.biome);
         break;
       case 'over':
+      case 'ending':
         add('title');
         add(startBiome);
         break;

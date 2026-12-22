@@ -67,16 +67,10 @@ export const clamp = (x: number, a: number, b: number): number => (x < a ? a : x
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const easeOutCubic = (x: number): number => 1 - Math.pow(1 - clamp01(x), 3);
 export const easeInCubic = (x: number): number => Math.pow(clamp01(x), 3);
-export const easeOutExpo = (x: number): number => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp01(x)));
 export const easeInOutSine = (x: number): number => -(Math.cos(Math.PI * clamp01(x)) - 1) / 2;
 export function easeOutBack(x: number, s = 1.9): number {
   const t = clamp01(x) - 1;
   return 1 + (s + 1) * t * t * t + s * t * t;
-}
-export function easeOutElastic(x: number): number {
-  const t = clamp01(x);
-  if (t === 0 || t === 1) return t;
-  return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1;
 }
 /** Frame-rate independent exponential approach. */
 export function damp(current: number, target: number, rate: number, dt: number): number {
@@ -153,9 +147,6 @@ export function vgrad(stops: Array<[number, number, number?]>): FillGradient {
   }
   return g;
 }
-
-/** Number of distinct gradients built so far (debug / leak checks). */
-export const gradientCount = (): number => gradCache.size;
 
 export const fmt = (n: number): string => Math.floor(Math.max(0, n)).toLocaleString('en-US');
 

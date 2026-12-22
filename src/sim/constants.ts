@@ -105,7 +105,7 @@ export function eggVisibility(egg: Pick<EggInfo, 'reveal' | 'hatching' | 'progre
 export const START_LIVES = 3;
 export const BONUS_DRAIN = 40; // points per second
 export const BONUS_BEEP_BELOW = 1000;
-export const INTRO_TIME = 2.3; // Clawd is frozen; input pressed now is applied at GO
+export const INTRO_TIME = 1.7; // Clawd is frozen; input pressed now is applied at GO
 /** First-encounter card: the app holds the sim until a key press, or this many real seconds. */
 export const CARD_AUTO_DISMISS = 6.0;
 /** …or this many when the bot is driving (?autoplay), so unattended runs keep going. */
@@ -113,14 +113,14 @@ export const CARD_AUTO_DISMISS_BOT = 2.0;
 /** Min real seconds before a key press can dismiss the card (avoid instant skip by a held mash). */
 export const CARD_MIN_TIME = 0.35;
 export const DEATH_TIME = 1.7; // from death to respawn / game over
-export const CLEAR_TIME = 4.6; // round clear → next round
+export const CLEAR_TIME = 3.9; // round clear → next round
 /** Hit-stop (slow motion) on the kill that clears a round, and on clearing the finale (last round of a lap). */
 export const CLEAR_HITSTOP = 0.28;
 export const FINALE_HITSTOP = 0.55;
-export const CLEAR_POP_START = 0.7; // remaining bubbles start popping
+export const CLEAR_POP_START = 0.45; // remaining bubbles start popping
 /** Clear-pop ripple: bubble pops at CLEAR_POP_START + distance_px / CLEAR_POP_SPREAD (from Clawd). */
 export const CLEAR_POP_SPREAD = 900;
-export const CLEAR_TALLY_START = 1.4; // bonus tally begins
+export const CLEAR_TALLY_START = 1.35; // bonus tally begins
 export const TALLY_TICK = 0.05; // seconds between tally ticks (integer steps)
 export const GAME_OVER_INPUT_DELAY = 1.2;
 export const WALL_THUMP_COOLDOWN = 0.6;
@@ -251,13 +251,13 @@ export const WHIRL_REST_SPEED = 1.2;
 export const ROUND_COUNT = 8;
 export const ROUND_NAMES: readonly string[] = [
   'Kelp Shallows',
-  'Coral Commons',
+  'Tidepool Commons',
   'Voltage Alley',
   'Spitz Shelf',
-  'Rebound Reef',
-  'Whirlpool Crossing',
+  'Ricochet Wreck',
+  'Whirlpool Hold',
   'The Trench',
-  'Abyssal Finale',
+  'Rock Bottom',
 ];
 
 export const BIOMES: readonly BiomeId[] = ['shallows', 'reef', 'wreck', 'abyss'];
@@ -268,11 +268,15 @@ export const BIOME_NAMES: Record<BiomeId, string> = {
   abyss: 'Abyss',
 };
 /**
- * Biome per round (index = round - 1), two rounds each, chosen to fit the names:
- * shallows 1 Kelp Shallows, 4 Spitz Shelf · reef 2 Coral Commons, 5 Rebound Reef ·
- * wreck 3 Voltage Alley, 6 Whirlpool Crossing · abyss 7 The Trench, 8 Abyssal Finale.
+ * Biome per round (index = round - 1). The dive only ever goes down: two
+ * rounds each of shallows, reef, wreck and abyss.
  */
-export const ROUND_BIOMES: readonly BiomeId[] = ['shallows', 'reef', 'wreck', 'shallows', 'reef', 'wreck', 'abyss', 'abyss'];
+export const ROUND_BIOMES: readonly BiomeId[] = ['shallows', 'shallows', 'reef', 'reef', 'wreck', 'wreck', 'abyss', 'abyss'];
+/** Depth of a round in metres, down to Rock Bottom (round 8) at 1,000 m; each lap is a new dive. */
+const ROUND_DEPTHS = [10, 40, 90, 170, 300, 480, 720, 1000] as const;
+export function depthForRound(round: number): number {
+  return ROUND_DEPTHS[(Math.max(1, round) - 1) % ROUND_COUNT];
+}
 /** Biome of a round; repeats each lap. */
 export function biomeForRound(round: number): BiomeId {
   return ROUND_BIOMES[(((round - 1) % ROUND_COUNT) + ROUND_COUNT) % ROUND_COUNT];

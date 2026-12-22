@@ -78,10 +78,8 @@ import {
   EGG_POINTS,
   EGG_REVEAL,
   EGG_REVEAL_DECAY,
-  ENEMY_INFO,
   ENEMY_PARAMS,
   ENEMY_TRAP_TIME,
-  EXTRA_LETTERS,
   EXTRA_LIFE_POINTS,
   FIELD_RECOMPUTE,
   FROZEN_FISH_POINTS,
@@ -756,7 +754,6 @@ export class Game implements SimSource {
     const big = total > 0 && (total >= BIG_CASHOUT_POINTS || (s.tally.mult >= BIG_CASHOUT_MULT && total >= 3000));
     this.emit({ type: 'tallyDone', total, big });
     if (big) {
-      this.callout('BONUS JACKPOT!', `+${total.toLocaleString('en-US')}`, 'great', COLOR.gold, 2.2);
       this.emit({ type: 'shake', amount: 0.35 });
       this.emit({ type: 'flash', color: COLOR.gold, alpha: 0.18 });
     }
@@ -1027,7 +1024,7 @@ export class Game implements SimSource {
     s.hurry = true;
     this.hatchRetries = [];
     this.emit({ type: 'hurryStart' });
-    this.callout('HURRY UP!', 'the fish go berserk!', 'danger', COLOR.danger, 1.6);
+    this.callout('HURRY UP!', 'the fish go berserk', 'danger', COLOR.danger, 1.6);
     this.emit({ type: 'shake', amount: 0.5 });
     for (const b of s.bubbles.slice()) {
       if (b.egg && !b.egg.hatching && this.bubbleById.has(b.id)) {
@@ -1230,7 +1227,7 @@ export class Game implements SimSource {
     this.bufferT = 0;
     this.emit({ type: 'playerTrapped', pos: v(p.pos) });
     this.emit({ type: 'shake', amount: 0.3 });
-    this.callout('TRAPPED!', 'mash the arrows to wriggle free', 'danger', COLOR.trap, 1.0, p.pos);
+    this.callout('TRAPPED!', 'mash the arrows!', 'danger', COLOR.trap, 1.0, p.pos);
   }
 
   private killPlayer(cause: 'enemy' | 'blast', killerId?: number): void {
@@ -2182,8 +2179,7 @@ export class Game implements SimSource {
     this.emit({ type: 'explode', bubbleId: b.id, pos, cell: { ...c }, radius: r, cells });
     this.emit({ type: 'shake', amount: r === 1 ? 0.85 : 1.3 });
     this.emit({ type: 'hitstop', seconds: 0.06 });
-    // Big dynamite: a white-hot flash frame (fx warms it into the fireball).
-    this.emit(r === 1 ? { type: 'flash', color: 0xffb366, alpha: 0.25 } : { type: 'flash', color: 0xfff1dc, alpha: 0.45 });
+    this.emit(r === 1 ? { type: 'flash', color: 0xffb366, alpha: 0.25 } : { type: 'flash', color: 0xffe2b0, alpha: 0.35 });
     let chain = 0;
     let lastPos = pos;
     for (const e of s.enemies.slice()) {
@@ -2214,9 +2210,7 @@ export class Game implements SimSource {
     for (const pj of s.projectiles.slice()) if (this.inBlast(pj.pos, c, r)) this.popProjectile(pj, 'blast');
     if (chain >= 2) {
       const text = BLAST_CALLOUTS[Math.min(chain, 4)];
-      this.callout(text, `${chain} fish in one blast`, 'great', COLOR.gold, 1.3, lastPos);
-    } else if (r === 2) {
-      this.callout('KA-BOOM!', chain === 1 ? 'caught in the blast' : 'big dynamite', 'great', COLOR.mult, 1.1, pos);
+      this.callout(text, '', 'great', COLOR.gold, 1.3, lastPos);
     }
     if (chain >= 3) this.bumpMult(chain - 2);
     this.fieldT = 0;
@@ -2292,7 +2286,7 @@ export class Game implements SimSource {
       this.checkHi();
       this.emit({ type: 'points', points: extra, total: s.score, pos: { x: pos.x, y: pos.y - 44 }, chain: k, quiet: false });
     }
-    if (k >= 2) this.callout(SQUISH_CALLOUTS[Math.min(k, 6)], `${k} in one push`, k >= 4 ? 'great' : 'good', COLOR.gold, 1.2 + 0.1 * k, pos);
+    if (k >= 2) this.callout(SQUISH_CALLOUTS[Math.min(k, 6)], '', k >= 4 ? 'great' : 'good', COLOR.gold, 1.2 + 0.1 * k, pos);
     if (b.byPlayer && k >= MULT_BUMP_CHAIN) this.bumpMult(1);
     this.emit({ type: 'hitstop', seconds: 0.035 + 0.012 * k });
     this.emit({ type: 'shake', amount: 0.35 + 0.1 * k });
@@ -2357,16 +2351,11 @@ export class Game implements SimSource {
     this.tallyT = 0;
     this.tallyStarted = false;
     this.emit({ type: 'roundClear', round: s.round, bonus: s.bonus, mult: s.mult });
-    // Final blow: the kill that empties the board gets a beat of slow motion (the app
-    // renders hit-stop at 0.15x) and a kick. Clearing the last round of a lap (the
-    // Abyssal Finale) is the climax: longer slow-mo, a gold flash and its own callout.
+    // The kill that empties the board gets a beat of slow motion (the app renders
+    // hit-stop at 0.15x) and a kick; at Rock Bottom, the last round, a longer one.
     const finale = s.round % ROUND_COUNT === 0;
     this.emit({ type: 'hitstop', seconds: finale ? FINALE_HITSTOP : CLEAR_HITSTOP });
     this.emit({ type: 'shake', amount: finale ? 0.8 : 0.45 });
-    if (finale) {
-      this.emit({ type: 'flash', color: COLOR.gold, alpha: 0.35 });
-      this.callout('ABYSS CONQUERED!', s.lap > 0 ? `lap ${s.lap + 1} cleared · champion of the deep!` : 'the Abyssal Finale is yours · champion of the deep!', 'great', COLOR.gold, 2.6);
-    }
   }
 
   // ================================================================ projectiles
@@ -2473,21 +2462,20 @@ export class Game implements SimSource {
         const complete = s.extra.every(Boolean);
         this.emit({ type: 'extraLetter', letter: li, complete });
         if (complete) this.extraComplete();
-        else this.callout(EXTRA_LETTERS[li], 'collect E X T R A', 'power', COLOR.gold, 0.9, a.pos);
         break;
       }
       case 'capture':
         this.captureAll('powerup');
-        this.callout('CAPTURE!', 'swim over a frozen fish to pop it', 'power', COLOR.trap, 1.4);
+        this.callout('FROZEN!', 'swim into them!', 'power', COLOR.trap, 1.4);
         break;
       case 'invincible':
         s.player.invincible = INVINCIBLE_TIME;
         this.emit({ type: 'invincible', duration: INVINCIBLE_TIME });
-        this.callout('INVINCIBLE!', 'nothing can stop you', 'power', COLOR.gold, 1.2);
+        this.callout('INVINCIBLE!', '', 'power', COLOR.gold, 1.2);
         break;
       case 'bouncy':
         this.bouncy();
-        this.callout('BOUNCY BUBBLES!', 'new bouncers popped up', 'power', COLOR.power, 1.2);
+        this.callout('BOUNCY BUBBLES!', '', 'power', COLOR.power, 1.2);
         break;
       case 'points':
         this.bonusF += a.value;
@@ -2506,7 +2494,7 @@ export class Game implements SimSource {
     this.emit({ type: 'extraLife', lives: s.lives, pos: v(s.player.pos) });
     this.emit({ type: 'points', points: EXTRA_LIFE_POINTS, total: s.score, pos: { x: s.player.pos.x, y: s.player.pos.y - 30 }, chain: 0, quiet: false });
     this.captureAll('extra');
-    this.callout('EXTRA!', '+1 life  ·  10,000 points', 'great', COLOR.gold, 2.0);
+    this.callout('EXTRA!', '+1 life', 'great', COLOR.gold, 2.0);
   }
 
   /** Bouncy power-up (design change): inflate 4–5 new blue/purple bubbles in empty cells ≥ 2 from Clawd. */
@@ -2634,7 +2622,7 @@ export class Game implements SimSource {
     const pts = onWall ? JEWEL_WALL_POINTS : jewelBonus(s.round);
     this.emit({ type: 'jewelsComplete', ids: js.map((j) => j.id), pos, points: pts, onWall });
     this.award(pts, { x: pos.x, y: pos.y - 24 }, 4, false);
-    this.callout('JEWEL BONUS!', `${(pts * s.mult).toLocaleString('en-US')} points${onWall ? '  (on the wall)' : ''}`, 'great', COLOR.jewel, 2.0, pos);
+    this.callout('JEWEL BONUS!', '', 'great', COLOR.jewel, 2.0, pos);
     this.emit({ type: 'shake', amount: 0.4 });
     this.captureAll('jewels');
     if (this.remainingEnemies() <= SURPRISE_WHIRL_MAX_LEFT) this.surpriseWhirl();
@@ -2658,7 +2646,7 @@ export class Game implements SimSource {
     if (!best) return;
     const e = this.spawnEnemy('whirl', best, true);
     this.emit({ type: 'hatch', enemyId: e.id, kind: 'whirl', pos: v(e.pos), cell: { ...best }, surprise: true });
-    this.callout('SURPRISE!', `a ${ENEMY_INFO.whirl.name} burst out of the jewels`, 'danger', 0xff6b8f, 1.6, e.pos);
+    this.callout('SURPRISE!', '', 'danger', 0xff6b8f, 1.6, e.pos);
     this.announce(e);
   }
 
@@ -2680,7 +2668,7 @@ export class Game implements SimSource {
       if (!this.hiAnnounced && this.startHi > 0) {
         this.hiAnnounced = true;
         this.emit({ type: 'newHiScore', score: s.score });
-        this.callout('NEW HIGH SCORE!', 'keep it going', 'great', COLOR.gold, 1.6);
+        this.callout('NEW BEST!', '', 'great', COLOR.gold, 1.6);
       }
     }
   }
@@ -2691,7 +2679,7 @@ export class Game implements SimSource {
     s.mult = Math.min(MULT_MAX, s.mult + n);
     if (s.mult !== before) {
       this.emit({ type: 'multiplierUp', mult: s.mult });
-      this.callout(`x${s.mult} MULTIPLIER`, 'every point is multiplied', 'power', COLOR.mult, 1.4);
+      this.callout(`x${s.mult} MULTIPLIER`, '', 'power', COLOR.mult, 1.4);
     }
   }
 

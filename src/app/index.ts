@@ -41,8 +41,10 @@ import {
   CARD_AUTO_DISMISS,
   CARD_AUTO_DISMISS_BOT,
   CARD_MIN_TIME,
+  CLEAR_TIME,
   GAME_OVER_INPUT_DELAY,
   MAX_STEPS_PER_FRAME,
+  ROUND_COUNT,
   SIM_DT,
 } from '../sim/constants';
 import { Emitter, type SimEvent, type SimEventType } from '../sim/events';
@@ -67,7 +69,7 @@ import { createQaBridge, type QaBridge } from './qa';
 import { QUALITY_DPR_CAP, QualityGovernor } from './quality';
 import { loadSave, writeSave } from './save';
 import { createTouchControls, type TouchControls } from './touch';
-import type { AppCommands, AppEvent, AppMode, AppView, CardInfo, QualityLevel } from './types';
+import type { AppCommands, AppEvent, AppMode, AppView, CardInfo, QualityLevel, RunStats } from './types';
 
 /** window.__game — debug/test hooks (Playwright). */
 export interface DebugHooks {
@@ -159,6 +161,9 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
   let attractLoops = 0;
   let hiScore = save.hiScore;
   let newBest = false;
+  const run: RunStats = { fish: 0, bestChain: 0 };
+  /** The finale round whose ending was already shown (0 = none). */
+  let endedRound = 0;
   let hitstop = 0;
   let acc = 0;
   let fps = 60;
@@ -206,6 +211,7 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
     get newBest() {
       return newBest;
     },
+    run,
     get botDriving() {
       return botDriving();
     },
@@ -292,6 +298,8 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
     bot.reset();
     source = game;
     newBest = false;
+    run.fish = run.bestChain = 0;
+    endedRound = 0;
     hitstop = 0;
     appEvents.emit({ type: 'sourceReset' });
     flushEvents();
@@ -309,7 +317,7 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
   const commands: AppCommands = {
     start: () => startPlay(),
     pause: () => mode === 'play' && setMode('pause'),
-    resume: () => mode === 'pause' && setMode('play'),
+    resume: () => (mode === 'pause' || mode === 'ending') && setMode('play'),
     restart: () => startPlay(),
     quitToTitle: () => (gallery ? undefined : enterTitle()),
     toggleMute,
@@ -324,7 +332,7 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
     }
     if (k === 'start') {
       // Gamepad Start: start from the title / game over, toggle pause in play.
-      if (mode === 'title' || mode === 'over') k = 'push';
+      if (mode === 'title' || mode === 'over' || mode === 'ending') k = 'push';
       else k = 'pause';
     }
     if (k === 'back') {
@@ -350,14 +358,15 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
       case 'push':
         if (mode === 'title' && modeT > 0.25 && titleGestureSettled()) startPlay();
         else if (mode === 'pause') setMode('play');
-        else if (mode === 'over' && modeT > GAME_OVER_INPUT_DELAY) enterTitle();
+        else if (mode === 'over' && modeT > GAME_OVER_INPUT_DELAY) startPlay();
+        else if (mode === 'ending' && modeT > GAME_OVER_INPUT_DELAY) setMode('play');
         return;
       case 'restart':
-        // R / pad X: restart from the pause menu, or PLAY AGAIN on the game-over screen.
         if (mode === 'pause' || (mode === 'over' && modeT > GAME_OVER_INPUT_DELAY)) startPlay();
         return;
       case 'quit':
-        if (mode === 'pause' && !gallery) enterTitle();
+        if (gallery) return;
+        if (mode === 'pause' || ((mode === 'over' || mode === 'ending') && modeT > GAME_OVER_INPUT_DELAY)) enterTitle();
         return;
     }
   }
@@ -461,18 +470,23 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
 
   // ---------------------------------------------------------------- events
 
+  function bankBest(score: number): void {
+    if (score <= hiScore) return;
+    newBest = true;
+    hiScore = score;
+    save.hiScore = score;
+    persist();
+  }
+
   function dispatch(e: SimEvent): void {
     eventLog.push(e);
     if (eventLog.length > 400) eventLog.shift();
     eventCounts[e.type] = (eventCounts[e.type] ?? 0) + 1;
     if (e.type === 'hitstop') hitstop = Math.max(hitstop, e.seconds);
+    if (e.type === 'squish') run.bestChain = Math.max(run.bestChain, e.chain);
+    if (e.type === 'squish' || e.type === 'enemyKilled') run.fish++;
     if (e.type === 'gameOver' && mode === 'play' && !gallery) {
-      newBest = e.score > hiScore;
-      if (newBest) {
-        hiScore = e.score;
-        save.hiScore = hiScore;
-        persist();
-      }
+      bankBest(e.score);
       setMode('over');
     }
     if (e.type === 'firstEncounter' && mode === 'play') {
@@ -553,7 +567,7 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
       if (mode === 'play') return touchUi && !card ? 'play' : false;
       if (mode === 'title') return modeT > 0.4 ? 'title' : false;
       // Menus: touch players only (keyboard players have F); it never sits on the controls legend.
-      return (mode === 'pause' || mode === 'over') && touchUi ? 'menu' : false;
+      return (mode === 'pause' || mode === 'over' || mode === 'ending') && touchUi ? 'menu' : false;
     },
     fullscreenSupported,
     isFullscreen,
@@ -595,12 +609,19 @@ export async function boot(parent: HTMLElement, opts: BootOptions = {}): Promise
 
     // Portrait rotate prompt covering a live game: pause it (resume is the player's call).
     if (mode === 'play' && rotateCovering() && !botDriving() && !gallery) setMode('pause');
+    // Rock Bottom cleared: hold the sim at the end of the clear and show the ending, once.
+    const st = source.state;
+    if (mode === 'play' && !gallery && !st.demo && st.phase === 'clear' && st.round % ROUND_COUNT === 0 && st.round !== endedRound && st.phaseT > CLEAR_TIME - 0.15) {
+      endedRound = st.round;
+      bankBest(st.score);
+      setMode('ending');
+    }
     const paused = mode === 'pause' || mode === 'boot';
     if (card && !paused) {
       card.t += dt;
       if (card.t >= card.autoDismiss) closeCard();
     }
-    const held = !!card && !paused;
+    const held = (!!card || mode === 'ending') && !paused;
     let scale = 1;
     if (paused || held) {
       scale = 0;

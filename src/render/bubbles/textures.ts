@@ -19,7 +19,7 @@ export const BUBBLE_TEX = 64;
 export type GlassKind = BubbleKind | 'trap' | 'air';
 
 const GLASS_TINT: Record<GlassKind, { color: number; alpha: number; rim: number }> = {
-  white: { color: 0xd2f6ff, alpha: 0.2, rim: 0x0b3a4e },
+  white: { color: 0xa8ecff, alpha: 0.3, rim: 0x0d5a78 },
   blue: { color: 0x3a8cff, alpha: 0.66, rim: 0x06217a },
   purple: { color: 0xc64cff, alpha: 0.66, rim: 0x4a0a6b },
   // Dynamite is the fire family (amber / crimson), never a bounce colour (blue / purple).

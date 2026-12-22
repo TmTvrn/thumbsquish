@@ -22,7 +22,7 @@ A super polished, commercial-quality browser arcade game. It should feel like a 
 | `spitz` | Normal | **Spitz** | pufferish shark that spits trap bubbles along clear lines | `#6f8fae` slate blue |
 | `whirl` | Haarrfish | **Whirl** | starfish, faster than Clawd, must rest and pant | `#ff6b8f` coral pink |
 
-- **Round names:** 1 Kelp Shallows, 2 Coral Commons, 3 Eel Alley → rename to "Voltage Alley", 4 Spitz Shelf, 5 Rebound Reef, 6 Starfish Crossing → "Whirlpool Crossing", 7 The Trench, 8 → "Abyssal Finale". Board layouts are our own designs (no copies of any other game's levels).
+- **The dive:** eight rounds, each deeper and darker than the last: 1 Kelp Shallows (10 m), 2 Tidepool Commons, 3 Voltage Alley, 4 Spitz Shelf, 5 Ricochet Wreck, 6 Whirlpool Hold, 7 The Trench, 8 Rock Bottom (1,000 m), then an ending. Biomes only go down: shallows, reef, wreck, abyss, two rounds each. Board layouts are our own designs (no copies of any other game's levels).
 
 ## Tech stack
 
@@ -52,6 +52,17 @@ Rules:
 - The sim emits typed events (squish, pop, launch, bounce, explode, hatch, pickup, death, round clear, score…). Render and audio subscribe; they never mutate sim state.
 - Logical resolution 1280×720 (arena 15×11 cells of 60 px at (190, 30), as in the prototype), scaled to fit the window with letterbox, rendered at device pixel ratio so it stays crisp.
 - URL params for testing: `?round=N`, `?autoplay=1`, `?scenario=chain|bounce|boom`, `?seed=N`, `?mute=1`, `?fps=1`. `window.__game` exposes sim state for Playwright.
+
+## Taste: calm board, loud moments
+
+The rules that decide what goes in and, more often, what stays out.
+
+- **One idea per event.** A squish is a splash and a ring. A blast is a fireball and a shock front. A round clear is the board's own bubbles bursting in colour. Never two effects saying the same thing.
+- **One voice at a time.** `ui/announce.ts` has one ribbon (the round's beats) and one shout (at the action). A new one replaces the old; neither covers Clawd.
+- **Nothing on the floor that is not gameplay.** Mood comes from light and colour (the per-round colour script, `DIVE` in `env/biomes.ts`), not props.
+- **One language for danger:** a coloured ring on what is about to be hit, dashes down the lane it will travel, red-orange tiles for a blast.
+- **The HUD shows only what matters now.** No "none active", no tips, no key legend. Key hints float by Clawd in a first game until each verb has been used (`ui/coach.ts`).
+- **The screen flashes only for explosions**, and shake, punch and flash are off under `prefers-reduced-motion`.
 
 ## Gameplay changes from the prototype (verified audit findings)
 
@@ -135,7 +146,7 @@ Overlays z-order: `overlays` sorts its children. ui screens use zIndex 0–999 a
 
 - Pure and deterministic: no DOM, Pixi, audio or `Math.random`; all randomness through `Rng` (`src/sim/rng.ts`). The app always calls `game.step(SIM_DT, input)` with `SIM_DT = 1/120`.
 - `Game` API (`src/sim/game.ts`): `new Game(seed, { demo?, hiScore?, seen? })`, `newGame(round, seed?)` (**reseeds** the gameplay RNG from `seed` or the constructor seed, so `?seed=N` + inputs replay even after the attract demo), `startRound(n)`, `step(dt, input)`, `state` (a live `GameState`), `events` / `drainEvents()`, `setupScenario(name)`, `setDemo(on)`, `setSeen(flags)`. Cosmetic values (phase offsets) use a separate RNG so they never shift gameplay. `Gallery` (`src/sim/mock.ts`) implements the same `SimSource` interface.
-- Levels API (`src/sim/levels/index.ts`): `getRound(n): RoundConfig` and `generateBoard(cfg, rng): BoardSpec` (types in `types.ts`). Biomes per round come from `ROUND_BIOMES` in `constants.ts`: shallows 1, 4 · reef 2, 5 · wreck 3, 6 · abyss 7, 8.
+- Levels API (`src/sim/levels/index.ts`): `getRound(n): RoundConfig` and `generateBoard(cfg, rng): BoardSpec` (types in `types.ts`). Biomes per round come from `ROUND_BIOMES` in `constants.ts` (two rounds each, only ever deeper); `depthForRound` gives the metres.
 - `SimInput` = `{ held, pressed, action, presses }`. The app's `InputLatch` keeps edges until a step consumes them, so nothing is lost during hit-stop, a card hold or between frames: direction presses queue (up to 3, one handed out per step, so quick corner turns survive), `presses` counts every direction press (one `PLAYER_WRIGGLE` each while trapped), `action` is one edge. The app consumes the latch only in sim phase `'play'`; during `'intro'` Clawd is frozen and the edges wait for GO; in other phases they are cleared.
 - `GameState` is mutated in place. Every entity has a stable numeric `id` that is never reused within a `Game` (player is `PLAYER_ID = 1`). Positions are **arena pixels** (cell centre = `(c + 0.5) * 60`). Everything that moves also has `prevPos` (copied at the start of each step; set equal to `pos` on teleports). `BubbleState.kind` can change for an existing id (HURRY turns jewels white: `'bubbleKindChanged'`). `state.extraPlayers` is always empty in the real game; the gallery fills it with extra Clawd poses.
 - Eggs follow the schedule documented on `EggInfo` (`types.ts`): when a hatch wait is queued the sim picks the pending egg farthest from Clawd (as the prototype did) and stores `hatchIn`/`hatchWait`; `progress` rises 0 → 0.75 over the wait (crack stages at 0.25/0.5/0.75) and 0.75 → 1 during the `HATCH_SHAKE` (`hatching`). Colour reveal: `eggVisibility(egg)` in `constants.ts`.
@@ -182,7 +193,7 @@ interface RenderContext {
 ### App contract (`src/app`)
 
 - Main loop: fixed 1/120 s steps, at most 8 per frame, frame dt clamped to 0.1 s; `time.alpha` = leftover accumulator / `SIM_DT`, held constant while frozen.
-- Modes: `boot → title (attract demo, bot) → play ⇄ pause → over → title`. Pausing releases held keys. Keyboard ignores any key with Cmd/Ctrl/Alt.
+- Modes: `boot → title (attract demo, bot) → play ⇄ pause → over → play / title`. Clearing Rock Bottom opens `ending` (sim held); `resume()` dives on into the next lap. Pausing releases held keys. Keyboard ignores any key with Cmd/Ctrl/Alt.
 - **First-encounter card:** on `'firstEncounter'` in mode `'play'` the app sets `AppView.card` (`{ kind, enemyId, t, autoDismiss }`), emits app event `'card'`, and holds the sim (no steps, `time.held`, `worldDt` 0, latched directions kept). It closes on push/Enter/Esc after `CARD_MIN_TIME` (that press is not delivered as a push), on `commands.dismissCard()` (ui: click/tap on the card), or after `CARD_AUTO_DISMISS` (6 s; 2 s when the bot drives or in the gallery). The app saves the `seen` flag at the same time (real games only).
 - Save (`localStorage`): `{ hiScore, muted, seen }`.
 

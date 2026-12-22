@@ -5,43 +5,30 @@
  * ctx.world), hit flash, vignette and bloom.
  *
  * Owner: bubbles+fx agent (src/render/fx/ and src/render/bubbles/).
- * Layers: fx (particles from particles.ts, crisp vector rings, celebration
- * fireworks), decals (splats, squish smears, fish bones, scorch), post
- * (vignette, flash, and the score popups: they sit outside the camera group
- * so the shockwave filter never warps their glyphs, but follow the camera's
- * shake and zoom); transform and filters on ctx.world are this module's
- * exclusive right (shake, punch zoom, shockwave filter).
+ * Layers: fx (particles, crisp vector rings), decals (splats, scorch), post
+ * (vignette, flash, score popups: outside the camera group so the shockwave
+ * never warps their glyphs, but placed through the camera every frame);
+ * transform and filters on ctx.world are this module's exclusive right.
  *
- * Bloom: additive particles, flares and the premultiplied "light" baked into
- * the bubble gloss/glow textures act as bloom on the bright highlights. It
- * costs nothing (no full-screen blur pass), which keeps 60 fps at 4K.
+ * One idea per event: a squish is a splash and a ring, a blast is a fireball
+ * and a shock front, a clear is the board's own bubbles popping. The screen
+ * only flashes for explosions. prefers-reduced-motion turns shake, punch,
+ * flash and the shockwave off.
  *
- * Particles emit by rate × worldDt, never per tick (DESIGN fix 7).
- * World-space number popups come from 'points' only; 'callout' text is ui's.
- *
- * Peaks: the camera "punches" (a held zoom toward a focus, real time) on big
- * blasts, chains of 3+ and, hardest, on the blow that clears a round, where
- * radial speed lines (post) converge on the last kill and a second particle
- * pool stepped on REAL time plays the celebration at full speed over the
- * hit-stop slow motion. The fx layer is clipped to the arena, so rings and
- * fireworks never spill over the side panels.
+ * Particles emit by rate × worldDt, never per tick (DESIGN fix 7). Number
+ * popups come from 'points' only; words are ui's.
  */
 
 import { BlurFilter, Container, FillGradient, Graphics, Point, Rectangle, RenderTexture, Sprite, Text, TextStyle, type Texture } from 'pixi.js';
-import { CELL, ENEMY_INFO, EXTRA_COLORS, FIELD_H, FIELD_W, FIELD_X, FIELD_Y, PALETTE, ROUND_COUNT, VIEW_H, VIEW_W } from '../../sim/constants';
+import { CELL, ENEMY_INFO, EXTRA_COLORS, FIELD_H, FIELD_W, FIELD_X, FIELD_Y, PALETTE, VIEW_H, VIEW_W } from '../../sim/constants';
 import type { SimEventOf } from '../../sim/events';
-import { lerpPos } from '../../sim/grid';
 import type { BiomeId, BubbleKind, Dir, EnemyKind, GameState, PrizeKind, Vec2 } from '../../sim/types';
-import { canvasTexture, lerpColor, pixelTexture, prng, setBakeRenderer, smoothstep } from '../bubbles/raster';
+import { canvasTexture, pixelTexture, prng, setBakeRenderer, smoothstep } from '../bubbles/raster';
 import type { RenderContext, RenderModule } from '../context';
 import * as E from './effects';
-import { getParticles, Particles, rand, TAU } from './particles';
+import { getParticles, rand, TAU } from './particles';
 import { MAX_WAVES, ShockwaveFilter } from './shockwave';
-import { pickClearLayout } from '../ui/clearlayout';
 
-const GOLD = 0xffd166;
-/** White-hot colour of a big blast's first flash frame (the sim sends it). */
-const WHITE_HOT = 0xfff1dc;
 const FIRE_FLASH = 0xffa040;
 
 const KIND_COLOR: Record<BubbleKind, number> = {
@@ -53,6 +40,9 @@ const KIND_COLOR: Record<BubbleKind, number> = {
   jewel: PALETTE.jewel,
   egg: 0xfff3d6,
 };
+
+/** Round clear: the colours the leftover bubbles burst in. */
+const PARTY = [0xffd166, 0xff8fa3, 0x7df0d0, 0x8cc2ff, 0xd9a6ff];
 
 const PRIZE_COLOR: Record<PrizeKind, number> = {
   letter: 0xffffff,
@@ -81,13 +71,6 @@ interface Popup {
   spin: number;
   /** The box its whole flight covers (arena px), for stacking. */
   box: Box;
-  /** Real seconds left of a quick fade-out (round clear hush), or -1. */
-  out: number;
-  /** Scale on top of the pop-in (the finale's squish popups are bigger). */
-  boost: number;
-  /** Finale squish popups: a gold trim drawn behind the number, and a small "FINALE" tag above it. */
-  back: Text | null;
-  tag: Text | null;
 }
 
 interface Box {
@@ -126,21 +109,6 @@ interface VRing {
   color: number;
   ink: number;
   alpha: number;
-  /** Runs on real time (celebrations keep their speed through hit-stop slow motion). */
-  real: boolean;
-}
-
-/** A queued celebration firework (real time; waits in a pause). */
-interface Show {
-  t: number;
-  x: number;
-  y: number;
-  color: number;
-  size: number;
-  /** Seconds from launch to burst (≈0: bursts in place). */
-  climb: number;
-  /** Vector shock rings with the burst (off for the finale's quiet edge shells). */
-  rings: boolean;
 }
 
 interface Wave {
@@ -150,7 +118,6 @@ interface Wave {
   life: number;
   r1: number;
   strength: number;
-  real: boolean;
 }
 
 /** Above this many canvas pixels the shockwave pass runs at a reduced resolution. */
@@ -285,17 +252,6 @@ function vignetteTexture(): Texture {
   }, 2);
 }
 
-/** A thin band hugging the arena frame (the finale's kill pulse: the board interior stays untouched). */
-function rimBandTexture(): Texture {
-  return pixelTexture(150, 110, (x, y, acc) => {
-    const px = Math.abs(x) / 75;
-    const py = Math.abs(y) / 55;
-    const d = Math.max(px, py) * 0.75 + Math.hypot(px, py) * 0.25;
-    const v = smoothstep(0.86, 1.0, d);
-    acc[0] = acc[1] = acc[2] = acc[3] = v;
-  }, 2);
-}
-
 function whiteTexture(): Texture {
   return pixelTexture(8, 8, (_x, _y, acc) => {
     acc[0] = acc[1] = acc[2] = acc[3] = 1;
@@ -319,14 +275,6 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   clip.addChild(fx.root);
   const root = new Container({ label: 'fx.root' });
   clip.addChild(root);
-  /**
-   * Celebration particles (round clear, finale fireworks, the final-blow
-   * burst): a second pool stepped on REAL time, so the celebration bursts at
-   * full speed while the world hangs in the clear's hit-stop slow motion.
-   */
-  const celeb = new Particles();
-  celeb.root.label = 'fx.celebration';
-
   // Bloom: the additive particles are re-rendered into a quarter-resolution
   // texture, blurred there and added back on top. All of it happens at
   // ~1/16 of the pixels, so it costs next to nothing even at 5K, and only runs
@@ -353,84 +301,24 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   const decals: Decal[] = [];
   const decalPool: Decal[] = [];
 
-  // Crisp vector rings, above the particles; then the celebration pool on top.
+  // Crisp vector rings, above the particles.
   const ringRoot = new Container({ label: 'fx.rings' });
-  root.addChild(ringRoot, celeb.root);
+  root.addChild(ringRoot);
   const rings: VRing[] = [];
   const ringPool: Graphics[] = [];
 
-  // Celebration fireworks queued by round clear / tally.
-  const shows: Show[] = [];
-
-  // Post: vignette, speed lines (final blow), flash.
+  // Post: vignette, flash.
   const postRoot = new Container({ label: 'fx.post' });
   ctx.layers.post.addChildAt(postRoot, 0);
   const vignette = new Sprite(vignetteTexture());
   const flash = new Sprite(whiteTexture());
   flash.blendMode = 'add';
   flash.alpha = 0;
-  // Radial speed lines converging on the final blow (screen space, clipped to the arena).
-  const lines = new Graphics({ label: 'fx.speedLines' });
-  const linesMask = new Graphics({ label: 'fx.speedLinesMask' }).rect(FIELD_X, FIELD_Y, FIELD_W, FIELD_H).fill({ color: 0xffffff });
-  lines.mask = linesMask;
-  lines.visible = false;
-  /**
-   * The Abyssal Finale's kill pulse: a thin dark band that throbs in at
-   * the arena frame on every finale kill (the middle stays clear, so the
-   * flattened fish still reads), so the round's kills land heavier.
-   */
-  const rimPulse = new Sprite(rimBandTexture());
-  rimPulse.label = 'fx.finalePulse';
-  rimPulse.position.set(FIELD_X, FIELD_Y);
-  rimPulse.width = FIELD_W;
-  rimPulse.height = FIELD_H;
-  rimPulse.tint = 0x0a0418;
-  rimPulse.alpha = 0;
-  rimPulse.visible = false;
-  let rimA = 0;
-  /** ...and a hot gold edge light on top of it (additive), so the pulse reads as a celebration, not damage. */
-  const rimGold = new Sprite(rimPulse.texture);
-  rimGold.label = 'fx.finaleGold';
-  rimGold.position.set(FIELD_X, FIELD_Y);
-  rimGold.width = FIELD_W;
-  rimGold.height = FIELD_H;
-  rimGold.tint = 0xffc23a;
-  rimGold.blendMode = 'add';
-  rimGold.alpha = 0;
-  rimGold.visible = false;
-  let rimGA = 0;
-  postRoot.addChild(vignette, rimPulse, rimGold, clipMask, linesMask, lines, flash);
+  postRoot.addChild(vignette, clipMask, flash);
   let flashA = 0;
+  /** The player asked for less motion: no shake, punch, flash or shockwave. */
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let flashColor = 0xffffff;
-  /** The flash covers the whole screen (a big blast's white-hot frame) or just the arena frame (the rest). */
-  let flashFull = false;
-  /** Real seconds left of a big blast's white-hot first flash frame (then it burns warm). */
-  let hotT = 0;
-  /** Set by 'explode' so the sim's flash in the same step burns warm (fire), whatever its colour. */
-  let blastFlash = false;
-  /** Speed lines: strength follows the camera punch that started them. */
-  let linesOn = false;
-  let linesPeak = 1;
-  let linesColor = 0xffffff;
-  let linesRedraw = 0;
-  /** Where the lines converge (arena px). */
-  let linesX = 0;
-  let linesY = 0;
-  let linesInner = 150;
-
-  // Final blow: the last kill's position (arena px) and when it happened (real s).
-  const lastKill = { x: FIELD_W / 2, y: FIELD_H / 2, t: -99 };
-  const noteKill = (p: Vec2) => {
-    lastKill.x = p.x;
-    lastKill.y = p.y;
-    lastKill.t = ctx.time.now;
-  };
-  /** Ongoing celebration volleys through a round clear (real time). */
-  const volley = { on: false, next: 0, left: 0, every: 0.45, n: 1, size: 1, finale: false };
-  /** Open spots (arena px) for fireworks this clear, and the last few used. */
-  const spots: Vec2[] = [];
-  const recentSpots: Vec2[] = [];
-
   // Score popups: in `post` (on top of god rays and the flash), outside the
   // camera group so the shockwave filter never warps them; placed from arena
   // coords through the camera every frame, so they still shake and zoom.
@@ -442,25 +330,16 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     vignette.position.set(v.x, v.y);
     vignette.width = v.w;
     vignette.height = v.h;
-    if (flashFull) {
-      flash.position.set(v.x, v.y);
-      flash.width = v.w;
-      flash.height = v.h;
-    } else {
-      flash.position.set(FIELD_X, FIELD_Y);
-      flash.width = FIELD_W;
-      flash.height = FIELD_H;
-    }
+    flash.position.set(FIELD_X, FIELD_Y);
+    flash.width = FIELD_W;
+    flash.height = FIELD_H;
   }
   layoutPost();
-  /** Start (or strengthen) a flash; `full` = whole screen, else the arena frame only. */
-  function flashOn(color: number, alpha: number, full = false): void {
+  /** Start (or strengthen) a flash over the arena. */
+  function flashOn(color: number, alpha: number): void {
+    if (calm) return;
     flashColor = color;
     flashA = Math.max(flashA, alpha);
-    if (full !== flashFull) {
-      flashFull = full;
-      layoutPost();
-    }
   }
 
   // Camera.
@@ -472,56 +351,10 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   let kickY = 0;
   let kickVX = 0;
   let kickVY = 0;
-  /**
-   * Camera punch: a quick zoom toward a focus (stage px) that snaps in with a
-   * little overshoot, holds, then eases back. Real time, so a punch held
-   * through hit-stop slow motion reads as a held breath. One at a time: a
-   * weaker punch never cuts a stronger one short.
-   */
-  const punchS = { on: false, t: 0, from: 0, peak: 0, attack: 0.07, hold: 0, release: 0.3, pull: 1 };
-  let focusX = VIEW_W / 2;
-  let focusY = VIEW_H / 2;
-  let focusTX = focusX;
-  let focusTY = focusY;
+  /** Camera punch: a small push-in on the whole picture that snaps in and eases back (real time). */
   let punchZ = 0;
-  /**
-   * The punch zoom happens INSIDE a fixed window: `world` only ever shakes
-   * (a few px), while the zoom scales the arena's action layers (danger,
-   * decals, entities, bubbleOverlay, fx) about the focus, clamped so they
-   * always cover the arena and masked to the arena rect. The floor, the arena
-   * rim (seabed) and the side panels never scale, so the frame stays intact
-   * and nothing slides under a panel.
-   */
-  const zoomLayers: Container[] = [ctx.layers.danger, ctx.layers.decals, ctx.layers.entities, ctx.layers.bubbleOverlay, ctx.layers.fx];
-  const zoomMasks = zoomLayers.map((_, i) =>
-    new Graphics({ label: `fx.zoomMask${i}` }).rect(1, 1, FIELD_W - 2, FIELD_H - 2).fill({ color: 0xffffff }),
-  );
-  // The masks join the arena (unzoomed, so they hold the frame's rect) only
-  // while assigned: a mask is never drawn, a loose white rect would be.
-  let zoomMasked = false;
-  /** The current content zoom (1 = none) and the arena-local layer transform. */
-  let contentZ = 1;
-  function setZoomMasks(on: boolean): void {
-    if (on === zoomMasked) return;
-    zoomMasked = on;
-    for (let i = 0; i < zoomLayers.length; i++) {
-      if (on) {
-        ctx.arena.addChild(zoomMasks[i]);
-        zoomLayers[i].mask = zoomMasks[i];
-      } else {
-        zoomLayers[i].mask = null;
-        zoomMasks[i].removeFromParent();
-      }
-    }
-  }
-  function resetZoomLayers(): void {
-    setZoomMasks(false);
-    contentZ = 1;
-    for (const l of zoomLayers) {
-      l.pivot.set(0, 0);
-      l.position.set(0, 0);
-      l.scale.set(1);
-    }
+  function punch(amount: number): void {
+    if (!calm) punchZ = Math.max(punchZ, amount);
   }
 
   // Shockwaves (WebGL only; WebGPU would need a WGSL twin, skip there).
@@ -579,68 +412,16 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     }
     return st;
   }
-  /** The finale's gold trim: the same number with a fat gold stroke and an ink shadow, drawn behind it. */
-  function trimStyle(tier: number): TextStyle {
-    const key = 'trim' + tier;
-    let st = styles.get(key);
-    if (!st) {
-      const t = TIERS[tier];
-      const ink = Math.round(t.size * 0.2 + 2);
-      st = new TextStyle({
-        fontFamily: 'Fredoka',
-        fontWeight: '700',
-        fontSize: t.size,
-        fill: GOLD,
-        stroke: { color: 0xffc23a, width: ink + 9, join: 'round' },
-        dropShadow: { color: 0x2a1400, alpha: 0.85, blur: 3, distance: 3, angle: Math.PI / 2 },
-        letterSpacing: 1,
-        padding: 10,
-      });
-      styles.set(key, st);
-    }
-    return st;
-  }
-  const tagStyle = new TextStyle({
-    fontFamily: 'Fredoka',
-    fontWeight: '700',
-    fontSize: 15,
-    fill: new FillGradient({
-      type: 'linear',
-      start: { x: 0, y: 0 },
-      end: { x: 0, y: 1 },
-      colorStops: [
-        { offset: 0.2, color: '#fff6c8' },
-        { offset: 0.9, color: hexCss(0xffb21c) },
-      ],
-      textureSpace: 'local',
-    }),
-    stroke: { color: 0x2a1000, width: 5, join: 'round' },
-    dropShadow: { color: 0x000000, alpha: 0.45, blur: 2, distance: 2, angle: Math.PI / 2 },
-    letterSpacing: 3,
-    padding: 4,
-  });
   function freePopup(p: Popup): void {
     p.text.removeFromParent();
     textPool.push(p.text);
-    if (p.back) {
-      p.back.removeFromParent();
-      textPool.push(p.back);
-    }
-    if (p.tag) {
-      p.tag.removeFromParent();
-      textPool.push(p.tag);
-    }
   }
   // Pop-in overshoot is drawn from a texture rendered this much sharper, so it never goes soft.
   const POPUP_RES = 1.3;
 
   ctx.appEvents.on('resize', () => {
     layoutPost();
-    for (const p of popups) {
-      p.text.resolution = ctx.view.textResolution * POPUP_RES;
-      if (p.back) p.back.resolution = p.text.resolution;
-      if (p.tag) p.tag.resolution = p.text.resolution;
-    }
+    for (const p of popups) p.text.resolution = ctx.view.textResolution * POPUP_RES;
   });
 
   // ---------------------------------------------------------------- helpers
@@ -669,7 +450,8 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       d.root.addChild(sp);
       d.sprites.push(sp);
     }
-    d.root.position.set(x, y);
+    // (Against a wall it splashes inside the frame.)
+    d.root.position.set(Math.max(34, Math.min(FIELD_W - 34, x)), Math.max(34, Math.min(FIELD_H - 34, y)));
     d.root.rotation = rot;
     d.root.alpha = 0;
     d.root.scale.set(sx * 0.4, sy * 0.4);
@@ -721,7 +503,7 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     );
   }
 
-  function vring(x: number, y: number, r0: number, r1: number, life: number, width: number, color: number, opts: { delay?: number; ink?: number; alpha?: number; real?: boolean } = {}): void {
+  function vring(x: number, y: number, r0: number, r1: number, life: number, width: number, color: number, opts: { delay?: number; ink?: number; alpha?: number} = {}): void {
     if (rings.length >= 36) {
       const old = rings.shift()!;
       old.g.clear();
@@ -732,210 +514,14 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     g.clear();
     g.position.set(x, y);
     ringRoot.addChild(g);
-    rings.push({ g, x, y, t: 0, delay: opts.delay ?? 0, life, r0, r1, width, color, ink: opts.ink ?? 0.55, alpha: opts.alpha ?? 1, real: !!opts.real });
+    rings.push({ g, x, y, t: 0, delay: opts.delay ?? 0, life, r0, r1, width, color, ink: opts.ink ?? 0.55, alpha: opts.alpha ?? 1 });
   }
 
-  function shockwave(pos: Vec2, radius: number, strength: number, life: number, real = false): void {
+  function shockwave(pos: Vec2, radius: number, strength: number, life: number): void {
     // Pure decoration: skipped at 'low' quality (and on WebGPU, see above).
-    if (!shock || quality() === 'low') return;
+    if (!shock || calm || quality() === 'low') return;
     if (waves.length >= MAX_WAVES) waves.shift();
-    waves.push({ x: pos.x, y: pos.y, t: 0, life, r1: radius, strength, real });
-  }
-
-  // ------------------------------------------------------------ camera punch
-
-  function punchLevel(): number {
-    const p = punchS;
-    if (!p.on) return 0;
-    if (p.t < p.attack) {
-      // Snap in with a little overshoot (ease-out-back).
-      const u = p.t / p.attack;
-      const c = 1.9;
-      const e = 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;
-      return p.from + (p.peak - p.from) * e;
-    }
-    const r = p.t - p.attack - p.hold;
-    if (r <= 0) return p.peak;
-    const u = Math.min(1, r / p.release);
-    return p.peak * (1 - u * u * (3 - 2 * u));
-  }
-
-  /**
-   * Zoom the camera by `peak` (0.1 = 10 %) toward `pos` (arena px), hold for
-   * `hold` real seconds, then ease back over `release`. `pull` leans the
-   * camera so the focus drifts toward the screen centre while zoomed.
-   */
-  function punch(peak: number, pos: Vec2, hold: number, release: number, pull = 1): void {
-    const cur = punchLevel();
-    if (punchS.on && peak < cur) return;
-    const idle = cur < 0.004;
-    punchS.on = true;
-    punchS.t = 0;
-    punchS.from = cur;
-    punchS.peak = peak;
-    punchS.attack = 0.07;
-    punchS.hold = hold;
-    punchS.release = release;
-    punchS.pull = pull;
-    focusTX = FIELD_X + pos.x;
-    focusTY = FIELD_Y + pos.y;
-    if (idle) {
-      focusX = focusTX;
-      focusY = focusTY;
-    }
-  }
-
-  /** Recent squishes (arena px, real time): a chain's punch keeps all of them in view. */
-  const squishes: Array<{ x: number; y: number; dx: number; dy: number; t: number }> = [];
-  function noteSquish(p: Vec2, d: Dir): void {
-    if (squishes.length >= 12) squishes.shift();
-    squishes.push({ x: p.x, y: p.y, dx: d.x, dy: d.y, t: ctx.time.now });
-  }
-
-  /**
-   * Where a chain's punch zooms toward (arena px): the chain's centre, pushed
-   * out toward the arena edge when the chain runs near one, so every splat,
-   * ring and popup of the chain (and the bubble still carrying the last fish)
-   * stays inside the arena window after a zoom of `peak`. Zooming about a
-   * point ON the edge keeps that edge fixed, so nothing near it is cut off.
-   */
-  function chainFocus(peak: number, at: Vec2): Vec2 {
-    let x0 = at.x;
-    let x1 = at.x;
-    let y0 = at.y;
-    let y1 = at.y;
-    let sx = 0;
-    let sy = 0;
-    let n = 0;
-    for (const q of squishes) {
-      if (ctx.time.now - q.t > 1.2) continue;
-      // The squish, the popup above it and where the bubble carries the fish.
-      x0 = Math.min(x0, q.x - 52, q.x + q.dx * 60 - 30);
-      x1 = Math.max(x1, q.x + 52, q.x + q.dx * 60 + 30);
-      y0 = Math.min(y0, q.y - 84, q.y + q.dy * 60 - 30);
-      y1 = Math.max(y1, q.y + 34, q.y + q.dy * 60 + 30);
-      sx += q.x;
-      sy += q.y;
-      n++;
-    }
-    if (n === 0) return at;
-    const m = 10;
-    const axis = (a: number, b: number, c: number, size: number) => {
-      a = Math.max(0, a);
-      b = Math.min(size, b);
-      // Screen pos of q after the zoom (about f): q + peak * (q - f).
-      const lo = b - (size - m - b) / peak;
-      const hi = a + (a - m) / peak;
-      const f = lo <= hi ? Math.max(lo, Math.min(hi, c)) : (lo + hi) / 2;
-      return Math.max(0, Math.min(size, f));
-    };
-    return { x: axis(x0, x1, sx / n, FIELD_W), y: axis(y0, y1, sy / n, FIELD_H) };
-  }
-
-  /** Radial speed lines converging on `pos` (arena px) while the current punch holds. */
-  function speedLines(pos: Vec2, color: number, inner: number): void {
-    linesOn = true;
-    linesPeak = Math.max(0.001, punchS.peak);
-    linesColor = color;
-    linesInner = inner;
-    linesRedraw = 0;
-    linesX = pos.x;
-    linesY = pos.y;
-  }
-
-  function drawLines(): void {
-    const n = quality() === 'low' ? 34 : 64;
-    const R = 1700;
-    // Centre: the kill's screen position through the current camera.
-    tmpA.set(linesX, linesY);
-    ctx.layers.fx.toGlobal(tmpA, tmpB);
-    postRoot.toLocal(tmpB, undefined, tmpA);
-    const cx = tmpA.x;
-    const cy = tmpA.y;
-    lines.clear();
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + rand(-0.05, 0.05);
-      const w = rand(0.004, 0.012);
-      const r0 = linesInner * rand(1, 1.8);
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      lines.poly([
-        cx + c * r0, cy + s * r0,
-        cx + Math.cos(a - w) * R, cy + Math.sin(a - w) * R,
-        cx + Math.cos(a + w) * R, cy + Math.sin(a + w) * R,
-      ]);
-    }
-    lines.fill({ color: linesColor, alpha: 1 });
-  }
-
-  // ------------------------------------------------------------ celebration spots
-
-  /** The firework spots for this round clear: open water clear of ui's band and panel and of Clawd. */
-  function computeSpots(finale: boolean): void {
-    spots.length = 0;
-    recentSpots.length = 0;
-    const s = state();
-    // ui places its band and tally with the same pick (src/render/ui/clearlayout.ts).
-    const p = lerpPos(s.player, ctx.time.alpha, { x: 0, y: 0 });
-    const L = pickClearLayout(finale, s.player.state !== 'dead' ? p : null, s.airs.map((a) => lerpPos(a, ctx.time.alpha, { x: 0, y: 0 })));
-    const band = L.band;
-    const panel = L.tally;
-    hushPopups(band);
-    // Shells burst ~115 px wide: keep their centres off the arena frame.
-    for (let y = 90; y <= FIELD_H - 100; y += 44) {
-      for (let x = 105; x <= FIELD_W - 105; x += 50) {
-        if (y > band.y0 - 30 && y < band.y1 + 24) continue;
-        if (x > panel.x0 - 34 && x < panel.x1 + 34 && y > panel.y0 - 34 && y < panel.y1 + 28) continue;
-        if (Math.hypot(x - p.x, y - p.y) < 120) continue;
-        spots.push({ x, y });
-      }
-    }
-  }
-
-  /**
-   * The finale's firework spots: the arena's corners and edges only (a band
-   * ~110 px deep along the frame), away from Clawd, so the centre (the title
-   * lockup) and the board stay clean.
-   */
-  function edgeSpots(): void {
-    const s = state();
-    const p = lerpPos(s.player, ctx.time.alpha, { x: 0, y: 0 });
-    const alive = s.player.state !== 'dead';
-    const all = spots.slice();
-    spots.length = 0;
-    const D = 115;
-    for (let y = 80; y <= FIELD_H - 80; y += 40) {
-      for (let x = 85; x <= FIELD_W - 85; x += 45) {
-        const edge = x < D || x > FIELD_W - D || y < D || y > FIELD_H - D;
-        if (!edge) continue;
-        if (alive && Math.hypot(x - p.x, y - p.y) < 150) continue;
-        if (hushBand && hits(hushBand, { x0: x - 60, y0: y - 60, x1: x + 60, y1: y + 60 })) continue;
-        spots.push({ x, y });
-        // Corners count double (they get picked more).
-        if ((x < D || x > FIELD_W - D) && (y < D || y > FIELD_H - D)) spots.push({ x, y });
-      }
-    }
-    if (!spots.length) for (const c of all) spots.push(c);
-  }
-
-  /** A spot far from the last few bursts (spreads volleys across the screen). */
-  function pickSpot(): Vec2 {
-    if (!spots.length) return { x: rand(80, FIELD_W - 80), y: rand(70, 200) };
-    let best = spots[0];
-    let bestScore = -1;
-    for (let i = 0; i < 7; i++) {
-      const c = spots[(Math.random() * spots.length) | 0];
-      let d = 900;
-      for (const r of recentSpots) d = Math.min(d, Math.hypot(c.x - r.x, c.y - r.y));
-      const score = d + rand(0, 70);
-      if (score > bestScore) {
-        bestScore = score;
-        best = c;
-      }
-    }
-    recentSpots.push(best);
-    if (recentSpots.length > 5) recentSpots.shift();
-    return { x: best.x + rand(-14, 14), y: best.y + rand(-12, 12) };
+    waves.push({ x: pos.x, y: pos.y, t: 0, life, r1: radius, strength });
   }
 
   // ------------------------------------------------------------ popups
@@ -953,30 +539,9 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   }
   const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-  /** Popup fade-out time on round clear (real s). */
-  const HUSH_FADE = 0.18;
-  /** Through a round clear: the headline's band (arena px); no popup may sit under it. */
-  let hushBand: Box | null = null;
-  /** The Abyssal Finale's clear is playing (fx keeps itself restrained under ui's title). */
-  let finaleHush = false;
-  function hushPopups(band: Box): void {
-    hushBand = { x0: band.x0 - 30, y0: band.y0 - 24, x1: band.x1 + 30, y1: band.y1 + 24 };
-    // Only what would sit under the headline fades; the rest of the chain's
-    // popups (the climax's 200 / 400 / 800) play out at full strength. The
-    // finale's quiet clear hushes them all.
-    // ui holds its band back while the chain's callout reads, so a regular
-    // clear lets them hold a beat before fading.
-    for (const p of popups) if (p.out < 0 && (finaleHush || hits(hushBand, p.box))) p.out = HUSH_FADE + (finaleHush ? 0 : 0.35);
-  }
-
   function popup(e: SimEventOf<'points'>): void {
-    // Through a clear, nothing may float up under the centre headline.
-    if (hushBand && hits(hushBand, { x0: e.pos.x - 70, y0: e.pos.y - 90, x1: e.pos.x + 70, y1: e.pos.y + 24 })) return;
     const big = e.points >= 1000;
     const tier = big ? 6 : Math.max(0, Math.min(5, e.chain));
-    // The Abyssal Finale's squish popups: bigger, and lifted clear of the rings over the catch.
-    const fin = e.chain >= 1 && state().round % ROUND_COUNT === 0;
-    const boost = fin ? 1.55 : 1;
     const text = textPool.pop() ?? new Text({ text: '', anchor: 0.5 });
     text.style = style(tier);
     text.text = e.points.toLocaleString('en-US');
@@ -985,14 +550,14 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     text.scale.set(1);
     text.rotation = 0;
     // Layout box: the glyphs (the text's bounds include generous line height).
-    const w = (text.width - 4) * boost;
-    const h = (TIERS[tier].size * 0.95 + 6) * boost;
+    const w = text.width - 4;
+    const h = TIERS[tier].size * 0.95 + 6;
     // Just above the action, floating up and drifting a little away from the
     // middle of the screen (where banners and callouts live). ui keeps its
     // callouts clear of the band from 88 px above pos to 14 px below it, ±60 px
     // across, so the whole flight stays inside that band.
     const ox = e.pos.x;
-    const oy = e.pos.y - (fin ? 62 : 4);
+    const oy = e.pos.y - 4;
     const away = ox >= ARENA_CX ? 1 : -1;
     const dx = away * 14;
     const dy = -28;
@@ -1054,114 +619,10 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       box = first!.box;
     }
     text.alpha = 0;
-    let back: Text | null = null;
-    let tag: Text | null = null;
-    if (fin) {
-      // Gold-trimmed number with a small FINALE tag riding on top.
-      back = textPool.pop() ?? new Text({ text: '', anchor: 0.5 });
-      back.style = trimStyle(tier);
-      back.text = text.text;
-      back.resolution = text.resolution;
-      back.anchor.set(0.5);
-      back.rotation = 0;
-      back.alpha = 0;
-      tag = textPool.pop() ?? new Text({ text: '', anchor: 0.5 });
-      tag.style = tagStyle;
-      tag.text = 'FINALE';
-      tag.resolution = text.resolution;
-      tag.anchor.set(0.5);
-      tag.rotation = 0;
-      tag.alpha = 0;
-      popupRoot.addChild(back);
-    }
     popupRoot.addChild(text);
-    if (tag) popupRoot.addChild(tag);
-    popups.push({ text, t: 0, life: (big ? 1.5 : 0.95 + Math.min(e.chain, 5) * 0.08) * (fin ? 1.15 : 1), x: px, y: py, dx, dy, w, h, spin: rand(-1, 1), box, out: -1, boost, back, tag });
-    if (fin) E.stars(fx, px, py, 5, GOLD, w * 0.45, { speed: 80, size: 0.55 });
+    popups.push({ text, t: 0, life: (big ? 1.5 : 0.95 + Math.min(e.chain, 5) * 0.08) , x: px, y: py, dx, dy, w, h, spin: rand(-1, 1), box });
     if (big) E.stars(fx, px, py, 8, 0xfff0b0, 34, { speed: 90, size: 0.55 });
     else if (e.chain >= 3) E.stars(fx, px, py, 2 + e.chain, TIERS[tier].bottom, w * 0.4, { speed: 70, size: 0.45 });
-  }
-
-  // ------------------------------------------------------------ celebrations
-
-  const SHOW_COLORS = [0x8cc2ff, 0xf0a8ff, 0x7dffc6, 0xffd166, 0xff8a6a, 0x9ff0ff];
-  /** The finale's shells: mostly gold, with hot pink and aqua. */
-  const FINALE_COLORS = [GOLD, 0xff7ad9, GOLD, 0x7dffe0, 0xffe9a8, 0xffa24a];
-  let colorI = 0;
-  /** Queue `n` shells `gap` s apart from `start` (real s). climb ≈ 0 bursts in place. */
-  function celebrate(n: number, size: number, start: number, gap: number, climb = 0.32, finale = false): void {
-    const pal = finale ? FINALE_COLORS : SHOW_COLORS;
-    for (let i = 0; i < n; i++) {
-      const at = pickSpot();
-      shows.push({ t: start + i * gap + rand(-0.03, 0.03), x: at.x, y: at.y, color: pal[colorI++ % pal.length], size: size * rand(0.85, 1.15), climb, rings: !finale });
-    }
-    if (shows.length > 40) shows.splice(0, shows.length - 40);
-  }
-
-  /** Real seconds for celebrations: full speed through hit-stop, stopped in a pause or a card hold. */
-  const showDt = (dt: number) => (ctx.time.paused || ctx.time.held ? 0 : dt);
-
-  /**
-   * The final blow: the camera punches in on the last kill and holds through
-   * the hit-stop slow motion, speed lines converge on it, and a burst of light
-   * and stars goes off there. The Abyssal Finale (round % 8 === 0) is the
-   * biggest moment in the game: gold shock rings, a gold flash and fireworks
-   * across the whole arena that keep going through the clear.
-   */
-  function finalBlow(e: SimEventOf<'roundClear'>): void {
-    const finale = e.round % ROUND_COUNT === 0;
-    const recent = ctx.time.now - lastKill.t < 1.5;
-    const at = recent ? { x: lastKill.x, y: lastKill.y } : { ...state().player.pos };
-    const low = quality() === 'low';
-    const amt = amount();
-    // Camera: in through the slow motion (0.28 s, finale 0.55 s), then back.
-    // (Toward a focus that keeps the whole closing chain, its splats and popups in the window.)
-    const peak = finale ? 0.12 : 0.1;
-    punch(peak, recent ? chainFocus(peak, at) : at, finale ? 0.62 : 0.36, finale ? 0.75 : 0.55, 2.2);
-    trauma = Math.min(1, trauma + (finale ? 0.25 : 0.12));
-    if (finale) finaleHush = true;
-    computeSpots(finale);
-    if (finale) {
-      // The finale stays clean: ui owns the headline over a dimmed board, so fx
-      // gives the last kill one burst and two crisp gold rings, a soft warm
-      // flash (no full-board wash, no sunburst), and fireworks only along the
-      // arena's edges and corners, clear of the title and the hero.
-      finaleHush = true;
-      E.finalBlow(celeb, at.x, at.y, GOLD, false, amt * 0.8);
-      vring(at.x, at.y, 22, 250, 0.6, 8, GOLD, { real: true, ink: 0.12 });
-      vring(at.x, at.y, 16, 170, 0.5, 4, 0xfff4d0, { delay: 0.07, real: true, ink: 0, alpha: 0.85 });
-      flashOn(GOLD, 0.16);
-      edgeSpots();
-      celebrate(low ? 2 : 4, 1.0, 0.04, 0.08, 0.02, true);
-      volley.on = true;
-      volley.finale = true;
-      volley.every = low ? 0.7 : 0.5;
-      volley.n = 1;
-      volley.size = 0.95;
-      volley.next = 0.5;
-      volley.left = 4.5;
-      return;
-    }
-    speedLines(at, 0xffffff, 140);
-    E.finalBlow(celeb, at.x, at.y, 0xffd98a, false, amt);
-    vring(at.x, at.y, 20, 230, 0.55, 10, 0xffe7a0, { real: true, ink: 0.5 });
-    vring(at.x, at.y, 14, 160, 0.45, 5, 0xffffff, { delay: 0.05, real: true, ink: 0.3, alpha: 0.9 });
-    flashOn(0xfff6e0, 0.22);
-    {
-      // Fireworks that grow with the bonus: two at once, then volleys all through the tally.
-      const big = Math.min(1, e.bonus / 8000);
-      celebrate(2, 0.95 + 0.3 * big, 0.06, 0.1, 0.05);
-      volley.on = true;
-      volley.finale = false;
-      volley.every = (low ? 0.75 : 0.5) - 0.12 * big;
-      volley.n = 1 + (big > 0.5 && !low ? 1 : 0) + (e.mult > 2 && !low ? 1 : 0);
-      volley.size = 0.95 + 0.35 * big;
-      volley.next = 0.3;
-      volley.left = 4.6;
-    }
-    const p = state().player.pos;
-    vring(p.x, p.y, 20, 140, 0.6, 6, 0xfff0a0, { alpha: 0.9, real: true });
-    E.sparkle(celeb, p.x, p.y, 0xfff2b0, 12, 30);
   }
 
   // ---------------------------------------------------------------- events
@@ -1188,6 +649,13 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     const col = KIND_COLOR[e.kind];
     // Bubbles burst by a blast pop with less light: a dozen full-strength
     // flashes on top of the fireball would wash the screen out.
+    if (e.cause === 'clear') {
+      // The clear's fireworks: every bubble left on the board bursts in its own colour.
+      const c = PARTY[(Math.floor(e.pos.x / CELL) + Math.floor(e.pos.y / CELL)) % PARTY.length];
+      E.pop(fx, e.pos.x, e.pos.y, c, 0, 1, 0.35);
+      E.dots(fx, e.pos.x, e.pos.y, Math.round(9 * amount()), c, [90, 280], { size: [0.4, 0.85], life: [0.5, 0.95], gravity: 160 });
+      return;
+    }
     E.pop(fx, e.pos.x, e.pos.y, col, e.delay ?? 0, 1, e.cause === 'blast' ? 0.4 : 1);
     if (e.cause === 'blast') E.sparks(fx, e.pos.x, e.pos.y, 6, 0xffe0b0, [150, 320]);
     if (e.cause === 'enemy') E.dots(fx, e.pos.x, e.pos.y, 6, col, [60, 160], { size: [0.2, 0.4] });
@@ -1236,13 +704,10 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     vring(e.pos.x, e.pos.y, reach * 0.55, reach * 1.6, 0.34, big ? 14 : 10, 0xffd27a, { ink: 0.6 });
     shockwave(e.pos, reach * 2.6, big ? 16 : 12, big ? 0.75 : 0.6);
     const a = rand(0, TAU);
-    kickX += Math.cos(a) * (5 + e.radius * 2.5);
-    kickY += Math.sin(a) * (5 + e.radius * 2.5);
-    // Zoom punch on the blast: short, so the board is back before the smoke clears.
-    punch(big ? 0.09 : 0.05, e.pos, big ? 0.14 : 0.06, big ? 0.4 : 0.28, 0.8);
-    blastFlash = true;
-    // The blast's own heat flash, in case the sim sends none.
-    flashOn(FIRE_FLASH, big ? 0.32 : 0.24, big);
+    kickX += Math.cos(a) * (3 + e.radius * 2);
+    kickY += Math.sin(a) * (3 + e.radius * 2);
+    punch(big ? 0.03 : 0.015);
+    flashOn(FIRE_FLASH, big ? 0.3 : 0.18);
   });
   on('hatchWarn', (e) => {
     E.ring(fx, e.pos.x, e.pos.y, 24, 40, ENEMY_INFO[e.eggType].color, 0.35, { alpha: 0.6 });
@@ -1254,57 +719,20 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     E.hatch(fx, e.pos, ENEMY_INFO[e.kind].color);
   });
   on('squish', (e) => {
-    noteKill(e.pos);
     const col = fishColor(e.kind);
-    const s = state();
-    const dark = isDark(s.biome);
-    const finale = s.round % ROUND_COUNT === 0;
     const k = Math.max(1, Math.min(6, e.chain));
-    E.squish(fx, e.pos, e.dir, col, e.chain, dark, amount(), finale);
-    noteSquish(e.pos, e.dir);
-    if (finale) {
-      // The finale's squishes land heavier WITHOUT covering the catch: thin
-      // rings centred behind the bubble's travel that start outside the
-      // bubble and race outward (faint by the time they cross the flattened
-      // fish), a dark + gold band pulse at the frame, a short shake and
-      // only a light tinted flash (a full-arena wash would hide the fish).
-      const bx = e.pos.x - e.dir.x * 30;
-      const by = e.pos.y - e.dir.y * 30;
-      vring(bx, by, 58, 190 + k * 24, 0.42, 4, k >= 3 ? 0xffe7a0 : 0xf4fdff, { ink: 0.3, alpha: 0.75 });
-      vring(bx, by, 70, 280 + k * 30, 0.6, 3, GOLD, { delay: 0.06, ink: 0.25, alpha: 0.6 });
-      vring(bx, by, 80, 360 + k * 30, 0.75, 2, E.lighten(col, 0.55), { delay: 0.12, ink: 0, alpha: 0.45 });
-      flashOn(E.lighten(col, 0.5), 0.08 + 0.02 * k);
-      rimA = Math.min(0.88, Math.max(rimA, 0.72 + 0.04 * k));
-      rimGA = Math.min(0.75, Math.max(rimGA, 0.55 + 0.05 * k));
-      // A bright gold starburst ringing the catch (streaks start outside the pancake).
-      E.finaleBurst(fx, e.pos, e.dir, k, amount());
-      trauma = Math.min(1, trauma + 0.18);
-    } else {
-      // Crisp ink-edged ring, bigger each chain step.
-      const rr = (52 + k * 12) * (dark ? 1.3 : 1);
-      vring(e.pos.x, e.pos.y, 14, rr, 0.38, 5 + k, k >= 3 ? 0xffe7a0 : 0xf4fdff);
-      if (dark) {
-        // Read from across a dark arena: a wide light ring and a brief tinted flash.
-        vring(e.pos.x, e.pos.y, 24, 160 + k * 22, 0.55, 6, E.lighten(col, 0.55), { delay: 0.03, ink: 0.35, alpha: 0.9 });
-        flashOn(E.lighten(col, 0.6), 0.13 + 0.03 * k);
-      }
-    }
+    E.squish(fx, e.pos, e.dir, col, e.chain, isDark(state().biome), amount());
+    vring(e.pos.x, e.pos.y, 14, 50 + k * 14, 0.36, 4 + k, k >= 3 ? 0xffe7a0 : 0xf4fdff);
     smearDecal(e.pos, e.dir, col, e.chain);
-    // Chain of three or more: a short zoom punch on the catch.
-    if (e.chain >= 3) {
-      const peak = 0.055 + 0.012 * Math.min(3, k - 3);
-      punch(peak, chainFocus(peak, e.pos), 0.14, 0.34, 0.6);
-    }
+    if (e.chain >= 3) punch(0.012 + 0.004 * k);
   });
   on('splat', (e) => {
-    if (e.kind !== 'clawd') noteKill(e.pos);
     const col = fishColor(e.kind);
     const dark = isDark(state().biome);
     E.splat(fx, e.pos, e.dir, col, dark);
     splatDecal(e.pos, e.dir, col, e.kind !== 'clawd', rand(0.95, 1.1));
   });
   on('enemyKilled', (e) => {
-    noteKill(e.pos);
     const col = fishColor(e.kind);
     switch (e.cause) {
       case 'blast':
@@ -1417,56 +845,29 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
     E.flare(fx, e.pos.x, e.pos.y, 60, 0xfff0c0, 0.4, 0.8, 140);
     E.sparkle(fx, e.pos.x, e.pos.y, 0xfff2b0, 16, 50);
     E.confetti(fx, e.pos.x, e.pos.y, 24);
-    punch(0.04, e.pos, 0.1, 0.35, 0.6);
+    punch(0.015);
   });
   on('points', (e) => {
     if (!e.quiet) popup(e);
   });
   on('shake', (e) => {
-    trauma = Math.min(1, trauma + e.amount * 0.6);
+    if (!calm) trauma = Math.min(1, trauma + e.amount * 0.5);
   });
-  on('flash', (e) => {
-    const a = Math.min(finaleHush ? 0.16 : 0.6, e.alpha);
-    if (blastFlash) {
-      // A blast flash burns warm (fire, never a colour of the bubbles); a big
-      // blast's white-hot flash gets its own full-screen first frame before it warms.
-      const hot = e.color === WHITE_HOT || e.alpha >= 0.4;
-      if (hot) hotT = 0.075;
-      flashOn(FIRE_FLASH, a, hot || flashFull);
-    } else flashOn(e.color, a);
-  });
-  on('roundClear', (e) => finalBlow(e));
-  on('tallyDone', (e) => {
-    if (finaleHush) {
-      celebrate(quality() === 'low' ? 1 : 3, 1.0, 0, 0.12, 0.25, true);
-      return;
-    }
-    if (e.big) {
-      // A big cash-out: several shells at once, then a second wave.
-      celebrate(5, 1.3, 0, 0.07, 0.32, volley.finale);
-      celebrate(4, 1.1, 0.55, 0.12, 0.32, volley.finale);
-      vring(FIELD_W / 2, FIELD_H / 2, 60, 520, 0.9, 10, GOLD, { alpha: 0.85, real: true });
-    } else celebrate(2, 0.9, 0, 0.2);
+  // The sim's flashes are cues, not orders: only a blast lights the screen (see 'explode').
+  on('roundClear', (e) => {
+    const p = state().player.pos;
+    punch(0.02);
+    // A ring from Clawd leads the ripple that pops the rest of the board.
+    vring(p.x, p.y, 20, 620, 1.1, 8, 0xfff0b8, { ink: 0.2, alpha: 0.8, delay: 0.1 });
+    E.sparkle(fx, p.x, p.y, 0xfff2b0, 10, 30);
+    if (e.round % 8 === 0) vring(p.x, p.y, 20, 860, 1.5, 12, 0xffd166, { ink: 0.2, delay: 0.3 });
   });
 
   ctx.appEvents.on('sourceReset', reset);
 
   function reset(): void {
     fx.clear();
-    celeb.clear();
-    volley.on = false;
-    spots.length = 0;
-    recentSpots.length = 0;
-    punchS.on = false;
     punchZ = 0;
-    focusX = focusTX = VIEW_W / 2;
-    focusY = focusTY = VIEW_H / 2;
-    linesOn = false;
-    lines.visible = false;
-    hotT = 0;
-    lastKill.t = -99;
-    hushBand = null;
-    finaleHush = false;
     for (const p of popups) freePopup(p);
     popups.length = 0;
     for (const d of decals) freeDecal(d);
@@ -1477,15 +878,10 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       ringPool.push(r.g);
     }
     rings.length = 0;
-    shows.length = 0;
-    blastFlash = false;
     waves.length = 0;
     trauma = 0;
     kickX = kickY = kickVX = kickVY = 0;
     flashA = 0;
-    rimA = 0;
-    rimGA = 0;
-    squishes.length = 0;
   }
 
   // ---------------------------------------------------------------- update
@@ -1493,59 +889,22 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
   return {
     update(dt: number, s: Readonly<GameState>) {
       const wdt = ctx.time.worldDt;
-      const cdt = showDt(dt);
       fx.step(wdt, ctx.time.frame);
-      celeb.step(cdt, ctx.time.frame);
 
       // Bloom pass (see above).
       // Skipped at 'low' adaptive quality (see QualityLevel).
-      const glowing = fx.glowCount + celeb.glowCount > 0 && ctx.getApp().quality !== 'low';
+      const glowing = fx.glowCount > 0 && ctx.getApp().quality !== 'low';
       if (glowing) {
         const r = ctx.app.renderer;
         r.render({ container: fx.glowContainer, target: bloomA, clear: true, clearColor: [0, 0, 0, 0] });
-        if (celeb.glowCount > 0) r.render({ container: celeb.glowContainer, target: bloomA, clear: false });
         r.render({ container: bloomSrc, target: bloomB, clear: true, clearColor: [0, 0, 0, 0] });
       }
       bloom.visible = glowing;
 
-      blastFlash = false;
-
-      // Volleys through the round clear (real time), until the next round's intro.
-      if (s.phase !== 'clear') {
-        hushBand = null;
-        finaleHush = false;
-      }
-      if (volley.on) {
-        if (s.phase !== 'clear') volley.on = false;
-        else {
-          volley.left -= cdt;
-          volley.next -= cdt;
-          if (volley.next <= 0 && volley.left > 0.6) {
-            celebrate(volley.n, volley.size, 0, 0.09, volley.finale ? rand(0.18, 0.3) : 0.32, volley.finale);
-            volley.next += volley.every * rand(0.85, 1.15);
-          }
-          if (volley.left <= 0) volley.on = false;
-        }
-      }
-
-      // Celebration fireworks (real time: full speed through hit-stop, they wait in a pause).
-      for (let i = shows.length - 1; i >= 0; i--) {
-        const sh = shows[i];
-        sh.t -= cdt;
-        if (sh.t > 0) continue;
-        shows.splice(i, 1);
-        const rise = sh.climb > 0.06 ? 110 : 0;
-        E.firework(celeb, sh.x, sh.y, sh.color, sh.size, amount(), rise, sh.climb);
-        if (sh.rings) {
-          vring(sh.x, sh.y, 12, 125 * sh.size, 0.6, 5, sh.color, { delay: sh.climb, ink: 0.45, real: true });
-          vring(sh.x, sh.y, 8, 80 * sh.size, 0.45, 3, 0xffffff, { delay: sh.climb + 0.04, ink: 0.3, alpha: 0.85, real: true });
-        }
-      }
-
       // Vector rings: fast ease-out growth, thinning and fading as they go.
       for (let i = rings.length - 1; i >= 0; i--) {
         const r = rings[i];
-        r.t += r.real ? cdt : wdt;
+        r.t += wdt;
         const g = r.g;
         if (r.t < r.delay) {
           g.visible = false;
@@ -1563,12 +922,9 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
         const e = 1 - (1 - k) ** 3;
         const rad = r.r0 + (r.r1 - r.r0) * e;
         const w = Math.max(1, r.width * (1 - 0.65 * k));
-        // Through the finale's clear the closing chain's world rings fade fast and
-        // lose their ink edge (dark concentric rings read as murk behind the title).
-        const hush = finaleHush && !r.real;
-        const a = r.alpha * (1 - k * k) * (hush ? 0.3 : 1);
+        const a = r.alpha * (1 - k * k);
         g.clear();
-        if (r.ink > 0 && !hush) g.circle(0, 0, rad).stroke({ width: w + 5, color: PALETTE.ink, alpha: a * r.ink });
+        if (r.ink > 0) g.circle(0, 0, rad).stroke({ width: w + 5, color: PALETTE.ink, alpha: a * r.ink });
         g.circle(0, 0, rad).stroke({ width: w, color: r.color, alpha: a });
       }
 
@@ -1619,73 +975,11 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
         kickX += kickVX * h;
         kickY += kickVY * h;
       }
-      if (punchS.on) {
-        punchS.t += camDt;
-        if (punchS.t >= punchS.attack + punchS.hold + punchS.release) punchS.on = false;
-      }
-      punchZ = punchLevel();
-      const fk = 1 - Math.exp(-camDt * 14);
-      focusX += (focusTX - focusX) * fk;
-      focusY += (focusTY - focusY) * fk;
-      // World: shake only (a hair of zoom while shaking so the screen edges never show).
-      const Zw = 1 + 0.012 * shk + Math.min(0.006, (Math.abs(kickX) + Math.abs(kickY)) * 0.001);
-      world.pivot.set(VIEW_W / 2, VIEW_H / 2);
+      punchZ = Math.max(0, punchZ - punchZ * 7 * camDt - 0.004 * camDt);
+      const Z = 1 + punchZ + 0.012 * shk + Math.min(0.006, (Math.abs(kickX) + Math.abs(kickY)) * 0.001);
       world.position.set(VIEW_W / 2 + ox + kickX, VIEW_H / 2 + oy + kickY);
       world.rotation = rot;
-      world.scale.set(Zw);
-      // Content zoom (arena px) about the focus, leaning it toward the arena
-      // centre a little, but never so far that the zoomed content stops
-      // covering the arena rect (so its edges never pull in from the frame).
-      const Z = 1 + punchZ;
-      const zx = Z - 1;
-      const fX = focusX - FIELD_X;
-      const fY = focusY - FIELD_Y;
-      if (zx > 0.0015) {
-        const lean = punchZ * punchS.pull;
-        let tx = (FIELD_W / 2 - fX) * lean;
-        let ty = (FIELD_H / 2 - fY) * lean;
-        if (s.player.state !== 'dead') {
-          // Never zoom Clawd out of the arena window.
-          const hx = fX + tx + Z * (s.player.pos.x - fX);
-          const hy = fY + ty + Z * (s.player.pos.y - fY);
-          // Keep him at least M px inside the arena (or where he stands unzoomed, if nearer the edge).
-          const M = 44;
-          const x0 = Math.min(M, s.player.pos.x);
-          const x1 = Math.max(FIELD_W - M, s.player.pos.x);
-          const y0 = Math.min(M, s.player.pos.y);
-          const y1 = Math.max(FIELD_H - M, s.player.pos.y);
-          if (hx < x0) tx += x0 - hx;
-          else if (hx > x1) tx -= hx - x1;
-          if (hy < y0) ty += y0 - hy;
-          else if (hy > y1) ty -= hy - y1;
-        }
-        tx = Math.max(-zx * (FIELD_W - fX), Math.min(zx * fX, tx));
-        ty = Math.max(-zx * (FIELD_H - fY), Math.min(zx * fY, ty));
-        for (const l of zoomLayers) {
-          l.pivot.set(fX, fY);
-          l.position.set(fX + tx, fY + ty);
-          l.scale.set(Z);
-        }
-        contentZ = Z;
-        setZoomMasks(true);
-      } else if (zoomMasked || contentZ !== 1) resetZoomLayers();
-
-      // Speed lines: flicker (redrawn ~20×/s), fading with the punch that started them.
-      if (linesOn) {
-        const k = punchS.on ? Math.min(1, punchZ / linesPeak) : 0;
-        if (k <= 0.02) {
-          linesOn = false;
-          lines.visible = false;
-        } else {
-          linesRedraw -= camDt;
-          if (linesRedraw <= 0) {
-            drawLines();
-            linesRedraw = 0.05;
-          }
-          lines.visible = true;
-          lines.alpha = 0.72 * k * k;
-        }
-      }
+      world.scale.set(Z);
 
       // Popups: pop in with overshoot, drift clear of the middle, fade (world
       // time: they freeze in a pause). Placed through the camera transform.
@@ -1693,8 +987,7 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
         const p = popups[i];
         p.t += wdt;
         const k = p.t / p.life;
-        if (p.out >= 0) p.out -= ctx.time.paused ? 0 : dt;
-        if (k >= 1 || (p.out !== -1 && p.out <= 0)) {
+        if (k >= 1) {
           freePopup(p);
           popups.splice(i, 1);
           continue;
@@ -1708,58 +1001,32 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
         ctx.layers.fx.toGlobal(tmpA, tmpB);
         popupRoot.toLocal(tmpB, undefined, tmpA);
         // Whatever the camera does (a punch near the frame), the popup stays inside the arena window.
-        const zs = world.scale.x * contentZ * p.boost;
-        const hw = (p.w / p.boost) * zs * 0.5 + 6;
-        const hh = (p.h / p.boost) * zs * 0.5 + 6;
+        const zs = world.scale.x;
+        const hw = p.w * zs * 0.5 + 6;
+        const hh = p.h * zs * 0.5 + 6;
         p.text.position.set(
           Math.max(FIELD_X + hw, Math.min(FIELD_X + FIELD_W - hw, tmpA.x)),
           Math.max(FIELD_Y + hh, Math.min(FIELD_Y + FIELD_H - hh, tmpA.y)),
         );
         p.text.scale.set(sc * zs);
         p.text.rotation = Math.sin(p.t * 9) * 0.035 * (1 - k) + p.spin * 0.02;
-        p.text.alpha = Math.min(1, p.t * 30) * (1 - smoothstep(0.72, 1, k)) * (p.out >= 0 ? Math.min(1, p.out / HUSH_FADE) : 1);
-        if (p.back) {
-          p.back.position.copyFrom(p.text.position);
-          p.back.scale.copyFrom(p.text.scale);
-          p.back.rotation = p.text.rotation;
-          p.back.alpha = p.text.alpha;
-        }
-        if (p.tag) {
-          // The tag sits on the number's top edge, a touch tilted the other way.
-          const up = (p.h / p.boost) * 0.5 * p.text.scale.y + 4 * zs;
-          const r = p.text.rotation;
-          p.tag.position.set(p.text.x + Math.sin(r) * up, p.text.y - Math.cos(r) * up);
-          p.tag.scale.set(Math.min(1.15, sc) * zs * 0.8);
-          p.tag.rotation = r - 0.04;
-          p.tag.alpha = p.text.alpha;
-        }
+        p.text.alpha = Math.min(1, p.t * 30) * (1 - smoothstep(0.72, 1, k));
       }
 
-      // Flash. A big blast's first frames burn white-hot, then warm to fire.
-      // The finale's rim pulse (thin band at the frame): slams in, then ebbs over ~0.7 s.
-      rimA = Math.max(0, rimA - camDt * 1.3);
-      rimPulse.visible = rimA > 0.004;
-      rimPulse.alpha = rimA;
-      rimGA = Math.max(0, rimGA - camDt * 1.6);
-      rimGold.visible = rimGA > 0.004;
-      rimGold.alpha = rimGA;
-      flashA = Math.max(0, flashA - camDt * (1.2 + flashA * 3));
+      flashA = Math.max(0, flashA - dt * (1.2 + flashA * 3));
       flash.alpha = flashA;
-      if (hotT > 0) {
-        hotT = Math.max(0, hotT - camDt);
-        flash.tint = lerpColor(flashColor, WHITE_HOT, Math.min(1, hotT / 0.04));
-      } else flash.tint = flashColor;
+      flash.tint = flashColor;
       flash.visible = flashA > 0.003;
 
       // Shockwaves.
       if (shock) {
         for (let i = waves.length - 1; i >= 0; i--) {
-          waves[i].t += waves[i].real ? cdt : wdt;
+          waves[i].t += wdt;
           if (waves[i].t >= waves[i].life) waves.splice(i, 1);
         }
         const active = waves.length > 0;
         if (active) {
-          const scale = ctx.view.scale * world.scale.x * contentZ;
+          const scale = ctx.view.scale * world.scale.x;
           // Global px of the arena origin (filterArea = the visible rect, see below).
           for (let i = 0; i < MAX_WAVES; i++) {
             const w = waves[i];
@@ -1807,8 +1074,6 @@ export async function createFx(ctx: RenderContext): Promise<RenderModule> {
       world.position.set(VIEW_W / 2, VIEW_H / 2);
       world.scale.set(1);
       world.rotation = 0;
-      resetZoomLayers();
-      for (const m of zoomMasks) m.destroy();
       root.destroy({ children: true });
       // The shared particle root goes back where getParticles put it (bubbles still emits into it).
       ctx.layers.fx.addChild(fx.root);

@@ -67,19 +67,19 @@ interface RoundRow {
 export const ROUND_TABLE: readonly RoundRow[] = [
   // 1 Kelp Shallows: Gnashers only, two at a time, one blue bubble to try.
   { eggs: [G, G, G, G], active: 2, blue: 1, purple: 0, dyn: 0, bigdyn: 0, jewels: 3, speed: 0.92 },
-  // 2 Coral Commons: Voltz arrives second; first purple and first dynamite.
+  // 2 Tidepool Commons: Voltz arrives second; first purple and first dynamite.
   { eggs: [G, V, G, V, G], active: 3, blue: 2, purple: 1, dyn: 1, bigdyn: 0, jewels: 3, speed: 0.95 },
   // 3 Voltage Alley: Voltz-heavy; loose dynamite in the alleys, charges in the bulkheads.
   { eggs: [V, V, G, V, G], active: 3, blue: 1, purple: 1, dyn: 3, bigdyn: 0, jewels: 3, speed: 0.97 },
   // 4 Spitz Shelf: Spitz hatches first; Gnashers as breathing room between the shooters.
   { eggs: [S, G, V, G, S], active: 3, blue: 2, purple: 2, dyn: 2, bigdyn: 0, jewels: 3, speed: 1.0 },
-  // 5 Rebound Reef: eight bouncers set in the wall; first super dynamite.
+  // 5 Ricochet Wreck: eight bouncers set in the wall; first super dynamite.
   { eggs: [V, S, G, S, V, G], active: 3, blue: 4, purple: 4, dyn: 2, bigdyn: 1, jewels: 3, speed: 1.0 },
-  // 6 Whirlpool Crossing: Whirl hatches first, in open water.
+  // 6 Whirlpool Hold: Whirl hatches first, in open water.
   { eggs: [X, G, S, V, G], active: 3, blue: 2, purple: 2, dyn: 2, bigdyn: 1, jewels: 3, speed: 1.02 },
   // 7 The Trench: four jewels in vaults, two super-dynamite cores, four fish at once.
   { eggs: [S, X, V, G, S, V], active: 4, blue: 2, purple: 2, dyn: 2, bigdyn: 2, jewels: 4, speed: 1.04 },
-  // 8 Abyssal Finale: sealed start, every family, no Gnashers.
+  // 8 Rock Bottom: sealed start, every family, no Gnashers.
   { eggs: [X, S, V, X, S, V], active: 4, blue: 3, purple: 3, dyn: 2, bigdyn: 2, jewels: 4, speed: 1.06 },
 ];
 
