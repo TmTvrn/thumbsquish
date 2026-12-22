@@ -44,7 +44,8 @@ export function createBot(w: World, opt: BotOptions = {}) {
     log(`gave up on ${what}`); return false;
   }
   const at = (p: Spot, dx: number, dy = 0.6) => (n: Node) => n.shell === p.shell && Math.abs(n.y - p.y) < dy && Math.abs(delta(w.level.shells[p.shell], n.u, p.u)) * walkR(w.level.shells[p.shell], p.y) < dx;
-  const guess = (ps: Spot[]) => (n: Node) => Math.min(...ps.map((p) => (p.shell === n.shell ? Math.hypot(delta(w.level.shells[n.shell], p.u, n.u) * 5, p.y - n.y) / 8 : 0)));
+  const gap = (a: Spot, b: Spot): number => Math.hypot(delta(w.level.shells[a.shell], a.u, b.u) * 5, a.y - b.y), dist = (a: Spot, b: Spot): number => (a.shell === b.shell ? gap(a, b) : Math.min(99, ...w.level.doors.filter((d) => !d.flag).flatMap((d) => [[d.a, d.b], [d.b, d.a]]).filter(([p, q]) => p.shell === a.shell && q.shell === b.shell).map(([p, q]) => gap(a, p) + gap(q, b) + 5)));
+  const guess = (ps: Spot[]) => (n: Node) => Math.min(...ps.map((p) => dist(n, p))) / 5;
   function* turn(p: Spot): Think { for (let t = 0; t < 0.4 && w.hero.face !== Math.sign(units(p.u) || 1); t += DT) yield i({ x: Math.sign(units(p.u)) }); yield* idle(0.12); }
   /** Leaves clay here until he is this small. */
   function* shed(size: number): Think { for (let n = 0; n < 8 && w.hero.size > size; n++) { yield* idle(0.08, { throw: true, y: -1 }); yield* idle(0.4); } }
@@ -75,7 +76,7 @@ export function createBot(w: World, opt: BotOptions = {}) {
     for (;;) {
       const f = things('friend').filter(wantsFriend), p = things('print').filter(wantsPrint).filter((t) => !missed.has(t.def.id)), all = [...f, ...p]; if (!all.length) break;
       const ok = (t: Thing) => (t.def.who === 'crust' ? (n: Node) => n.on === 'b0' || n.on === 'b3' : t.def.who === 'slice' ? (n: Node) => n.on === 's5' || n.on === 'scale' : t.def.who === 'cutout' ? at(t, 3.3) : at(t, t.def.id === 'print-brick' ? 2.0 : 1.3));
-      if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n))))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
+      if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n)), { guess: guess(all.map((t) => (t.def.who === 'slice' ? w.things.find((x) => x.def.id === 'plate2')! : t))) }))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
     }
     yield* rim(); log('on the shelf'); while (!w.flags.end) yield i({ x: w.hero.mode === 'held' ? 0 : 1 }); log('the end');
   }

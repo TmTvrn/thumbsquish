@@ -83,6 +83,7 @@ export const here = (w: World): Node => ({ shell: w.hero.shell, on: w.hero.on ??
 export function attempt(w: World, level: Level, from: Node, size: number, m: Move): Edge | null {
   const t = trialWorld(w, level, from, size); if (t.hero.on !== from.on) return null; const d = new Doing(m); let n = 0;
   while (!d.over && n++ < 900) { step(t, d.read(t)); t.events.length = 0; if (t.hero.mode === 'lost') return null; }
+  for (let k = 0; k < 300 && !t.hero.on; k++) { step(t, noInput()); if (t.hero.mode === 'lost') return null; } // walked off something: see where he lands
   if (!t.hero.on || t.hero.on.startsWith('lump')) return null; return { move: m, end: here(t), cost: n * DT };
 }
 
@@ -94,9 +95,9 @@ export class Nav {
   /** What has changed since last time: forget only the moves near it. */
   private refresh() {
     const w = this.w; this.level = trialLevel(w); this.near.clear(); const now = new Map<string, { v: string; shell: string; u: number; y: number }>();
-    for (const [id, s] of Object.entries(w.level.shells)) { for (const l of s.ledges) { if (l.id.startsWith('glaze')) continue; const g = l.group ? w.groups[l.group] : undefined, m = l.path[l.path.length >> 1]; now.set(l.id, { v: `${w.clay[l.id] ?? ''}${isGone(w, l.id) ? 'x' : ''}${g ? `${Math.round(g.dy * 5)},${Math.round(g.du * 9)}` : ''}`, shell: id, u: m[0], y: m[1] + (g?.dy ?? 0) }); } }
+    for (const [id, s] of Object.entries(w.level.shells)) { for (const l of s.ledges) { if (l.id.startsWith('glaze')) continue; const g = l.group ? w.groups[l.group] : undefined, m = l.path[l.path.length >> 1]; now.set(l.id, { v: `${w.clay[l.id] ?? ''}${isGone(w, l.id) ? 'x' : ''}${g ? `${Math.round(g.dy * 5)},${Math.round(g.du * 9)}` : ''}`, shell: id, u: m[0] + (g?.du ?? 0), y: m[1] + (g?.dy ?? 0) }); } }
     for (const d of w.level.doors) if (d.flag) now.set(d.id, { v: String(w.flags[d.flag] ?? 0), shell: d.a.shell, u: d.a.u, y: d.a.y });
-    for (const [id, a] of now) { const b = this.state.get(id); if (!b || b.v === a.v) continue; for (const p of [a, b]) for (const [k, c] of this.cache) if (c.n.shell === p.shell && Math.abs(c.n.y - p.y) < 13 && Math.abs(delta(w.level.shells[p.shell], c.n.u, p.u)) < 1.9) this.cache.delete(k); }
+    for (const [id, a] of now) { const b = this.state.get(id); if (!b || b.v === a.v) continue; const moved = a.u !== b.u || a.y !== b.y; for (const p of [a, b]) for (const [k, c] of this.cache) if (c.n.on === id || c.out.some((e) => e.end.on === id || e.move.to.on === id) || (moved && c.n.shell === p.shell && Math.abs(c.n.y - p.y) < 6 && Math.abs(delta(w.level.shells[p.shell], c.n.u, p.u)) < 1)) this.cache.delete(k); }
     this.state = now;
   }
   private state = new Map<string, { v: string; shell: string; u: number; y: number }>(); private near = new Map<string, Level>();
@@ -105,10 +106,10 @@ export class Nav {
   edges(n: Node, size: number): Edge[] {
     const key = `${size}|${keyOf(n)}`, old = this.cache.get(key); if (old) return old.out; const local = this.local(n);
     const w = this.w, s = w.level.shells[n.shell], out: Edge[] = [], R = walkR(s, n.y), jump = jumpOf(size), tryIt = (m: Move) => { if (!this.allow.has(m.kind)) return false; this.tried++; const e = attempt(w, local, n, size, m); if (e && keyOf(e.end) !== keyOf(n)) out.push(e); return !!e && e.end.on === m.to.on; };
-    const own = [...s.ledges, ...w.ridges].find((l) => l.id === n.on), gOf = (l: { group?: string }) => (l.group ? w.groups[l.group] : undefined);
+    const tile = s.blocks.find((b) => b.id === n.on), own = tile ? { id: tile.id, group: tile.group, path: [[tile.u0, tile.y1], [tile.u1, tile.y1]] as [number, number][], depth: 1, clay: tile.clay } : [...s.ledges, ...w.ridges].find((l) => l.id === n.on), gOf = (l: { group?: string }) => (l.group ? w.groups[l.group] : undefined);
     if (own) for (const dir of [-1, 1] as const) { // along
-      const a = own.path[0][0] + (gOf(own)?.du ?? 0) + 0.25 / R, b = own.path[own.path.length - 1][0] + (gOf(own)?.du ?? 0) - 0.25 / R, ring = b - a > 6, k = ring ? n.u : within(s, a, b, n.u, 0.3 / R); if (k === null) continue; const to = ring ? n.u + (dir * 1.2) / R : Math.min(b, Math.max(a, k + (dir * 1.0) / R)); if (Math.abs(to - k) * R < 0.12) continue; const y = ledgeY(s, own, to, 0, n.y, gOf(own)); if (y !== null) { const m: Move = { kind: 'walk', to: { shell: n.shell, on: n.on, u: to, y } }; if (blocked(w, n, to)) tryIt(m); else out.push({ move: m, end: m.to, cost: (Math.abs(to - k) * R) / 5 + 0.02 }); }
-    } else tryIt({ kind: 'walk', to: { ...n, u: n.u + 0.5 / R } });
+      const a = own.path[0][0] + (gOf(own)?.du ?? 0) + 0.25 / R, b = own.path[own.path.length - 1][0] + (gOf(own)?.du ?? 0) - 0.25 / R, ring = b - a > 6 && !tile, k = ring ? n.u : within(s, a, b, n.u, 0.4 / R); if (k === null) continue; if (!ring && Math.abs((dir > 0 ? b : a) - k) * R < 0.9) tryIt({ kind: 'walk', to: { ...n, u: n.u + (dir * 1.7) / R } }); const to = ring ? n.u + (dir * 1.2) / R : Math.min(b, Math.max(a, k + (dir * 1.0) / R)); if (Math.abs(to - k) * R < 0.12) continue; const y = ledgeY(s, own, to, 0, n.y, gOf(own)); if (y !== null) { const m: Move = { kind: 'walk', to: { shell: n.shell, on: n.on, u: to, y } }; if (blocked(w, n, to)) tryIt(m); else out.push({ move: m, end: m.to, cost: (Math.abs(to - k) * R) / 5 + 0.02 }); }
+    }
     const spots: { l: { id: string }; u: number; y: number }[] = []; // somewhere on everything near
     for (const l of s.ledges) { if (l.id === n.on || isGone(w, l.id) || l.id.startsWith('glaze')) continue; const g = gOf(l), a = l.path[0][0] + (g?.du ?? 0) + 0.45 / R, b = l.path[l.path.length - 1][0] + (g?.du ?? 0) - 0.45 / R; if (g && (Math.abs(g.vy) > 0.02 || Math.abs(g.vu) > 0.02)) continue; const mid = (a + b) / 2, v = s.flat ? n.u : mid + delta(s, n.u, mid), ring = b - a > 6, u = ring ? n.u : Math.min(b, Math.max(a, v)), y = ledgeY(s, l, u, 0, n.y + 1, g); if (y !== null) spots.push({ l, u, y }); if (!ring && u === v) for (const x of [-1.5, 1.5]) { const q = Math.min(b, Math.max(a, v + x / R)), yq = ledgeY(s, l, q, 0, n.y + 1, g); if (yq !== null && Math.abs(q - u) * R > 0.8 && (y === null || y < n.y)) spots.push({ l, u: q, y: yq }); } }
     for (const b of s.blocks) { if (b.id === n.on) continue; const mid = (b.u0 + b.u1) / 2, v = mid + delta(s, n.u, mid), p = Math.min(0.3 / R, (b.u1 - b.u0) / 2); spots.push({ l: b, u: Math.min(b.u1 - p, Math.max(b.u0 + p, v)), y: b.y1 }); }
@@ -125,7 +126,7 @@ export class Nav {
   check(n: Node, size: number, m: Move): Edge | null { this.refresh(); return attempt(this.w, this.local(n), n, size, m); }
   /** The quickest way to somewhere, or null. */
   path(from: Node, size: number, goal: (n: Node) => boolean, budget = 4000, guess: (n: Node) => number = () => 0): Edge[] | null {
-    this.refresh(); const best = new Map<string, number>([[keyOf(from), 0]]), back = new Map<string, { e: Edge; from: string }>(), open: { n: Node; c: number; f: number }[] = [{ n: from, c: 0, f: guess(from) }], done = new Set<string>();
+    this.refresh(); this.cache.delete(`${size}|${keyOf(from)}`); const best = new Map<string, number>([[keyOf(from), 0]]), back = new Map<string, { e: Edge; from: string }>(), open: { n: Node; c: number; f: number }[] = [{ n: from, c: 0, f: guess(from) }], done = new Set<string>();
     while (open.length && budget-- > 0) {
       let b = 0; for (let i = 1; i < open.length; i++) if (open[i].f < open[b].f) b = i; const { n, c } = open.splice(b, 1)[0], k = keyOf(n); if (done.has(k)) continue; done.add(k);
       if (goal(n)) { const out: Edge[] = []; let q = k; while (back.has(q)) { const x = back.get(q)!; out.unshift(x.e); q = x.from; } return out; }

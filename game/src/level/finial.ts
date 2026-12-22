@@ -1,6 +1,6 @@
 /**
  * src/level/finial.ts: she never moves while he can see her.
- * - When she has been out of sight for a moment she is somewhere else: a little nearer each time, and where he is about to look.
+ * - Once he has seen her, and she has been out of sight for a moment, she is somewhere else: a little nearer each time, and where he is about to look.
  * - What she stood on is glazed when she leaves it. Only the last few: the clay breathes out again.
  * - Close to her, the glaze creeps up him. Going on helps. Squashing helps more: it cracks. At 1 he is finished: a lovely ornament, for a moment.
  */
@@ -29,8 +29,8 @@ export function finial(w: World, tale: Tale, dt: number) {
   const area = tale.running ? 'rim' : h.shell === 'in' ? 'in' : h.shell === 'out' && h.y > 14.9 ? 'neck' : 'far';
   if (area !== f.area) { f.area = area; f.want = { far: 11, in: 9, neck: 8, rim: 0 }[area]!; if (area === 'rim') { f.spot = { shell: 'out', u: FINIAL_RIM, y: 25, on: 'rim' }; } }
   if (area === 'rim') f.spot.y = 25 + w.groups.rim.dy;
-  const seen = inSight(w, f.spot); f.unseen = seen ? 0 : f.unseen + dt;
-  if (area !== 'rim' && h.mode !== 'held' && f.unseen > 0.9 && (h.shell === 'in' || h.shell === 'out') && h.y > 4.4) move(w, tale, area);
+  const seen = inSight(w, f.spot); f.unseen = seen ? 0 : f.unseen + dt; f.still += dt; if (seen && w.shot === null && h.mode !== 'held') f.met += dt;
+  if (area !== 'rim' && h.mode !== 'held' && f.unseen > 0.7 && (f.met > 0.25 || f.still > 7 || f.spot.shell !== h.shell) && (h.shell === 'in' || h.shell === 'out') && h.y > 4.4) move(w, tale, area);
   const d = far(w, h, f.spot), near = smooth(4.4, 1.0, d);
   Object.assign(t, { shell: f.spot.shell, u: f.spot.u, y: f.spot.y }); t.data.seen = seen; t.data.near = near; t.on = near; t.t += dt;
   if (seen && d < 9) h.look ??= { shell: f.spot.shell, u: f.spot.u, y: f.spot.y + 0.8 }; else if (h.mode !== 'held') h.look = null;
@@ -49,14 +49,15 @@ function move(w: World, tale: Tale, area: string) {
     const q = Math.abs(d - f.want) + (Math.sign(du) === dir ? 0 : 1.6) + (p.y < h.y - 1.5 ? 2 : 0) + (tale.finial.glazed.includes(p.on) ? 1.2 : 0); if (q < score) { score = q; best = p; }
   }
   if (!best) return; const old = f.spot;
-  if (old.shell === best.shell && w.level.shells[old.shell].ledges.some((l) => l.id === old.on && l.path[l.path.length - 1][0] - l.path[0][0] < 1.6)) { w.clay[old.on] = 'glazed'; f.glazed = f.glazed.filter((x) => x !== old.on); f.glazed.push(old.on); if (f.glazed.length > KEEP) delete w.clay[f.glazed.shift()!]; }
-  f.spot = { shell: best.shell, u: best.u, y: best.y, on: best.on }; f.unseen = 0; f.want = Math.max(low + 0.2, f.want * 0.78); w.events.push({ type: 'finial', shell: best.shell, u: best.u, y: best.y, id: 'moved' });
+  if (f.met > 0.25 && w.level.shells[old.shell].ledges.some((l) => l.id === old.on && l.path[l.path.length - 1][0] - l.path[0][0] < 1.6)) { w.clay[old.on] = 'glazed'; f.glazed = f.glazed.filter((x) => x !== old.on); f.glazed.push(old.on); if (f.glazed.length > KEEP) delete w.clay[f.glazed.shift()!]; }
+  f.spot = { shell: best.shell, u: best.u, y: best.y, on: best.on }; f.unseen = f.still = 0; if (f.met > 0.25) f.want = Math.max(low + 0.2, f.want * 0.72); f.met = 0; w.events.push({ type: 'finial', shell: best.shell, u: best.u, y: best.y, id: 'moved' });
 }
 
 /** Finished. Perfect. Then a chime, and he is himself again, further back. */
 export function* finished(w: World, tale: Tale): Scene {
   const h = w.hero; hold(w, 'pretend'); h.glaze = 1; shot(w, { ...h, y: h.y + 0.8 }, 3.4, { rate: 3 }); cue(w, 'finished'); yield 1.9; act(w, null); w.shot = null; h.glaze = 0;
-  h.mode = 'lost'; h.modeT = 0; h.look = null; w.events.push({ type: 'lost', shell: h.shell, u: h.u, y: h.y, id: 'finished' }); tale.finial.want = 9; tale.finial.unseen = 1;
+  h.mode = 'lost'; h.modeT = 0; h.look = null; w.events.push({ type: 'lost', shell: h.shell, u: h.u, y: h.y, id: 'finished' }); const f = tale.finial, c = w.check, p = placesOf(w).filter((q) => q.shell === c.shell).sort((a, b) => Math.abs(far(w, a, c) - 9) - Math.abs(far(w, b, c) - 9))[0]; // and she is well away from where he wakes up
+  if (p && f.area !== 'rim') f.spot = { shell: p.shell, u: p.u, y: p.y, on: p.on }; f.want = 9; f.met = f.unseen = f.still = 0;
 }
 
 /** On the rim she only stands there, and the rim brings her round. Each lap her glaze is wider. */

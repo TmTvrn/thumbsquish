@@ -35,7 +35,7 @@ export function script(w: World, dt: number, input?: Input) {
 /** While the story holds him on something that moves, he goes with it. */
 function ride(w: World, tale: Tale) {
   const h = w.hero, l = h.on && h.mode === 'held' ? w.level.shells[h.shell].ledges.find((x) => x.id === h.on && x.group) : undefined, g = l && w.groups[l.group!];
-  if (!l || !g) { tale.ride = null; return; } const r = tale.ride; if (r && r.id === l.id) { h.y += g.dy - r.dy; h.u += g.du - r.du; } tale.ride = { id: l.id, y: h.y, dy: g.dy, u: h.u, du: g.du };
+  if (!l || !g) { tale.ride = null; return; } const r = tale.ride; if (r && r.id === l.id) h.y = r.y + g.dy; else tale.ride = { id: l.id, y: h.y - g.dy };
 }
 /** The ruler Slice set free: it goes up when somebody steps on it, and waits below when nobody is there. */
 function hoist(w: World, tale: Tale, dt: number) {
@@ -114,5 +114,5 @@ function* morning(w: World, tale: Tale): Scene {
   t.data.mode = 'pass'; put(-1, 3.6); cue(w, 'thumb', t); yield* tween(1.3, (k) => put(mix(-1, 4.6, k), 3.6 - 1.2 * k)); yield 0.7; yield* tween(1.0, (k) => put(mix(4.6, 7.8, k), 2.4)); yield 0.9;
   yield* tween(1.1, (k) => put(mix(7.8, h.u, k), 2.4 + 0.5 * Math.sin(k * Math.PI))); t.data.mode = 'stop'; yield 0.5; act(w, 'thumb'); shot(w, { shell: 'shelf', u: h.u, y: y + 1.2 }, 4.4, { rate: 1.6 }); yield 1.9;
   t.data.mode = 'down'; yield { dur: 1.1, f: (k) => { t.on = k * k; put(h.u, 2.4 * (1 - k * k)); } }; act(w, 'squished'); h.squash = 1; bump(w, 'squash', h, 0.5); cue(w, 'squish'); yield 1.1;
-  t.data.mode = 'up'; yield* tween(1.2, (k) => { t.on = 1 - k; put(h.u, 4.5 * k); }); yield 1.4; h.squash = 0; act(w, 'cheer'); w.flags.end = 1; cue(w, 'end'); yield 4; w.flags.end = 2; for (;;) yield 60;
+  t.data.mode = 'up'; yield* tween(1.2, (k) => { t.on = 1 - k; put(h.u, 4.5 * k); }); yield 1.4; h.squash = 0; act(w, 'cheer'); w.flags.end = 1; cue(w, 'end'); yield { until: () => false }; // he stays there, grinning
 }
