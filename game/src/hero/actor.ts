@@ -59,7 +59,7 @@ export function createActor() {
   const REST = flat(base(), new Float64Array(N)), G = base(), P = base(), goalV = new Float64Array(N), x = REST.slice(), v = new Float64Array(N);
   /** Seconds since each thing last happened. */
   const ago = {}, since = (k) => ago[k] ?? 99;
-  const met = new Set(), S = { ride: 0, rideV: 0, sought: '', cyc: 0, haul: 0, pvx: 0, pvy: 0, pdx: 0, air: 0, top: 0, face: 1, fall: 0, hit: 0, idle: 0, fid: null, fidT: 0, next: 1.4, gulps: [], act: null, actT: 0, mode: '', modeT: 0, yaw: 0, snap: true, look: null, lookId: null, lookT: 0, wander: [0, 0, 0].map(() => ({ a: 0, b: 0, t: 0 })), blink: [1.2, 2.3, 3.1], near: null, flatT: 0, ran: 0, throwDir: [1, 0], hand: 0, step: 0 };
+  const met = new Set(), S = { ride: 0, rideV: 0, sought: '', cyc: 0, haul: 0, pvx: 0, pvy: 0, pdx: 0, air: 0, top: 0, face: 1, fall: 0, hit: 0, idle: 0, fid: null, fidT: 0, next: 1.4, gulps: [], act: null, actT: 0, mode: '', modeT: 0, yaw: 0, snap: true, look: null, lookId: null, float: 0, lookT: 0, wander: [0, 0, 0].map(() => ({ a: 0, b: 0, t: 0 })), blink: [1.2, 2.3, 3.1], near: null, flatT: 0, ran: 0, throwDir: [1, 0], hand: 0, step: 0 };
   /** What he holds: drawn by the lumps. Places are in his own units, from his feet. */
   const held = { on: false, p: [0, 0, 0], r: 0, from: null, dir: [1, 0, 0], squash: 0 };
 
@@ -346,7 +346,8 @@ export function createActor() {
   function swimming(w, dt, k) {
     const h = w.hero, t = S.clock;
     // water: he is only eyes
-    const wet = S.wet; { const need = clamp(wet / (MODEL * k) - 2.1 - (G.sy - 1) * 2, -1.5, 7), sw = Math.sin(t * 5); G.eye.forEach((e, i) => { const s = G.stalk[i], L0 = EYES[i].chain.len; s.len = clamp((need + 0.55 * [1, 1, 1][i]) / L0, 0.5, 4.5) + 0.05 * Math.sin(t * 4 + i); s.fx = 0.05; s.fz = [-0.34, 0, 0.36][i] / Math.max(1, s.len) - clamp(h.vx * 0.05, -0.3, 0.3); }); lids([70, 60, 74], [50, 46, 52], 0.2); mouth(M.seal); for (const q of [0, 1]) put(q, A(q, (q ? 1 : -1) * 2.0, 1.9 + 0.5 * (q ? sw : -sw), 1.0, [q ? 0.8 : -0.8, 0.1, 0.3], [0, -1, 0])); G.sy *= 0.94; }
+    // he hangs just under the skin of the water, and his eyes stand out of it on their stalks
+    const wet = S.wet; { const crown = 2.1 + (G.sy - 1) * 2, over = wet / (MODEL * k) - crown; S.float = clamp(over - 0.75, 0, 3) * sstep(0.15, 0.45, wet); const need = over - S.float, sw = Math.sin(t * 5); for (let i = 0; i < 3; i++) { const s = G.stalk[i], L0 = EYES[i].chain.len; s.len = clamp((need + 0.9) / L0 + (i === 1 ? 0.15 : 0), 0.7, 3) + 0.05 * Math.sin(t * 4 + i); s.fx = 0.05; s.fz = [-0.3, 0, 0.32][i] / Math.max(1, s.len) - clamp(h.vx * 0.05, -0.3, 0.3); } lids([70, 60, 74], [50, 46, 52], 0.2); mouth(M.seal); for (const q of [0, 1]) put(q, A(q, (q ? 1 : -1) * 2.0, 1.9 + 0.5 * (q ? sw : -sw), 1.0, [q ? 0.8 : -0.8, 0.1, 0.3], [0, -1, 0])); G.sy *= 0.94; }
   }
   function blinking(w, dt, k) {
     const h = w.hero, t = S.clock;
@@ -396,7 +397,7 @@ export function createActor() {
     if (S.gulps.length) gulping(w, dt, k);
     if (ago.land < 0.5 && h.on) landing(w, dt, k);
     if (S.splat !== null && h.mode !== 'held') dished(w, dt, k);
-    S.wet = under(w); if (S.wet > 0.15 && h.mode !== 'held') swimming(w, dt, k);
+    S.wet = under(w); S.float = 0; if (S.wet > 0.15 && h.mode !== 'held') swimming(w, dt, k);
     blinking(w, dt, k);
     if (ago.turn < 0.26) turning(w, dt, k);
     if (ago.go < 0.17) setting(w, dt, k);
