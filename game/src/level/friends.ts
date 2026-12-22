@@ -1,0 +1,87 @@
+/**
+ * src/level/friends.ts: the three offcuts. Each is a small situation that asks for a different power, and each has a joke to tell afterwards.
+ *   CRUST   sits where nothing holds. Be small to reach him. Mended, he stands up with great dignity; the shelf gives way. THUMP: he has fixed the stairs.
+ *   CUTOUT  hides whenever he is run at. Lie down flat, as he is, and he comes to you. Mended, he folds himself into a dart and brings the brush round.
+ *   SLICE   sits on the light side of the scales. Leave clay on the heavy side. Mended, the clay goes home, and up they go.
+ */
+import type { World } from '../types';
+import { clamp } from '../types';
+import { act, bump, cue, drop, face, far, free, hold, hop, hops, say, shot, tween, type Scene } from './play';
+import { play, track, type Friend, type Tale } from './tale';
+import { DOOR, DRY, HANDLE, SLIP, kit } from './kit';
+import { walkR } from '../geom';
+
+const mode = (f: Friend, m: string) => { if (f.mode !== m) { f.mode = m; f.modeT = 0; } };
+const hides = (w: World) => { const o = kit(w.level.shells.out); return [o.at(HANDLE, -0.7, 9.4), o.at(HANDLE, 2.5, 12.4), o.at(HANDLE, 0.9, 5.2)]; };
+
+export function friends(w: World, tale: Tale, dt: number) {
+  const h = w.hero;
+  for (const f of tale.friends) {
+    f.modeT += dt; const d = far(w, h, f);
+    if (!f.given && f.t.def.group) { f.u = f.t.u; f.y = f.t.y; } // riding the scales
+    if (!f.given && f.t.on >= 1) { f.given = true; f.busy = true; tale.tracks = tale.tracks.filter((p) => !p.done); play(tale, { crust, cutout, slice }[f.who as 'crust'](w, tale, f)); }
+    else if (!f.given && !f.busy) {
+      if (f.who === 'cutout') shy(w, tale, f, d, dt); else mode(f, d < 5 ? 'see' : 'need');
+      if (f.who === 'crust') for (const e of w.events) if (e.type === 'crumble' && f.modeT > 0.5 && far(w, e, f) < 7) say(w, 'crust', 'sigh', f);
+      if (f.who === 'slice' && Math.abs(w.groups.scale.vy) > 1.2 && f.doubt <= 0) { f.doubt = 1.5; say(w, 'slice', w.groups.scale.vy > 0 ? 'whee' : 'oh', f); }
+    }
+    f.doubt = Math.max(0, f.doubt - dt);
+    Object.assign(f.t, { shell: f.shell, u: f.u, y: f.y, t: f.modeT }); f.t.data.mode = f.mode; f.t.data.shy = f.who === 'cutout' && !f.given ? 1 - f.trust : 0;
+  }
+}
+
+/** Cutout before the gift. Upright and near: he is off round the handle. Flat and still: he comes closer, and shows you. */
+function shy(w: World, tale: Tale, f: Friend, d: number, dt: number) {
+  const h = w.hero, flat = h.squash > 0.8 && h.on !== null, lump = w.lumps.some((l) => l.state === 'fly' && far(w, l, f) < 2.6);
+  if (f.trust >= 1) { mode(f, 'see'); if (d > 9) f.trust = f.calm = 0; return; }
+  if (d < 3.6 && flat && Math.abs(h.y - f.y) < 1.2) {
+    mode(f, 'see'); f.calm += dt; f.near = 0; f.trust = clamp(f.calm / 1.3, 0, 0.99);
+    if (f.calm > 1.3 && !f.scared) { // he is just about to show his face... and the Potter snores
+      f.scared = true; f.busy = true; track(tale, (function* () { say(w, 'cutout', 'oh', f); yield* hops(w, f, f.u + Math.sign(h.u - f.u) * 0.08, 0.5, 0.22); yield 0.6; cue(w, 'snore', f); w.flags.snore = 1; yield 0.5; flee(w, tale, f, 0.05); w.flags.snore = 0; })()); return;
+    }
+    if (f.calm > 1.3) { f.trust = 1; f.busy = true; const s = w.level.shells[f.shell], side = Math.sign(f.u - h.u) || 1; track(tale, (function* () { say(w, 'cutout', 'oh', f); yield 0.25; yield* hops(w, f, h.u + (side * 1.5) / walkR(s, f.y), 0.5, 0.22); f.busy = false; })()); }
+    return;
+  }
+  f.calm = Math.max(0, f.calm - dt * 0.7); mode(f, d < 6 ? 'see' : 'need');
+  f.near = d < 2.4 && Math.abs(h.y - f.y) < 1.6 ? f.near + dt : 0; // a moment's grace: time to lie down
+  if (f.near > 0.45 || lump) {
+    flee(w, tale, f, lump ? 0.02 : 0.18);
+  }
+}
+/** To the hiding place furthest from him. He is never quick enough, and always looks back once. */
+function flee(w: World, tale: Tale, f: Friend, wait: number) {
+  const to = hides(w).map((p, k) => ({ p, k, d: far(w, p, w.hero) })).filter((x) => x.k !== f.spot).sort((a, b) => b.d - a.d)[0]; f.spot = to.k; f.busy = true; f.near = f.calm = f.trust = 0;
+  track(tale, (function* () { say(w, 'cutout', 'eek', f); yield wait; yield* hop(w, f, to.p, 0.55, 1.4); bump(w, 'land', f, 0.2, 'cutout'); f.busy = false; })());
+}
+
+/** The part all three share: the pinch goes in, and it takes its time. */
+function* gift(w: World, f: Friend): Scene {
+  hold(w, 'gift'); face(w, f); mode(f, 'gift'); const mid = { shell: f.shell, u: f.u - (f.u - w.hero.u) * 0.4, y: f.y + 0.9 }; shot(w, mid, 4.2, { rate: 2.6 }); cue(w, `gift-${f.who}`, f);
+  yield 2.9; mode(f, 'glad'); say(w, f.who, 'glad', f); yield 1.1;
+}
+/** Down on the pan, on their own feet, to their place by the wheel. */
+function* goHome(w: World, f: Friend): Scene { mode(f, 'leave'); f.y = 0; yield* hops(w, f, f.home, 1.0, f.who === 'crust' ? 0.42 : 0.28); mode(f, 'idle'); f.busy = false; }
+
+function* crust(w: World, tale: Tale, f: Friend): Scene {
+  yield* gift(w, f); act(w, 'cheer'); yield 0.7;
+  shot(w, { ...f, y: f.y + 0.6 }, 4.6); mode(f, 'leave'); yield* hop(w, f, { u: f.u + 0.12, y: f.y }, 0.4, 0.12); yield 0.75; // one dignified step. Nothing. Then:
+  bump(w, 'crumble', f, 1, 'b3'); say(w, 'crust', 'oh', f); shot(w, { shell: f.shell, u: f.u, y: 1.6 }, 6.4, { rate: 3.4 }); act(w, 'wonder');
+  yield* drop(f, 0); bump(w, 'slam', f, 1, 'crust'); w.flags.crust = 1; cue(w, 'crust-thump', f); yield 0.35;
+  shot(w, { shell: f.shell, u: DRY + 0.55, y: 2.6 }, 7); yield 1.5; say(w, 'crust', 'hm', f); yield 0.9; // the stairs are up. He has not noticed
+  act(w, 'cheer'); free(w); track(tale, goHome(w, f));
+}
+function* cutout(w: World, tale: Tale, f: Friend): Scene {
+  const o = kit(w.level.shells.out); yield* gift(w, f); act(w, 'cheer'); say(w, 'cutout', 'fold', f); mode(f, 'leave'); yield 0.9;
+  const brush = o.at(HANDLE, 5.4, 13.9); shot(w, { ...brush, u: HANDLE + 0.55, y: 12.4 }, 7.4, { rate: 1.8 }); yield* hop(w, f, brush, 1.5, 1.5); w.flags.cutout = 1; cue(w, 'cutout-brush', f);
+  const u0 = f.u; yield* tween(1.1, (k) => { f.u = u0 - 0.4 * k; }); yield 0.7; free(w); // he pushes the brush round to where it is a step
+  track(tale, (function* () { const u = f.u, y = f.y; yield { dur: 4.2, f: (k: number) => { f.u = u + (Math.PI * 2 + f.home + 0.3 - u) * k; f.y = y * (1 - k) + Math.sin(k * 14) * 0.35 * (1 - k); } }; bump(w, 'land', f, 0.2, 'cutout'); yield* goHome(w, f); })()); // once round the pot, down
+}
+function* slice(w: World, tale: Tale, f: Friend): Scene {
+  yield* gift(w, f); act(w, 'cheer'); yield 0.8; say(w, 'slice', 'oh', f); // the clay on the plate has had enough of waiting
+  for (const l of w.lumps) if (l.state === 'stuck') { l.state = 'home'; l.t = 0; l.on = null; } w.flags.free = 1; const riding = w.hero.on === 'scale', u0 = f.u;
+  shot(w, { shell: 'out', u: f.u, y: 12.4 }, 9, { rate: 3 }); f.busy = true; yield { dur: 0.5, f: () => { f.y = f.t.def.y + w.groups.scale.dy; } }; if (riding) act(w, 'wonder');
+  say(w, 'slice', 'whee', f); mode(f, 'leave'); yield* hop(w, f, { u: u0 + 0.7, y: 12.6 }, 1.0, 2.6); // over the front of the pot in two halves...
+  shot(w, { shell: 'out', u: HANDLE - 0.7, y: 3.4 }, 8, { rate: 2.6 }); const u1 = f.u, y1 = f.y, end = kit(w.level.shells.out).U(HANDLE - 0.68, 0, 1);
+  yield { dur: 1.3, f: (k: number) => { f.u = u1 + (end - u1) * k; f.y = y1 + (0.4 - y1) * k * k; } }; w.flags.slice = 1; bump(w, 'slam', f, 0.7, 'slice'); cue(w, 'slice-hoist', f); yield 1.4; // ...and down onto the ruler, which goes up and down ever after
+  void DOOR; void SLIP; free(w); track(tale, goHome(w, f));
+}
