@@ -1,4 +1,4 @@
-// How forgiving is every jump on the ways to the three friends and to the rim? Under a minute.
+// How forgiving is every jump on the ways to the three friends and to the rim? Takes about a minute.
 //   node tools/reach.mjs [--all] [--under 60] [--lag 100] [--only crust,cutout,slice,all]
 // The bot plays; each jump it makes (standing, running or sprung, whichever is kindest) is tried 21 times the way a hand would make it: taken off up to 120 ms early or late, jump held
 // 80 ms shorter or longer, steering for the place he meant, a tenth of a second behind what he sees. What counts is standing there afterwards. Steps thrown on the wall and the pull are not judged.

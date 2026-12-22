@@ -123,7 +123,7 @@ function lumpOut(w: World, l: Lump, a: LumpMind, dt: number) {
 
 /** Room to grow by one pinch, here or a small shuffle away? Then he does. Growing never pushes him into anything. */
 function grow(w: World, m: Mind): boolean {
-  const h = w.hero; if (h.size >= h.max) return true; const s = shellOf(w, h.shell), k = scaleOf(h.size + 1), half = T.half * k, low = T.low * k, R = walkR(s, h.y), y = h.y - m.step;
+  const h = w.hero; if (h.size >= h.max) return true; if (h.on && m.over.near) return false; /* not under something that is coming down */ const s = shellOf(w, h.shell), k = scaleOf(h.size + 1), half = T.half * k, low = T.low * k, R = walkR(s, h.y), y = h.y - m.step;
   for (const dx of [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3]) for (const dy of h.on ? [0] : [0, -0.15, -0.35]) {
     if (!fits(w, h.shell, h.u + dx / R, y + dy, half, low) || (dy < 0 && groundAt(w, h.shell, h.u, half, y + dy, y))) continue; if (h.on && dx !== 0 && !groundAt(w, h.shell, h.u + dx / R, half, y - 0.1, y + 0.1)) continue;
     h.u += dx / R; h.y += dy; h.size++; const room = headroom(w, h.shell, h.u, y + dy, half - 0.01); h.squash = Math.max(h.squash, clamp((T.tall * k - room) / ((T.tall - T.low) * k), 0, 1)); if (m.step !== 0) { h.y -= m.step; m.step = 0; } return true;

@@ -209,7 +209,7 @@ export function standOut(w: World, m: Mind, dt: number) {
   const ax = grounded ? 0 : (h.vx * 0.12) / R, high = vy > 0 ? h.y + (vy * vy) / (2 * g * up) : h.y + 0.12, bed = grounded ? null : groundAt(w, h.shell, h.u + ax, T.half * k, h.y - 3, high), soon = !grounded && Math.abs(h.vx) > 1 ? groundAt(w, h.shell, h.u + 2 * ax, T.half * k, h.y - 3, high) : bed, floor = bed && soon ? Math.max(bed.y, soon.y) : -Infinity;
   let shelves: Ledge[] = []; const path = (t: number) => {
     let y = h.y + vy * t;
-    if (!grounded) { if (h.mode === 'slam') y = Math.max(y, floor); else if (vy > 0) { const a = g * up, tt = Math.min(t, vy / a); y = h.y + vy * tt - 0.5 * a * tt * tt; if (t > tt) y = Math.max(y - 0.5 * g * T.fall * (t - tt) ** 2, Math.min(y, floor)); } else y = Math.max(h.y + vy * t - 0.5 * g * T.fall * t * t, h.y - T.maxFall * t, Math.min(floor, h.y)); }
+    if (!grounded && t > 0) { if (h.mode === 'slam') y = Math.max(h.y - T.slam * Math.max(0, t - Math.max(0, T.slamWait - h.modeT)), floor); else if (vy > 0) { const a = g * up, tt = Math.min(t, vy / a); y = h.y + vy * tt - 0.5 * a * tt * tt; if (t > tt) y = Math.max(y - 0.5 * g * T.fall * (t - tt) ** 2, Math.min(y, floor)); } else y = Math.max(h.y + vy * t - 0.5 * g * T.fall * t * t, h.y - T.maxFall * t, Math.min(floor, h.y)); }
     if (ride) y += ride.vy * t; return clearance(w, h.shell, h.u + (h.vx * t) / R + (ride ? ride.vu * t : 0), y, H, body, over, t, false, -1, shelves);
   };
   if (grounded && h.mode !== 'door' && !lump) { // under a low shelf he already stands a little further out, as far as his own ground reaches

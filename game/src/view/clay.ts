@@ -2,16 +2,17 @@
  * src/view/clay.ts: what clay looks like. Textures made once at load, and the materials.
  * Exports are shared (pot, cast, fx): keep their shape, improve what is inside.
  */
-import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RepeatWrapping, RGBAFormat, UnsignedByteType, type Texture } from 'three/webgpu';
+import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector3, Vector4, type Texture } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 // @ts-ignore plain JS, shared with the character
-import { makeDetail, makePrints } from '../../../thumbsquish/src/detail.js';
+import { makePrints } from '../../../thumbsquish/src/detail.js';
 import { rng } from './pot/util';
-const { abs, attribute, cameraViewMatrix, clamp, dot, float, mix: tmix, modelWorldMatrix, normalize, normalLocal, pmremTexture, positionLocal, positionWorld, uniform, pow, smoothstep, texture, varying, vec2, vec3, vec4 } = TSL as any; // node types are more trouble than help here
+import { skinPixels } from './pot/skin';
+const { Fn, If, abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, mix: tmix, modelWorldMatrix, normalize, normalLocal, pmremTexture, positionLocal, positionWorld, uniform, pow, sin, smoothstep, texture, varying, vec2, vec3, vec4 } = TSL as any; // node types are more trouble than help here
 
 let shared: Texture | null = null, woven: Texture | null = null, printed: Texture | null = null;
 /** Pores, creases, prints and mottling, tiling. xy: slope, z: height, w: mottling (all 0..1, 0.5 = flat). */
-export const detail = (): Texture => (shared ??= makeDetail(1024) as Texture);
+export const detail = (): Texture => { if (!shared) { shared = new DataTexture(skinPixels(1024), 1024, 1024, RGBAFormat, UnsignedByteType); const t = shared; t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; } return shared; };
 /** Real fingerprints, eight on a sheet. Loaded once by the stage before anything is built. */
 export const prints = (): Texture => printed!;
 export const loadPrints = async () => { printed ??= (await makePrints()) as Texture; };
@@ -38,6 +39,10 @@ function pressed(size: number) {
 }
 const dent = (n: any, g: any, k: any): any => normalize(cameraViewMatrix.transformDirection((modelWorldMatrix as any).transformDirection(normalize(n.sub(g.sub(n.mul(dot(g, n))).mul(k))))));
 
+/** The morning sun, for whatever lets light through: thin glazed rims glow when it stands behind them. dir: toward it, in the room. */
+export const SUN = { k: uniform(0), dir: uniform(new Vector3(0.9, 0.3, 0.1)) };
+const lit = (n: any, c: any, rough: any, metal: any) => { const N = normalize((modelWorldMatrix as any).transformDirection(n)), V = normalize(cameraPosition.sub(positionWorld)), edge = float(1).sub(abs(dot(N, V))).toVar(), side = dot(N, SUN.dir).mul(0.5).add(0.5); return c.mul(vec3(1.25, 0.82, 0.42)).mul(edge.mul(edge).mul(1.5).add(0.05)).mul(side.mul(side).mul(0.85).add(0.15)).mul(smoothstep(0.35, 0.15, rough)).mul(metal.oneMinus()).mul(SUN.k); };
+
 export interface ClayLook { color?: number; /** 0 chalky .. 1 glassy */ gloss?: number; /** how deep the prints and pores are */ bump?: number; /** units per repeat of the detail, in the object's own space */ size?: number; /** multiply by the geometry's `color` attribute */ vertexColors?: boolean }
 /** Clay for anything that is not the pot: characters, props, lumps. */
 export function clay(o: ClayLook = {}): MeshStandardNodeMaterial {
@@ -48,7 +53,7 @@ export function clay(o: ClayLook = {}): MeshStandardNodeMaterial {
 /** Studio things of any stuff. Vertex attributes `color` (vec3) and `stuff` (vec3: roughness, metal, how deep the grain is). */
 export function stuff(size = 1.4): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial(), s: any = varying(attribute('stuff', 'vec3')), c: any = varying(attribute('color', 'vec3')), { n, height, mottle, slope } = pressed(size);
-  m.colorNode = vec4(c.mul(mottle.mul(s.z.min(0.5)).mul(0.4).add(1)).mul(height.mul(s.z).mul(0.7).add(1)), 1); m.roughnessNode = clamp(s.x.add(mottle.mul(s.z.min(0.5)).mul(0.2)), 0.05, 1); m.metalnessNode = s.y; m.normalNode = dent(n, slope, s.z); return m;
+  m.colorNode = vec4(c.mul(mottle.mul(s.z.min(0.5)).mul(0.4).add(1)).mul(height.mul(s.z).mul(0.7).add(1)), 1); m.roughnessNode = clamp(s.x.add(mottle.mul(s.z.min(0.5)).mul(0.2)), 0.05, 1); m.metalnessNode = s.y; m.normalNode = dent(n, slope, s.z); m.emissiveNode = lit(n, c, s.x, s.y); return m;
 }
 
 /** Clay that is not on the wall but goes through the same five states. Needs vertex attributes `clay` (vec4: how wet, dry, fired, glazed) and `occ` (float: 1 open, 0 deep in a corner). */
@@ -58,7 +63,7 @@ export function potClay(): MeshStandardNodeMaterial {
 }
 
 /** Where the picture's middle is, for the beam of moonlight inside the pot, and which angle is cut away there. */
-export const WELL = { y: uniform(0), a: uniform(0) };
+export const WELL = { y: uniform(0), a: uniform(0), /** where the water stands, and the clock its glints run by */ water: uniform(-99), t: uniform(0) };
 /** Linear colours of the glazes. White is Finial's. */
 export const GLAZE = { white: [0.8, 0.82, 0.8], celadon: [0.16, 0.4, 0.31], cobalt: [0.004, 0.085, 0.3], honey: [0.52, 0.24, 0.035] } as const;
 
@@ -67,8 +72,19 @@ export interface Skin {
   /** Where we are on the surface, in units. Must repeat every 30. */ at: any;
   /** What the marks do here: slope along T and B, hollow (-1) or proud (1), smeared with slip (0..1). */ slope: any; cav: any; tone: any;
   /** 1 open, 0 deep in a corner. */ occ: any; /** wet, dry, fired, glazed: 0..1 each */ state: any; glaze?: any; /** 0..1: about to give way */ strain?: any;
-  /** White slip up to 0.5, cobalt over it up to 1. */ paint?: any; /** rgb, and how little clay it is */ thing?: any; /** roughness and metal of a thing that is not clay */ hard?: any; /** 1 where this is ground to stand on */ ground?: any; /** what it mirrors, if not the room */ env?: any; /** the same place on the pot's angle, height for the cloudy colours */ cloud?: any;
+  /** White slip up to 0.5, cobalt over it up to 1. */ paint?: any; /** rgb, and how little clay it is */ thing?: any; /** roughness and metal of a thing that is not clay */ hard?: any; /** 1 where this is ground to stand on */ ground?: any; /** what it mirrors, if not the room */ env?: any; /** where on the pot this is, for Finial's glaze: side of the wall, angle, height */ frost?: { side: number; a: any; y: any }; /** lamplight that has come in through a hole, 0..1 */ glow?: any; /** the same place on the pot's angle, height for the cloudy colours */ cloud?: any;
 }
+/** Finial's glaze on the wall, one for outside and one for inside. x, y: her place (pot angle, height), z: how far it reaches, w: how far a thin skin of it still lies. */
+export const FROST = { out: { at: uniform(new Vector4(0, 0, 0, 0)), R: uniform(4) }, in: { at: uniform(new Vector4(0, 0, 0, 0)), R: uniform(4) } };
+/** How it lies at a place: x cover, y and z slope along the wall and up it, w the wet bead at its edge (1), or the thin skin it leaves (up to -1). */
+const frostAt = (side: number, a: any, y: any): any => Fn(() => {
+  const F: any = side > 0 ? FROST.out : FROST.in, o = vec4(0).toVar(), wv = weave(), dx = sin(a.sub(F.at.x).mul(0.5)).mul(2).mul(F.R), dy = y.sub(F.at.y), far = dx.mul(dx).add(dy.mul(dy).mul(dy.lessThan(0).select(0.8, 1.15))).sqrt().toVar(), reach = F.at.z.max(F.at.w);
+  If(reach.greaterThan(0.02).and(far.lessThan(reach.mul(1.5).add(1))), () => {
+    // round her, tongues: each direction has its own pace, and the long ones are thin. Near her it has closed up to one smooth pool
+    const th = (atan as any)(dy, dx).div(6.2831853), t1 = texture(wv, vec2(th.mul(2), far.mul(0.012).add(0.13))).level(1).w, t2 = texture(wv, vec2(th.mul(5), far.mul(0.03).add(0.6))).level(1).w, n = texture(wv, vec2(dx.mul(0.11), dy.mul(0.11))).level(1).w.sub(0.5), big = smoothstep(0, 1.6, reach), tongue = pow(clamp(t1.mul(0.8).add(t2.mul(0.45)).sub(0.12), 0, 1.2), 2.6).mul(2.1).sub(0.42), own = tongue.mul(big).add(n.mul(0.5).mul(big));
+    const v = F.at.z.sub(far).add(own.mul(F.at.z.min(2.2).mul(0.5))).toVar(), left = F.at.w.sub(far).add(own.mul(F.at.w.min(2.2).mul(0.5)));
+    const live = smoothstep(0.02, 0.12, F.at.z), cover = smoothstep(0, 0.05, v).mul(live), bead = v.sub(0.13).div(0.1).pow(2).negate().exp().mul(live), hill = smoothstep(0, 0.13, v).mul(smoothstep(0.42, 0.13, v)), fall = smoothstep(0.0, 0.1, v).mul(smoothstep(0.13, 0.07, v)).mul(2.1).sub(smoothstep(0.13, 0.2, v).mul(smoothstep(0.42, 0.22, v)).mul(0.6)).mul(live); void hill;
+    const dir = vec2(dx, dy).div(far.max(0.05)); o.assign(vec4(cover, dir.mul(fall).negate(), bead.max(0).mul(cover).sub(smoothstep(0, 0.35, left).mul(cover.oneMinus()).mul(clamp(F.at.w.sub(F.at.z).mul(2.5), 0, 1))).sub(smoothstep(-0.16, 0, v).mul(cover.oneMinus()).mul(live).mul(0.35)))); }); return o; })();
 /** Puts clay on a material: one look for the wall, the ledges, ridges and rim. */
 export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
   const d = detail(), wv = weave(), big: any = texture(d, s.at.div(6)).toVar(), fine: any = texture(d, s.at.yx.div(2.5).add(0.31)).toVar(), wide: any = texture(wv, (s.cloud ?? s.at).div(15)).w.toVar(), cr: any = texture(wv, s.at.div(5)).toVar();
@@ -83,7 +99,9 @@ export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
   const pud = wet.mul(smoothstep(0.86, 0.97, up)).mul(smoothstep(0.52, 0.62, n0.sub(cav.mul(0.12)))).mul(soft).toVar();
   // ---- the shape under the light
   const k = float(1).sub(wet.mul(0.42)).sub(glz.mul(0.78)).sub(fired.mul(0.25)), kf = float(1).sub(wet.mul(0.8)).sub(glz.mul(0.95)).sub(fired.mul(0.35)).add(dry.mul(0.25));
-  const sl = s.slope.mul(k).add(big.xy.sub(0.5).mul(0.62).mul(kf).mul(tmix(float(0.35), float(1), soft))).add(fine.yx.sub(0.5).mul(0.6).mul(kf).mul(soft)).sub(cr.yz.sub(0.5).mul(curl.mul(0.55).add(crack.mul(1.6)))).mul(pud.mul(0.94).oneMinus()).toVar();
+  let sl: any = s.slope.mul(k).add(big.xy.sub(0.5).mul(0.62).mul(kf).mul(tmix(float(0.35), float(1), soft))).add(fine.yx.sub(0.5).mul(0.6).mul(kf).mul(soft)).sub(cr.yz.sub(0.5).mul(curl.mul(0.55).add(crack.mul(1.6)))).mul(pud.mul(0.94).oneMinus()).toVar();
+  const fr: any = s.frost ? frostAt(s.frost.side, s.frost.a, s.frost.y).toVar() : null, ice = fr ? fr.x : float(0), film = fr ? clamp(fr.w.negate(), 0, 1) : float(0); // it swallows prints and cracks, all but a breath of them
+  if (fr) { sl = sl.mul(ice.mul(0.93).oneMinus()).add(fr.yz.mul(ground.mul(0.5).oneMinus())); }
   const n = normalize(s.N.sub(s.T.mul(sl.x)).sub(s.B.mul(sl.y)));
   m.normalNode = normalize(cameraViewMatrix.transformDirection((modelWorldMatrix as any).transformDirection(n))) as any;
   // ---- colour. Real clay is never one brown: iron red, ochre, a grey bloom where slip has dried
@@ -100,10 +118,19 @@ export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
   // ---- glaze: runs off the crests and lies thick in the hollows, darkest along its own edge
   const thick = clamp(float(0.62).sub(cav.mul(0.55)).sub(up.mul(0.1)), 0, 1), lip = smoothstep(n0.mul(0.85).add(0.32), n0.mul(0.85).add(0.06), g0), gc = s.glaze ?? vec3(...GLAZE.celadon), lum = dot(gc, vec3(0.3, 0.6, 0.1)), milk = smoothstep(0.5, 0.7, lum);
   const glass = tmix(tmix(tmix(gc.mul(1.35).add(0.02), vec3(0.4, 0.2, 0.09), high.mul(0.5)), gc.mul(0.62), thick), tmix(gc.mul(vec3(1, 0.93, 0.84)), gc.mul(vec3(0.93, 0.98, 1.02)), thick), milk); alb = tmix(alb, glass.mul(lip.mul(0.35).mul(milk.mul(0.6).oneMinus()).oneMinus()), glz);
+  if (fr) { alb = tmix(alb, alb.mul(0.72).add(vec3(0.1, 0.105, 0.105)), film); alb = tmix(alb, tmix(vec3(0.8, 0.81, 0.79), vec3(0.62, 0.72, 0.74), clamp(fr.w, 0, 1).mul(0.55)), ice.mul(0.96)).mul(s.env ? ice.mul(0.45).oneMinus() : 1); }
   if (s.env) { // down in the pot: colours drain to moonlight, which falls in one broad slanting beam from the open top
     const w = positionWorld, bx = w.x.sub(w.y.sub(WELL.y).mul(0.24)).sub(0.4).div(2.7), beam = bx.mul(bx).negate().exp(); alb = tmix(alb.mul(1.5), vec3(1.15, 1.62, 2.05).mul(dot(alb, vec3(0.35, 0.55, 0.1))).add(vec3(0.004, 0.009, 0.015)), 0.62).mul(beam.mul(1.35).add(0.3).max(ground.min(1).mul(1.15))).mul(up.mul(0.4).oneMinus()); }
-  if (s.env) m.emissiveNode = alb.mul(vec3(0.045, 0.06, 0.085)).mul(up.oneMinus()).mul(s.occ); // the wet walls throw a little light back at each other
+  if (s.env) { // the wet floor throws the moonlight back up: undersides are dim, but they are clay, and round
+    const w = positionWorld, n1 = normalize((modelWorldMatrix as any).transformDirection(n)), under = clamp(n1.y.negate(), 0, 1), h = w.y.sub(WELL.water), near = h.max(0).mul(-0.16).exp();
+    let e: any = alb.mul(vec3(0.09, 0.14, 0.2)).mul(under.mul(tmix(float(0.8), float(2.2), near)).add(clamp(n1.x.mul(-0.5).add(0.5), 0, 1).mul(0.45)).add(0.12)).mul(s.occ.mul(0.55).add(0.45));
+    // glints: two nets of light sliding over each other, strongest just above the water
+    const g = (a: number, k: number) => { const p = vec2(w.x.mul(k).add(sin(w.y.mul(1.7 * k).add(WELL.t.mul(0.5 + a))).mul(0.35)), w.y.mul(k * 1.5).add(sin(w.x.mul(1.3 * k).sub(WELL.t.mul(0.4))).mul(0.4)).sub(WELL.t.mul(0.12))); return abs(sin(p.x.add(p.y.mul(0.8)).add(a)).add(sin(p.y.mul(1.4).sub(p.x.mul(0.7))))); };
+    const net = smoothstep(0.75, 0, g(0, 1.5).add(g(0.3, 2.1).mul(0.5))); e = e.add(vec3(0.032, 0.066, 0.092).mul(net).mul(h.max(0).mul(-0.62).exp()).mul(smoothstep(-0.05, 0.15, h)).mul(up.oneMinus()).mul(0.9));
+    if (s.glow) e = e.add(vec3(0.62, 0.27, 0.075).mul(s.glow.mul(s.glow)).mul(up.mul(0.75).add(0.4)).mul(dot(alb, vec3(0.6, 0.6, 0.6)).mul(0.9).add(0.06)).mul(s.occ.mul(0.6).add(0.4)));
+    if (fr) e = e.add(vec3(0.05, 0.075, 0.1).mul(ice).mul(fr.w.max(0).mul(2.2).add(0.45)).mul(s.occ.mul(0.6).add(0.4))); /* and in the dark the white is what little light there is, thrown back */
+    m.emissiveNode = e; }
   m.colorNode = vec4(clamp(alb.mul(pow(s.occ, 0.85)), 0, 1), 1); m.aoNode = s.occ.mul(low.mul(0.45).oneMinus()).mul(crack.mul(0.7).oneMinus());
   let rough: any = float(0.74).add(grit.mul(-0.08)).add(n0.sub(0.5).mul(0.14)).sub(clamp(s.tone, 0, 1).mul(0.05)); rough = tmix(rough, 0.95, dry); rough = tmix(rough, float(0.2).add(n0.sub(0.5).mul(0.26)).add(high.mul(0.1)).add(grit.mul(-0.04)), wet); rough = tmix(rough, float(0.42).add(n0.sub(0.5).mul(0.2)), fired); if (s.hard) rough = tmix(rough, s.hard.x.add(n0.sub(0.5).mul(0.15)), thing);
-  rough = tmix(rough, 0.05, pud); rough = tmix(rough, 0.09, glz); m.roughnessNode = clamp(rough, 0.05, 1); m.metalnessNode = s.hard ? s.hard.y.mul(thing).mul(glz.oneMinus()) : float(0);
+  rough = tmix(rough, 0.05, pud); rough = tmix(rough, 0.09, glz); if (fr) rough = tmix(tmix(rough, float(0.22), film), float(0.07), ice); m.roughnessNode = clamp(rough, 0.05, 1); m.metalnessNode = s.hard ? s.hard.y.mul(thing).mul(glz.oneMinus()).mul(ice.oneMinus()) : float(0);
 }
