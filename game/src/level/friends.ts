@@ -6,23 +6,27 @@
  */
 import type { World } from '../types';
 import { clamp } from '../types';
-import { act, bump, cue, drop, face, far, free, hold, hop, hops, say, shot, tween, type Scene } from './play';
-import { play, track, type Friend, type Tale } from './tale';
-import { DRY, HANDLE, kit } from './kit';
+import { act, bump, cue, drop, face, far, free, glance, hold, hop, hops, say, shot, tween, type Scene } from './play';
+import { once, play, thing, track, type Friend, type Tale } from './tale';
+import { DRY, HANDLE, SLIP, kit } from './kit';
 import { delta, walkR } from '../geom';
 
 const mode = (f: Friend, m: string) => { if (f.mode !== m) { f.mode = m; f.modeT = 0; } };
 const hides = (w: World) => { const o = kit(w.level.shells.out); return [o.at(HANDLE, -0.7, 9.4), o.at(HANDLE, 2.5, 12.4), o.at(HANDLE, 0.9, 5.2)]; };
 
 export function friends(w: World, tale: Tale, dt: number) {
-  const h = w.hero;
+  const h = w.hero, plate = thing(w, 'plate2');
   for (const f of tale.friends) {
     f.modeT += dt; const d = far(w, h, f);
     if (!f.given && f.t.def.group) { f.u = f.t.u; f.y = f.t.y; } // riding the scales
+    if (!f.given && d < 7.5 && h.on && !tale.scene && !w.shot && once(tale, `saw-${f.who}`)) { say(w, f.who, 'oh', f); track(tale, glance(w, { shell: f.shell, u: h.u + delta(w.level.shells[f.shell], f.u, h.u) * 0.72, y: f.y + 0.7 }, 5.6, 0.9)); } // somebody is there
     if (!f.given && f.t.on >= 1) { f.given = true; f.busy = true; tale.tracks = tale.tracks.filter((p) => !p.done); play(tale, { crust, cutout, slice }[f.who as 'crust'](w, tale, f)); }
     else if (!f.given && !f.busy) {
-      if (f.who === 'cutout') shy(w, tale, f, d, dt); else mode(f, d < 5 ? 'see' : 'need');
+      if (f.who === 'cutout') shy(w, tale, f, d, dt); else if (f.mode !== 'glad' || f.modeT > 0.9) mode(f, d < 5 || tale.load > 0 && f.who === 'slice' ? 'see' : 'need');
       if (f.who === 'crust') for (const e of w.events) if (e.type === 'crumble' && f.modeT > 0.5 && far(w, e, f) < 7) say(w, 'crust', 'sigh', f);
+      if (f.who === 'slice') { // every pinch on the plate is news to him
+        const n = Number(plate.data.load ?? plate.data.weight ?? 0); if (n !== tale.load) { const more = n > tale.load; tale.load = n; if (f.doubt <= 0) { f.doubt = 0.6; say(w, 'slice', more ? 'oh' : 'hm', f); } mode(f, more ? 'glad' : 'need'); if (more && !tale.scene && !w.shot && once(tale, 'plate2')) track(tale, glance(w, { shell: 'out', u: SLIP + 0.12, y: 11 }, 8.4, 1.1)); }
+      }
       if (f.who === 'slice' && Math.abs(w.groups.scale.vy) > 1.2 && f.doubt <= 0) { f.doubt = 1.5; say(w, 'slice', w.groups.scale.vy > 0 ? 'whee' : 'oh', f); }
     }
     f.doubt = Math.max(0, f.doubt - dt);

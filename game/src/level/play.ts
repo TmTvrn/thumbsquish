@@ -32,6 +32,9 @@ export const say = (w: World, who: string, mood: string, at: Spot = w.hero) => {
 export const bump = (w: World, type: string, at: Spot, power = 1, id?: string) => { w.events.push({ type, power, id, shell: at.shell, u: at.u, y: at.y }); };
 export const shot = (w: World, at: Spot, view: number, more: Partial<Shot> = {}) => { w.shot = { shell: at.shell, u: at.u, y: at.y, view, ...more }; };
 
+/** The camera looks over there for a moment. He goes on playing. */
+export function* glance(w: World, at: Spot, view: number, sec: number, rate = 5): Scene { if (w.shot) return; shot(w, at, view, { rate }); const mine = w.shot; yield sec; if (w.shot === mine) w.shot = null; }
+
 /** The story takes him, on his feet and at rest. */
 export function hold(w: World, act: string | null = null) { const h = w.hero; h.mode = 'held'; h.modeT = 0; h.vx = h.vy = 0; h.squash = 0; h.aim = null; h.act = act; }
 /** And lets him go. */
