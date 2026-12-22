@@ -23,6 +23,10 @@ export const sunOn = (albedo, N, wet = 0.5) => { const p = positionWorld, to = S
 
 /** The hot stretch of floor right below the crack: gone by the time it reaches him. */
 export const hot = (p) => U.sun.mul(exp(p.x.add(5.75).max(0).div(-1.15))).mul(smoothstep(-7, -6.1, p.x)).mul(smoothstep(-0.6, -0.3, p.y)).mul(U.open).mul(shadow(p, vec3(-0.85, 0.52, -0.1), U.hero)).mul(shadow(p, vec3(-0.85, 0.52, -0.1), U.mass));
+/** Where the wet ledge throws the daylight straight back: a fifth of the picture, then it is over. */
+export const glare = (p) => U.sun.mul(smoothstep(-3.7, -6.1, p.x)).mul(smoothstep(-0.6, -0.3, p.y)).mul(U.open).mul(shadow(p, vec3(-0.85, 0.52, -0.1), U.hero)).mul(shadow(p, vec3(-0.85, 0.52, -0.1), U.mass));
+/** Warm haze low beside the crack, behind what grows there. */
+export const haze = (p) => U.sun.mul(exp(length(p.xy.sub(vec2(-6.5, 0.5)).mul(vec2(0.75, 1))).div(-0.75))).mul(U.open);
 /** The night outside the way out: a little cold light that spills over what lies before it. */
 const C = vec3(out.u + 0.75, floors.way(out.u) + 0.95, -1.75);
 export const coolOn = (albedo, N) => { const to = C.sub(positionWorld), d = length(to), l = normalize(cameraViewMatrix.mul(vec4(to.div(d), 0)).xyz); return vec3(0.16, 0.42, 0.75).mul(albedo.add(0.02)).mul(dot(N, l).mul(0.7).add(0.3).max(0)).mul(float(11).div(d.mul(d).mul(2.2).add(0.35))); };

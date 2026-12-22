@@ -1,6 +1,6 @@
 /** src/world/canyon/bridge.ts: posts, planks and everything of rope. Planks and ropes give a little where he and his mass stand; the front handrail dips out of his way. Only for the eye. */
 // @ts-nocheck
-import { BoxGeometry, BufferAttribute, Matrix4, Vector2 } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, CatmullRomCurve3, Matrix4, Vector2 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dice, fbm, join, noise, rope, strand, v3 } from '../sculpt';
@@ -13,6 +13,8 @@ const giving = (g, f) => { const P = g.attributes.position, a = new Float32Array
 export const stiff = (g) => giving(g, () => [0, 0, 0]);
 const sagging = (m) => { const a = attribute('give', 'vec3'), end = smoothstep(2.45, 3.1, a.x).mul(smoothstep(6.85, 6.2, a.x)); let y = float(0), tilt = float(0); for (const L of LOAD) { const d = a.x.sub(L.x).div(0.62), k = exp(d.mul(d).negate()).mul(L.y); y = y.sub(k); tilt = tilt.add(k.mul(d).mul(2 / 0.62)); } m.positionNode = positionLocal.add(vec3(0, y.add(tilt.mul(positionLocal.x.sub(a.x)).clamp(-0.03, 0.03)).mul(a.y).add(DIP.negate().add(THUD.mul(1.6)).mul(a.z)).mul(end), 0)); return m; };
 export const woodMat = () => { const m = sagging(matter({ layer: 'wood', by: 'uv', size: 1.1, tint: '#74482f', bump: 1.4, rough: 0.72, cavity: 0.9, contrast: 1.1, vertexColors: true })); m.colorNode = m.colorNode.mul(contact()); return m; };
+/** The long hanging ropes: like the kit's rope, with half the triangles, because they are long and never close to the eye. */
+export const longRope = (pts, r = 0.088, turns = 2.7) => { const c = new CatmullRomCurve3(pts.map((p) => v3(...p)), false, 'centripetal'), L = c.getLength(), n = Math.ceil(L / r), F = c.computeFrenetFrames(n), S = Array.from({ length: n + 1 }, (_, i) => c.getPointAt(i / n)), k = turns * Math.PI * 2 * (L / n); return join([0, 1, 2].map((q) => strand(S.map((p, i) => { const a = i * k + (q * Math.PI * 2) / 3; return p.clone().addScaledVector(F.normals[i], Math.cos(a) * r * 0.52).addScaledVector(F.binormals[i], Math.sin(a) * r * 0.52); }), r * 0.6, { sides: 6, step: r * 1.35 }))); };
 /** Lumps the size of a thumb print, pushed out from a post's own middle line. */
 const knobbly = (g, [x0, x1, y0, y1, z0]) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), cx = x0 + ((x1 - x0) * (y - y0)) / (y1 - y0), l = Math.hypot(x - cx, z - z0) || 1, h = 0.013 * noise(x * 9, y * 7, z * 9) + 0.007 * noise(x * 21, y * 17, z * 21); P.setXYZ(i, x + ((x - cx) / l) * h, y, z + ((z - z0) / l) * h); } g.computeVertexNormals(); return g; };
 /** Posts: rolled out of brown clay between two hands. */
