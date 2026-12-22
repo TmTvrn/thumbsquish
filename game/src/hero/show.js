@@ -2,6 +2,7 @@
 // when he is left alone (see actor.ts, which also runs the springs that used to be here).
 import { base, hand, MOUTH } from "./pose.js";
 import { qAxis, qMul, qNorm } from "./rig.js";
+import { COUNT, flat, fill } from "./numbers.js";
 import { DEG, VF, clamp, sstep } from "./rigdef.js";
 
 const LOOP = 18.5;
@@ -9,9 +10,8 @@ const LOOP = 18.5;
 // ---------------------------------------------------------------- a pose as a flat list of numbers
 const walk = (o, path, out) => { for (const k of Object.keys(o)) { const v = o[k], p = path ? path + "." + k : k; if (typeof v === "number") out.push(p); else walk(v, p, out); } return out; };
 export const CH = walk(base(), "", []);
-const steps = CH.map((p) => p.split("."));
-export const flat = (P, out) => { for (let i = 0; i < steps.length; i++) { let o = P; for (const k of steps[i]) o = o[k]; out[i] = o; } return out; };
-export const fill = (P, a) => { for (let i = 0; i < steps.length; i++) { const s = steps[i]; let o = P; for (let j = 0; j < s.length - 1; j++) o = o[s[j]]; o[s[s.length - 1]] = a[i]; } return P; };
+export { flat, fill };
+{ const P = base(), a = CH.map((_, i) => i + 1); fill(P, a); const names = CH.every((c, i) => c.split(".").reduce((o, k) => o[k], P) === i + 1); if (CH.length !== COUNT || !names) throw new Error("numbers.js is out of step with pose.js"); }
 
 // ---------------------------------------------------------------- keys
 const ease = {
