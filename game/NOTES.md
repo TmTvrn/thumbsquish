@@ -2,7 +2,7 @@
 
 Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner has been through the whole gallery.** The name in brackets is the card's id (`gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in `GAME.md`.
 
-Status: **Moves** and **Acts** done. Still to come: the others, things to play with, places, drawings, signs, memories, story, music, sounds, references.
+Status: **Moves**, **Acts**, **The others** and **Things to play with** done. Still to come: places, drawings, signs, memories, story, music, sounds, references.
 
 ## What keeps coming back
 
@@ -11,6 +11,16 @@ Status: **Moves** and **Acts** done. Still to come: the others, things to play w
 - **Every move its own shape.** Not the flat pancake used again.
 - **Get closer to the reference faces**: "ow", the mischievous smile, the sad puppy eyes.
 - **Eyes carry him.** Nearly everything that is loved is something the eyes do.
+
+- **Keep the behaviour, change what it is.** The sponge, wire, slip fall, water, Cutout's waving and the white glaze all stay as things that move and do something. Only the pottery look goes.
+
+## Ideas for the whole game (marked by the owner as "just playing with it")
+
+- **Bigger than whole.** Now he starts at full size and only loses pieces. Let him also grow past it: bigger, blobbier, heavier. Weight then matters both ways: what he can press down, how high he can jump.
+- **Other colours of clay.** He starts as plain green. From the middle of the game he finds clays of other colours that become part of him, each with its own quality, and parts of the way need a certain colour.
+- **Mending others with his own clay** stays as an idea, whoever the characters turn out to be.
+- **Contrast between places.** The cool blue inside against the warm outside: "a cool idea". Keep doing that.
+- **Small life everywhere**: birds, insects, mammals, flowers, "weird little things". None of them from Earth, all in the style of the world.
 
 ## Thumbsquish moves
 
@@ -43,3 +53,27 @@ Status: **Moves** and **Acts** done. Still to come: the others, things to play w
 | Pretending to be an ornament (`act-pretend`) | The expression | The eyes need more work |
 | The thumb is coming (`act-thumb`) | | More scared. More melting down, falling, "really squishing out of fear". (The human thumb itself goes; the fear is for whatever threatens him next) |
 | Squished, and happy (`act-squished`) | The eyes popping up and the smile at the end: "really cool" | |
+
+## The others
+
+| Card | Keep | Change |
+|---|---|---|
+| Crust, all four (`crust-need`, `crust-ask`, `crust-glad`, `crust-give`) | Cute; the little animations; the craggly mouth and how it opens; "the clay of it looks really good" | Already looks kind of female (the eyes and mouth): push that, cuter and more feminine. An idea, "just spitballing": the hole is in her **back** and not in her head, and when you fill it the green runs through her, into the cracks, the eyes and the mouth, as if you filled her whole body |
+| Cutout, all three (`cutout-need`, `cutout-ask`, `cutout-glad`) | How it waves about, like a piece of fabric | **Goes as a character**, and so does putting a piece into it. Save the waving clay sheet and use it somewhere in the surroundings |
+| Slice, all three (`slice-need`, `slice-ask`, `slice-glad`) | The idea of somebody mended by his clay | **Goes.** "I don't like that at all" |
+| The white one (`finial`) | The paint thinner and its effect: "very satisfying" | **The pawn goes.** Something else has to bring the white |
+
+## Things to play with
+
+| Card | Keep | Change |
+|---|---|---|
+| The dish and the lift (`plate`) | Standing on it, and that it needs a certain weight | Led to the idea of growing bigger than whole (above) |
+| A piece of you as a step (`step`) | "Yeah, that's a good idea" | |
+| Pulling a ridge (`ridge`) | | **Not understood**: "I don't really understand what that's doing". Explained in chat; waiting for the owner's opinion |
+| The sponge (`sponge`) | Bouncy things to stand on, more of them, and hard jumping stretches built on them | Not a sponge |
+| The cutting wire (`wire`) | The little animation; a good hazard | No pottery wire: adapt it |
+| The slip fall (`fall`) | **Keep the asset and its animation**: "a nice piece of set dressing" | Not liquid clay: another colour, in a new place |
+| Tools stuck in the clay (`tools`) | | No use seen for them. (They go with the pottery) |
+| The paper label (`label`) | How it moves, cute and simple. Fine as the checkpoint for now | Develop it further |
+| The pale moth (`moth`) | Cute; the blue inside around it | Not an Earth moth: a creature of this world, in its style |
+| The water inside (`water`) | **Save it**, use it in a new area and keep playing with it | |
