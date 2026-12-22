@@ -48,6 +48,16 @@ Said while looking at the places, and at the reference picture of the climb (W3)
 
 **Everything belongs to the world and feels like a thing you could touch**: diegetic, skeuomorphic, tactile. Teaching, signs and whatever the player has to read are made of the world's own stuff, never laid on top of it.
 
+**A delight to look at.** Basically photoreal materials to walk through. Every new stage a new biome with its own colours, its own materials and its own jumping puzzles. He must always stand out against it.
+
+**How a level teaches: fundamental to this game.** The Mario and Mega Man way:
+
+1. Meet one thing (an enemy, a hazard) where it's easy and safe, and see how it works.
+2. Meet it again, harder and more precarious.
+3. Meet it combined with the other things learned.
+4. By the end of the stage everything the stage taught comes together in one last stretch that takes skill.
+5. **The boss uses all of it.**
+
 Open questions, asked by the owner and not answered yet:
 
 1. What does he want? What is the goal?
@@ -154,6 +164,57 @@ Skipped, nothing special to say. (They show a human child, so they can't stay as
 
 The other story scenes were skipped.
 
-## Music, sounds, references
+## Music
 
-Skipped here, nothing special to say. Said before: the music is liked and "makes me feel something"; keep how it changes inside. The one sound to fix is the whistle (`hero-call`).
+| Card | Keep | Change |
+|---|---|---|
+| Inside (`music-inside`) | **Keep**: good melody, "good for now" | |
+| Climbing, the waltz (`music-climb`, `music-climb-friends`) | The happiness | Not a waltz. **Improve the melody now, something catchier.** Transform it towards folk, Celtic and New Age, and "really play with the melodies more" |
+| The pot rises (`music-rise`) | The layers: "that's a good design idea" | More folktronica, the way LittleBigPlanet feels: banging on pans and tins, all the extra layers |
+
+The owner has music of their own that can be worked with later. The other pieces: no note.
+
+## Sounds
+
+- **Ow!** is cute. His other sounds are "pretty good".
+- **The call back** needs refining (see `hero-call`): one noise, never grating.
+- **The ringing of the white one, and the sounds of Crust, Cutout and Slice**: use them for something new, since those characters aren't used the way they were.
+
+## References: Thumbsquish
+
+| Picture | Note |
+|---|---|
+| Startled (`T2a`) | Not used well in the game yet |
+| Sly (`T2b`) | That grin isn't on his face in the game yet. **Look at the eyelids**: they half close over the eyes. Do we play with eyelids like that at all? We should |
+| Only a crumb left (`T2e`) | Tearful, big puppy dog eyes: **this is how he stands when he is almost dead** |
+| Winding up (`K1`) | The squiggly lines of the face and the fists coming together: refine ours towards this |
+| The hang (`K3`) | The poker face, a mouth that is one straight line, "uh oh": looks great |
+
+## References: other characters
+
+A face marked "expression only" is to be kept as an expression, on somebody made new from scratch.
+
+| Picture | Verdict |
+|---|---|
+| Slab (`C02`) | **No** |
+| Marble (`C05b`) | Something there; transform it |
+| Crumbs (`C07`) | Little ones stacked on each other: work with it, transform it, **other colours than his** |
+| Armature (`C09`) | The goblin-like head and face: **a good villain**. Not these colours, and not an armature |
+| Glaze (`C10`) | Expression only: "a great face". Away from pottery, something totally new |
+| Pleat (`C13`) | Expression only, with the nose, the curly hair and curly eyebrows. A totally new kind of character |
+| Sideways glance | Expression only. Not the arch guy |
+| Nervous grin | Expression only: great. Redone from scratch |
+| Defensive snarl | Expression only: the tooth, the eyebrows, the mouth pulled down |
+| Crust, Cutout, Slice (`C06`, `C04`, `C08`) | **Throw the pictures away.** (Whether the rock character in the game stays: the owner liked her when looking at the films, so she stays in another shape) |
+
+## References: worlds
+
+| Picture | Keep | Change |
+|---|---|---|
+| The cutaway (`W2`) | **The colours: "excellent"**, he fits in them really well. Three or four clays, orange to red, with the crevices darker for contrast. Him squishing through passages, maybe pushing a big lump of himself through | Could be the underground where he hides from the big squishers |
+| The thumb (`W5`) | "Just a great image" of being squished | |
+| Shoebox theatre (`W6`) | The look: door, archway, ground, grass, trees. Him **blocking a pipe** like sludge, perhaps on purpose as a puzzle, until something backs up and blows | Purple and green hide him: find colours that set him off |
+| Shoebox theatre, second one (`W6b`) | | Liked less |
+| The scales (`W7`) | The platform on the far left; the spikes; throwing yourself on a scale to get across | The scale must be part of the place, not a human scale in the middle of nowhere |
+| The spiked barrel (`W8`) | The materials: copper, wood, metal, with green oozing out | |
+

@@ -23,6 +23,9 @@
 - **A helper of his own kind** turns up now and then, splats itself on the wall, and the moving drawing that teaches you plays inside its body.
 - **Nothing is laid on top of the world**: what the player must read is made of the world's own stuff.
 - **The title screen**: he jumps about, a big old animal squishes him, he pulls himself together, and the game begins.
+- **How a level teaches (fundamental):** one thing at a time, easy first; then harder; then combined; then everything together in a last stretch; then a boss who uses all of it.
+- **Every stage is its own biome**: near photoreal materials, its own colours, and he always stands out. The colours of the cutaway picture (W2) are the ones to aim for underground.
+- **Music:** the inside piece stays. The climb stops being a waltz and goes folk, Celtic and New Age, catchier. Big moments go folktronica, with pans and tins.
 - **Nothing from Earth:** creatures and plants belong to this world.
 - The owner has been through the whole gallery. Every note is in `NOTES.md`.
 
