@@ -36,7 +36,7 @@ export function water() {
     const body = rgb('#070d18').add(rgb('#16233c').mul(c.mul(0.35))), col = body.add(sky.mul(fres)).add(shine.mul(fres.mul(0.8).add(0.16))).toVar();
     // glints: the crests that happen to face the moon
     const crest = smoothstep(0.42, 0.75, c).mul(smoothstep(0.5, 3, gr.y.abs().mul(4))); col.addAssign(rgb('#8aa9de').mul(crest).mul(rock.mul(0.6).oneMinus()).mul(0.17));
-    { const d = length(q.sub(wader.xy).mul(vec2(1, 1.25))).sub(5.2), w = smoothstep(0.35, 1, sin(d.mul(2.3).sub(t.mul(1.5)).add(c.mul(1.2)))).mul(exp(d.abs().mul(-0.34))); col.addAssign(rgb('#7f9bd0').mul(w.mul(wader.z.mul(0.12).add(0.05)))); } // rings round the big one
+    { const d = length(q.sub(wader.xy).mul(vec2(1, 1.25))).sub(5.2), w = smoothstep(0.35, 1, sin(d.mul(2.3).sub(t.mul(1.5)).add(c.mul(1.2)))).mul(exp(d.abs().mul(-0.2))); col.addAssign(rgb('#7f9bd0').mul(w.mul(wader.z.mul(0.3).add(0.09)))); } // rings round the big one
     // lace on the water by the rocks, breathing
     const edge = min(box(q, -8, -0.5, 10.55, 2.42), box(q, 16, -0.5, 10.0, 2.42)).add(c.sub(0.5).mul(0.25)).toVar(), breathe = sin(t.mul(0.9).add(P.x.mul(0.7))).mul(0.09).add(0.32), lace = look(q.div(1.25).add(vec2(sin(t.mul(0.35)).mul(0.012), t.mul(0.006))), at('foam')).a, fo = smoothstep(0.35, 0.8, lace.mul(smoothstep(breathe.add(0.18), breathe.mul(0.2), edge)).add(smoothstep(0.12, 0.0, edge).mul(0.3))); col.assign(mix(col, rgb('#8f909f').mul(lace.mul(0.4).add(0.1)), fo.mul(0.7)));
     // the light that runs out when his mass is home

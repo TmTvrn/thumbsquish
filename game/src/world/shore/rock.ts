@@ -51,6 +51,6 @@ export function rocks() {
   const all = add(join([G.shelf, G.bank, G.hood, G.ramp, G.hang, G.cliff, ...stones.map((s) => nets(stone(s), [s[0] - s[3] - 0.3, -1.6, s[2] - s[5] - 0.3, s[0] + s[3] + 0.3, s[1] + s[4] + 0.3, s[2] + s[5] + 0.3], 0.12, (x, y) => 0.3 * step3(0.2, -0.8, y)))]), wetStone());
   // the cup glows inside, most where its floor meets its wall
   const c = cupShape(), a = varying(attribute('aux', 'vec3')); const more = ({ P, c: col }) => rgb('#ff8a2a').mul(smoothstep(5, 9.5, a.z)).mul(smoothstep(2.35, 1.35, P.y).mul(1.6).add(0.35)).mul(col.dot(float(1).toVec3()).mul(5).add(0.25)).mul(cupGlow);
-  const bowl = wetStone({ tint: '#4a4844', size: 1.5, lumps: 1.5, bump: 1.4, more }); const bw = add(c, bowl); bw.position.set(0, 1.12, 0); c.translate(0, -1.12, 0); bw.rotation.x = 0.09; // tipped a little toward us, so that we see its light
+  const bowl = wetStone({ tint: '#4a4844', size: 1.5, bump: 1.4, more }); const bw = add(c, bowl); bw.position.set(0, 1.12, 0); c.translate(0, -1.12, 0); bw.rotation.x = 0.09; // tipped a little toward us, so that we see its light
   return { root, all, shapes: G, cup: c };
 }

@@ -24,8 +24,8 @@ export const sunOn = (albedo, N, wet = 0.5) => { const p = positionWorld, to = S
 /** The hot stretch of floor right below the crack: gone by the time it reaches him. */
 export const hot = (p) => U.sun.mul(exp(p.x.add(5.75).max(0).div(-1.15))).mul(smoothstep(-7, -6.1, p.x)).mul(smoothstep(-0.6, -0.3, p.y)).mul(U.open).mul(shadow(p, vec3(-0.85, 0.52, -0.1), U.hero)).mul(shadow(p, vec3(-0.85, 0.52, -0.1), U.mass));
 /** The night outside the way out: a little cold light that spills over what lies before it. */
-const C = vec3(out.u + 0.75, floors.way(out.u) + 0.75, -2.15);
-export const coolOn = (albedo, N) => { const to = C.sub(positionWorld), d = length(to), l = normalize(cameraViewMatrix.mul(vec4(to.div(d), 0)).xyz); return vec3(0.16, 0.42, 0.75).mul(albedo.add(0.02)).mul(dot(N, l).mul(0.7).add(0.3).max(0)).mul(float(5).div(d.mul(d).mul(2.2).add(0.35))); };
+const C = vec3(out.u + 0.75, floors.way(out.u) + 0.95, -1.75);
+export const coolOn = (albedo, N) => { const to = C.sub(positionWorld), d = length(to), l = normalize(cameraViewMatrix.mul(vec4(to.div(d), 0)).xyz); return vec3(0.16, 0.42, 0.75).mul(albedo.add(0.02)).mul(dot(N, l).mul(0.7).add(0.3).max(0)).mul(float(11).div(d.mul(d).mul(2.2).add(0.35))); };
 /** The shaft you see: soft sheets one behind the other, added to the picture. Nothing to sort: they only ever add. The nearest is faint, so he stands IN it. */
 export function shaft() {
   const m = new MeshBasicNodeMaterial(); m.transparent = true; m.blending = AdditiveBlending; m.depthWrite = false; m.fog = false; m.side = DoubleSide; const p = positionWorld, k = beam(p.add(vec3(0, p.z.mul(0.08), 0))), smoke = mx_noise_float(vec3(p.x.mul(0.8).sub(U.t.mul(0.05)), p.y.mul(1.7).add(U.t.mul(0.03)), p.z.mul(2))).mul(0.3).add(0.85), glow = exp(length(p.xy.sub(S.xy)).div(-0.45)).mul(0.5), front = smoothstep(0.3, 0.6, p.z), soft = smoothstep(-0.05, 0.35, p.y).mul(smoothstep(2.4, 0.6, p.x)).mul(smoothstep(-6.6, -6.1, p.x)); // it thins out just above the floor, so no sheet shows where it stops

@@ -23,7 +23,7 @@ export const NOW = { t: uniform(0), two: uniform(0) };
 const L = (x, y, z, reach, power, color = '#ff8a3a', halo = 1, mirror = halo) => ({ x, y, z, reach, power, color, halo, mirror });
 export const LAMPS = {
   tunnel: L(-5.6, 0.9, -1.7, 1.5, 9, '#ff8a2c', 0), mouth: L(-5.0, 0.55, -0.75, 0.85, 14, '#ff8a2c', 0), plantA: L(-1.8, 1.25, -1.8, 1.25, 2.2), plantB: L(9.75, 1.75, -2.0, 1.1, 2.0), plantC: L(5.05, 4.75, -0.55, 0.6, 1.1), plantD: L(13.3, 2.6, -1.0, 1.2, 2.0), plantE: L(15.3, 2.2, -1.9, 1.2, 1.8),
-  cap: L(8.05, 0.78, -0.7, 1.1, 2.1), one: L(11.15, 5.75, -1.6, 1.1, 1.6), two: L(11.5, 4.45, -1.85, 1.0, 1.5), three: L(12.42, 5.05, -1.46, 1.1, 1.6), cup: L(11.75, 1.95, 0, 0.8, 2.4, '#ff8c2c', 0), foot: L(11.8, 1.2, 1.0, 0.3, 2.3, '#ff8c2c', 0), drift: L(4.5, 0.3, -5, 0.7, 1.1, '#ff8c3c', 0, 1), belly: L(-3.4, 1.6, -21, 3.4, 1.0, '#ff7a34', 0, 0.5),
+  cap: L(8.05, 0.7, -0.6, 1.15, 2.9), one: L(11.15, 5.75, -1.6, 1.1, 1.6), two: L(11.5, 4.45, -1.85, 1.0, 1.5), three: L(12.42, 5.05, -1.46, 1.1, 1.6), cup: L(11.75, 1.95, 0, 0.8, 2.4, '#ff8c2c', 0), foot: L(11.8, 1.2, 1.0, 0.3, 2.3, '#ff8c2c', 0), drift: L(4.5, 0.3, -5, 0.7, 1.1, '#ff8c3c', 0, 1), belly: L(-3.4, 1.6, -21, 3.4, 1.0, '#ff7a34', 0, 0.5),
 };
 export const NAMES = Object.keys(LAMPS), NL = NAMES.length;
 const place = NAMES.map((n) => new Vector4(LAMPS[n].x, LAMPS[n].y, LAMPS[n].z, LAMPS[n].reach)), shine = NAMES.map((n) => { const l = LAMPS[n], c = new Color(l.color); return new Vector4(c.r * l.power, c.g * l.power, c.b * l.power, l.mirror); });
