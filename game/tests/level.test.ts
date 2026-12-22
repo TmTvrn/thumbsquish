@@ -10,7 +10,7 @@ import { Nav, here, keyOf, type Node } from '../src/level/nav';
 import { taleOf } from '../src/level/tale';
 
 /** Width and height of a hint, as src/cast/hints.ts draws them (it cannot be loaded without a browser). */
-const SIZE: Record<string, [number, number]> = { door: [2, 1.5], press: [1.7, 1.1], spring: [1.7, 1.9], slam: [1.9, 1.75], throwUp: [2, 1.95], where: [1.8, 1.6], wire: [2.6, 1.5] };
+const SIZE: Record<string, [number, number]> = { door: [2, 1.5], press: [1.7, 1.1], spring: [1.7, 1.9], slam: [1.9, 1.75], throwUp: [2, 1.95], where: [1.8, 1.6], wire: [2.6, 1.5], coax: [2.9, 1.3] };
 const LONG = 240000;
 /** Lets the bot play. Returns what it did and how long the parts took, in the game's own seconds. */
 function play(o: BotOptions & { skip?: boolean; stop?: (w: World) => boolean } = {}, max = 700) {
@@ -138,6 +138,14 @@ describe('the story', () => {
   it('lets him flow down from both rings, however big he is, but not beside what is sharp', () => {
     for (const [y, on] of [[18.2, 'collarA'], [21.1, 'collarB']] as const) for (const size of [5, 1]) { const w = awake(); put(w, 2.15, y, { size }); wait(w, 0.3); expect(w.hero.on).toContain(on); wait(w, 1.4, { squash: true }); wait(w, 1); expect(w.hero.y, `${on}, size ${size}`).toBeLessThan(y - 1.5); expect(w.hero.on).not.toBeNull(); }
     const w = awake(), n = w.things.find((t) => t.def.id === 'needle1')!; put(w, n.u + 1.2 / 4.7, 21.1); wait(w, 0.3); wait(w, 2, { squash: true }); expect(w.hero.on).toBe('collarB');
+  });
+  it('never cuts him while he falls or climbs into its reach, and does once he has had time to look', () => {
+    const cut = (w: World, n: number) => w.events.some((e) => e.type === 'hurt') || w.hero.size < n, blade = (w: World) => w.things.find((q) => q.def.id === 'wire1')!, s = pot.shells.out, ledge = (id: string) => s.ledges.find((q) => q.id === id)!;
+    /** Off the end of the dish's ledge, down past the knife, for every place it can be in. */
+    for (let k = 0; k < 14; k++) { const w = awake(), l = ledge('s5'), end = l.path[l.path.length - 1]; put(w, end[0] - 0.1, end[1] + 0.05); wait(w, 0.3); expect(w.hero.on).toBe('s5'); w.t += k * 0.25; w.hero.safe = 0; const n = w.hero.size; let hurt = false, down = false; for (let q = 0; q < 60 && !down; q++) { wait(w, 0.02, { x: w.hero.on === 's5' ? 1 : -0.6 }); hurt ||= cut(w, n); down = w.hero.on === 's4'; } expect(down, `lands ${k}`).toBe(true); wait(w, 0.3); expect(hurt || cut(w, n), `falls ${k}`).toBe(false); }
+    /** Where he jumps up to the dish it does not come at all. */
+    const w = awake(), t = blade(w), far = t.def.u + t.def.span! + (0.12 + 0.55) / walkR(s, 7); expect((ledge('s4').path[ledge('s4').path.length - 1][0] - far) * walkR(s, 7)).toBeGreaterThan(0.5);
+    put(w, t.def.u, 6.55); w.hero.safe = 0; const n = w.hero.size; wait(w, 3.5); expect(w.hero.size).toBeLessThan(n);
   });
   it('hurries a scene along for whoever is already moving', () => {
     const long = (i: object) => { const w = awake(), T = taleOf(w); w.friends.push('crust'); Object.assign(T.friends[0], { given: true, busy: false, mode: 'idle', y: 0, u: T.friends[0].home }); T.friends[0].t.on = 1; put(w, 1.2, 25); wait(w, 0.4); expect(w.hero.mode).toBe('held'); wait(w, 0.5); let t = 0; for (; t < 20 && w.hero.mode === 'held'; t += 0.1) wait(w, 0.1, i); return t; }; expect(long({ x: 1 })).toBeLessThan(long({}) * 0.6);

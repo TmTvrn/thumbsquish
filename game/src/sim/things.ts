@@ -86,6 +86,7 @@ export function runThings(w: World, m: Mind, i: Input, dt: number) {
     else if (d.kind === 'needle') { if (here && near(w, { ...h, y: h.y + H * 0.4 }, { ...t, y: t.y + 0.35 }, 0.26 + T.half * scaleOf(h.size) * 0.85)) hurt(w, t.u, d.id); }
     else if (d.kind === 'wire') { // it sweeps at knee height: lie flat, or jump it
       const P = d.period ?? 4, off = d.group ? w.groups[d.group]?.du ?? 0 : 0; t.t += dt; t.u = d.u + off + (d.span ?? 0.5) * Math.sin((w.t / P) * TAU);
+      if (h.shell === t.shell && !h.on && (m.fromY < t.y - 0.6 || m.fromY > t.y + T.wireAt + 0.3) && Math.abs(h.y - t.y) < 2 && Math.abs(delta(s, h.u, d.u + off)) * R < (d.span ?? 0.5) * R + 1.2) h.safe = Math.max(h.safe, 0.5); // who climbs or falls into its reach cannot have seen it: time to land and look
       if (here && Math.abs(delta(s, h.u, t.u)) * R < 0.12 + T.half * scaleOf(h.size) * 0.8 && h.y < t.y + T.wireAt + 0.04 && h.y + H > t.y + T.wireAt - 0.04) hurt(w, t.u, d.id);
       for (const l of w.lumps) if (l.state === 'stuck' && l.shell === t.shell && l.y < t.y + T.wireAt && l.y + T.lumpTop + 0.1 > t.y + T.wireAt && Math.abs(delta(s, l.u, t.u)) * R < 0.3) { l.state = 'fly'; l.on = null; l.t = 0; l.vx = 2.5 * Math.sign(delta(s, l.u, t.u) || 1); l.vy = 4; emit(w, 'slide', l, { id: d.id, n: l.id }); }
     }

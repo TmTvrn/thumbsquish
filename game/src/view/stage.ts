@@ -5,7 +5,7 @@ import { clamp, damp, mix, smooth, wrap, type CamState, type Shell, type World, 
 import { SUN, loadPrints } from './clay';
 import { delta, place, walkR, wallAngle, wallR, wallTop, WALK } from '../geom';
 import { scaleOf } from '../sim/tune';
-const { Fn, If, float, fract, renderOutput, screenUV, smoothstep, texture, uniform, vec2, vec4, dot, sin } = TSL as any;
+const { Fn, If, float, fract, renderOutput, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4, dot, sin } = TSL as any;
 
 /**
  * The light in the room right now. The stage keeps it up to date; characters with their own shading read it every frame.
@@ -83,7 +83,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   const film = new RenderTarget(4, 4, { type: HalfFloatType, samples: 4, depthBuffer: true }), uPix = uniform(new Vector3(1, 1, 0)), uSoft = uniform(1), uGain = uniform(0.98), uSeed = uniform(0), quad = new QuadMesh(new NodeMaterial()); const finish = [14, 6, 0].map((taps) => { const m = new NodeMaterial(); m.depthTest = m.depthWrite = false;
     m.fragmentNode = Fn(() => {
       const p = screenUV.toVar(), c = texture(film.texture, p).rgb.toVar(), y = p.y.sub(0.5), r = smoothstep(0.27, 0.56, y.abs()).mul(0.0105).mul(uSoft).toVar();
-      if (taps) If(r.greaterThan(0.0009), () => { const sum = c.toVar(); for (let i = 1; i < taps; i++) { const a = i * 2.39996, q = Math.sqrt(i / (taps - 0.5)); sum.addAssign(texture(film.texture, p.add(vec2(Math.cos(a) * q, Math.sin(a) * q).mul(vec2(r.mul(uPix.y).div(uPix.x), r)))).rgb.min(6)); } c.assign(sum.div(taps)); });
+      if (taps) If(r.greaterThan(0.0009), () => { /* a glint counts for less among darker neighbours: else every one of them blurs into a ring of dots */ const dim = (t: any) => float(1).div(t.dot(vec3(0.4)).add(1)), w0 = dim(c), sum = c.mul(w0).toVar(), all = w0.toVar(); for (let i = 1; i < taps; i++) { const a = i * 2.39996, q = Math.sqrt(i / (taps - 0.5)); const t = texture(film.texture, p.add(vec2(Math.cos(a) * q, Math.sin(a) * q).mul(vec2(r.mul(uPix.y).div(uPix.x), r)))).rgb.min(6).toVar(), w = dim(t).toVar(); sum.addAssign(t.mul(w)); all.addAssign(w); } c.assign(sum.div(all)); });
       const d = p.sub(0.5).mul(vec2(uPix.x.div(uPix.y).min(1.5).max(0.8), 1)), v = float(1).sub(smoothstep(0.3, 0.98, d.length()).mul(0.62)); c.mulAssign(v.mul(uGain));
       const o = renderOutput(vec4(c, 1), ACESFilmicToneMapping, SRGBColorSpace).rgb, g = fract(sin(dot(p.mul(uPix.xy).floor(), vec2(12.9898, 78.233)).add(uSeed)).mul(43758.5453)).sub(0.5); return vec4(o.add(g.mul(0.022)), 1); })(); return m; });
   const raw = renderer.render.bind(renderer), cost = { triangles: 0, calls: 0 }, gov = new Governor(), measure = !Q.has('still') && !Q.has('sharp'); let W = 4, H = 4, dpr = 1;

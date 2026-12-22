@@ -91,7 +91,7 @@ const things: ThingDef[] = [
   ...([
     ['jump', DOOR, -0.95, 0.15], ['crawl', DOOR, 1.75, 0.5], ['drop', HANDLE, 0.9, 0.35], ['call', HANDLE, 2.0, 5.55], ['throwUp', DOOR, 0.9, 3.75], ['door', DOOR, 2.0, 9.75], ['press', HANDLE, -2.9, 9.75],
     ['crawl', HANDLE, 5.1, 7.75], ['spring', HANDLE, 3.3, 12.45], ['spring', DRY, 1.9, 12.45], ['drop', DRY, -3.8, 5.85], ['drop', SLIP, 0.9, 8.6], ['pull', SLIP, -1.4, 12.1], ['slam', SLIP, -3.45, 0.6], ['door', DOOR, -3.6, 15.6], ['pull', OUT, 3.1, 18.5],
-    ['gift', DRY, 1.9, 10.8], ['gift', SLIP, 3.0, 10.0], ['gift', HANDLE, 1.6, 9.9], ['gift', SLIP, 5.6, 15.5],
+    ['gift', DRY, 1.9, 10.8], ['gift', SLIP, 3.0, 10.0], ['coax', HANDLE, 1.6, 9.9], ['gift', SLIP, 5.6, 15.5],
     ['wire', SLIP, 2.9, 6.5], ['wire', BITE, 5.4, 21.4], // before he meets each of them
   ] as [string, number, number, number][]).map(([art, side, x, y], k): ThingDef => ({ id: `hint-${art}${k}`, kind: 'hint', art, ...o.at(side, x, y) })),
   { id: 'hint-doorin', kind: 'hint', art: 'door', ...n.at(5.72, 0, 15.5) },
@@ -114,7 +114,7 @@ const things: ThingDef[] = [
   ...[1.55, 3.1, 4.55].map((dy, k): ThingDef => ({ id: `riser${k}`, kind: 'mover', ...o.at(DRY, 2 + k * 1.4, 0), group: `shard${k}`, flag: 'crust', dy, du: [0.02, 0.05, 0.1][k] })),
   { id: 'brusher', kind: 'mover', ...o.at(HANDLE, 5, 13.6), group: 'brush', flag: 'cutout', du: -0.42 },
   // ---- SLIP: wire, falls, sponge, scales
-  { id: 'wire1', kind: 'wire', ...o.at(SLIP, -0.7, 6.95), span: 0.3, period: 3.4 },
+  { id: 'wire1', kind: 'wire', ...o.at(SLIP, -0.9, 6.95), span: 0.22, period: 3.4 },
   { id: 'slip1', kind: 'slip', ...o.at(SLIP, 0.6, 6.2), y1: 0, w: 1.1 }, { id: 'slip2', kind: 'slip', ...o.at(SLIP, 4.6, 10.8), y1: 0, w: 0.9 },
   { id: 'sponge1', kind: 'sponge', ...o.at(SLIP, -2.9, 0) }, { id: 'sponge2', kind: 'sponge', ...n.at(4.0, 0, 2.4) },
   { id: 'plate2', kind: 'plate', ...o.at(SLIP, -2.4, 8.3), need: 3, flag: 'scale', w: 2.0 }, { id: 'scaler', kind: 'mover', ...o.at(SLIP, 2.8, 13.5), group: 'scale', flag: 'scale', dy: -4.6 },
