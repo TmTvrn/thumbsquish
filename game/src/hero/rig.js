@@ -10,8 +10,8 @@ export const qId = [0, 0, 0, 1];
 export const qMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 export const qAxis = (ax, a) => { const s = Math.sin(a / 2); return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(a / 2)]; };
 export const qInv = (q) => [-q[0], -q[1], -q[2], q[3]];
-export const qRot = (q, v) => { const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; };
-export const qNorm = (q) => { const l = Math.hypot(...q) || 1; return q.map((v) => v / l); };
+export const qRot = (q, v) => { const x = q[0], y = q[1], z = q[2], w = q[3], tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; };
+export const qNorm = (q) => { const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
 export const qSlerp = (a, b, t) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const s = d < 0 ? -1 : 1; d = Math.min(1, d * s); if (d > 0.9995) return qNorm(a.map((v, i) => v + (b[i] * s - v) * t)); const o = Math.acos(d), so = Math.sin(o), x = Math.sin((1 - t) * o) / so, y = (s * Math.sin(t * o)) / so; return a.map((v, i) => v * x + b[i] * y); };
 /** The rotation taking unit vector a to unit vector b the short way. */
 export const qFromTo = (a, b) => { const d = dot(a, b); if (d < -0.9999) return qAxis(unit(cross(a, Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), Math.PI); const c = cross(a, b); return qNorm([c[0], c[1], c[2], 1 + d]); };
@@ -24,17 +24,22 @@ const M = new Float32Array(NB * 12); // rows of 3x4 matrices
 export const bones = M;
 /** bone i := T(pos) R(q) S(scale along axis `ax`, `rad` across it) T(-rest) */
 function setBone(i, rest, pos, q, axis, along, rad) {
-	const c = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => qRot(q, add(mul(e, rad), mul(axis, (along - rad) * dot(e, axis)))));
-	const o = i * 12;
-	for (let r = 0; r < 3; r++) { M[o + r * 4] = c[0][r]; M[o + r * 4 + 1] = c[1][r]; M[o + r * 4 + 2] = c[2][r]; M[o + r * 4 + 3] = pos[r] - (c[0][r] * rest[0] + c[1][r] * rest[1] + c[2][r] * rest[2]); }
+	// written out: this runs for every bone of every drawing
+	const o = i * 12, x = q[0], y = q[1], z = q[2], w = q[3], k = along - rad; let p0 = pos[0], p1 = pos[1], p2 = pos[2];
+	for (let e = 0; e < 3; e++) {
+		const f = k * axis[e], v0 = axis[0] * f + (e === 0 ? rad : 0), v1 = axis[1] * f + (e === 1 ? rad : 0), v2 = axis[2] * f + (e === 2 ? rad : 0), tx = 2 * (y * v2 - z * v1), ty = 2 * (z * v0 - x * v2), tz = 2 * (x * v1 - y * v0);
+		const c0 = v0 + w * tx + y * tz - z * ty, c1 = v1 + w * ty + z * tx - x * tz, c2 = v2 + w * tz + x * ty - y * tx, u = rest[e]; M[o + e] = c0; M[o + 4 + e] = c1; M[o + 8 + e] = c2; p0 -= c0 * u; p1 -= c1 * u; p2 -= c2 * u;
+	}
+	M[o + 3] = p0; M[o + 7] = p1; M[o + 11] = p2;
 }
-const applyM = (o, p) => [0, 1, 2].map((r) => M[o + r * 4] * p[0] + M[o + r * 4 + 1] * p[1] + M[o + r * 4 + 2] * p[2] + M[o + r * 4 + 3]);
+const applyR = (o, r, p) => M[o + r * 4] * p[0] + M[o + r * 4 + 1] * p[1] + M[o + r * 4 + 2] * p[2] + M[o + r * 4 + 3];
+const applyM = (o, p) => [applyR(o, 0, p), applyR(o, 1, p), applyR(o, 2, p)];
 /** Where the dome carries a rest point, and how it turns the things stuck there. */
 const FLAT = new Map(); let FL = 0; // FL: how flat he is in this pose
 function onBody(p, key = p) {
 	const W = D.chainWeights(SPINE, p[1] / SPINE.len, 1, []); let s = 0; const q = [0, 0, 0], X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0];
 	if (FL > 0) { let f = FLAT.get(key); if (!f) FLAT.set(key, (f = sub(flatRest(key).p, key))); p = add(p, mul(f, FL)); }
-	for (const [b, w] of W) { const o = b * 12, v = applyM(o, p); s += w; for (let r = 0; r < 3; r++) { q[r] += w * v[r]; X[r] += w * M[o + r * 4]; Y[r] += w * M[o + r * 4 + 1]; Z[r] += w * M[o + r * 4 + 2]; } }
+	for (const [b, w] of W) { const o = b * 12; s += w; for (let r = 0; r < 3; r++) { q[r] += w * applyR(o, r, p); X[r] += w * M[o + r * 4]; Y[r] += w * M[o + r * 4 + 1]; Z[r] += w * M[o + r * 4 + 2]; } }
 	const y = unit(Y), x = unit(sub(X, mul(y, dot(X, y))));
 	return { p: mul(q, 1 / s), q: qCols(x, y, cross(x, y)), X, Y, Z };
 }
@@ -42,7 +47,7 @@ function onBody(p, key = p) {
 /** A place on the rim of the pancake, carried along by the spine. */
 function onRim(az, a, out) {
 	const f = rim(az, a, out), W = D.chainWeights(SPINE, 0.2, 1, []); let s = 0; const p = [0, 0, 0];
-	for (const [b, w] of W) { const v = applyM(b * 12, f.p); s += w; for (let r = 0; r < 3; r++) p[r] += w * v[r]; }
+	for (const [b, w] of W) { s += w; for (let r = 0; r < 3; r++) p[r] += w * applyR(b * 12, r, f.p); }
 	const qb = onBody(LOW).q; return { p: mul(p, 1 / s), n: qRot(qb, f.n), t: qRot(qb, f.t) };
 }
 
@@ -58,6 +63,7 @@ const COILTH = (() => { // tangent angle at each bone of the tail, in the plane 
 	return { total, th: Array.from({ length: N + 1 }, (_, i) => sm((i / N) * total)), at(s) { const x = clamp(s / this.total, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)); return this.th[i] + (this.th[i + 1] - this.th[i]) * (x - i); } };
 })();
 export const coilLength = COILTH.total;
+const SNUG = 0.9, PLUG = 0.95; // how tight a bend the tail takes before it thins (bend x radius), and how fat its tip stays in the coil
 const TUP = unit(sub([0, 1, 0], mul(TAIL.dir, TAIL.dir[1]))), TZ = cross(TAIL.dir, TUP);
 
 // ---------------------------------------------------------------- a sausage of bones along a curve
@@ -155,16 +161,18 @@ export function solve(P) {
 	{
 		const c = TAIL.chain, b = onBody(TAIL.root), step = c.len / (c.n - 1), pts = [], tr = P.tailLen ** -0.5; let p = b.p; setLimb(3, P.tailLen, tr);
 		const q0 = qMul(b.q, qMul(qAxis(TUP, P.wag), qAxis(TZ, P.tailUp)));
-		const th0 = COILTH.at(0), turn = (i) => { const f = i / (c.n - 1), g = COILTH.at(f * COILTH.total) - th0; return qMul(q0, qMul(qAxis(TUP, P.wag * 0.9 * f), qAxis(TZ, th0 + g * (1 - P.stiff) * (1 + (P.curl - 1) * (0.35 + 0.65 * f + 0.65 * (1 - f) * sstep(0.7, 0.25, P.curl))) + P.tailWave * Math.sin(f * 5) * f))); };
+		const th0 = COILTH.at(0), ang = (i) => { const f = i / (c.n - 1), g = COILTH.at(f * COILTH.total) - th0; return th0 + g * (1 - P.stiff) * (1 + (P.curl - 1) * (0.35 + 0.65 * f + 0.65 * (1 - f) * sstep(0.7, 0.25, P.curl))) + P.tailWave * Math.sin(f * 5) * f; }, turn = (i) => qMul(q0, qMul(qAxis(TUP, (P.wag * 0.9 * i) / (c.n - 1)), qAxis(TZ, ang(i))));
+		// wound tight, the inner turns press thinner instead of folding through themselves; the tip stays fat and plugs the middle
+		const thin = Array.from({ length: c.n }, (_, i) => { const bend = Math.abs(ang(Math.min(c.n - 1, i + 1)) - ang(i - 1)) / (2 * step * P.tailLen); return clamp(SNUG / Math.max(1e-3, bend * tr * D.tailR(i * step - TAIL.base)), 0.7, 1); }), slim = (i) => { const n = c.n - 1, v = 0.25 * thin[Math.max(0, i - 1)] + 0.5 * thin[i] + 0.25 * thin[Math.min(n, i + 1)]; return v + (PLUG - v) * sstep(n - 3.5, n - 0.5, i) * sstep(0.6, 0.95, P.curl) * (1 - P.stiff); };
 		for (let i = 0; i < c.n; i++) {
-			setBone(c.first + i, add(TAIL.root, mul(TAIL.dir, i * step)), p, turn(i), c.dir, P.tailLen, tr);
+			setBone(c.first + i, add(TAIL.root, mul(TAIL.dir, i * step)), p, turn(i), c.dir, P.tailLen, tr * slim(i));
 			pts.push(p); p = add(p, mul(qRot(turn(i + 0.5), c.dir), step * P.tailLen));
 		}
 		const put = (i, a, r) => { const o = (16 + i) * 4; spheres[o] = a[0]; spheres[o + 1] = a[1]; spheres[o + 2] = a[2]; spheres[o + 3] = r; };
 		put(0, pts[5], 0.32); put(1, pts[9], 0.28); put(2, D.mix3(pts[14], pts[24], 0.5), 0.5);
 		tailAxis.splice(0, 3, ...qRot(q0, TZ));
 	}
-	[[0.75, 1.32], [1.25, 1.3], [1.9, 1.12], [2.5, 0.8]].forEach(([y, r], i) => { const b = onBody(MID[i]); spheres.set([...b.p, r * (len(b.X) * 0.6 + 0.4)], i * 4); });
+	[[0.75, 1.32], [1.25, 1.3], [1.9, 1.12], [2.5, 0.8]].forEach(([y, r], i) => { const b = onBody(MID[i]); spheres.set([...b.p, r * (len(b.X) * 0.6 + 0.4) * (1 - FL) + 0.72 * FL], i * 4); });
 	// lips
 	const m = P.mouth;
 	for (let i = 0; i < NU; i++) {
@@ -176,7 +184,7 @@ export function solve(P) {
 	TEETH.forEach((t, i) => {
 		const T = P.tooth[i], x = ((t.u - U0) / (U1 - U0)) * (NU - 1), j = Math.floor(x), f = x - j, L = (k) => lips[j * 8 + k] * (1 - f) + lips[j * 8 + 8 + k] * f;
 		const gap = Math.max(0, L(0) + L(2) - L(1) - L(3)), shy = Math.max(0, 0.34 - gap), gape = t.top ? 0 : sstep(0.8, 1.6, gap); // a shut mouth: the big tooth hangs over the lip, the small one sinks into it
-		const off = add([0, L(t.top ? 2 : 3) - (t.top ? -0.12 : 1.05) * shy + 0.13 * gape, 0], add(mul(t.x, L(4)), mul(t.z, L(t.top ? 5 : 6) * 0.6 + T.z + (t.top ? 0.34 : -0.2) * shy + 0.03 * gape))), b = onBody(add(t.c, off), t.c);
+		const off = add([0, L(t.top ? 2 : 3) - (t.top ? -0.12 : 1.05) * shy + 0.13 * gape, 0], add(mul(t.x, L(4)), mul(t.z, L(t.top ? 5 : 6) * 0.6 + T.z + (t.top ? 0.34 + 0.7 * Math.max(0, P.sy - 1) : -0.2) * shy + 0.03 * gape))), b = onBody(add(t.c, off), t.c);
 		const q = qMul(b.q, qMul(qAxis(t.z, T.rz), qAxis(t.x, T.rx - (t.top ? 1.5 * shy : 0))));
 		const gone = sstep(0.25, 0.75, FL); // pressed right into him while he is a pancake
 		setBone(t.bone, t.c, D.mix3(b.p, onBody(LOW).p, gone * 0.6), q, t.y, clamp(P.sy * 1.35 - 0.12 * sstep(0.5, 0.38, P.sy), 0.35, 1) * (1 - 0.8 * gone), 1 - 0.8 * gone);
@@ -214,5 +222,7 @@ export const limbS = new Float32Array(11 * 4); const setLimb = (i, along, rad) =
 /** Where the eyes hang (in the picture, from his feet) when he drops from under them. */
 export const hangAt = EYES.map((e) => [...e.c]);
 const LOW = [0, 0.6, 0], MID = [0.75, 1.25, 1.9, 2.5].map((y) => [0, y, 0.05]), CHEST = [0, 1.75, 0.3];
+// the middle of him has no skin to follow: say where it goes when he is flat (rest units: heights count for 0.4, widths for 1.6)
+for (const [k, to] of [[CHEST, [0, 1.75, 0.3]], [LOW, [0, 1.4, 0.4]], ...[[-0.75, 1.35, 0], [0.75, 1.35, 0], [0, 1.35, 0.5], [0, 1.35, -0.5]].map((q, i) => [MID[i], q])]) FLAT.set(k, sub(to, k));
 export const dbg = { st: [], tw: [] };
 export const tailAxis = [0, 0, 1];

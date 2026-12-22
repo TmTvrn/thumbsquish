@@ -14,6 +14,8 @@ import { eyeInfo, handInfo, hangAt, qAxis, qFrame, qMul, solve } from './rig.js'
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 /** One of his units on the screen: he was sculpted five times too big. */
 export const MODEL = 0.2;
+/** Little things the effects should know: he has just torn himself loose from the glaze; the teapot spills a drop. */
+export const SIGNS = { tug: false, pour: false };
 const env = (u, a, b, c, d) => sstep(a, b, u) * (1 - sstep(c, d, u));
 /** A hand in his own space, seen from the front: x right, y up from his feet, z near. Fingers along d, palm facing n. */
 const A = (k, x, y, z, d, n, o) => arm(k, 320 + 100 * (x - 0.3), 320 - 100 * (y - 2.77), z, d, n, o);
@@ -27,7 +29,12 @@ const RULES = [
   [/^arm\.\d\.(p|w)\b/, 6.5, 0.5], [/^arm\.\d\.(q|wq)/, 8, 0.75], [/^arm\.\d\.pin/, 0, 1], [/^arm/, 6, 0.75], [/^(fingers|spread)/, 6, 0.42, 1],
   [/^(curl|stiff|tailLen)$/, 2.8, 0.38, 1], [/^(wag|tailUp|tailWave)$/, 2.6, 0.27, 1], [/^mouth/, 9, 0.6], [/^tongue/, 5, 0.4, 1], [/./, 8, 0.7],
 ];
-const N = CH.length, HZ = new Float64Array(N), ZE = new Float64Array(N), LATE = new Uint8Array(N), IX = {}; CH.forEach((c, i) => { IX[c] = i; const r = RULES.find(([re]) => re.test(c)); HZ[i] = r[1] * TAU; ZE[i] = r[2]; LATE[i] = r[3] ? 1 : 0; });
+const N = CH.length, HZ = new Float64Array(N), LATE = new Uint8Array(N), IX = {}; CH.forEach((c, i) => { IX[c] = i; const r = RULES.find(([re]) => re.test(c)); HZ[i] = r[1] * TAU; LATE[i] = r[3] ? 1 : 0; });
+// each spring is solved exactly for the length of one drawing: [place, place from speed, speed from place, speed], one row for every rule
+const RULE = new Uint8Array(N), STEP = new Float64Array(RULES.length * 4); CH.forEach((c, i) => { RULE[i] = RULES.findIndex(([re]) => re.test(c)); });
+function solveSprings(dt, quick) {
+  RULES.forEach((r, k) => { const w = r[1] * TAU * quick, z = Math.min(r[2], 0.999), o = k * 4; if (!w) return; const wd = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * dt), c = Math.cos(wd * dt), s = Math.sin(wd * dt), q = (z * w) / wd; STEP[o] = e * (c + q * s); STEP[o + 1] = (e * s) / wd; STEP[o + 2] = (-e * s * w * w) / wd; STEP[o + 3] = e * (c - q * s); });
+}
 const QS = CH.flatMap((c, i) => (/\.w?q\.0$/.test(c) ? [i] : []));
 
 /** The gallop, four drawings: reach, plant, heave, fly. x is the way he is going, measured from his feet; the hands pass from ahead of him to behind. */
@@ -46,7 +53,7 @@ export function createActor() {
   const REST = flat(base(), new Float64Array(N)), G = base(), P = base(), goalV = new Float64Array(N), x = REST.slice(), v = new Float64Array(N);
   /** Seconds since each thing last happened. */
   const ago = {}, since = (k) => ago[k] ?? 99;
-  const S = { cyc: 0, haul: 0, pvx: 0, pvy: 0, pdx: 0, air: 0, top: 0, face: 1, fall: 0, hit: 0, idle: 0, fid: null, fidT: 0, next: 1.4, gulps: [], act: null, actT: 0, mode: '', modeT: 0, yaw: 0, snap: true, look: null, lookT: 0, wander: [0, 0, 0].map(() => ({ a: 0, b: 0, t: 0 })), blink: [1.2, 2.3, 3.1], near: null, flatT: 0, ran: 0, throwDir: [1, 0], hand: 0, step: 0 };
+  const met = new Set(), S = { ride: 0, rideV: 0, sought: '', cyc: 0, haul: 0, pvx: 0, pvy: 0, pdx: 0, air: 0, top: 0, face: 1, fall: 0, hit: 0, idle: 0, fid: null, fidT: 0, next: 1.4, gulps: [], act: null, actT: 0, mode: '', modeT: 0, yaw: 0, snap: true, look: null, lookT: 0, wander: [0, 0, 0].map(() => ({ a: 0, b: 0, t: 0 })), blink: [1.2, 2.3, 3.1], near: null, flatT: 0, ran: 0, throwDir: [1, 0], hand: 0, step: 0 };
   /** What he holds: drawn by the lumps. Places are in his own units, from his feet. */
   const held = { on: false, p: [0, 0, 0], r: 0, from: null, dir: [1, 0, 0], squash: 0 };
 
@@ -95,10 +102,11 @@ export function createActor() {
   function run(w, dt, k, sp) {
     const h = w.hero, f = Math.sign(h.vx) || h.face, stride = Math.max(1.72 * k ** 0.55, Math.abs(h.vx) * 0.0834 * 3), amp = clamp(0.35 + sp * 0.75, 0, 1.1);
     S.cyc += (Math.abs(h.vx) * dt) / stride; const c = S.cyc, a = (K, d = 0, b = 0) => mix(b, cyc(GALLOP[K], c - d), amp);
-    G.sy = mix(1, cyc(GALLOP.sy, c), amp); G.side = f * a('tx'); G.y = Math.max(0, a('y')); G.str = a('str'); G.strA = f > 0 ? 0.12 : -0.12; G.belly = a('belly'); G.yaw = f > 0 ? 0.8 : -0.46;
+    G.sy = mix(1, cyc(GALLOP.sy, c), amp); G.side = f * a('tx'); G.y = Math.max(0, a('y')); G.str = a('str'); G.strA = f > 0 ? 0.12 : -0.12; G.belly = a('belly'); if (f > 0) { G.yaw = 1.48; G.twist = -0.78; } else G.yaw = -0.46;
     const front = f > 0 ? 1 : 0; for (const j of [0, 1]) { const back = j !== front, d = back ? 0.13 : 0, grab = clamp(cyc(GALLOP.grab, c - d), 0, 1), hx = cyc(GALLOP.hx, c - d) - (back ? 0.7 : 0), hy = Math.max(0.26, cyc(GALLOP.hy, c - d)); pin(j, f * hx * mix(0.7, 1, amp), hy, cyc(GALLOP.hz, c - d) + (back ? 0.15 : -0.15), [f * mix(0.9, 0.25, grab), mix(0.35, -0.75, grab), 0.35], [-f * 0.4, -0.7, -0.3]); fingers(j, FIST.map((q, i) => mix(OPEN[i] + 0.2, q, grab)), mix(0.45, -0.3, grab)); }
     G.stalk.forEach((s, i) => { s.fz = f * (cyc(GALLOP.drag, c + 0.16 - 0.05 * i) * amp - 0.3 * sp); s.fx = -0.12 + 0.05 * i; s.len = mix(1, cyc(GALLOP.len, c - 0.05 * i), amp); });
-    G.curl = 0.62; G.stiff = 0.34; G.wag = f > 0 ? 1.6 : -0.35; G.tailUp = 0.12 + a('tail', 0.2); G.tailWave = 0.3 * Math.sin((c - 0.3) * TAU); G.tailLen = 1.02;
+    { const up = h.slope * f; if (up > 0.15) { G.side += f * Math.min(0.3, up * 0.4); G.sy *= 0.96; } else if (up < -0.15) { G.side += f * Math.max(-0.34, up * 0.5); G.belly += 0.05; } } // up a slope he leans into it, down it he sits back
+    G.curl = 0.62; G.stiff = f > 0 ? 0.62 : 0.34; G.wag = f > 0 ? 1.75 : -0.35; G.tailUp = 0.12 + a('tail', 0.2); G.tailWave = 0.3 * Math.sin((c - 0.3) * TAU); G.tailLen = f > 0 ? 1.2 : 1.02; if (f > 0) G.tailUp -= 0.15;
     look(w, dt, k, false); const tired = h.size <= 2 ? 1 : 0; lids(tired ? 86 : 80, tired ? 86 : 78, 0.22); eyes({ pupil: tired ? -0.25 : -0.05 }); const puff = Math.sin(c * TAU) > 0; mouth(puff ? M.catch : M.oh, 0.9);
   }
   function shuffle(w, dt, k) { // flat on the ground: a flatfish on its way somewhere
@@ -137,9 +145,9 @@ export function createActor() {
     G.sy = 1.22; G.taper = -0.62; G.belly = 0.1; G.str = 0.1; G.strA = Math.PI / 2; put(0, A(0, -1.5, 3.7, 0.7, [-0.3, 0.95, 0], [0, 0, 1])); put(1, A(1, 1.6, 3.9, 0.8, [0.3, 0.95, 0], [0, 0, 1])); stalks({ len: [1.7, 1.9, 1.8], fz: [-0.1, 0, 0.12], fx: -0.1 }); lids(10, 8, -0.7); mouth(M.clamp); G.tailUp = 0.9; G.stiff = 0.7; eyes({ s: 1.12 });
   }
   function cling(w, dt, k) {
-    const h = w.hero, s = h.wall || h.face, t = S.clock, slide = clamp(-h.vy / 1.6, 0, 1), q = s > 0 ? 1 : 0, o = 1 - q, X = 1.9;
+    const h = w.hero, s = h.wall || h.face, t = S.clock, slide = clamp(-h.vy / 1.6, 0, 1), q = s > 0 ? 1 : 0, o = 1 - q;
     G.yaw = s * 0.72; G.roll = s * 0.2; G.pivot = 1.2; G.str = 0.16; G.strA = Math.PI / 2 - s * 0.1; G.side = s * 0.24; G.sy = 1.05; G.belly = -0.04; G.taper = -0.12;
-    pin(q, s * X, 3.6 + 0.12 * Math.sin(t * 9), 0.7, [s * 0.25, 0.95, 0.1], [s, 0, -0.15]); pin(o, s * X, 2.3 - 0.12 * Math.sin(t * 9), 1.5, [s * 0.2, 0.9, 0.35], [s, 0, -0.1]); fingers(0, [0.1, 0.02, 0.08], 0.55); fingers(1, [0.1, 0.02, 0.08], 0.55);
+    G.x = s * 0.35; pin(q, s * 2.75, 3.5 + 0.12 * Math.sin(t * 9), 2.5, [s * 0.75, 0.65, 0], [0, 0.1, -1]); pin(o, s * 2.6, 1.9 - 0.12 * Math.sin(t * 9), 2.6, [s * 0.95, 0.15, 0], [0, 0.1, -1]); // one hand slapped round the corner, then the other: that is all that holds him fingers(0, [0.1, 0.02, 0.08], 0.55); fingers(1, [0.1, 0.02, 0.08], 0.55);
     stalks({ len: [1.12, 1.2, 1.1], fz: [-0.1, 0, 0.1].map((z) => z - s * 0.42), fx: 0.05 }); look(w, dt, k, false); for (const i of [0, 2]) gaze(i, s * 0.25, -0.6); gaze(1, S.modeT % 1.1 < 0.6 ? 0 : s * 0.6, -0.1);
     lids([84, 80, 84], [78, 80, 78], 0.5); eyes({ pupil: -0.4 }); mouth(M.press); G.curl = 0.85; G.tailUp = 0.45 * slide; G.wag = -s * 0.3; shake(t, 0.5 + slide * 0.5);
   }
@@ -147,7 +155,7 @@ export function createActor() {
     const h = w.hero, f = Math.sign(h.vx) || h.face, t = S.clock; S.haul += (Math.abs(h.vx) * dt) / 2.6; const c = S.haul, C = (K, d = 0) => cyc(HAUL[K], c - d);
     G.yaw = f * 0.58; G.sy = C('sy') * 0.95; G.side = f * C('tx'); G.belly = 0.14; G.chest = 0.08; G.str = 0.1; G.strA = f * 0.5; G.y = 0;
     for (const j of [0, 1]) { const d = j === (f > 0 ? 1 : 0) ? 0 : 0.5, g = clamp(1.4 - C('hy', d) * 0.5, 0, 1); pin(j, f * C('hx', d), Math.max(0.27, C('hy', d)), C('hz', d) - 0.2, [f * 0.6, mix(0.4, -0.7, g), 0.2], [-f * 0.6, -0.6, -0.3]); fingers(j, FIST.map((q) => q * (0.3 + 0.7 * g)), 0.1); }
-    stalks({ len: [0.92, 1.05, 0.95], fz: [-0.14, 0, 0.1].map((z, i) => z - f * (0.3 + 0.16 * Math.sin(c * 2 * TAU - i))), fx: 0.05 }); allGaze(f * 0.6, 0.2); const e = Math.floor(t * 1.4) % 3; lids([40, 56, 40].map((u, i) => (i === e ? -4 : u)), [40, 50, 40].map((u, i) => (i === e ? 4 : u)), -0.9); eyes({ pupil: -0.3, ball: 1.12 });
+    stalks({ len: [0.92, 1.05, 0.95], fz: [-0.14, 0, 0.1].map((z, i) => z - f * (0.3 + 0.16 * Math.sin(c * 2 * TAU - i))), fx: 0.05 }); allGaze(f * 0.6, 0.2); const e = Math.floor(t * 1.4) % 3; lids([40, 56, 40].map((u, i) => (i === e && i !== 1 ? -4 : u)), [40, 50, 40].map((u, i) => (i === e && i !== 1 ? 4 : u)), -0.9); eyes({ pupil: -0.3, ball: 1.12 });
     mouth(M.fret); mouth(M.bite, 0.75); G.curl = 1.12; G.wag = f > 0 ? 0.5 : -0.2; G.tailUp = 0.2; shake(t, 0.9);
   }
   function hurting(w) {
@@ -170,11 +178,24 @@ export function createActor() {
       else if (near === 'print' || near === 'friend' || near === 'look') { G.side = s * 0.16; G.sy *= 1.05; eyes({ pupil: near === 'print' ? 0.45 : 0.28 }); mouth(near === 'print' ? M.oh : M.catch); if (near === 'print') { put(1, A(1, 0.35, 2.0, 1.7, [-0.7, 0.6, 0.2], [0, 0, -1])); fingers(1, SOFT, 0); } }
       else if (near === 'needle' || near === 'wire') { G.side = -s * 0.16; eyes({ pupil: -0.35 }); mouth(M.press); }
     }
+    if (it?.kind === 'friend' && !met.has(it.id) && Math.abs(it.x) < 4) { met.add(it.id); S.wow = 0; S.fid = null; }
+    if (S.wow !== undefined && S.wow < 1.7) { // somebody! He shoots up, stares, and then remembers how to say hello
+      const u = (S.wow += dt), s = Math.sign(it?.x) || h.face, up = env(u, 0, 0.09, 0.45, 0.7), wv = env(u, 0.6, 0.75, 1.5, 1.7), j = s > 0 ? 1 : 0; if (u < 0.1) S.snap = true; S.wide = true;
+      G.sy *= 1 + 0.32 * up; G.stalk.forEach((q) => { q.len += 0.45 * up; }); lids(90, 86); eyes({ ball: 1 + 0.35 * up, pupil: mix(0.35, -0.5, up) }); mouth(up > 0.5 ? M.oh : M.smile); G.side = s * 0.16 * wv;
+      if (wv > 0.1) { const c = Math.sin(u * 19); put(j, A(j, (j ? 1 : -1) * (2.7 + 0.5 * c), 3.7, 1.0, [(j ? 1 : -1) * (0.15 + 0.45 * c), 0.95, 0.1], [0, 0, 1], { raise: 0.4, out: 0.6 })); fingers(j, OPEN, 0.5); } }
+    if ((!it || it.kind === "hint" || it.kind === "check") && !S.fid && S.idle > 1.1) { const o = overhead(w); if (o && S.sought !== o.id + h.on) { S.sought = o.id + h.on; S.fid = ['seek', 3.4, 0]; S.fidT = 0; S.seekX = o.x; } }
     if (nervous > 0.4) { G.sy *= 1 + 0.03 * Math.sin(t * 11); shake(t, 0.35 * nervous); eyes({ pupil: G.eye[0].pupil - 0.12 * nervous }); }
     if (S.fid) fidget(S.fid[0], S.fidT, h, t);
   }
+  /** A ledge above him that is out of reach: [how far along, which one]. */
+  function overhead(w) { const h = w.hero, s = w.level.shells[h.shell], Rr = walkR(s, h.y); let best = null, bd = 1e9; for (const l of s.ledges) { if (l.id === h.on || l.group) continue; const n = l.path.length - 1, a = delta(s, l.path[0][0], h.u) * Rr, b = delta(s, l.path[n][0], h.u) * Rr, dy = l.path[0][1] - h.y; if (dy < 2 || dy > 5.5 || a > b || a > 1.2 || b < -1.2 || dy > bd) continue; bd = dy; best = { x: clamp(0, a, b), id: l.id }; } return best; }
   function fidget(name, u, h, t) {
-    if (name === 'fret') show(u);
+    if (name === 'seek') { // up there. On tiptoe, one arm, all three eyes: no. He looks about for something to stand on, and at us
+      const r = env(u, 0.1, 0.3, 1.45, 1.6), no = env(u, 1.6, 1.75, 2.9, 3.3), s = Math.sign(S.seekX) || h.face, hop = Math.max(0, Math.sin((u - 0.4) * 11)) * env(u, 0.4, 0.45, 1.3, 1.4), j = s > 0 ? 1 : 0;
+      G.sy *= 1 + (0.3 + 0.12 * hop) * r - 0.14 * no; G.y += 0.35 * hop; G.side += s * 0.1 * r; G.stalk.forEach((q, i) => { q.len += [0.2, 0.6, 0.25][i] * r; q.fx -= 0.2 * r; q.fz += no * [-0.3, 0, 0.3][i]; }); S.wide = r > 0.5;
+      if (r > 0.3) { put(j, A(j, (j ? 0.7 : -0.6), 4.9 + 0.7 * hop, 0.7, [s * 0.1, 0.99, 0], [0, 0, 1], { raise: 0.6, out: 0.4 })); fingers(j, hop > 0.4 ? FIST : OPEN, 0.4); put(1 - j, 1 - j ? R.hang : L.hang); lids(90, 86); allGaze(s * 0.1, 0.62); mouth(M.press); }
+      else if (no > 0.3) { put(0, L.puff); put(1, R.puff); fingers(0, OPEN, 0.4); fingers(1, OPEN, 0.4); mouth(M.sag); lids(66, 74, 0.6); const c = u < 2.0 ? -1 : u < 2.35 ? 1 : 0; gaze(0, c * 0.8, -0.35); gaze(2, c * 0.8, -0.35); gaze(1, u < 2.35 ? -c * 0.5 : 0, u < 2.35 ? -0.3 : 0.05); }
+    } else if (name === 'fret') show(u);
     else if (name === 'double') show(2.4 + u);
     else if (name === 'scratch') show(11.4 + u);
     else if (name === 'hello') show(12.7 + Math.min(u, 5.5));
@@ -197,27 +218,48 @@ export function createActor() {
     put(0, A(0, -2.75, 3.15, 0.5, [-0.75, 0.55, 0.1], [0, -0.7, 0.6], { raise: -0.2, out: 1.1, h0: 1.5, h1: 1.2 })); fingers(0, [0.5, 0.5, 0.5], -0.5); // the spout
     pin(1, 1.42, 1.35, 0.95, [-0.75, -0.55, 0.1], [-0.7, 0.2, -0.6]); Object.assign(G.arm[1], { raise: 1.15, out: 1.5, h0: 2.7, h1: 2.3, wr: 1.0 }); fingers(1, [0.9, 0.9, 0.9], -0.5); // the handle
     stalks({ fz: [0.42, 0.0, -0.3], fx: [0.1, 0, 0], len: [0.62, 0.86, 0.62] }); allGaze(0, 0); lids([88, 90, 88], [86, 88, 86], 0); eyes({ pupil: -0.3, ball: 1.04 }); mouth(M.clamp); G.curl = 1.2; G.wag = 1.5; G.tailUp = -0.3;
-    const c = (u - 1.3) % 4.6; if (u > 1.3) { const p = c < 0.5 ? c / 0.5 : c < 1.5 ? 1 : c < 1.7 ? 1 - (c - 1.5) / 0.2 : 0; gaze(2, -0.75 * p, 0.1 * p); if (c > 2.4 && c < 3.0) gaze(0, 0.7, 0.2); if (c > 3.2 && c < 3.32) { lids(-5, 5); } G.sy *= 1 + 0.012 * jit(t, 3) * sstep(1.5, 4, c); } if (!hush) S.snap = true;
+    // very nearly a teapot. But one eye must know what is going on, and a teapot with nothing to do begins to pour
+    S.wide = true; const c = u < 2.4 ? u : 2.4 + ((u - 2.4) % 5.2), on = (a, b) => c >= a && c < b, freeze = on(1.28, 1.95) || on(5.0, 5.7), pour = env(c, 2.7, 3.1, 3.9, 4.15), hic = c > 6.2 ? Math.exp(-(c - 6.2) * 7) * Math.cos((c - 6.2) * 24) : 0, tall = G.stalk[1];
+    if (on(0.3, 0.75)) { gaze(1, -0.95, 0.02); tall.fz = -0.3; tall.len = 1.15; } else if (on(0.75, 1.2)) { gaze(1, 0.95, 0.02); tall.fz = 0.3; tall.len = 1.15; } else if (on(1.2, 1.28)) { gaze(1, 0, 0); eyes({ ball: [1, 1.35, 1] }); tall.len = 1.3; }
+    if (freeze) { gaze(1, 0, 0); tall.len = 0.8; G.eye[1].pupil = -0.6; G.sy *= 1.03; } // it has seen us looking. Teapots do not look back
+    if (pour > 0) { G.side = -0.42 * pour; G.x = -0.05 * pour; G.sy *= 1 + 0.05 * pour; G.arm[0].p[1] -= 0.55 * pour; G.stalk.forEach((q, i) => { q.fz -= 0.2 * pour; }); gaze(1, -0.8, -0.5 * pour); gaze(0, -0.5, -0.6 * pour); } SIGNS.pour = pour > 0.95 && !S.poured; S.poured = pour > 0.95;
+    if (on(4.2, 5.0)) { gaze(1, c < 4.6 ? 0.9 : -0.9, 0.1); tall.fz = c < 4.6 ? 0.32 : -0.32; }
+    if (hic) { G.sy *= 1 + 0.16 * hic; tall.len += 0.6 * hic; eyes({ ball: 1.2 }); mouth(M.puff); if (c < 6.3) S.snap = true; } else if (on(5.85, 6.2)) { mouth(M.puff); G.belly += 0.14 * sstep(5.85, 6.2, c); }
+    G.sy *= 1 + 0.01 * jit(t, 3); if (!hush) S.snap = true;
+  }
+
+  /** The thumb has gone up. One eye, another, the tall one; they find each other, then they find the child. It was the child! And everything in him shines. */
+  function finding(u, t) {
+    const at = (a, b) => sstep(a, b, u), G0 = G.stalk, seen = at(2.5, 2.66), glad = at(2.75, 3.25), up = 0.3 + 0.12 * glad;
+    if (u > 1.12) gaze(0, u < 1.3 ? -0.75 : u < 1.55 ? 0.8 : u < 2.05 ? 0.95 : 0.62, u < 1.55 ? 0 : 0.18); // the first one looks left, right: anybody?
+    if (u > 1.5) gaze(2, u < 1.75 ? -0.95 : u < 2.05 ? -0.4 : -0.7, u < 1.95 ? 0.05 : 0.45); // oh, you. And where is...
+    if (u > 2.04) gaze(1, u < 2.22 ? -0.5 : u < 2.36 ? 0.5 : 0, -0.55); // here. All there? All there
+    if (u > 2.4) { // the tall one first, the others after it
+      gaze(1, 0.12, up); if (u > 2.5) gaze(0, 0.16, up); if (u > 2.58) gaze(2, 0.06, up); const start = (a) => Math.exp(-Math.max(0, u - a) * 6) * (u > a ? 1 : 0);
+      [2.5, 2.4, 2.58].forEach((a, i) => { const e = G.eye[i], b = start(a); if (u < a) return; e.pupil = mix(-0.55, 0.65, sstep(a + 0.22, a + 0.75, u)); e.ball = 1.02 + 0.22 * b + 0.12 * glad; e.up = 90; e.lo = mix(88, 66, glad); G0[i].len += 0.3 * b + 0.1 * glad; G0[i].fz += 0.07 * glad * Math.sin(t * 6 + i * 1.3); });
+      mouth(M.oh, seen * (1 - glad)); mouth(M.smile, glad); G.sy = mix(0.36, 0.7, glad) + 0.03 * glad * Math.sin(t * 9); G.belly = 0.24 * glad; G.str = 0.1 * glad; G.mouth.xl += 0.12 * glad; G.mouth.xr += 0.12 * glad; G.wag = 0.45 * glad * Math.sin(t * 9); S.wide = true;
+    }
   }
 
   // ---------------------------------------------------------------- when the story asks
   function act(name, u, w, dt, k) {
     const h = w.hero, t = S.clock, s = h.look ? Math.sign(delta(w.level.shells[h.shell], h.look.u, h.u)) || 1 : h.face;
     if (name === 'asleep' || name === 'wake' || name === 'squished') {
-      const grin = name === 'squished', sleep = name === 'asleep', T = sleep ? [99, 99, 99] : grin ? [0.7, 1.05, 1.5] : [0.35, 0.85, 1.4], br = Math.sin(t * 1.5), upAt = grin ? 99 : 2.7;
+      const grin = name === 'squished', sleep = name === 'asleep', T = sleep ? [99, 99, 99] : grin ? [1.0, 1.95, 1.4] : [0.35, 0.85, 1.4], br = Math.sin(t * 1.5), upAt = grin ? 99 : 2.7;
       pancake(sleep ? 0.42 + 0.06 * br : 0.36); G.yaw = 0.1; G.belly = sleep ? 0.06 * br : 0; stalks({ len: [0.25, 0.25, 0.25], fx: 0.35 }); if (sleep) { G.wag = 0.12 * br; G.tailUp = 0.05 * br; } lids(-6, 6); G.curl = 1.12; G.tailUp = -0.05; if (grin) { G.curl = 0.75; G.stiff = 0.2; }
       G.eye.forEach((e, i) => { const p = u - T[i]; if (p < 0) { e.size = grin ? 0.06 : 0.46; if (sleep || !grin) { e.size = 0.82; G.stalk[i].len = 0.28 + (sleep ? 0.12 * Math.max(0, Math.sin(t * 1.5 - 0.5 - i * 0.5)) : 0); G.stalk[i].fz = [-0.35, 0.05, 0.5][i]; if (sleep && i === 0 && u % 5 > 4.3) { e.up = 4 + 8 * Math.abs(Math.sin(u * 9)); } return; } G.stalk[i].len = 0.02; return; } // bonk
         const b = Math.exp(-p * 5) * Math.cos(p * 21); e.size = 1; G.stalk[i].len = 1.05 + 0.75 * b; G.stalk[i].fx = 0; G.stalk[i].fz = [-0.3, 0, 0.32][i]; e.s = 1 + 0.3 * b; e.up = p > 0.09 ? 86 : -6; e.lo = p > 0.09 ? 84 : 6; e.ball = 1 + 0.2 * Math.max(0, b); e.pupil = -0.2; if (p < 0.09) S.pop = i; });
+      if (grin) { finding(u, t); return; }
       const l = u - T[2]; if (!sleep && l > 0.35) { // they look at each other, then at us
         const q = l - 0.35; gaze(0, q < 0.8 ? 0.8 : 0, 0.1); gaze(1, q < 0.4 ? -0.6 : q < 0.8 ? 0.6 : 0, q < 0.8 ? -0.35 : 0); gaze(2, q < 0.8 ? -0.8 : 0, 0.1);
-        if (grin && q > 0.8) { mouth(M.smile); G.sy = 0.68; G.belly = 0.26; G.str = 0.12; G.mouth.xl += 0.12; G.mouth.xr += 0.12; eyes({ pupil: 0.5, lo: 56 }); G.eye.forEach((e, i) => { G.stalk[i].fz += 0.1 * Math.sin(t * 5 + i); }); G.wag = 0.4 * Math.sin(t * 7); } }
+        }
       if (u > upAt && !sleep) { const q = sstep(upAt, upAt + 0.25, u); G.sy = mix(0.36, 1.12 - 0.12 * sstep(3.1, 3.6, u), q); put(0, L.puff); put(1, R.puff); if (u > 3.5) { put(0, L.scratch); put(1, R.hang); } fingers(0, OPEN, 0.4); fingers(1, OPEN, 0.4); mouth(M.oh); G.belly = 0; if (u > 3.4) lids([84, 60, 74], 70, 0.6); if (u > 4.4) { idle(w, dt, k); } }
       return;
     }
     if (name === 'peek') { const c = u % 3.4, up = env(c, 0.4, 0.55, 2.2, 2.35), b2 = env(c, 1.1, 1.2, 2.0, 2.1); G.yaw = s * 0.2; G.sy = 0.56; pin(0, -1.35, 1.25, 1.95, [0.1, 0.3, -0.9], [0, -0.95, -0.2]); pin(1, 1.45, 1.25, 1.95, [-0.1, 0.3, -0.9], [0, -0.95, -0.2]); fingers(0, FIST, 0.2); fingers(1, FIST, 0.2); G.stalk[1].len = 0.5 + 1.25 * up; G.stalk[0].len = 0.45 + 0.35 * b2; G.stalk[2].len = 0.45 + 0.2 * b2; stalks({ fz: [-0.1, s * 0.3 * up, 0.1] }); look(w, dt, k, true); gaze(1, h.look ? G.eye[1].yaw : c < 1.3 ? s * 0.9 : -s * 0.7, 0.05); lids([40 + 40 * b2, 86, 40 + 40 * b2], [60, 84, 60], 0.4); eyes({ pupil: -0.3 }); mouth(M.clamp); G.curl = 1.1; return; }
     if (name === 'wonder') { const b = Math.sin(t * 2.2); G.yaw = s * 0.3; G.sy = 1.18 + 0.03 * b; G.lean = -0.22; G.side = -s * 0.06; G.chest = 0.08; put(0, L.hang); put(1, R.heart); fingers(0, LIMP, 0.3); fingers(1, SOFT, 0.1); stalks({ len: [1.35, 1.5, 1.4], fx: -0.25, fz: [-0.3, 0.04 * b, 0.3] }); if (h.look) look(w, dt, k, false); else allGaze(s * 0.35, 0.55); lids(90, 86, 0.3); eyes({ pupil: [0.6, 0.65, 0.6], ball: 1.16 }); mouth(M.oh); G.tailUp = 0.2; G.curl = 0.85; return; }
     if (name === 'gift') { const g = sstep(0, 0.4, u), b = Math.sin(t * 5); G.yaw = s * 0.72; G.side = s * 0.3 * g; G.sy = 1.0 + 0.03 * b; pin(0, s * 2.35, 2.05 + 0.08 * b, 0.95, [s * 0.85, 0.25, 0.3], [0, 0.95, 0.2]); pin(1, s * 2.45, 1.9 + 0.08 * b, 1.55, [s * 0.85, 0.25, 0.1], [0, 0.95, 0.1]); fingers(0, SOFT, 0.1); fingers(1, SOFT, 0.1); stalks({ fz: [-0.1, 0, 0.12].map((q) => q + s * 0.12), len: 1.1 }); if (h.look) look(w, dt, k, false); else allGaze(s * 0.7, 0.1); if (u % 2.6 > 1.6 && u % 2.6 < 2.1) gaze(0, s * 0.4, -0.5); lids(84, 70, 0.75); eyes({ pupil: 0.55 }); mouth(M.smile, 0.75); G.wag = -0.2; G.curl = 0.9; return; }
-    if (name === 'cheer') { const c = t * 2.1, q = c % 1, a = Math.floor(c) % 2, hop = Math.max(0, Math.sin(q * Math.PI * 1.25)); G.yaw = (a ? 1 : -1) * 0.22; G.y = 1.5 * hop; G.sy = q < 0.12 ? 0.62 : q > 0.8 ? 0.72 : 1.28; G.side = (a ? 1 : -1) * 0.16 * hop; put(0, A(0, -1.95, a ? 4.4 : 3.5, 0.9, [-0.35, 0.93, 0.1], [0, 0, 1], { raise: 0.5, out: 0.5 })); put(1, A(1, 2.15, a ? 3.5 : 4.4, 1.0, [0.4, 0.9, 0.1], [0, 0, 1], { raise: 0.5, out: 0.6 })); fingers(0, OPEN, 0.5); fingers(1, OPEN, 0.5); stalks({ len: 1.1 + 0.25 * hop, fz: [-0.35, 0, 0.35] }); allGaze(0, 0.1); lids([84, 86, 24], [48, 52, 40], 0.7); eyes({ pupil: 0.5, ball: 1.1 }); mouth(M.smile); mouth(M.scream, 0.35); G.curl = 0.6; G.tailUp = 0.4; G.wag = 0.5 * Math.sin(t * 13); return; }
+    if (name === 'cheer') { const c = t * 2.1, q = c % 1, a = Math.floor(c) % 2, hop = Math.max(0, Math.sin(q * Math.PI * 1.25)); G.yaw = (a ? 1 : -1) * 0.22; G.y = 1.5 * hop; G.sy = q < 0.12 ? 0.62 : q > 0.8 ? 0.72 : 1.28; G.side = (a ? 1 : -1) * 0.16 * hop; const wide = (G.eyeK - 1) * 1.1; put(0, A(0, -1.95 - wide, a ? 4.4 : 3.5, 0.9, [-0.35, 0.93, 0.1], [0, 0, 1], { raise: 0.5, out: 0.5 })); put(1, A(1, 2.15 + wide, a ? 3.5 : 4.4, 1.0, [0.4, 0.9, 0.1], [0, 0, 1], { raise: 0.5, out: 0.6 })); fingers(0, OPEN, 0.5); fingers(1, OPEN, 0.5); stalks({ len: 1.1 + 0.25 * hop, fz: [-0.35, 0, 0.35] }); allGaze(0, 0.1); { const wink = c % 6; lids([90, 90, 90], [74, 78, 72], 0.4); if (wink > 5 && q > 0.8) lids([60, 90, 60], [30, 70, 30], 0.6); } S.wide = true; eyes({ pupil: 0.6, ball: 1.14 }); mouth(M.smile); mouth(M.scream, 0.35); G.curl = 0.6; G.tailUp = 0.4; G.wag = 0.5 * Math.sin(t * 13); return; }
     if (name === 'sad') { const b = Math.sin(t * 1.6), sniff = env(u % 3.2, 2.5, 2.6, 2.7, 2.95); G.yaw = -s * 0.15; G.sy = 0.78 + 0.02 * b + 0.07 * sniff; G.taper = -0.22; G.belly = 0.1; G.lean = 0.16; put(0, A(0, -1.35, 0.5, 1.3, [-0.1, -0.95, 0.3], [0.5, 0, -0.8])); put(1, A(1, 1.5, 0.45, 1.4, [0.1, -0.95, 0.3], [-0.5, 0, -0.8])); fingers(0, LIMP, -0.2); fingers(1, LIMP, -0.2); stalks({ len: [0.85, 0.95, 0.85], fx: [0.75, 0.6, 0.7], fz: [-0.75, -0.28, 0.75] }); allGaze(-s * 0.15, -0.5); if (u % 4.4 > 3.3) gaze(0, 0, 0.15); lids([34, 40, 34], [70, 74, 70], 1.0); eyes({ pupil: 0.2 }); mouth(M.sag); G.mouth.top[0] -= 0.2; G.mouth.top[6] -= 0.24; G.mouth.bot[0] -= 0.22; G.mouth.bot[6] -= 0.24; G.curl = 0.62; G.tailUp = -0.45; return; }
     if (name === 'effort') { const c = t * 1.5, q = c % 1, heave = env(q, 0.05, 0.4, 0.75, 0.95); G.yaw = s * 0.3; G.sy = 0.78 + 0.5 * heave; G.belly = 0.22 * (1 - heave); G.chest = 0.12 * heave; put(0, A(0, -1.45, 2.6 + 2.0 * heave, 1.0, [-0.2, 0.55, 0.5], [0, 0.95, 0.1], { raise: 0.2, out: 0.9 })); put(1, A(1, 1.6, 2.5 + 2.0 * heave, 1.1, [0.2, 0.55, 0.5], [0, 0.95, 0.1], { raise: 0.2, out: 1.0 })); fingers(0, OPEN, 0.3); fingers(1, OPEN, 0.3); stalks({ len: 0.8, fx: 0.25, fz: [-0.2, 0, 0.2] }); allGaze(s * 0.2, 0.5); lids([20, 40, 14], [26, 40, 20], -1); eyes({ pupil: -0.3, ball: 1.1 }); mouth(M.bite); G.curl = 1.15; shake(t, 1 + heave); return; }
     if (name === 'pretend') { S.near = null; return ornament(u, t); }
@@ -251,6 +293,19 @@ export function createActor() {
       const bl = env(c, 0, 0.08, 0.42, 0.6), puff = Math.sin(c * 38) * 0.03; G.sy = G.sy * mix(1, 1.08, bl) + puff; G.chest += 0.16 * bl; G.side += f * 0.1; if (h.on) { G.yaw = f * 0.2; put(0, A(0, -0.35, 2.02, 2.05, [0.55, 0.7, -0.3], [0.2, 0, -1])); put(1, A(1, 0.45, 2.0, 2.0, [-0.6, 0.65, -0.3], [-0.2, 0, -1])); fingers(0, [0.0, 0.9, 1.1], -0.2); fingers(1, [0.0, 0.9, 1.1], -0.2); } mouth(M.peep); lids([12, 16, 12], [20, 24, 20], -0.7); G.stalk.forEach((s, i) => { s.len *= 1 + 0.15 * bl; s.fz += [-0.25, 0, 0.25][i] * bl; }); if (c > 0.4) lids(88, 84);
     }
   }
+  const rides = new Map();
+  /** The moving thing he stands on, if it moves. */
+  function rideOf(w) { const h = w.hero; let g = rides.get(h.on); if (g === undefined) { const s = w.level.shells[h.shell]; g = s.ledges.find((l) => l.id === h.on)?.group ?? s.blocks.find((b) => b.id === h.on)?.group ?? null; rides.set(h.on, g); } return g ? w.groups[g] : null; }
+  /** The white climbs up him. He looks down: his feet! He drags himself loose, one side and then the other, and each time it cracks and has him again. */
+  function glazing(w, dt) {
+    const h = w.hero, g = h.glaze; if (g < 0.05 || h.mode === 'held' || !h.on) { S.tugT = 0; return; } S.tugT += dt; if (h.mode === 'flat') return;
+    const t = S.tugT, per = 0.62 + 0.5 * g, c = (t % per) / per, s = Math.floor(t / per) % 2 ? 1 : -1, first = t < 0.75, strain = env(c, 0.05, 0.45, 0.5, 0.55), free = env(c, 0.5, 0.56, 0.72, 0.95), stiff = sstep(0.55, 0.9, g), a = 1 - stiff;
+    S.fid = null; S.wide = true; SIGNS.tug = !first && c >= 0.5 && c < 0.5 + dt / per && g < 0.9;
+    if (first) { G.sy *= 1.12; G.lean = 0.1; stalks({ len: [1.15, 1.35, 1.15], fx: [0.42, 0.3, 0.42], fz: [-0.45, 0, 0.45] }); allGaze(0, -0.42); gaze(0, 0.25, -0.42); gaze(2, -0.25, -0.42); lids(88, 88); eyes({ pupil: -0.35, ball: 1.12 }); mouth(M.oh); put(0, L.puff); put(1, R.puff); fingers(0, OPEN, 0.5); fingers(1, OPEN, 0.5); return; }
+    G.str = 0.24 * strain * a; G.strA = Math.PI / 2 - s * 0.45; G.side = s * (0.34 * strain + 0.2 * free) * a; G.sy *= 1 + (0.2 * strain - 0.2 * free) * a; G.y += 0.55 * Math.max(0, Math.sin(free * 3.14)) * a; if (SIGNS.tug) S.snap = true;
+    const j = s > 0 ? 1 : 0; put(j, A(j, s * (2.0 + 0.4 * strain), 3.4 + 0.6 * strain, 1.0, [s * 0.5, 0.85, 0.1], [0, 0, 1], { raise: 0.4, out: 0.7 })); fingers(j, strain > 0.3 ? FIST : OPEN, 0.3); pin(1 - j, -s * 1.5, 0.75, 1.5, [s * 0.4, -0.8, 0.2], [0, -0.3, -1]); fingers(1 - j, SOFT, 0.2);
+    G.stalk.forEach((q, i) => { q.fz += s * 0.24 * strain; }); gaze(0, 0, -0.6); gaze(2, -0.1, -0.6); gaze(1, S.look ? clamp(S.look.x * 0.5, -0.9, 0.9) : 0, 0.05); lids([80, 90, 80].map((v) => mix(v, 40, strain * 0.6)), [84, 88, 84].map((v) => mix(v, 50, strain * 0.6)), -0.5 * strain); G.eye[1].up = 90; G.eye[1].lo = 88; eyes({ pupil: -0.35 }); mouth(strain > 0.3 ? M.bite : M.gasp);
+  }
   function overlays(w, dt, k) {
     const h = w.hero, t = S.clock;
     // a lump swallowed: it goes down him like an egg down a snake, and he is a size bigger behind it
@@ -261,18 +316,27 @@ export function createActor() {
     if (h.mode !== 'held' && S.splat !== null) { // from high up: a dish. His eyes are still up there, and come down one at a time
       const u = (S.splat += dt), moving = Math.abs(h.vx) > 1.5 || !h.on, D = [0.3, 0.52, 0.76]; if (moving && u > 0.1 && u < 1.0) S.splat = 1.0; if (u > 1.75) S.splat = null; else if (h.on) {
         if (u < 1.0) { pancake(u < 0.09 ? 0.27 : 0.36); S.snap = u < 0.1; G.yaw = P.yaw + REF_YAW; put(0, L.flop); put(1, R.flop); fingers(0, OPEN, 0.6); fingers(1, OPEN, 0.55); stalks({ fz: [-0.5, 0.05, 0.55], fx: 0.1 }); mouth(M.flat); G.curl = 0.6; G.tailUp = u < 0.3 ? 0.6 : 0;
-          G.eye.forEach((e, i) => { const d = u - D[i], q = G.stalk[i]; if (d < 0) { q.hang = 1; q.len = 1; e.pupil = -0.7; e.ball = 1.25; e.up = e.lo = 90; e.pupil = -0.45; gaze(i, [0.2, 0, -0.2][i], -0.32); } else { const b = Math.exp(-d * 7) * Math.cos(d * 26); q.len = 0.72 - 0.42 * b; e.s = 1 - 0.36 * b; e.up = d < 0.12 ? -6 : 60; e.lo = d < 0.12 ? 6 : 66; gaze(i, 0, 0); if (d < 0.09 && !S.done[i]) { S.done[i] = true; S.pop = i; } } }); if (u > 0.92) gaze(0, 0.7, 0.1); }
+          G.eye.forEach((e, i) => { const d = u - D[i], q = G.stalk[i]; if (d < 0 && S.under) { q.len = 0.02; e.size = 0.06; e.up = -6; e.lo = 6; } else if (d < 0) { q.hang = 1; q.len = 1; e.pupil = -0.7; e.ball = 1.25; e.up = e.lo = 90; e.pupil = -0.45; gaze(i, [0.2, 0, -0.2][i], -0.32); } else { const b = Math.exp(-d * 7) * Math.cos(d * 26); q.len = 0.72 - 0.42 * b; e.s = 1 - 0.36 * b; e.up = d < 0.12 ? -6 : 60; e.lo = d < 0.12 ? 6 : 66; gaze(i, 0, 0); if (d < 0.09 && !S.done[i]) { S.done[i] = true; S.pop = i; } } }); if (u > 0.92) gaze(0, 0.7, 0.1); }
         else { const e = sstep(1.0, 1.4, u), b = Math.exp(-(u - 1.0) * 5) * Math.sin((u - 1.0) * 16); if (!moving) { G.sy = mix(0.4, 1.0, e) + 0.12 * b; G.taper = -0.5 * (1 - e); lids([mix(30, 74, e), mix(50, 74, e), mix(20, 74, e)], 60, 0.5); if (u < 1.4) { mouth(M.flat); pin(0, -1.9, 0.27, 1.2, [-0.7, -0.4, 0.4], [0, -1, 0]); pin(1, 2.0, 0.27, 1.3, [0.7, -0.4, 0.4], [0, -1, 0]); } } else G.sy *= mix(0.62, 1, sstep(1.0, 1.3, u)); } } }
     // water: he is only eyes
     const wet = under(w); S.wet = wet; if (wet > 0.15 && h.mode !== 'held') { const need = clamp(wet / (MODEL * k) - 2.1 - (G.sy - 1) * 2, -1.5, 7), sw = Math.sin(t * 5); G.eye.forEach((e, i) => { const s = G.stalk[i], L0 = EYES[i].chain.len; s.len = clamp((need + 0.55 * [1, 1, 1][i]) / L0, 0.5, 4.5) + 0.05 * Math.sin(t * 4 + i); s.fx = 0.05; s.fz = [-0.34, 0, 0.36][i] / Math.max(1, s.len) - clamp(h.vx * 0.05, -0.3, 0.3); }); lids([70, 60, 74], [50, 46, 52], 0.2); mouth(M.seal); for (const q of [0, 1]) put(q, A(q, (q ? 1 : -1) * 2.0, 1.9 + 0.5 * (q ? sw : -sw), 1.0, [q ? 0.8 : -0.8, 0.1, 0.3], [0, -1, 0])); G.sy *= 0.94; }
-    // blinking: never all three together
-    for (let i = 0; i < 3; i++) { S.blink[i] -= dt; if (S.blink[i] < 0) { if (S.blink[i] < -0.12) S.blink[i] = 1.6 + rnd() * 3.4; else if (G.eye[i].up > 30) { G.eye[i].up = -8; G.eye[i].lo = 8; G.eye[i].s *= 0.92; } } }
+    // blinking: never all three together, and rarely: seen from afar a shut eye is only a purple ball
+    if (S.wide) { S.wide = false; for (let i = 0; i < 3; i++) S.blink[i] = Math.max(S.blink[i], 0.5 + i * 0.9); }
+    else for (let i = 0; i < 3; i++) { S.blink[i] -= dt; if (S.blink[i] < 0) { if (S.blink[i] < -0.12) S.blink[i] = 2.6 + rnd() * 5; else if (G.eye[i].up > 30) { G.eye[i].up = -8; G.eye[i].lo = 8; G.eye[i].s *= 0.92; } } }
     // turning round, setting off and pulling up: each is one or two drawings over the top of the rest
     const tn = since('turn'); if (tn < 0.26 && h.on && h.mode === 'ground') { const f = h.face, e = 1 - sstep(0.1, 0.26, tn); G.sy *= 1 - 0.24 * e; G.side = -f * 0.5 * e + G.side * (1 - e); G.str = 0.18 * e; G.strA = -f * 0.3; if (tn < 0.1) { S.snap = true; G.yaw = -f * 0.25; pin(f > 0 ? 0 : 1, -f * 2.5, 0.27, 1.2, [-f * 0.8, -0.5, 0.2], [f * 0.6, -0.6, 0]); pin(f > 0 ? 1 : 0, -f * 1.7, 0.27, 1.6, [-f * 0.8, -0.5, 0.2], [f * 0.6, -0.6, 0]); } G.stalk.forEach((s) => { s.fz = -f * 0.7 * e + s.fz * (1 - e); }); gaze(1, f * 0.9, 0); gaze(0, tn < 0.17 ? -f * 0.8 : f * 0.8, 0); lids(88, 86); mouth(M.gasp); }
     const go = since('go'); if (go < 0.17 && h.mode === 'ground') { const f = h.face, e = 1 - sstep(0.05, 0.17, go); G.sy *= 1 - 0.2 * e; G.side = f * 0.62; G.str = 0.22 * e; G.strA = f * 0.1; G.stalk.forEach((s, i) => { s.fz = -f * (0.75 + 0.1 * i); s.len = 1.3; }); if (go < 0.06) S.snap = true; }
     const st = since('stop'); if (st < 0.42 && h.on && h.mode === 'ground' && Math.abs(h.vx) < 1.2) { const f = S.ran, e = 1 - sstep(0.12, 0.42, st), b = Math.cos(st * 15); G.side = f * 0.36 * e * b; G.sy *= 1 - 0.12 * e; if (st < 0.09) S.snap = true; for (const q of [0, 1]) pin(q, (q ? 2.1 : -2.0) + f * 0.5, 0.95 + 0.5 * e, 1.0, [q ? 0.8 : -0.8, 0.3, 0.3], [0, -0.9, 0.2], st < 0.3 ? 1 : 0); fingers(0, OPEN, 0.4); fingers(1, OPEN, 0.4); G.stalk.forEach((s) => { s.fz += f * 0.5 * e * b; }); }
+    // the ground moves: up, and he sinks into it with his eyes on the drop; down, and he is left hanging; aslant, and his arms go out like a rope-walker's
+    if (h.on && h.mode === 'ground') {
+      const g = rideOf(w), vy = g ? clamp(g.vy, -4, 4) : 0, vx = g ? clamp(g.vu * 4.5, -4, 4) : 0; S.rideV += ((vy - S.ride) - S.rideV) * 0.6; S.ride += (vy - S.ride) * 0.35; const jolt = clamp(S.rideV, -2, 2), on = clamp(Math.abs(S.ride) * 0.7, 0, 1), calm = Math.abs(h.vx) < 0.6, sl = h.slope;
+      if (Math.abs(jolt) > 0.05 || on > 0.1) { G.sy *= 1 - 0.13 * jolt; G.belly += 0.05 * jolt; G.stalk.forEach((q, i) => { q.len *= 1 - 0.16 * jolt; }); if (calm && !S.fid) { S.near = null; pin(0, -1.95, 0.5 + 0.12 * jit(S.clock, 1) * on, 1.1, [-0.7, -0.5, 0.4], [0, -1, 0], on > 0.25 ? 1 : 0); pin(1, 2.05, 0.5, 1.2, [0.7, -0.5, 0.4], [0, -1, 0], on > 0.25 ? 1 : 0); if (on > 0.25) { fingers(0, OPEN, 0.5); fingers(1, OPEN, 0.5); gaze(0, -0.7, -0.6); gaze(2, 0.7, -0.6); gaze(1, 0, vy > 0 ? 0.6 : -0.4); lids(88, 84); mouth(M.press); shake(S.clock, 0.4); } } }
+      if (Math.abs(vx) > 0.4 && calm) G.side -= Math.sign(vx) * 0.12;
+      if (calm && Math.abs(sl) > 0.09) { const a = clamp(sl * 1.6, -0.5, 0.5), c = Math.sin(S.clock * 7); G.side -= a * 0.55 - 0.05 * c; S.fid = null; put(0, A(0, -2.35, 2.0 + 1.5 * a + 0.35 * c, 0.9, [-0.95, 0.2 + a, 0.1], [0, -1, 0])); put(1, A(1, 2.5, 2.0 - 1.5 * a - 0.35 * c, 1.0, [0.95, 0.2 - a, 0.1], [0, -1, 0])); fingers(0, OPEN, 0.4); fingers(1, OPEN, 0.4); mouth(M.press); G.stalk.forEach((q) => { q.fz += a * 0.5; }); gaze(0, a > 0 ? -0.8 : 0.3, -0.5); }
+    }
+    glazing(w, dt);
     // shaking off a bump against a wall, a bump of the head, clay turned to glass under him
-    if (h.on && h.onClay === 'glazed' && h.mode === 'ground') { const s = Math.sin(t * 13); G.side += 0.2 * s; G.arm[0].pin = G.arm[1].pin = 0; put(0, A(0, -2.2, 2.1 + 0.8 * s, 0.9, [-0.9, 0.3, 0.2], [0, -1, 0])); put(1, A(1, 2.4, 2.1 - 0.8 * s, 1.0, [0.9, 0.3, 0.2], [0, -1, 0])); fingers(0, OPEN, 0.5); fingers(1, OPEN, 0.5); eyes({ pupil: -0.4, ball: 1.15 }); lids(90, 88); }
+    if (h.on && h.onClay === 'glazed' && h.mode === 'ground' && h.glaze < 0.05) { const s = Math.sin(t * 13); G.side += 0.2 * s; G.arm[0].pin = G.arm[1].pin = 0; put(0, A(0, -2.2, 2.1 + 0.8 * s, 0.9, [-0.9, 0.3, 0.2], [0, -1, 0])); put(1, A(1, 2.4, 2.1 - 0.8 * s, 1.0, [0.9, 0.3, 0.2], [0, -1, 0])); fingers(0, OPEN, 0.5); fingers(1, OPEN, 0.5); eyes({ pupil: -0.4, ball: 1.15 }); lids(90, 88); }
     // going through a hole: his body first, the eyes after, one two three; and out the other side the other way about
     if (h.mode === 'door') { const u = S.modeT, i0 = u < 0.42; if (i0) { const e = sstep(0, 0.36, u); G.yaw = 0; G.sy = 1 + 0.35 * e; G.taper = -0.7 * e; G.lean = -0.4 * e; put(0, L.puff); put(1, R.puff); stalks({ len: 1 + 0.9 * e, fx: 0.5 * e }); lids(90, 88); eyes({ pupil: -0.5, ball: 1.15 }); mouth(M.oh); allGaze(0, 0); } else { const e = sstep(0.42, 0.8, u); G.sy = mix(0.8, 1.1, e); G.taper = 0.4 * (1 - e); stalks({ len: mix(1.7, 1.0, e), fx: 0.45 * (1 - e) }); G.eye.forEach((q, i) => gaze(i, [-0.8, 0, 0.8][i] * (1 - e), 0.1)); lids(90, 86); mouth(M.press); put(0, L.puff); put(1, R.puff); } }
     const bk = since('back'); if (bk < 0.8) { const e = sstep(0.1, 0.4, bk); if (h.on || bk < 0.2) { G.sy *= mix(0.42, 1, e); if (bk < 0.3) { put(0, L.tuck); put(1, R.tuck); mouth(M.flat); } G.eye.forEach((q, i) => { const on = bk > [0.12, 0.3, 0.46][i]; q.size = on ? 1 : 0.1; if (!on) G.stalk[i].len = 0.05; }); } }
@@ -287,7 +351,9 @@ export function createActor() {
     const h = w.hero; if (h.on === null) { S.top = Math.max(S.top, h.y); } else S.top = Math.max(h.y, S.air > 0 ? S.top : h.y);
     for (const e of evs) {
       if (eventAge[e.type]) ago[eventAge[e.type]] = 0; if (e.type === 'jump') S.sprung = false; if (e.type === 'spring' || e.type === 'bounce') { S.sprung = true; ago.jump = 0; }
-      if (e.type === 'land') { const d = S.top - h.y; S.hit = d < 0.5 ? 0.25 : d < 5 ? clamp(0.3 + d * 0.13, 0, 0.78) : 1; if (d >= 5 || (S.fall > 1.15)) { S.hit = 1; S.splat = 0; S.done = [false, false, false]; eyeInfo.forEach((q, i) => { hangAt[i][0] = q.tip[0] * 0.8; hangAt[i][1] = Math.max(4.2, q.tip[1] * 0.92); hangAt[i][2] = q.tip[2]; }); } S.cyc = Math.floor(S.cyc) + 1.25; S.top = h.y; }
+      if (e.type === 'land') { const d = S.top - h.y; S.hit = d < 0.5 ? 0.25 : d < 5 ? clamp(0.3 + d * 0.13, 0, 0.78) : 1; if (d >= 5 || (S.fall > 1.15)) { S.hit = 1; S.splat = 0; S.under = false; S.done = [false, false, false]; eyeInfo.forEach((q, i) => { hangAt[i][0] = q.tip[0] * 0.8; hangAt[i][1] = Math.max(4.2, q.tip[1] * 0.92); hangAt[i][2] = q.tip[2]; }); } S.cyc = Math.floor(S.cyc) + 1.25; S.top = h.y; }
+      if (e.type === 'flattened') { S.splat = 0; S.under = true; S.hit = 1; S.done = [false, false, false]; S.top = h.y; }
+      if (e.type === 'peel' && S.splat !== null) S.splat = Math.max(S.splat, 1.0);
       if (e.type === 'absorb') { const last = S.gulps.at(-1); S.gulps.push({ u: last ? Math.min(0, last.u - 0.26) : 0 }); }
       if (e.type === 'door' || e.type === 'back') S.top = -1e9;
     }
@@ -295,7 +361,7 @@ export function createActor() {
   S.splat = null; S.done = [true, true, true]; S.sprung = false; S.clock = 0; S.dt = 1 / 12; S.wet = 0; S.pop = -1;
 
   function beat(w, dt, turn, slope) {
-    const h = w.hero, k = scaleOf(h.size), sp = Math.abs(h.vx) / 5.1; S.clock += dt; S.dt = dt; S.snap = false; S.pop = -1;
+    const h = w.hero, k = scaleOf(h.size), sp = Math.abs(h.vx) / 5.1; S.clock += dt; S.dt = dt; S.snap = false; SIGNS.tug = SIGNS.pour = false; S.pop = -1;
     if (h.mode !== S.mode) { S.mode = h.mode; S.modeT = 0; } else S.modeT += dt; if (h.act !== S.act) { S.act = h.act; S.actT = 0; } else S.actT += dt;
     if (h.on === null) { S.air += dt; S.fall = h.vy < -1 ? S.fall + dt : 0; } else { S.air = 0; S.fall = 0; }
     if (h.on && h.mode === 'ground') { if (h.face !== S.face && Math.abs(S.pvx) > 2.4) ago.turn = 0; else if (Math.abs(S.pvx) < 0.6 && Math.abs(h.vx) > 1.4) ago.go = 0; else if (Math.abs(S.pdx) > 3 && Math.abs(h.vx) < 1) { ago.stop = 0; S.ran = Math.sign(S.pdx); } } S.face = h.face; S.flatT = h.mode === 'flat' || h.squash > 0.9 ? S.flatT + dt : 0;
@@ -310,13 +376,13 @@ export function createActor() {
     G.yaw += -REF_YAW;
 
     // ---- the springs, on this beat
-    flat(G, goalV); const g = clamp(h.glaze, 0, 1), quick = k ** -0.55 * (1 - 0.5 * g), sub = 10, d = dt / sub, dvx = (h.vx - S.pvx) / (MODEL * k), dvy = clamp((h.vy - S.pvy) / (MODEL * k), -70, 70);
-    if (g > 0.02 && h.mode !== 'held') for (const c of ['sy', 'y', 'side', 'str', 'roll', 'belly', 'twist']) goalV[IX[c]] = mix(goalV[IX[c]], REST[IX[c]] * (c === 'sy' ? 1.04 : 1), g * 0.85); // turning to china: he cannot bend
+    flat(G, goalV); const g = clamp(h.glaze, 0, 1), quick = k ** -0.55 * (1 - 0.5 * g), dvx = (h.vx - S.pvx) / (MODEL * k), dvy = clamp((h.vy - S.pvy) / (MODEL * k), -70, 70);
+    if (g > 0.02 && h.mode !== 'held') for (const c of ['sy', 'y', 'side', 'str', 'roll', 'belly', 'twist']) goalV[IX[c]] = mix(goalV[IX[c]], REST[IX[c]] * (c === 'sy' ? 1.04 : 1), sstep(0.45, 1, g) * 0.9); // turning to china: he cannot bend
     for (const i of QS) { let q = 0; for (let j = 0; j < 4; j++) q += x[i + j] * goalV[i + j]; if (q < 0) for (let j = 0; j < 4; j++) goalV[i + j] *= -1; }
     for (const q of [0, 1]) { const i = IX[`arm.${q}.w.0`], on = goalV[IX[`arm.${q}.pin`]], was = x[IX[`arm.${q}.pin`]]; if (on && !was) for (let j = 0; j < 3; j++) { x[i + j] = mix(handInfo[q].p[j], goalV[i + j], 0.5); v[i + j] = 0; x[IX[`arm.${q}.wq.0`] + j] = goalV[IX[`arm.${q}.wq.0`] + j]; if (j === 2) x[IX[`arm.${q}.wq.3`]] = goalV[IX[`arm.${q}.wq.3`]]; } }
     // what the body does shakes what stands on it
     for (let i = 0; i < 3; i++) { v[IX[`stalk.${i}.fz`]] -= dvx * 0.075 * (1 + 0.12 * i); v[IX[`stalk.${i}.len`]] -= dvy * 0.045; } v[IX.wag] += dvx * 0.03; v[IX.tailUp] -= dvy * 0.05; v[IX.curl] += dvy * 0.012;
-    for (let i = 0; i < N; i++) { if (!HZ[i] || S.first) { x[i] = goalV[i]; v[i] = 0; continue; } const w0 = HZ[i] * quick; if (S.snap && !LATE[i]) { x[i] = goalV[i]; v[i] = 0; continue; } for (let q = 0; q < sub; q++) { v[i] += (w0 * w0 * (goalV[i] - x[i]) - 2 * ZE[i] * w0 * v[i]) * d; x[i] += v[i] * d; } }
+    solveSprings(dt, quick); for (let i = 0; i < N; i++) { if (!HZ[i] || S.first) { x[i] = goalV[i]; v[i] = 0; continue; } if (S.snap && !LATE[i]) { x[i] = goalV[i]; v[i] = 0; continue; } const o = RULE[i] * 4, a = x[i] - goalV[i], b = v[i]; x[i] = goalV[i] + STEP[o] * a + STEP[o + 1] * b; v[i] = STEP[o + 2] * a + STEP[o + 3] * b; }
     S.first = false; S.pdx = Math.abs(h.vx) > 3 ? h.vx : Math.abs(S.pvx) > 3 ? S.pvx : 0; S.pvx = h.vx; S.pvy = h.vy; for (const q in ago) ago[q] += dt;
 
     // ---- from the picture's directions to his own body's
@@ -328,5 +394,7 @@ export function createActor() {
     return P;
   }
   S.first = true;
-  return { beat, hear, P, S, held, since };
+  /** Nobody can see him: only the clocks run. */
+  function unseen(w, dt) { const h = w.hero; S.clock += dt; if (h.mode !== S.mode) { S.mode = h.mode; S.modeT = 0; } else S.modeT += dt; if (h.act !== S.act) { S.act = h.act; S.actT = 0; } else S.actT += dt; for (const q in ago) ago[q] += dt; S.pvx = h.vx; S.pvy = h.vy; S.face = h.face; if (S.splat !== null) S.splat = null; S.gulps.length = 0; S.first = true; }
+  return { unseen, beat, hear, P, S, held, since };
 }

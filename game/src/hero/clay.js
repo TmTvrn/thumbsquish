@@ -19,6 +19,7 @@ export const U = {
 	 contact: uniform(new Vector4(0, 0, 1, 1)), // where he sits: x, z, radius, how firmly
 	 pokeAt: uniform(new Vector3()), pokeN: uniform(new Vector3(0, 0, 1)), poke: uniform(0),
 	glaze: uniform(0), // how far Finial's glaze has climbed
+	near: uniform(1), // 1 close up, 0 when he is a hundred pixels tall: then grooves and grain ease off and the broad planes carry him
 	redo: uniform(0), // how often the small prints have been reworked
 	boil: uniform(new Vector4(0, 0, 0, 0)), // three phases and an amplitude
 	key: uniform(new Vector3(-0.44, 0.56, 0.7).normalize()), rim: uniform(new Vector3(0.62, 0.45, -0.7).normalize()), fill: uniform(new Vector3(0.8, 0.15, 0.6).normalize()),
@@ -33,9 +34,9 @@ export function upload(eyeInfo, cosOpen, pupil, ball) {
 const slotOf = (a) => slot(a.length, a);
 const LIMBS = [{ root: [0, 0, 0], dir: [0, 1, 0] }, ...ARMS, TAIL, ...EYES.map((e) => ({ root: e.root, dir: e.chain.dir })), ...EYES.map((e) => ({ root: e.ball, dir: e.up })), TONGUE];
 const LROOT = slotOf(LIMBS.map((l) => new Vector4(...l.root, 0))), LDIR = slotOf(LIMBS.map((l) => new Vector4(...l.dir, 0))), aLimb = attribute("limb", "uvec4");
-/** Where a point of skin would lie if he were stretched but not bent: the print is laid on here, so it never smears. */
+/** Where a point of skin would lie if he were partly stretched (never bent): the presses are laid on here, so they are drawn out with him, but never smear. */
 const layout = Fn(([p]) => {
-	const S0 = U.limb.element(int(0)), k = aLimb.x.toInt(), S = U.limb.element(k), C = LROOT.element(k).xyz, A = LDIR.element(k).xyz, v = p.sub(C), s0 = vec3(S0.y, S0.x, S0.y);
+	const S0 = pow(U.limb.element(int(0)).max(0.01), vec4(0.4)), k = aLimb.x.toInt(), S = pow(U.limb.element(k).max(0.01), vec4(0.4)), C = LROOT.element(k).xyz, A = LDIR.element(k).xyz, v = p.sub(C), s0 = vec3(S0.y, S0.x, S0.y);
 	return mix(p.mul(s0), C.mul(s0).add(v.mul(S.y)).add(A.mul(dot(v, A).mul(S.x.sub(S.y)))), float(aLimb.y).div(255));
 });
 const CUP_C = slotOf(EYES.map((e) => new Vector4(...e.c, e.R)));
@@ -81,7 +82,7 @@ export const sphereAO = (p, n, group) => {
 	for (const [a, b, g] of groups) {
 		const s = float(0).toVar(), near = float(0).toVar();
 		for (let i = a; i < b; i++) { const S = U.spheres.element(int(i)), d = S.xyz.sub(p), l = length(d), h = l.div(S.w).max(1.02); const f = clamp(dot(n, d).div(l).add(0.12), 0, 1).div(h.mul(h)).toVar(); if (g === 1 || g === 2) near.addAssign(f.div(h.mul(h).mul(h))); s.addAssign(f); }
-		occ.addAssign(group ? select(group.equal(g), float(0), g === 1 || g === 2 ? select(group.equal(0), near.mul(1.6).add(s.mul(1.3)).min(2), near.mul(0.4).min(0.35)) : s.min(0.95)) : s.min(0.9));
+		occ.addAssign(group ? select(group.equal(g), float(0), g === 1 || g === 2 ? select(group.equal(0), near.mul(0.4).add(s.mul(2.2)).min(1.4), near.mul(0.4).min(0.35)) : s.min(0.95)) : s.min(0.9));
 	}
 	return exp(occ.mul(-1.05));
 };
@@ -97,6 +98,10 @@ const deform = (full) => Fn(() => {
 	R.forEach((r) => r.divAssign(sum)); S.forEach((r) => r.divAssign(sum)); own.divAssign(sum);
 	const w0 = warp(aPos, face).toVar(), wr = w0.toVar(), h = vec4(w0, 1), pos = vec3(dot(R[0], h), dot(R[1], h), dot(R[2], h)).toVar(), k0 = own.mul(U.flat).toVar();
 	If(k0.greaterThan(0), () => { const go = lies.xyz.mul(16).sub(8).sub(w0).mul(U.flat).toVar(); pos.addAssign(vec3(dot(S[0].xyz, go), dot(S[1].xyz, go), dot(S[2].xyz, go))); w0.addAssign(go.mul(own)); });
+	If(aIds.x.equal(2), () => { // under a lid the ball draws in a little, or the glint on it would poke through
+		const e = aIds.w.toInt(), v = pos.sub(U.eyeC.element(e).xyz), d = normalize(v), hid = max(smoothstep(0.0, 0.12, dot(d, U.eyeU.element(e).xyz)), smoothstep(0.0, 0.12, dot(d, U.eyeL.element(e).xyz)));
+		pos.subAssign(v.mul(hid.mul(0.11)));
+	});
 	if (!full) return pos;
 	const E = 0.012, lin = (v) => vec3(dot(R[0].xyz, v), dot(R[1].xyz, v), dot(R[2].xyz, v));
 	const jx = lin(warp(aPos.add(vec3(E, 0, 0)), face).sub(wr).div(E)).toVar(), jy = lin(warp(aPos.add(vec3(0, E, 0)), face).sub(wr).div(E)).toVar(), jz = lin(warp(aPos.add(vec3(0, 0, E)), face).sub(wr).div(E)).toVar();
@@ -182,7 +187,7 @@ export function clayMaterial(detailTex, printTex) {
 	S.Ng = normalize(V.c0.mul(nR.x).add(V.c1.mul(nR.y)).add(V.c2.mul(nR.z))).toVar();
 	// the laid-out frame's axes, as they stand now: the print's slopes are taken there and turned back with these
 	const R0 = normalize(V.c0), R1 = normalize(V.c1), R2 = normalize(V.c2), nL = vec3(dot(R0, S.Ng), dot(R1, S.Ng), dot(R2, S.Ng)).toVar();
-	const bw = pow(abs(nL), vec3(14)).toVar(), w = bw.div(bw.x.add(bw.y).add(bw.z)).toVar();
+	const bw = pow(abs(nL), vec3(36)).toVar(), w = bw.div(bw.x.add(bw.y).add(bw.z)).toVar();
 	const tx = texture(detailTex, p.zy.add(vec2(0.13, 0.31))).toVar(), ty = texture(detailTex, p.xz.add(vec2(0.57, 0.11))).toVar(), tz = texture(detailTex, p.xy.add(vec2(0.31, 0.77))).toVar();
 	const sx = tx.xy.mul(2).sub(1), sy = ty.xy.mul(2).sub(1), sz = tz.xy.mul(2).sub(1);
 	const g = vec3(0, sx.y, sx.x).mul(w.x).add(vec3(sy.x, 0, sy.y).mul(w.y)).add(vec3(sz.x, sz.y, 0).mul(w.z)).toVar();
@@ -191,7 +196,7 @@ export function clayMaterial(detailTex, printTex) {
 	const cov = (d) => { const e = max(fwidth(d).mul(0.75), 0.0015); return smoothstep(e, e.negate(), d); };
 	const inlaid = select(is(0).or(is(2)), 1, 0), tear = height.mul(select(is(0), 0.015, 0.005));
 	const rawB = V.data.x.mul(255 / 127 * 0.2).toVar(), rawC = V.data.y.mul(255 / 127 * 0.2).toVar(), dB = rawB.sub(0.2 * 128 / 127).add(tear).toVar(), dC = rawC.sub(0.2 * 128 / 127).add(tear.mul(0.5)).toVar();
-	const inB = cov(dB).mul(inlaid).toVar(), inC = cov(dC).mul(inlaid).toVar(), groove = (d, w) => exp(d.div(w).pow2().negate()), gB = groove(dB, 0.013).mul(inlaid).toVar(), gC = groove(dC, 0.012).mul(inlaid).toVar();
+	const inB = cov(dB).mul(inlaid).toVar(), inC = cov(dC).mul(inlaid).mul(select(is(0), U.flat.oneMinus(), 1)).toVar(), groove = (d, w) => exp(d.div(w).pow2().negate()), gB = groove(dB, 0.013).mul(inlaid).toVar(), gC = groove(dC, 0.012).mul(inlaid).toVar();
 
 	// a thumbprint: first a dent, then the clay it pushed up round itself, last the ridges
 	const M = V.mark, r = length(M.xy).toVar(), cell = floor(M.z).toVar(), deep = smoothstep(0.96, 1, M.w).mul(select(is(4), 0.55, select(cell.greaterThan(7.5), 0.7, 1))).toVar(), c8 = cell.sub(floor(cell.div(8)).mul(8)), col = c8.sub(floor(c8.div(4)).mul(4)), st = clamp(M.xy, -1.09, 1.09);
@@ -201,12 +206,12 @@ export function clayMaterial(detailTex, printTex) {
 	// (raised or sunk by h: only dh/dr and dh/dd are written out, each times how r or d runs across the screen)
 	const dhr = ring.mul(r.sub(1.1)).mul(-2 * 0.008 / 0.13 ** 2).add(inside.mul(r).mul(deep).mul(4 * 0.016)), dhB = gB.mul(dB).mul(2 * 0.007 / 0.013 ** 2).sub(gB.mul(0.25)), dhC = gC.mul(dC).mul(2 * 0.004 / 0.012 ** 2);
 	const ridge = pt.xy.mul(2).sub(1).mul(inP).mul(0.09), dx = dFdx(positionWorld), dy = dFdy(positionWorld), q1 = cross(dy, S.Ng).toVar(), q2 = cross(S.Ng, dx).toVar(), det = dot(dx, q1).toVar(), ux = dFdx(M.xy), uy = dFdy(M.xy);
-	const run = ridge.add(M.xy.mul(dhr.div(r.max(0.05)))).toVar(), hx = dot(run, ux).add(dFdx(rawB).mul(dhB)).add(dFdx(rawC).mul(dhC)), hy = dot(run, uy).add(dFdy(rawB).mul(dhB)).add(dFdy(rawC).mul(dhC)), slope = q1.mul(hx).add(q2.mul(hy)).mul(sign(det)).div(abs(det).max(1e-9)).toVar(), sl = length(slope), steep = slope.mul(min(sl, 0.9).div(sl.max(1e-5))).toVar();
+	const near = U.near, run = ridge.add(M.xy.mul(dhr.div(r.max(0.05)))).toVar(), hx = dot(run, ux).add(dFdx(rawB).mul(dhB)).add(dFdx(rawC).mul(dhC)), hy = dot(run, uy).add(dFdy(rawB).mul(dhB)).add(dFdy(rawC).mul(dhC)), slope = q1.mul(hx).add(q2.mul(hy)).mul(sign(det)).div(abs(det).max(1e-9)).toVar(), sl = length(slope), steep = slope.mul(min(sl, 0.9).div(sl.max(1e-5))).toVar();
 
 	const gl = smoothstep(-0.012, 0.012, U.glaze.mul(1.09).sub(0.03).sub(V.rise).add(sin(V.rest.x.mul(3.1)).add(sin(V.rest.z.mul(4.3).add(1))).mul(0.014)).add(mott.mul(0.02))).mul(step(0.001, U.glaze)).toVar("clayGlaze"); S.gl = gl;
 	const calm = inP.mul(0.75).oneMinus().mul(gl.mul(0.86).oneMinus()); // a pressed patch has lost its grain
-	const amp = select(is(2), 0.42, select(is(4), 0.42, select(is(1), 0.52, select(is(5), 0.25, 0.52)))).mul(calm).mul(U.detail);
-	const gW = R0.mul(g.x).add(R1.mul(g.y)).add(R2.mul(g.z)), N = normalize(S.Ng.sub(gW.sub(S.Ng.mul(dot(gW, S.Ng))).mul(amp)).sub(steep.mul(U.detail).mul(gl.mul(0.7).oneMinus()))).toVar();
+	const amp = select(is(2), 0.42, select(is(4), 0.42, select(is(1), 0.52, select(is(5), 0.25, 0.52)))).mul(calm).mul(U.detail).mul(mix(1.35, 1, near)).mul(mix(select(is(0), 0.45, 1), 1, smoothstep(0.34, 0.6, V.data.w))).mul(inC.mul(select(is(0), 0.6, 0)).oneMinus()).mul(select(is(0), clamp(fract(M.z).sub(0.2).mul(2), 0, 1).mul(0.55).oneMinus(), 1)); // gentler on thin round parts (fingers), calm down his throat, and eased out where he is drawn long
+	const gW = R0.mul(g.x).add(R1.mul(g.y)).add(R2.mul(g.z)), N = normalize(S.Ng.sub(gW.sub(S.Ng.mul(dot(gW, S.Ng))).mul(amp)).sub(steep.mul(U.detail).mul(near.mul(0.6).add(0.4)).mul(gl.mul(0.7).oneMinus()))).toVar();
 	m.normalNode = normalize(cameraViewMatrix.transformDirection(S.Ng));
 
 	const C = Object.fromEntries(Object.entries(PAL).map(([k, h]) => [k, lin(h)]));
@@ -219,14 +224,14 @@ export function clayMaterial(detailTex, printTex) {
 	alb = mix(alb, C.purple, wipe.mul(smoothstep(0.11, 0, dB)).mul(inB.oneMinus()).mul(inC.oneMinus()).mul(0.3)); alb = mix(alb, C.lime, wipe.mul(smoothstep(-0.09, 0, dB)).mul(inB).mul(0.22));
 	const dark = inB.mul(select(is(2), 1, 0));
 	// every hollow is the same clay, only deeper: darker, warmer, richer. Never soot
-	const hollow = clamp(smoothstep(0.1, -0.85, relief).mul(0.75).add(gB.mul(0.8)).add(gC.mul(0.4)).add(bowl.mul(0.12)), 0, 1);
+	const hollow = clamp(smoothstep(0.1, -0.85, relief).mul(0.75).add(gB.mul(0.8)).add(gC.mul(0.4)).mul(near.mul(0.75).add(0.25)).add(bowl.mul(0.12)), 0, 1);
 	alb = alb.mul(mott.mul(0.05).add(1)).mul(clamp(relief, 0, 1).mul(0.1).add(1)); alb = mix(alb, pow(alb.max(1e-4), vec3(1.3)).mul(0.62), hollow);
 	const gullet = mix(float(1), smoothstep(0.12, 0.85, V.deep), max(inC, select(is(5), 0.8, 0))).toVar(); alb = alb.mul(mix(vec3(0.16, 0.08, 0.1), vec3(1), gullet)); // it darkens on the way down
 	alb = mix(alb, mix(vec3(0.8, 0.82, 0.8), alb, dark.mul(0.6)), gl.mul(0.94)); // white as a good cup, his eyes still showing through
 	S.alb = clamp(alb, 0, 1).toVar("clayAlbedo"); S.N = N; S.rough = clamp(float(0.7).add(mott.mul(0.09)).add(hollow.mul(0.12)).sub(inP.mul(0.17)).sub(dark.mul(0.12)).sub(select(is(2), U.wet, 0).mul(0.3)), 0.24, 0.92).mul(gl.mul(0.78).oneMinus());
 	S.maw = select(is(0), inC, select(is(5), 1, 0)).mul(0.8).toVar("clayMaw"); // his mouth keeps an even gloom: no tooth shadows wandering over it
 	S.thin = smoothstep(0.75, 0.12, V.data.w).mul(dark.oneMinus()); S.sss = mix(vec3(0.5, 0.42, 0.12), mix(vec3(0.42, 0.18, 0.4), vec3(0.45, 0.3, 0.2), select(is(2).or(is(4)), 1, 0)), select(is(0), inB, 1)).mul(dark.mul(0.8).oneMinus());
-	S.ao = clamp(mix(V.aux.y, V.aux.y.mul(0.62).add(0.2), inC), 0, 1).toVar("clayAO");
+	S.ao = pow(clamp(mix(V.aux.y, V.aux.y.mul(0.62).add(0.2), inC), 0, 1), near.mul(0.35).add(0.65)).toVar("clayAO");
 	m.colorNode = vec4(S.alb, 1);
 	m.setupLightingModel = () => new ClayLight();
 	m.opacityNode = null;
