@@ -6,7 +6,7 @@ import { fbm, join, noise } from '../sculpt';
 import { shell, cup } from './level';
 import { both, either, heights, hyp, lerp, nets, rgb, sat, step3, LAMPS } from './kit';
 import { wetStone } from './stone';
-const { attribute, float, smoothstep, uniform, varying, positionWorld } = TSL as any;
+const { attribute, exp, float, smoothstep, uniform, varying, vec2, vec3, positionWorld: P2 } = TSL as any;
 const line = (id) => shell.ledges.find((l) => l.id === id).path;
 export const SEA = -1.05, shelfTop = heights([...line('shelf').slice(0, -1), [2.42, -0.27], [2.6, -0.42]], 0.08), bankTop = heights(line('bank'), 0.12);
 /** Dents: none where he walks, big slow ones down the sides. */
@@ -24,6 +24,7 @@ const hood = (x, y, z) => {
   const back = step3(-0.75, -2.1, z), o = outer(x - 1.05 * back + 0.35 * step3(0.9, 0, y), y - 0.25 * back), front = z + 0.82 + 0.05 * noise(x * 0.8, y * 0.8, 1), i = inner(x, y); let d = both(o, front, 0.24); // the shell of it
   const lip = Math.abs(o + 0.62); d += 0.11 * Math.exp(-((lip / 0.12) ** 2)) * step3(-1.25, -0.9, z); // a groove runs round its face, as if it had been turned
   d = both(d, -4.6 - z, 0.8); d = both(d, -Math.max(i, -3.9 - z - 0.35 * noise(x, y, 2)), 0.2); // hollow
+  const lip2 = hyp((i - 0.2) * 1.15, z + 1.02) - 0.25; d = either(d, lip2, 0.1); // a thick round lip, turned smooth, all the way round the mouth
   const plug = both(hyp((x + 8.7 - 0.25 * noise(y * 0.7, z, 4)) / 1, (z + 0.6) * 0.62) - 1.62, y - 9, 0.4); d = either(d, plug, 0.7); // where the hollow turns away into the dark
   return Math.abs(d) > 0.5 ? d : d + 0.09 * noise(x * 0.6, y * 0.6, z * 0.6 + 4) + 0.03 * noise(x * 1.9, y * 1.9, z * 1.9);
 };
@@ -48,9 +49,9 @@ export function rocks() {
   const root = new Group(), none = () => 0, add = (g, m) => { const q = new Mesh(g, m); q.castShadow = q.receiveShadow = true; root.add(q); return q; };
   const G = { shelf: nets(shelf, [-10.5, -1.7, -3.3, 2.9, 0.4, 2.4], 0.1, growth(shelfTop)), bank: nets(bank, [5.6, -1.7, -3.3, 19.5, 1.7, 2.4], 0.1, growth(bankTop)), hood: nets(hood, [-11, -0.3, -5.1, -1.6, 7.6, 1.4], 0.125, hoodGrow), ramp: nets(ramp, [9.2, 0.2, -1.1, 11.0, 2.2, 1.1], 0.055, (x, y) => 0.4 * step3(0.5, 0, y - 0.6)), hang: nets(hang, [4.4, 3.1, -1.5, 7.2, 4.35, 1.1], 0.05, (x, y) => 0.55 * step3(3.9, 3.4, y)), cliff: nets(cliff, [14.6, 0.6, -5.5, 19.6, 10, 2.6], 0.17, (x, y, z, ny) => 0.4 * step3(0.1, 0.8, ny) + 0.3 * step3(3, 1, y)) };
   { const p = G.hood.attributes.position, A = G.hood.attributes.aux; for (let i = 0; i < p.count; i++) { const k = step3(0.25, -0.35, inner(p.getX(i), p.getY(i))); A.setY(i, A.getY(i) * (1 - k * (1 - Math.exp(Math.min(0, p.getZ(i) + 1.0) * 0.95)))); if (k > 0.5) A.setX(i, 0); } } // it gets dark in there
-  const all = add(join([G.shelf, G.bank, G.hood, G.ramp, G.hang, G.cliff, ...stones.map((s) => nets(stone(s), [s[0] - s[3] - 0.3, -1.6, s[2] - s[5] - 0.3, s[0] + s[3] + 0.3, s[1] + s[4] + 0.3, s[2] + s[5] + 0.3], 0.12, (x, y) => 0.3 * step3(0.2, -0.8, y)))]), wetStone());
+  const all = add(join([G.shelf, G.bank, G.hood, G.ramp, G.hang, G.cliff, ...stones.map((s) => nets(stone(s), [s[0] - s[3] - 0.3, -1.6, s[2] - s[5] - 0.3, s[0] + s[3] + 0.3, s[1] + s[4] + 0.3, s[2] + s[5] + 0.3], 0.12, (x, y) => 0.3 * step3(0.2, -0.8, y)))]), wetStone({ more: ({ P, c: col }) => { const u = P.x.add(6.9).div(2.95), v = P.y.sub(0.1).div(2.9), i = vec2(u, v.greaterThan(0).select(v, v.mul(0.5))).length().sub(1).mul(2.2); return rgb('#ff8a2a').mul(smoothstep(0.12, -0.02, i).mul(smoothstep(-0.5, -0.05, i))).mul(smoothstep(-3.6, -3.8, P.x)).mul(smoothstep(0.02, 0.2, P.y)).mul(smoothstep(-2.0, -1.0, P.z)).mul(smoothstep(3.4, 0, P.y).mul(0.8).add(0.2)).mul(col.dot(vec3(1, 1, 1)).mul(5).add(0.12)); } }));
   // the cup glows inside, most where its floor meets its wall
   const c = cupShape(), a = varying(attribute('aux', 'vec3')); const more = ({ P, c: col }) => rgb('#ff8a2a').mul(smoothstep(5, 9.5, a.z)).mul(smoothstep(2.35, 1.35, P.y).mul(1.6).add(0.35)).mul(col.dot(float(1).toVec3()).mul(5).add(0.25)).mul(cupGlow);
-  const bowl = wetStone({ tint: '#4a4844', size: 1.5, bump: 1.4, more }); const bw = add(c, bowl); bw.position.set(0, 1.12, 0); c.translate(0, -1.12, 0); bw.rotation.x = 0.09; // tipped a little toward us, so that we see its light
+  const bowl = wetStone({ tint: '#454441', size: 1.3, bump: 1.5, lone: true, more: (q) => more(q).add(rgb('#ff8a2a').mul(smoothstep(1.85, 1.1, P2.y).pow(1.5)).mul(smoothstep(5, 2, a.z)).mul(exp(P2.x.sub(11.8).div(0.62).pow(2).negate())).mul(q.c.dot(vec3(1, 1, 1)).mul(3).add(0.01)).mul(cupGlow).mul(0.75)) }); const bw = add(c, bowl); bw.position.set(0, 1.12, 0); c.translate(0, -1.12, 0); bw.rotation.x = 0.09; // tipped a little toward us, so that we see its light
   return { root, all, shapes: G, cup: c };
 }

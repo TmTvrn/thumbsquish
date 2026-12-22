@@ -15,7 +15,7 @@ export interface Matter {
   /** how deep the relief is: 1 is as painted, 0 smooth */ bump?: number;
   /** 0 glassy .. 1 dry (default 0.8) */ rough?: number; /** wet: a clear coat of water, 0..1 */ wet?: number;
   /** how strong the picture's own light and dark is (default 1) */ contrast?: number;
-  /** 'world' (default): the picture stands still while the thing moves through it, right for ground. 'local': it is stuck to the thing, right for whatever moves. 'uv': along the geometry's own uv, for ropes and posts (v runs along the grain; `size` counts for both) */ by?: 'world' | 'local' | 'uv';
+  /** 'world' (default): the picture stands still while the thing moves through it, right for ground. 'local': it is stuck to the thing, right for whatever moves. 'uv': along the geometry's own uv, for ropes and posts (v runs along the grain; `size` counts for both) */ by?: 'world' | 'local' | 'uv' | /** its shape before it was bent: the geometry's `rest` */ 'rest';
   /** multiply by the geometry's `color` attribute */ vertexColors?: boolean;
   /** darker in the hollows of the relief (default 0.5) */ cavity?: number;
   /** light that comes through thin or glowing things */ glow?: string; glowPower?: number;
@@ -31,7 +31,7 @@ export const relief = Fn(([h, N0]) => { const px = dFdx(positionView), py = dFdy
 const tinted = (o) => { if (o.tint === undefined) return null; const m = MEAN[o.layer], t = lin(o.tint); return [m.map((v) => Math.max(0.004, v ** 2.2)), t]; };
 const paint = (t, o) => { const q = tinted(o); let c = t.rgb; if (q) { const [m, k] = q; const r = c.add(0.03).div(vec3(...m.map((v) => v + 0.03))); c = mix(vec3(dot(r, vec3(0.333))), r, 0.6).mul(vec3(k.r, k.g, k.b)); } if ((o.contrast ?? 1) !== 1) { const k = q ? q[1] : { r: MEAN[o.layer][0] ** 2.2, g: MEAN[o.layer][1] ** 2.2, b: MEAN[o.layer][2] ** 2.2 }; c = mix(vec3(k.r, k.g, k.b), c, o.contrast); } return c; };
 const base = (o) => { const m = o.wet ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial(); m.metalness = 0; if (o.wet) { m.clearcoat = o.wet; m.clearcoatRoughness = 0.18; } return m; };
-const where = (o) => (o.by === 'local' ? [positionLocal, normalLocal] : [positionWorld, normalWorld]);
+const where = (o) => (o.by === 'rest' ? [varying(attribute('rest', 'vec3')), normalize(varying(attribute('rest', 'vec3')))] : o.by === 'local' ? [positionLocal, normalLocal] : [positionWorld, normalWorld]);
 
 export function matter(o: Matter) {
   const m = base(o), size = o.size ?? 3, [p, n] = where(o), t = (o.by === 'uv' ? look(uv().div(size), at(o.layer)) : tri(p.div(size), n, at(o.layer))).toVar();
