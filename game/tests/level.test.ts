@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { createWorld, step } from '../src/sim';
 import { noInput, type World } from '../src/types';
+import { delta, walkR } from '../src/geom';
 import { pot } from '../src/level/pot';
 import { createBot, type BotOptions } from '../src/level/bot';
 import { Nav, here, keyOf, type Node } from '../src/level/nav';
 import { taleOf } from '../src/level/tale';
 
+/** Width and height of a hint, as src/cast/hints.ts draws them (it cannot be loaded without a browser). */
+const SIZE: Record<string, [number, number]> = { door: [2, 1.5], press: [1.7, 1.1], spring: [1.7, 1.9], slam: [1.9, 1.75], throwUp: [2, 1.95] };
 const LONG = 240000;
 /** Lets the bot play. Returns what it did and how long the parts took, in the game's own seconds. */
 function play(o: BotOptions & { skip?: boolean; stop?: (w: World) => boolean } = {}, max = 700) {
@@ -22,7 +25,11 @@ describe('the map', () => {
     const ids = [...Object.values(pot.shells).flatMap((s) => [...s.ledges, ...s.blocks]), ...pot.things, ...pot.doors].map((x) => x.id); expect(new Set(ids).size).toBe(ids.length);
     for (const s of Object.values(pot.shells)) for (const l of s.ledges) for (let k = 1; k < l.path.length; k++) expect(l.path[k][0]).toBeGreaterThan(l.path[k - 1][0]);
     const groups = new Set(Object.values(pot.shells).flatMap((s) => [...s.ledges, ...s.blocks].map((l) => l.group))); for (const t of pot.things) if (t.group) expect(groups.has(t.group)).toBe(true);
-    expect(pot.things.filter((t) => t.kind === 'print').length).toBe(8); expect(pot.things.filter((t) => t.kind === 'friend').length).toBe(3);
+    expect(pot.things.filter((t) => t.kind === 'print').length).toBe(13); expect(pot.things.filter((t) => t.kind === 'friend').length).toBe(3);
+  });
+  it('keeps every drawing beside the holes, never across one', () => {
+    for (const t of pot.things) if (t.kind === 'hint' || t.kind === 'frieze') { const s = pot.shells[t.shell], R = walkR(s, t.y), half = t.kind === 'hint' ? ((SIZE[t.art!] ?? [2.6, 1.5])[0] * (t.s ?? 1)) / 2 : ((t.span ?? 1) * R) / 2, high = t.kind === 'hint' ? (SIZE[t.art!] ?? [2.6, 1.5])[1] : 1.6;
+      for (const d of pot.doors) if (d.id !== 'mouth') for (const q of [d.a, d.b]) if (q.shell === t.shell && t.y < q.y + 1.5 && t.y + high > q.y - 0.2) expect(Math.abs(delta(s, t.u, q.u)) * R - half, `${t.id} and ${d.id}`).toBeGreaterThan(0.85); }
   });
   // size 1 is the hardest case: no clay left to throw a step with. (i14 is the small room: whoever is too big for its door got in smaller, and can be again.)
   for (const size of [5, 1]) it(`has no spot that traps him (${size} pinches)`, { timeout: LONG }, () => {
@@ -36,7 +43,7 @@ describe('the map', () => {
 });
 
 describe('the bot', () => {
-  it('finds every friend and every print, and finishes', { timeout: LONG }, () => { const r = play(); report('everything', r); if (process.env.TRACE) writeFileSync(process.env.TRACE, JSON.stringify(r.trace)); expect(r.log.filter((s) => /gave up|MISSED|NOT/.test(s))).toEqual([]); expect(r.w.friends.length).toBe(3); expect(r.w.prints.length).toBe(8); expect(r.w.flags.end).toBe(1); expect(r.w.flags.shelf).toBe(3); expect(r.w.grow).toBe(1); expect(r.w.hero.size).toBe(1); });
+  it('finds every friend and every print, and finishes', { timeout: LONG }, () => { const r = play(); report('everything', r); if (process.env.TRACE) writeFileSync(process.env.TRACE, JSON.stringify(r.trace)); expect(r.log.filter((s) => /gave up|MISSED|NOT/.test(s))).toEqual([]); expect(r.w.friends.length).toBe(3); expect(r.w.prints.length).toBe(13); expect(r.w.flags.end).toBe(1); expect(r.w.flags.shelf).toBe(3); expect(r.w.grow).toBe(1); expect(r.w.hero.size).toBe(1); });
   for (const who of ['crust', 'cutout', 'slice']) it(`can go to ${who} first, and with one friend reaches the low shelf`, { timeout: LONG }, () => { const r = play({ friends: [who], prints: false }); report(`only ${who}`, r); expect(r.w.friends).toEqual([who]); expect(r.w.flags.shelf).toBe(1); expect(r.w.flags.end).toBe(1); });
   it('finishes the same way when every scene is skipped', { timeout: LONG }, () => { const r = play({ prints: false, skip: true }); report('skipping', r); expect(r.w.flags.end).toBe(1); expect(r.w.friends.length).toBe(3); expect(r.w.flags.shelf).toBe(3); });
 });
