@@ -19,7 +19,7 @@ export function tone(g: BufferGeometry, f): BufferGeometry { const P = g.attribu
 export const shift = (g, by) => { const a = g.attributes.band.array; for (let i = 0; i < a.length; i++) a[i] += by; return g; };
 
 // ---- the ground: two blocks of layered clay with the gap between them
-const FRONT = 1.7, THICK = [0.52, 1.3, 2.1], bulge = (b) => { b -= AT.ground; let h = 0; for (const t of THICK) h -= 0.05 * step(-0.02, 0.06, b - t); return h; };
+const FRONT = 1.7, THICK = [0.52, 1.3, 2.1], bulge = (b) => { b -= AT.ground; let h = 0; for (const t of THICK) h -= 0.07 * step(-0.02, 0.05, b - t); return h; };
 const K = 0.765550; /** seams traced on the full-size painting (1672 wide), then a few points of our own beyond it: y of the seam at x */
 const seams = (z, list, before, after) => line([...before, ...list.map(([x, y]) => at(x * K, y * K, z).slice(0, 2)), ...after] as never);
 const LEFT = [seams(1.55, [[0, 805], [80, 798], [170, 801], [250, 815], [310, 832], [350, 833], [400, 815], [470, 802], [530, 801], [580, 820], [620, 826], [680, 811], [735, 805], [768, 815], [790, 850], [805, 941]], [[-19, -0.5], [-16, -0.8], [-14, -0.45], [-12.4, -0.62], [-11, -0.95], [-9.6, -0.55], [-8.2, -0.42], [-7, -0.7], [-5.9, -0.62]], [[3.4, -9]]), seams(1.55, [[0, 880], [120, 868], [250, 895], [350, 885], [430, 862], [500, 870], [560, 885], [620, 891], [700, 866], [748, 870], [782, 900], [795, 941]], [[-19, -1.2], [-15, -1.7], [-12.6, -1.25], [-10.4, -1.75], [-8.4, -1.05], [-6.6, -1.5]], [[3.3, -9]])];

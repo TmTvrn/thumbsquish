@@ -16,7 +16,7 @@ export const WAVE = { r: uniform(0), k: uniform(0) };
 export const MOON = [29.1, 31.2, -150]; const moonDir = (() => { const d = [MOON[0] - 8, MOON[1] - SEA, MOON[2] - 4], l = hyp(...d); return d.map((v) => v / l); })();
 
 export function water() {
-  const root = new Group(), ring = uniform(new Vector4(0, 0, 99, 0)), lump = uniform(new Vector4(0, 0, 0, 0));
+  const root = new Group(), ring = uniform(new Vector4(0, 0, 99, 0)), wader = uniform(new Vector4(-3, -24, 0, 0)), lump = uniform(new Vector4(0, 0, 0, 0));
   // fine rows close by, long ones far away
   const X = 60, Z = [9.5, 7, 5, 3.5, 2.4, 1.6, 0.8, 0, -1, -2.5, -4.5, -7, -10, -15, -22, -32, -48, -70, -100, -149], p = [], I = []; for (const z of Z) { const w = 22 + Math.abs(z - 21) * 0.75; for (let i = 0; i <= X; i++) p.push(4.7 + (i / X - 0.5) * 2 * w, SEA, z); } for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < X; i++) { const a = j * (X + 1) + i, b = a + X + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setIndex(I); const m = new MeshBasicNodeMaterial();
@@ -32,17 +32,18 @@ export function water() {
     // the rocks stand in the way of it
     const back = float(1.8).sub(P.z).div(R.z.min(-0.02)), hx = P.x.add(R.x.mul(back)), hy = P.y.add(R.y.mul(back)), left = float(1).sub(smoothstep(2.1, 2.5, hx)).mul(smoothstep(0.1, -0.1, hy)), right = smoothstep(5.9, 6.4, hx).mul(smoothstep(0.1, -0.1, hy.sub(smoothstep(8, 10.7, hx).mul(1.15)))), rock = max(left, right).mul(smoothstep(1.7, 1.95, P.z)).toVar(); sky.assign(mix(sky, rgb('#0c1119'), rock.mul(0.85)));
     const shine = vec3(0).toVar(); Loop(NL, ({ i }) => { const L = lampAt.element(i), d = L.xyz.sub(P).toVar(), k = dot(d, R).max(0), o = d.sub(R.mul(k)), r = L.w.mul(0.5); shine.addAssign(lampIs.element(i).xyz.mul(lampIs.element(i).w).mul(exp(dot(o, o).div(r.mul(r)).negate())).mul(0.55)); });
-    { const d = lump.xyz.sub(P).toVar(), k = dot(d, R).max(0), o = d.sub(R.mul(k)); shine.addAssign(rgb('#7d9a10').mul(exp(dot(o, o).mul(-3.6)).mul(lump.w).mul(0.5))); }
+    { const d = lump.xyz.sub(P).toVar(), k = dot(d, R).max(0), o = d.sub(R.mul(k)); shine.addAssign(rgb('#7d9a10').mul(exp(dot(o, o).mul(-3.6)).mul(lump.w).mul(1.0))); }
     const body = rgb('#070d18').add(rgb('#16233c').mul(c.mul(0.35))), col = body.add(sky.mul(fres)).add(shine.mul(fres.mul(0.8).add(0.16))).toVar();
     // glints: the crests that happen to face the moon
     const crest = smoothstep(0.42, 0.75, c).mul(smoothstep(0.5, 3, gr.y.abs().mul(4))); col.addAssign(rgb('#8aa9de').mul(crest).mul(rock.mul(0.6).oneMinus()).mul(0.17));
+    { const d = length(q.sub(wader.xy).mul(vec2(1, 1.25))).sub(5.2), w = smoothstep(0.35, 1, sin(d.mul(2.3).sub(t.mul(1.5)).add(c.mul(1.2)))).mul(exp(d.abs().mul(-0.34))); col.addAssign(rgb('#7f9bd0').mul(w.mul(wader.z.mul(0.12).add(0.05)))); } // rings round the big one
     // lace on the water by the rocks, breathing
     const edge = min(box(q, -8, -0.5, 10.55, 2.42), box(q, 16, -0.5, 10.0, 2.42)).add(c.sub(0.5).mul(0.25)).toVar(), breathe = sin(t.mul(0.9).add(P.x.mul(0.7))).mul(0.09).add(0.32), lace = look(q.div(1.25).add(vec2(sin(t.mul(0.35)).mul(0.012), t.mul(0.006))), at('foam')).a, fo = smoothstep(0.35, 0.8, lace.mul(smoothstep(breathe.add(0.18), breathe.mul(0.2), edge)).add(smoothstep(0.12, 0.0, edge).mul(0.3))); col.assign(mix(col, rgb('#a5a3b4').mul(lace.mul(0.45).add(0.18)), fo.mul(0.9)));
     // the light that runs out when his mass is home
     const wr = length(q.sub(vec2(LAMPS.cup.x, LAMPS.cup.z))), wv = exp(wr.sub(WAVE.r).div(2.4).pow(2).negate()).mul(WAVE.k); col.addAssign(rgb('#ff9440').mul(wv.mul(smoothstep(0.3, 0.75, c).mul(0.7).add(0.06))));
     return col;
   })(); const sea = new Mesh(g, m); sea.frustumCulled = false; root.add(sea);
-  return { root, ring, lump, update(w) { const q = massOf(w); if (q) lump.value.set(q.x, q.y + 0.55, 0, 1); else lump.value.w = 0; } };
+  return { root, ring, wader, lump, update(w) { const q = massOf(w); if (q) lump.value.set(q.x, q.y + 0.55, 0, 1); else lump.value.w = 0; } };
 }
 
 /** Froth: many small bubbles heaped along the line where water meets rock. solids: distance functions. */

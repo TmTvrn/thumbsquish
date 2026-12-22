@@ -6,7 +6,7 @@ import { damp } from '../../types';
 import { massOf } from '../mass';
 import { bigOne, drifters, sprouts } from '../life';
 import { shell, things } from './level';
-import { NOW } from './kit';
+import { NAMES, NOW, lampAt } from './kit';
 import { NIGHT, sky } from './sky';
 import { rocks, solids, SEA } from './rock';
 import { drops, froth, splashes, water } from './water';
@@ -23,7 +23,7 @@ export const area: Area = {
   camera: { back: 17, up: 2.2, high: 0.38, fov: 27, stop: [-6.4, 17.3, 2, 6] },
   async build(k) {
     const night = await sky(), stone = rocks(), sea = water(), foam = froth(solids), wash = splashes(), float = raft(), lit = glow(); k.root.add(night.root, stone.root, sea.root, foam.root, wash.mesh, float.root, lit.root);
-    const big = bigOne({ skin: 'jelly', seed: 3 }), at0 = [-3.1, -3.9, -24], s = 1.2; big.root.position.set(...at0); big.root.scale.setScalar(s);
+    const big = bigOne({ skin: 'jelly', seed: 3 }), at0 = [-3.1, -4.75, -24], s = 1.2; big.tilt = 0.13; big.sleepy = 0.3; let pace = 0; big.root.position.set(...at0); big.root.scale.setScalar(s);
     const plants = sprouts([{ x: -1.8, y: 0, z: -1.9, h: 1.5, seed: 2 }, { x: 9.75, y: 0.68, z: -2.1, h: 1.2, seed: 4 }, { x: 5.0, y: 4.1, z: -0.6, h: 0.72, seed: 5 }, { x: 13.35, y: 1.18, z: -1.1, h: 1.6, seed: 6 }, { x: 15.3, y: 1.2, z: -2, h: 1.2, seed: 8 }, { x: 17.6, y: 3.6, z: -47, h: 3.6, seed: 9 }, { x: 3.6, y: 0.4, z: -58, h: 4, seed: 10 }, { x: 13.2, y: -0.6, z: -44, h: 2, seed: 3 }], 'jelly');
     const flies = drifters([{ x: 8.7, y: 4.9, z: -2.4, s: 1 }, { x: 9.6, y: 4.2, z: -3.2, s: 0.8 }, { x: 0.6, y: 3.1, z: -2.6, s: 0.9 }, { x: 14.6, y: 4.3, z: -2.2, s: 1 }], 'glow'); const alive = [big, plants, flies]; k.root.add(...alive.map((q) => q.root));
     let warm = 0, last = '', wash0 = 9, wet = false; const splash = (x, z, p) => { wash.at0.value.set(x, 0, z, 0); sea.ring.value.set(x, z, 0, p); wash0 = 0; };
@@ -32,6 +32,8 @@ export const area: Area = {
         NOW.t.value = f.t; NOW.two.value = f.beat / 12; float.update(w, f); lit.update(w, f); sea.update(w);
         const h = w.hero, m = massOf(w), inn = !!m && m.y < SEA - 0.05; if (inn && !wet) splash(m.x, 0.2, 1); wet = inn; const under = h.y < SEA ? 'in' : ''; if (under && !last) splash(h.u, 0.2, 0.8); last = under;
         wash0 += f.dt; wash.mesh.visible = wash0 < 1.2; wash.at0.value.w = Math.floor(wash0 * 12) / 12; sea.ring.value.z = wash0;
+        // it wades along the shore after him, a few slow steps at a time, and never comes back the same way while he is here
+        const goal = Math.min(7, h.u * 0.55 - 3.1), go = goal - at0[0] > (pace > 0.05 ? 0.3 : 1.6) ? 0.7 : 0; pace = damp(pace, go, 0.9, f.dt); big.walk = pace; at0[0] += (big.speed ?? 0.65) * pace * s * f.dt; if (h.u < 0.5 && at0[0] > 3) at0[0] = -3.1; big.root.position.x = at0[0]; sea.wader.value.set(at0[0], at0[2], pace, 0); lampAt.array[NAMES.indexOf('belly')].x = at0[0] - 0.4;
         // it is looking for him: it wanders, and now and then it finds him; when the light goes up it turns to that
         const t = f.t % 17, see = (x, y, z) => [(x - at0[0]) / s, (y - at0[1]) / s, (z - at0[2]) / s]; big.look = m?.home > 0 ? see(11.7, 3, 0) : t > 9 && t < 14 ? see(h.u, h.y + 0.6, 0) : null; for (const q of alive) q.update(w, f);
       },

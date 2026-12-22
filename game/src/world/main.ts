@@ -15,6 +15,7 @@ import { loadStack } from './tex';
 import { addMass, massOf } from './mass';
 import { massView } from './massview';
 import { journey } from './journey';
+import { createSound } from './sound';
 
 const Q = new URLSearchParams(location.search), only = Q.get('area'), still = Q.has('still'), LOAD: Record<string, () => Promise<{ area: Area }>> = { canyon: () => import('./canyon'), cave: () => import('./cave'), shore: () => import('./shore') };
 async function boot() {
@@ -24,11 +25,12 @@ async function boot() {
   for (let i = 0; i < areas.length; i++) { const t0 = performance.now(), env = stage.enter(areas[i]); lives.push(await areas[i].build({ stage: stage as never, w, root: roots[i], env })); console.log(areas[i].id, 'built in', Math.round(performance.now() - t0), 'ms'); }
   const mass = massView(); stage.scene.add(mass.root); const views = [await createHeroView(stage as never, w), createFx(stage as never, w)]; stage.enter(first);
   const fit = () => stage.size(innerWidth, innerHeight, Number(Q.get('dpr')) || Math.min(devicePixelRatio || 1, 2)); fit(); addEventListener('resize', fit);
+  const sound = still ? null : createSound(); if (sound) for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock());
   let t = 0, acc = 0, then = performance.now(), events: Ev[] = [], here = first.id; const at = Q.get('at')?.split(',').map(Number), hold = Q.has('hold');
   const sim = (n: number, i: Input) => { for (let k = 0; k < n; k++) step(w, i); events.push(...w.events); w.events = []; };
   const show = (dt: number, snap = false) => {
     const k = Math.max(0, areas.findIndex((a) => a.id === w.hero.shell)), a = areas[k]; if (here !== a.id) { here = a.id; stage.enter(a); snap = true; } roots.forEach((r, i) => { r.visible = i === k; });
-    stage.follow(w, dt, snap); lives[k].live?.(w, look[k]); stage.light(look[k]); const f: Frame = { t, dt, beat: Math.floor(t * 12 + 1e-6), cam: stage.cam, events }; input.feel(events); mass.update(w, f.beat); for (const v of views) v.update(w, f); lives[k].update?.(w, f); events = [];
+    stage.follow(w, dt, snap); lives[k].live?.(w, look[k]); stage.light(look[k]); const f: Frame = { t, dt, beat: Math.floor(t * 12 + 1e-6), cam: stage.cam, events }; input.feel(events); mass.update(w, f.beat); for (const v of views) v.update(w, f); sound?.update(w, f); lives[k].update?.(w, f); events = [];
   };
   const draw = () => stage.renderer.render(stage.scene, stage.camera);
   if (hold) { const p = first.painting; stage.hold([p.pos, p.to, p.fov]); }

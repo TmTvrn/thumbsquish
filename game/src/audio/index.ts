@@ -9,7 +9,7 @@ import { Band, Kiln, type Say, type Scene } from './band';
 /** event -> what to play. Loudness and pitch may follow how hard it was. */
 type Cook = (e: Ev, b: Band, o: Say, w: World) => void;
 const hard = (e: Ev, a = 0.5) => a + (1 - a) * clamp(e.power ?? 0.6, 0, 1);
-const EVENTS: Record<string, Cook> = {
+export const EVENTS: Record<string, Cook> = {
   jump: (_e, b, o) => b.play('hop', o), spring: (_e, b, o) => { b.play('spring', o); if (Math.random() < 0.35) b.play('yay', { ...o, gain: 0.22 }); }, toss: (_e, b, o) => b.play('hop', o),
   land: (e, b, o) => b.play((e.power ?? 0) > 0.35 ? 'land' : 'pat', { ...o, gain: hard(e, 0.35) }), squash: (_e, b, o) => b.play('squash', { ...o, gain: 0.6 }), skid: (_e, b, o) => b.play('squash', { ...o, gain: 0.35, rate: 1.5 }),
   slam: (e, b, o) => { if (!e.power) return b.play('fling', { ...o, rate: 0.7, gain: 0.7 }); b.play('slam', { ...o, gain: hard(e, 0.7) }); b.dip(0.5, 0.35); }, splat: (e, b, o) => { b.play('splat', { ...o, gain: hard(e, 0.7) }); b.dip(0.25, 0.9); b.play('oh', { ...o, gain: 0.3, at: b.ctx.currentTime + 0.5 }); }, peel: (_e, b, o) => b.play('peel', { ...o, gain: 0.7 }),
