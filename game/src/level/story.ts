@@ -55,7 +55,7 @@ function* waking(w: World): Scene {
   const h = w.hero, up: Spot = { shell: 'shelf', u: 7, y: BOARDS[2] + 1.6 }; h.y = 0; h.on = 'pan'; h.onClay = 'wet'; hold(w, 'asleep');
   shot(w, up, 7.5, { cut: true }); cue(w, 'night', up); yield 2.6; // the finished ones, in the moonlight
   shot(w, { ...h, y: 1.4 }, 7, { cut: true }); yield 0.9; shot(w, { ...h, y: 0.7 }, 3.2, { rate: 0.9 }); yield 2.1; // and, far below, a lump
-  act(w, 'wake'); cue(w, 'wake'); yield 2.3; act(w, 'peek'); yield 1.7;
+  act(w, 'wake'); cue(w, 'wake'); yield 4.4;
   act(w, 'wonder'); h.look = up; yield 0.9; shot(w, { shell: 'out', u: 0, y: 12 }, 26, { rate: 1.1 }); cue(w, 'look-up'); yield 2.6; // so far up
   shot(w, { ...h, y: 1.5 }, 7.2, { rate: 1.6 }); yield 1.5; free(w); cue(w, 'begin');
 }
@@ -109,12 +109,12 @@ function* stopping(w: World, tale: Tale): Scene {
 
 // ------------------------------------------------------------------ the shelf
 function* morning(w: World, tale: Tale): Scene {
-  const h = w.hero, y = h.y, t = thing(w, 'thumb'), n = w.flags.shelf || 3, mirror = thing(w, `mirror${n - 1}`), put = (u: number, up: number) => { t.shell = 'shelf'; t.u = u; t.y = y + up; }; w.flags.morning = 1; void tale;
+  const h = w.hero, y = h.y, t = thing(w, 'thumb'), n = w.flags.shelf || 3, mirror = thing(w, `mirror${n - 1}`), put = (u: number, on: number) => { t.shell = 'shelf'; t.u = u; t.y = y; t.on = on; }; w.flags.morning = 1; void tale;
   hold(w, 'wonder'); face(w, { ...mirror, y: y + 0.8 }); shot(w, { shell: 'shelf', u: 11.2, y: y + 1.1 }, 3.6, { rate: 1.8 }); cue(w, 'mirror'); yield 2.6; // very small, very green
   act(w, 'peek'); shot(w, { shell: 'out', u: 0, y: 22 }, 46, { rate: 1.1 }); cue(w, 'look-back'); yield 3.2; // he made that
   shot(w, { shell: 'shelf', u: 9, y: y + 1.6 }, 6.4, { cut: true }); act(w, null); const d0 = w.dawn; yield* tween(3, (k) => { w.dawn = mix(d0, 1, k); }); cue(w, 'steps'); act(w, 'peek'); yield 1.2; h.face = -1; act(w, 'pretend'); say(w, 'hero', 'gulp'); yield 1.3; // an ornament. What else
-  t.data.mode = 'pass'; put(-1, 3.6); cue(w, 'thumb', t); yield* tween(1.3, (k) => put(mix(-1, 4.6, k), 3.6 - 1.2 * k)); yield 0.7; yield* tween(1.0, (k) => put(mix(4.6, 7.8, k), 2.4)); yield 0.9;
-  yield* tween(1.1, (k) => put(mix(7.8, h.u, k), 2.4 + 0.5 * Math.sin(k * Math.PI))); t.data.mode = 'stop'; yield 0.5; act(w, 'thumb'); shot(w, { shell: 'shelf', u: h.u, y: y + 1.2 }, 4.4, { rate: 1.6 }); yield 1.9;
-  t.data.mode = 'down'; yield { dur: 1.1, f: (k) => { t.on = k * k; put(h.u, 2.4 * (1 - k * k)); } }; act(w, 'squished'); h.squash = 1; bump(w, 'squash', h, 0.5); cue(w, 'squish'); yield 1.1;
-  t.data.mode = 'up'; yield* tween(1.2, (k) => { t.on = 1 - k; put(h.u, 4.5 * k); }); yield 1.4; h.squash = 0; act(w, 'cheer'); w.flags.end = 1; cue(w, 'end'); yield { until: () => false }; // he stays there, grinning
+  t.data.mode = 'pass'; cue(w, 'thumb', { ...t, y: y + 3 }); yield* tween(1.4, (k) => put(mix(1.5, 4.6, k), 0.46 * k)); yield 0.8; yield* tween(1.0, (k) => put(mix(4.6, 7.8, k), 0.46)); yield 0.95; // not the vase. Not the bowl
+  yield* tween(1.1, (k) => put(mix(7.8, h.u, k), 0.46 - 0.05 * Math.sin(k * Math.PI))); t.data.mode = 'stop'; shot(w, { shell: 'shelf', u: h.u, y: y + 1.2 }, 4.4, { rate: 1.6 }); yield 1.2;
+  act(w, 'thumb'); yield { dur: 0.7, f: (k) => put(h.u, 0.46 + 0.04 * k) }; t.data.mode = 'down'; yield* tween(1.9, (k) => put(h.u, 0.5 + 0.5 * k)); act(w, 'squished'); bump(w, 'squash', h, 0.5); cue(w, 'squish'); yield 0.15; // it fits
+  t.data.mode = 'up'; yield* tween(1.5, (k) => put(h.u, 1 - k)); yield 2.2; act(w, 'cheer'); w.flags.end = 1; cue(w, 'end'); yield { until: () => false }; // he stays there, grinning
 }

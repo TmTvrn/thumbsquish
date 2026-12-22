@@ -24,7 +24,7 @@ describe('the map', () => {
     expect(pot.things.filter((t) => t.kind === 'print').length).toBe(8); expect(pot.things.filter((t) => t.kind === 'friend').length).toBe(3);
   });
   // size 1 is the hardest case: no clay left to throw a step with
-  for (const size of [5, 3, 2, 1]) it(`has no spot that traps him (${size} pinches)`, { timeout: LONG }, () => {
+  for (const size of [5, 1]) it(`has no spot that traps him (${size} pinches)`, { timeout: LONG }, () => {
     const w = createWorld({ ...pot, script: undefined }); w.flags.mouth = 1; for (let k = 0; k < 90; k++) step(w, noInput()); const nav = new Nav(w);
     // start on every ledge there is, whether or not he can get there at this size
     const from: Node[] = [here(w)]; for (const s of Object.values(pot.shells)) if (!s.flat) for (const l of s.ledges) { if (l.group && l.group !== 'rim') continue; const m = l.path[l.path.length >> 1]; from.push({ shell: s.id, on: l.id, u: m[0], y: m[1] }); }

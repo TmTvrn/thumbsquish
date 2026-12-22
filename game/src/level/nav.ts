@@ -8,7 +8,7 @@ import { delta, ledgeY, walkR, within } from '../geom';
 import { TAU, noInput, type Input, type Level, type World } from '../types';
 
 export interface Node { shell: string; on: string; u: number; y: number }
-export type Kind = 'walk' | 'jump' | 'spring' | 'step' | 'pull' | 'door';
+export type Kind = 'walk' | 'jump' | 'spring' | 'step' | 'pull' | 'door' | 'crawl';
 export interface Move { kind: Kind; run?: boolean; dir?: 1 | -1; to: Node }
 export interface Edge { move: Move; end: Node; cost: number }
 export const keyOf = (n: Node) => `${n.shell}|${n.on}|${Math.round((n.shell === 'out' || n.shell === 'in' ? ((n.u % TAU) + TAU) % TAU : n.u) * 7)}`;
@@ -38,6 +38,7 @@ export class Doing {
     const steer = (x: number, soft = 0.1) => { const ahead = x - (h.vx * Math.abs(h.vx)) / 60; i.x = Math.abs(ahead) < soft ? 0 : Math.sign(ahead); }, dir = (Math.abs(d) < 0.05 ? this.dir : Math.sign(d)) as 1 | -1;
     if (this.t > 7) this.over = true;
     if (m.kind === 'walk') { steer(d, 0.14); if (Math.abs(d) < 0.2 && Math.abs(h.vx) < 1.2 || !h.on && this.t > 0.15) this.over = true; if (h.vx === 0 && this.t > 0.6) this.over = true; return i; }
+    if (m.kind === 'crawl') { i.squash = true; steer(d, 0.14); if (Math.abs(d) < 0.2) { i.squash = false; if (h.squash < 0.1 || this.wait > 4) this.over = true; } else if (this.t > 0.8 && Math.abs(h.vx) < 0.05 || !h.on && this.t > 0.15) this.over = true; return i; }
     if (m.kind === 'door') { i.y = h.mode === 'door' ? 0 : 1; if (h.shell === m.to.shell && h.on) this.over = true; if (this.t > 3) this.over = true; return i; }
     if (m.kind === 'jump' || m.kind === 'spring') {
       if (this.phase === 0) { // on the ground: a run-up, or a good press
@@ -91,7 +92,7 @@ export class Nav {
   private cache = new Map<string, { n: Node; out: Edge[] }>(); level!: Level;
   /** Moves that have failed for real lately cost more. */
   fails = new Map<string, number>(); /** Places he does not want to end up on. */ bar = new Set<string>(); tried = 0;
-  constructor(private w: World, readonly allow: Set<Kind> = new Set(['walk', 'jump', 'spring', 'step', 'pull', 'door'])) {}
+  constructor(private w: World, readonly allow: Set<Kind> = new Set(['walk', 'jump', 'spring', 'step', 'pull', 'door', 'crawl'])) {}
   /** What has changed since last time: forget only the moves near it. */
   private refresh() {
     const w = this.w; this.level = trialLevel(w); this.near.clear(); const now = new Map<string, { v: string; shell: string; u: number; y: number }>();
@@ -105,10 +106,10 @@ export class Nav {
 
   edges(n: Node, size: number): Edge[] {
     const key = `${size}|${keyOf(n)}`, old = this.cache.get(key); if (old) return old.out; const local = this.local(n);
-    const w = this.w, s = w.level.shells[n.shell], out: Edge[] = [], R = walkR(s, n.y), jump = jumpOf(size), tryIt = (m: Move) => { if (!this.allow.has(m.kind)) return false; this.tried++; const e = attempt(w, local, n, size, m); if (e && keyOf(e.end) !== keyOf(n)) out.push(e); return !!e && e.end.on === m.to.on; };
+    const w = this.w, s = w.level.shells[n.shell], out: Edge[] = [], R = walkR(s, n.y), jump = jumpOf(size), tryIt = (m: Move) => { if (!this.allow.has(m.kind)) return false; this.tried++; const e = attempt(w, local, n, size, m); if (e?.end.on.startsWith('ridge') && !w.ridges.some((r) => r.id === e.end.on)) return false; if (e && keyOf(e.end) !== keyOf(n)) out.push(e); return !!e && e.end.on === m.to.on; };
     const tile = s.blocks.find((b) => b.id === n.on), own = tile ? { id: tile.id, group: tile.group, path: [[tile.u0, tile.y1], [tile.u1, tile.y1]] as [number, number][], depth: 1, clay: tile.clay } : [...s.ledges, ...w.ridges].find((l) => l.id === n.on), gOf = (l: { group?: string }) => (l.group ? w.groups[l.group] : undefined);
     if (own) for (const dir of [-1, 1] as const) { // along
-      const a = own.path[0][0] + (gOf(own)?.du ?? 0) + 0.25 / R, b = own.path[own.path.length - 1][0] + (gOf(own)?.du ?? 0) - 0.25 / R, ring = b - a > 6 && !tile, k = ring ? n.u : within(s, a, b, n.u, 0.4 / R); if (k === null) continue; if (!ring && Math.abs((dir > 0 ? b : a) - k) * R < 0.9) tryIt({ kind: 'walk', to: { ...n, u: n.u + (dir * 1.7) / R } }); const to = ring ? n.u + (dir * 1.2) / R : Math.min(b, Math.max(a, k + (dir * 1.0) / R)); if (Math.abs(to - k) * R < 0.12) continue; const y = ledgeY(s, own, to, 0, n.y, gOf(own)); if (y !== null) { const m: Move = { kind: 'walk', to: { shell: n.shell, on: n.on, u: to, y } }; if (blocked(w, n, to)) tryIt(m); else out.push({ move: m, end: m.to, cost: (Math.abs(to - k) * R) / 5 + 0.02 }); }
+      const a = own.path[0][0] + (gOf(own)?.du ?? 0) + 0.25 / R, b = own.path[own.path.length - 1][0] + (gOf(own)?.du ?? 0) - 0.25 / R, ring = b - a > 6 && !tile, k = ring ? n.u : within(s, a, b, n.u, 0.4 / R); if (k === null) continue; if (!ring && Math.abs((dir > 0 ? b : a) - k) * R < 0.9) tryIt({ kind: 'walk', to: { ...n, u: n.u + (dir * 1.7) / R } }); const to = ring ? n.u + (dir * 1.2) / R : Math.min(b, Math.max(a, k + (dir * 1.0) / R)); if (Math.abs(to - k) * R < 0.12) continue; const y = ledgeY(s, own, to, 0, n.y, gOf(own)); if (y !== null) { const m: Move = { kind: 'walk', to: { shell: n.shell, on: n.on, u: to, y } }; const past = n.u + (dir * 2.7) / R; if (blocked(w, n, past)) { const low = s.blocks.filter((q) => q.y0 > n.y + 0.1 && q.y0 < n.y + 0.9); if (low.length) tryIt({ kind: 'crawl', to: { ...m.to, u: ring ? past : Math.min(b, Math.max(a, past)) } }); } if (blocked(w, n, to)) tryIt(m); else out.push({ move: m, end: m.to, cost: (Math.abs(to - k) * R) / 5 + 0.02 }); }
     }
     const spots: { l: { id: string }; u: number; y: number }[] = []; // somewhere on everything near
     for (const l of s.ledges) { if (l.id === n.on || isGone(w, l.id) || l.id.startsWith('glaze')) continue; const g = gOf(l), a = l.path[0][0] + (g?.du ?? 0) + 0.45 / R, b = l.path[l.path.length - 1][0] + (g?.du ?? 0) - 0.45 / R; if (g && (Math.abs(g.vy) > 0.02 || Math.abs(g.vu) > 0.02)) continue; const mid = (a + b) / 2, v = s.flat ? n.u : mid + delta(s, n.u, mid), ring = b - a > 6, u = ring ? n.u : Math.min(b, Math.max(a, v)), y = ledgeY(s, l, u, 0, n.y + 1, g); if (y !== null) spots.push({ l, u, y }); if (!ring && u === v) for (const x of [-1.5, 1.5]) { const q = Math.min(b, Math.max(a, v + x / R)), yq = ledgeY(s, l, q, 0, n.y + 1, g); if (yq !== null && Math.abs(q - u) * R > 0.8 && (y === null || y < n.y)) spots.push({ l, u: q, y: yq }); } }

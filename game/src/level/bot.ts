@@ -52,8 +52,7 @@ export function createBot(w: World, opt: BotOptions = {}) {
   function* offer(t: Thing): Think { for (let n = 0; n < 6 && !t.on; n++) { yield* turn(t); yield* idle(0.06, { throw: true }); for (let s = 0; s < 0.9 && !t.on; s += DT) yield i(); if (!t.on && w.hero.size < 2) yield* call(); } }
 
   function* print(t: Thing): Think {
-    for (let n = 0; n < 3 && !t.on; n++) { if (t.def.id === 'print-small') yield* shed(3); for (let s = 0; s < 4 && !t.on && !busy(); s += DT) { const d = units(t.u); yield i({ squash: true, x: Math.abs(d) < 0.12 ? 0 : Math.sign(d) }); } yield* idle(0.1); }
-    for (let s = 0; s < 2.5 && w.level.shells[w.hero.shell].blocks.some((b) => b.y0 > w.hero.y + 0.1 && b.y0 < w.hero.y + 0.9 && Math.abs(delta(sh(), (b.u0 + b.u1) / 2, w.hero.u)) < (b.u1 - b.u0) / 2 + 0.12); s += DT) yield i({ squash: true, x: 1 }); // and crawls out again
+    for (let n = 0; n < 3 && !t.on; n++) { for (let s = 0; s < 4 && !t.on && !busy(); s += DT) { const d = units(t.u); yield i({ squash: true, x: Math.abs(d) < 0.12 ? 0 : Math.sign(d) }); } yield* idle(0.1); }
     log(`${t.def.id} ${t.on ? 'found' : 'MISSED'}`);
   }
   function* friend(t: Thing): Think {
@@ -64,7 +63,7 @@ export function createBot(w: World, opt: BotOptions = {}) {
     yield* offer(t); yield* free(); log(`${t.def.who} ${t.on ? 'mended' : 'NOT mended'}`);
   }
   function* rim(): Think {
-    bar.clear(); yield* go('the rim', (n) => n.on === 'rim', { guess: (n) => Math.max(0, 25 - n.y) / 5 }); log('on the rim'); yield* free();
+    bar.clear(); if (w.hero.y < 18) { const k = w.level.shells.in.ledges.find((l) => l.id === 'k4')!.path[3]; yield* go('the way out above', (n) => n.on === 'k4', { guess: guess([{ shell: 'in', u: k[0], y: k[1] }]) }); } yield* go('the rim', (n) => n.on === 'rim', { guess: (n) => Math.max(0, 25 - n.y) / 5 }); log('on the rim'); yield* free();
     for (let t = 0; t < 200 && w.hero.shell === 'out'; t += DT) {
       const h = w.hero; if (busy()) { yield i(); continue; }
       if (w.flags.ask) { const f = things('finial')[0]; yield* turn(f); yield* idle(0.06, { throw: true }); yield* idle(1); continue; } // she needs something soft
@@ -75,8 +74,8 @@ export function createBot(w: World, opt: BotOptions = {}) {
     yield* free(); log('awake');
     for (;;) {
       const f = things('friend').filter(wantsFriend), p = things('print').filter(wantsPrint).filter((t) => !missed.has(t.def.id)), all = [...f, ...p]; if (!all.length) break;
-      const ok = (t: Thing) => (t.def.who === 'crust' ? (n: Node) => n.on === 'b0' || n.on === 'b3' : t.def.who === 'slice' ? (n: Node) => n.on === 's5' || n.on === 'scale' : t.def.who === 'cutout' ? at(t, 3.3) : at(t, t.def.id === 'print-brick' ? 2.0 : 1.3));
-      if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n)), { guess: guess(all.map((t) => (t.def.who === 'slice' ? w.things.find((x) => x.def.id === 'plate2')! : t))) }))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
+      const ok = (t: Thing) => (t.def.who === 'crust' ? (n: Node) => n.on === 'b0' || n.on === 'b3' : t.def.who === 'slice' ? (n: Node) => n.on === 's5' || n.on === 'scale' : t.def.who === 'cutout' ? at(t, 3.3) : at(t, t.def.id === 'print-small' ? 3 : 1.2));
+      if (!(yield* go('anything', (n) => all.some((t) => ok(t)(n)), { guess: guess(all.map((t) => (t.def.who === 'slice' ? w.things.find((x) => x.def.id === 'plate2')! : t))) }))) break; const t = all.find((t) => ok(t)(here(w))); if (!t) continue; if (t.def.id === 'print-small' && w.hero.on === 'i14' && units(t.u) < -1.2) { yield* shed(3); yield* go('the small room', at(t, 0.8), { keep: true }); yield* print(t); yield* go('out again', (n) => n.on !== 'i14', { keep: true }); } else if (t.def.kind === 'print') { yield* print(t); if (!t.on) missed.add(t.def.id); } else yield* friend(t); yield* free(); yield* call();
     }
     yield* rim(); log('on the shelf'); while (!w.flags.end) yield i({ x: w.hero.mode === 'held' ? 0 : 1 }); log('the end');
   }
