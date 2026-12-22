@@ -2,12 +2,12 @@
  * src/view/clay.ts: what clay looks like. Textures made once at load, and the materials.
  * Exports are shared (pot, cast, fx): keep their shape, improve what is inside.
  */
-import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RepeatWrapping, RGBAFormat, UnsignedByteType, type Texture } from 'three/webgpu';
+import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector3, type Texture } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 // @ts-ignore plain JS, shared with the character
 import { makeDetail, makePrints } from '../../../thumbsquish/src/detail.js';
 import { rng } from './pot/util';
-const { abs, attribute, cameraViewMatrix, clamp, dot, float, mix: tmix, modelWorldMatrix, normalize, normalLocal, pmremTexture, positionLocal, positionWorld, uniform, pow, smoothstep, texture, varying, vec2, vec3, vec4 } = TSL as any; // node types are more trouble than help here
+const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, mix: tmix, modelWorldMatrix, normalize, normalLocal, pmremTexture, positionLocal, positionWorld, uniform, pow, sin, smoothstep, texture, varying, vec2, vec3, vec4 } = TSL as any; // node types are more trouble than help here
 
 let shared: Texture | null = null, woven: Texture | null = null, printed: Texture | null = null;
 /** Pores, creases, prints and mottling, tiling. xy: slope, z: height, w: mottling (all 0..1, 0.5 = flat). */
@@ -38,6 +38,10 @@ function pressed(size: number) {
 }
 const dent = (n: any, g: any, k: any): any => normalize(cameraViewMatrix.transformDirection((modelWorldMatrix as any).transformDirection(normalize(n.sub(g.sub(n.mul(dot(g, n))).mul(k))))));
 
+/** The morning sun, for whatever lets light through: thin glazed rims glow when it stands behind them. dir: toward it, in the room. */
+export const SUN = { k: uniform(0), dir: uniform(new Vector3(0.9, 0.3, 0.1)) };
+const lit = (n: any, c: any, rough: any, metal: any) => { const N = normalize((modelWorldMatrix as any).transformDirection(n)), V = normalize(cameraPosition.sub(positionWorld)), edge = float(1).sub(abs(dot(N, V))).toVar(), side = dot(N, SUN.dir).mul(0.5).add(0.5); return c.mul(vec3(1.25, 0.82, 0.42)).mul(edge.mul(edge).mul(1.5).add(0.05)).mul(side.mul(side).mul(0.85).add(0.15)).mul(smoothstep(0.35, 0.15, rough)).mul(metal.oneMinus()).mul(SUN.k); };
+
 export interface ClayLook { color?: number; /** 0 chalky .. 1 glassy */ gloss?: number; /** how deep the prints and pores are */ bump?: number; /** units per repeat of the detail, in the object's own space */ size?: number; /** multiply by the geometry's `color` attribute */ vertexColors?: boolean }
 /** Clay for anything that is not the pot: characters, props, lumps. */
 export function clay(o: ClayLook = {}): MeshStandardNodeMaterial {
@@ -48,7 +52,7 @@ export function clay(o: ClayLook = {}): MeshStandardNodeMaterial {
 /** Studio things of any stuff. Vertex attributes `color` (vec3) and `stuff` (vec3: roughness, metal, how deep the grain is). */
 export function stuff(size = 1.4): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial(), s: any = varying(attribute('stuff', 'vec3')), c: any = varying(attribute('color', 'vec3')), { n, height, mottle, slope } = pressed(size);
-  m.colorNode = vec4(c.mul(mottle.mul(s.z.min(0.5)).mul(0.4).add(1)).mul(height.mul(s.z).mul(0.7).add(1)), 1); m.roughnessNode = clamp(s.x.add(mottle.mul(s.z.min(0.5)).mul(0.2)), 0.05, 1); m.metalnessNode = s.y; m.normalNode = dent(n, slope, s.z); return m;
+  m.colorNode = vec4(c.mul(mottle.mul(s.z.min(0.5)).mul(0.4).add(1)).mul(height.mul(s.z).mul(0.7).add(1)), 1); m.roughnessNode = clamp(s.x.add(mottle.mul(s.z.min(0.5)).mul(0.2)), 0.05, 1); m.metalnessNode = s.y; m.normalNode = dent(n, slope, s.z); m.emissiveNode = lit(n, c, s.x, s.y); return m;
 }
 
 /** Clay that is not on the wall but goes through the same five states. Needs vertex attributes `clay` (vec4: how wet, dry, fired, glazed) and `occ` (float: 1 open, 0 deep in a corner). */
@@ -58,7 +62,7 @@ export function potClay(): MeshStandardNodeMaterial {
 }
 
 /** Where the picture's middle is, for the beam of moonlight inside the pot, and which angle is cut away there. */
-export const WELL = { y: uniform(0), a: uniform(0) };
+export const WELL = { y: uniform(0), a: uniform(0), /** where the water stands, and the clock its glints run by */ water: uniform(-99), t: uniform(0) };
 /** Linear colours of the glazes. White is Finial's. */
 export const GLAZE = { white: [0.8, 0.82, 0.8], celadon: [0.16, 0.4, 0.31], cobalt: [0.004, 0.085, 0.3], honey: [0.52, 0.24, 0.035] } as const;
 
@@ -67,7 +71,7 @@ export interface Skin {
   /** Where we are on the surface, in units. Must repeat every 30. */ at: any;
   /** What the marks do here: slope along T and B, hollow (-1) or proud (1), smeared with slip (0..1). */ slope: any; cav: any; tone: any;
   /** 1 open, 0 deep in a corner. */ occ: any; /** wet, dry, fired, glazed: 0..1 each */ state: any; glaze?: any; /** 0..1: about to give way */ strain?: any;
-  /** White slip up to 0.5, cobalt over it up to 1. */ paint?: any; /** rgb, and how little clay it is */ thing?: any; /** roughness and metal of a thing that is not clay */ hard?: any; /** 1 where this is ground to stand on */ ground?: any; /** what it mirrors, if not the room */ env?: any; /** the same place on the pot's angle, height for the cloudy colours */ cloud?: any;
+  /** White slip up to 0.5, cobalt over it up to 1. */ paint?: any; /** rgb, and how little clay it is */ thing?: any; /** roughness and metal of a thing that is not clay */ hard?: any; /** 1 where this is ground to stand on */ ground?: any; /** what it mirrors, if not the room */ env?: any; /** lamplight that has come in through a hole, 0..1 */ glow?: any; /** the same place on the pot's angle, height for the cloudy colours */ cloud?: any;
 }
 /** Puts clay on a material: one look for the wall, the ledges, ridges and rim. */
 export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
@@ -102,7 +106,14 @@ export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
   const glass = tmix(tmix(tmix(gc.mul(1.35).add(0.02), vec3(0.4, 0.2, 0.09), high.mul(0.5)), gc.mul(0.62), thick), tmix(gc.mul(vec3(1, 0.93, 0.84)), gc.mul(vec3(0.93, 0.98, 1.02)), thick), milk); alb = tmix(alb, glass.mul(lip.mul(0.35).mul(milk.mul(0.6).oneMinus()).oneMinus()), glz);
   if (s.env) { // down in the pot: colours drain to moonlight, which falls in one broad slanting beam from the open top
     const w = positionWorld, bx = w.x.sub(w.y.sub(WELL.y).mul(0.24)).sub(0.4).div(2.7), beam = bx.mul(bx).negate().exp(); alb = tmix(alb.mul(1.5), vec3(1.15, 1.62, 2.05).mul(dot(alb, vec3(0.35, 0.55, 0.1))).add(vec3(0.004, 0.009, 0.015)), 0.62).mul(beam.mul(1.35).add(0.3).max(ground.min(1).mul(1.15))).mul(up.mul(0.4).oneMinus()); }
-  if (s.env) m.emissiveNode = alb.mul(vec3(0.045, 0.06, 0.085)).mul(up.oneMinus()).mul(s.occ); // the wet walls throw a little light back at each other
+  if (s.env) { // the wet floor throws the moonlight back up: undersides are dim, but they are clay, and round
+    const w = positionWorld, n1 = normalize((modelWorldMatrix as any).transformDirection(n)), under = clamp(n1.y.negate(), 0, 1), h = w.y.sub(WELL.water), near = h.max(0).mul(-0.16).exp();
+    let e: any = alb.mul(vec3(0.09, 0.14, 0.2)).mul(under.mul(tmix(float(0.8), float(2.2), near)).add(clamp(n1.x.mul(-0.5).add(0.5), 0, 1).mul(0.45)).add(0.12)).mul(s.occ.mul(0.55).add(0.45));
+    // glints: two nets of light sliding over each other, strongest just above the water
+    const g = (a: number, k: number) => { const p = vec2(w.x.mul(k).add(sin(w.y.mul(1.7 * k).add(WELL.t.mul(0.5 + a))).mul(0.35)), w.y.mul(k * 1.5).add(sin(w.x.mul(1.3 * k).sub(WELL.t.mul(0.4))).mul(0.4)).sub(WELL.t.mul(0.12))); return abs(sin(p.x.add(p.y.mul(0.8)).add(a)).add(sin(p.y.mul(1.4).sub(p.x.mul(0.7))))); };
+    const net = smoothstep(0.75, 0, g(0, 1.5).add(g(0.3, 2.1).mul(0.5))); e = e.add(vec3(0.032, 0.066, 0.092).mul(net).mul(h.max(0).mul(-0.62).exp()).mul(smoothstep(-0.05, 0.15, h)).mul(up.oneMinus()).mul(0.9));
+    if (s.glow) e = e.add(vec3(0.62, 0.27, 0.075).mul(s.glow.mul(s.glow)).mul(up.mul(0.75).add(0.4)).mul(dot(alb, vec3(0.6, 0.6, 0.6)).mul(0.9).add(0.06)).mul(s.occ.mul(0.6).add(0.4)));
+    m.emissiveNode = e; }
   m.colorNode = vec4(clamp(alb.mul(pow(s.occ, 0.85)), 0, 1), 1); m.aoNode = s.occ.mul(low.mul(0.45).oneMinus()).mul(crack.mul(0.7).oneMinus());
   let rough: any = float(0.74).add(grit.mul(-0.08)).add(n0.sub(0.5).mul(0.14)).sub(clamp(s.tone, 0, 1).mul(0.05)); rough = tmix(rough, 0.95, dry); rough = tmix(rough, float(0.2).add(n0.sub(0.5).mul(0.26)).add(high.mul(0.1)).add(grit.mul(-0.04)), wet); rough = tmix(rough, float(0.42).add(n0.sub(0.5).mul(0.2)), fired); if (s.hard) rough = tmix(rough, s.hard.x.add(n0.sub(0.5).mul(0.15)), thing);
   rough = tmix(rough, 0.05, pud); rough = tmix(rough, 0.09, glz); m.roughnessNode = clamp(rough, 0.05, 1); m.metalnessNode = s.hard ? s.hard.y.mul(thing).mul(glz.oneMinus()) : float(0);

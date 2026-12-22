@@ -26,7 +26,7 @@ export function createPotView(stage: Stage, w: World) {
         if (wall) { wall.mesh.visible = on; if (wall.rim) wall.rim.visible = on; if (on) wall.update(f.cam, w.grow, wob, f.t); }
         if (on) ledges[id].update(w, f); else for (const c of ledges[id].meshes) c.mesh.visible = false;
       }
-      WELL.y.value = f.cam.y; WELL.a.value = f.cam.a; things.update(w, f); for (const r of ridges) r.update(w, f);
+      WELL.y.value = f.cam.y; WELL.a.value = f.cam.a; WELL.t.value = f.t; things.update(w, f); for (const r of ridges) r.update(w, f);
     },
   };
 }
