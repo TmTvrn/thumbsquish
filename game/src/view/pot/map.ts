@@ -10,7 +10,7 @@ import * as TSL from 'three/tsl';
 import { TAU, clamp, smooth, wrap, type Level, type Shell } from '../../types';
 import { wallR } from '../../geom';
 import { detail, weave, prints } from '../clay';
-import { ring, rng, noise } from './util';
+import { ringRow, rng, noise } from './util';
 const { Fn, If, abs, attribute, clamp: tclamp, exp, float, floor, fract, int, ivec2, max, min, mix: tmix, positionGeometry, select, sin, smoothstep, sqrt, texture, textureLoad, uv, varying, vec2, vec4 } = TSL as any; // node types are more trouble than help here
 
 export const NA = 512, STEP = 0.06;
@@ -38,14 +38,14 @@ export const mapOf = (s: Shell) => byShell.get(s)!;
 
 export function makeMap(renderer: WebGPURenderer, level: Level, s: Shell): WallMap {
   const lo = s.profile[0][0], hi = (s.top ? s.top[0] : s.profile[s.profile.length - 1][0]) + 0.6, rows = Math.ceil((hi - lo) / STEP) + 1, out = s.side > 0, h = new Float32Array(NA * rows), px = new Float32Array(NA * rows * 4);
-  const holes = level.doors.flatMap((d) => [d.a, d.b]).filter((q) => q.shell === s.id).map((q) => ({ ...q, a: q.u * s.side }));
-  for (let j = 0; j < rows; j++) { const y = lo + j * STEP, soft = s.bands.some((b) => y > b.y0 - 0.3 && y < b.y1 + 0.5) ? 1 : 0; for (let i = 0; i < NA; i++) {
-    const a = (i / NA) * TAU, w1 = ring(a, 5, y * 0.35, 1), w2 = ring(a, 11, y * 0.55, 2), w3 = ring(a, 3, y * 0.16, 3), w4 = ring(a, 26, y * 0.9, 4);
+  const holes = level.doors.flatMap((d) => [d.a, d.b]).filter((q) => q.shell === s.id).map((q) => ({ ...q, a: q.u * s.side, R: wallR(s, q.y) })), L = () => new Float64Array(NA), r1 = L(), r2 = L(), r3 = L(), r4 = L();
+  for (let j = 0; j < rows; j++) { const y = lo + j * STEP, soft = s.bands.some((b) => y > b.y0 - 0.3 && y < b.y1 + 0.5) ? 1 : 0, sway = 0.9 * (noise(y * 0.31, 7) - 0.5), how = 0.35 + 0.9 * noise(y * 1.1, 2), foot = out ? smooth(1.5, 0.1, y) : 0, nearH = holes.filter((q) => Math.abs(y - q.y - 0.42) < 2.7); ringRow(NA, 5, y * 0.35, 1, r1); ringRow(NA, 11, y * 0.55, 2, r2); ringRow(NA, 3, y * 0.16, 3, r3); ringRow(NA, 26, y * 0.9, 4, r4); for (let i = 0; i < NA; i++) {
+    const a = (i / NA) * TAU, w1 = r1[i], w2 = r2[i], w3 = r3[i], w4 = r4[i];
     // a potter's fingers climb the wall in one long spiral: scooped grooves with soft crests between, deep here, wiped flat there
-    const t = (y + 0.5 * (w1 - 0.5) + 0.16 * (w2 - 0.5) + 0.9 * (noise(y * 0.31, 7) - 0.5)) / 1.02 + a / TAU, x = (t - Math.floor(t)) * 2 - 1, groove = x * x * (1.25 - 0.25 * x * x), deep = clamp(smooth(0.34, 0.72, w3 * 0.45 + w1 * 0.55) * 1.15 + soft * 0.25, 0, 1.2) * (0.35 + 0.9 * noise(y * 1.1, 2));
+    const t = (y + 0.5 * (w1 - 0.5) + 0.16 * (w2 - 0.5) + sway) / 1.02 + a / TAU, x = (t - Math.floor(t)) * 2 - 1, groove = x * x * (1.25 - 0.25 * x * x), deep = clamp(smooth(0.34, 0.72, w3 * 0.45 + w1 * 0.55) * 1.15 + soft * 0.25, 0, 1.2) * how;
     let v = 0.105 * (groove - 0.42) * deep + 0.34 * (w3 - 0.5) + 0.16 * (w1 - 0.5) + 0.075 * (w2 - 0.5) + 0.03 * (w4 - 0.5);
-    if (out) { const foot = smooth(1.5, 0.1, y); v += foot * 0.1 * noise(a * 3, 9); } // the foot spreads where it was pressed onto the wheel
-    let hole = 0; for (const q of holes) { const R = wallR(s, q.y), dx = wrap(a - q.a) * R, dy = y - q.y - 0.42, d = Math.hypot(dx, dy * (dy > 0 ? 0.92 : 1.02)) / (0.98 + 0.12 * (noise(Math.atan2(dy, dx) * 1.1 + 9, q.u) - 0.5)); if (d < 2.2) { v += 0.16 * Math.exp(-(((d - 1.12) / 0.2) ** 2)); hole = Math.max(hole, smooth(1.02, 0.86, d)); } } v = v * (1 - hole) - 1.7 * hole;
+    if (foot) { v += foot * 0.1 * noise(a * 3, 9); } // the foot spreads where it was pressed onto the wheel
+    let hole = 0; for (const q of nearH) { const dx = wrap(a - q.a) * q.R; if (Math.abs(dx) > 2.7) continue; const dy = y - q.y - 0.42, d = Math.hypot(dx, dy * (dy > 0 ? 0.92 : 1.02)) / (0.98 + 0.12 * (noise(Math.atan2(dy, dx) * 1.1 + 9, q.u) - 0.5)); if (d < 2.2) { v += 0.16 * Math.exp(-(((d - 1.12) / 0.2) ** 2)); hole = Math.max(hole, smooth(1.02, 0.86, d)); } } v = v * (1 - hole) - 1.7 * hole;
     h[j * NA + i] = v; px[(j * NA + i) * 4 + 3] = clamp(0.5 + (groove - 0.45) * 0.55 * deep + (w4 - 0.5) * 0.35 + (w2 - 0.5) * 0.2, 0, 1);
   } }
   for (let j = 0; j < rows; j++) { const R = wallR(s, lo + j * STEP), da = (TAU / NA) * R; for (let i = 0; i < NA; i++) { const o = j * NA + i, up = Math.min(rows - 1, j + 1), dn = Math.max(0, j - 1); px[o * 4] = h[o]; px[o * 4 + 1] = (h[j * NA + ((i + 1) % NA)] - h[j * NA + ((i + NA - 1) % NA)]) / (2 * da); px[o * 4 + 2] = (h[up * NA + i] - h[dn * NA + i]) / ((up - dn) * STEP); } }
@@ -66,15 +66,16 @@ function stateMap(level: Level, s: Shell, y0: number, tall: number): Texture {
   // cobalt: a stem wound up the handle's side by someone who had done it a thousand times, with leaves either side. [angle, height] from, along, longest, widest
   const stem = (y: number) => Math.PI / 2 + 0.17 * Math.sin(y * 0.62 + 0.8) + 0.05 * Math.sin(y * 1.7), leaves = Array.from({ length: 15 }, (_, k) => { const y = 1.9 + k * 0.86 + 0.25 * noise(k * 3.1, 1), sd = k % 2 ? 1 : -1, t = 0.55 + 0.45 * noise(k * 2.7, 4); return { y, a: stem(y), c: Math.cos(t) * sd, s: Math.sin(t), len: 1.15 + 0.75 * noise(k * 5.7, 2), w: 0.17 + 0.1 * noise(k * 1.9, 3), curl: 0.25 + 0.3 * noise(k * 7.1, 6) }; });
   const lit = level.doors.flatMap((d) => [d.a, d.b]).filter((q) => q.shell === s.id).map((q) => ({ a: q.u * s.side, y: q.y, R: wallR(s, q.y) }));
-  for (let j = 0; j < M; j++) { const y = y0 + (j + 0.5) * dy; for (let i = 0; i < N; i++) {
-    const a = (i / N) * TAU, u = wrap(a * s.side), o = j * N + i, n1 = ring(a, 24, y * 0.5, 5), n2 = ring(a, 7, y * 0.3, 6), n3 = ring(a, 64, y * 0.22, 7); let wet = s.clay === 'wet' ? 1 : 0, dry = s.clay === 'dry' ? 1 : 0, paint = 0;
-    for (const b of s.bands) { const mid = (b.u0 + b.u1) / 2, half = (b.u1 - b.u0) / 2, e = half > Math.PI - 0.01 ? 1 : smooth(half + 0.12, half - 0.05, Math.abs(wrap(u - mid))), run = 0.2 + 3.2 * Math.pow(ring(a, 120, 0.5, 12), 7) + 0.6 * n1; wet = Math.max(wet, e * smooth(b.y0 - run, b.y0 - run + 0.35, y) * smooth(b.y1 + 0.9, b.y1 + 0.2, y)); }
-    if (out && s.clay === 'firm') {
-      const slip = sideOf(u, -Math.PI / 2, 1.45), dr = sideOf(u, Math.PI, 1.35), drip = Math.pow(ring(a, 90, y * 0.12, 8), 2) - 0.25, n4 = ring(a, 12, y * 0.9, 9);
-      wet = Math.max(wet, 0.92 * smooth(0.4, 0.66, slip * 0.95 + (n1 - 0.5) * 0.3 + drip * 0.5 + (n2 - 0.5) * 0.35 + (n4 - 0.5) * 0.35)); dry = Math.max(dry, smooth(0.25, 0.85, dr + (n1 - 0.5) * 0.5 + (n2 - 0.5) * 0.55 + (n4 - 0.5) * 0.4)) * (1 - wet);
-      const sweep = noise(y * 0.8 + 3, Math.sign(wrap(u - Math.PI / 2)) * 4 + 9), hair = noise(y * 9, wrap(u - Math.PI / 2) * 1.3), eng = smooth(0.36, 0.62, sideOf(u, Math.PI / 2, 1.25) * 0.95 + (sweep - 0.5) * 0.75 + (hair - 0.5) * 0.22 + (n1 - 0.5) * 0.25 - 0.4 * smooth(3, 0.5, y) - (1 - smooth(16.5, 14, y))) * (1 - wet) * 0.9; let co = 0;
+  const V = (f?: (u: number, i: number) => number) => Float64Array.from({ length: N }, (_, i) => (f ? f(wrap((i / N) * TAU * s.side), i) : 0)), cs = V((u) => sideOf(u, -Math.PI / 2, 1.45) * 0.95), cd = V((u) => sideOf(u, Math.PI, 1.35)), ce = V((u) => sideOf(u, Math.PI / 2, 1.25) * 0.95), cq = V((u) => wrap(u - Math.PI / 2)), be = s.bands.map((b) => { const mid = (b.u0 + b.u1) / 2, half = (b.u1 - b.u0) / 2; return V((u) => (half > Math.PI - 0.01 ? 1 : smooth(half + 0.12, half - 0.05, Math.abs(wrap(u - mid))))); }), v1 = V(), v2 = V(), v4 = V(), vd = V(), vr = ringRow(N, 120, 0.5, 12, V()).map((v) => 0.2 + 3.2 * Math.pow(v, 7)), firm = out && s.clay === 'firm';
+  for (let j = 0; j < M; j++) { const y = y0 + (j + 0.5) * dy, near = leaves.filter((l) => Math.abs(y - l.y) < 2.4), high = 1 - smooth(16.5, 14, y) + 0.4 * smooth(3, 0.5, y), sw = [noise(y * 0.8 + 3, 5), noise(y * 0.8 + 3, 13)]; ringRow(N, 24, y * 0.5, 5, v1); if (firm) { ringRow(N, 7, y * 0.3, 6, v2); ringRow(N, 90, y * 0.12, 8, vd); ringRow(N, 12, y * 0.9, 9, v4); } for (let i = 0; i < N; i++) {
+    const a = (i / N) * TAU, o = j * N + i, n1 = v1[i], n2 = v2[i]; let wet = s.clay === 'wet' ? 1 : 0, dry = s.clay === 'dry' ? 1 : 0, paint = 0;
+    for (let k = 0; k < be.length; k++) { const b = s.bands[k], e = be[k][i]; if (!e || y > b.y1 + 0.9 || y < b.y0 - 5) continue; const run = vr[i] + 0.6 * n1; wet = Math.max(wet, e * smooth(b.y0 - run, b.y0 - run + 0.35, y) * smooth(b.y1 + 0.9, b.y1 + 0.2, y)); }
+    if (firm) {
+      const q0 = cq[i], drip = vd[i] * vd[i] - 0.25, n4 = v4[i];
+      wet = Math.max(wet, 0.92 * smooth(0.4, 0.66, cs[i] + (n1 - 0.5) * 0.3 + drip * 0.5 + (n2 - 0.5) * 0.35 + (n4 - 0.5) * 0.35)); dry = Math.max(dry, smooth(0.25, 0.85, cd[i] + (n1 - 0.5) * 0.5 + (n2 - 0.5) * 0.55 + (n4 - 0.5) * 0.4)) * (1 - wet);
+      const sweep = sw[q0 > 0 ? 1 : 0], hair = !ce[i] ? 0.5 : noise(y * 9, q0 * 1.3), eng = !ce[i] ? 0 : smooth(0.36, 0.62, ce[i] + (sweep - 0.5) * 0.75 + (hair - 0.5) * 0.22 + (n1 - 0.5) * 0.25 - high) * (1 - wet) * 0.9; let co = 0;
       if (eng > 0.05 && y < 15) { // how deep inside the nearest stroke, 0.5 at its edge
-        const R = 4.9; let q = 1 - Math.abs(wrap(a - stem(y))) * R / (0.09 + 0.05 * Math.sin(y * 2.2)) * 0.5; if (y < 1.5 || y > 14.6) q = 0; co = q; for (const l of leaves) { const dx = wrap(a - l.a) * R, dyy = y - l.y; if (Math.abs(dx) > 2.4 || Math.abs(dyy) > 2.4) continue; const t = (dx * l.c + dyy * l.s) / l.len, v = -dx * l.s * Math.sign(l.c) + dyy * Math.abs(l.c) - l.curl * t * t * l.len * 0.6; if (t < 0.06 || t > 1.1) continue; const ww = l.w * Math.pow(Math.min(1, (t - 0.06) * 3.2), 0.6) * Math.pow(Math.max(0, 1.08 - t), 0.55) + 0.012; co = Math.max(co, 1 - (Math.abs(v) / ww) * 0.5); } co = clamp(co, 0, 1); }
+        const R = 4.9; let q = 1 - Math.abs(wrap(a - stem(y))) * R / (0.09 + 0.05 * Math.sin(y * 2.2)) * 0.5; if (y < 1.5 || y > 14.6) q = 0; co = q; for (const l of near) { const dx = wrap(a - l.a) * R, dyy = y - l.y; if (Math.abs(dx) > 2.4 || Math.abs(dyy) > 2.4) continue; const t = (dx * l.c + dyy * l.s) / l.len, v = -dx * l.s * Math.sign(l.c) + dyy * Math.abs(l.c) - l.curl * t * t * l.len * 0.6; if (t < 0.06 || t > 1.1) continue; const ww = l.w * Math.pow(Math.min(1, (t - 0.06) * 3.2), 0.6) * Math.pow(Math.max(0, 1.08 - t), 0.55) + 0.012; co = Math.max(co, 1 - (Math.abs(v) / ww) * 0.5); } co = clamp(co, 0, 1); }
       paint = eng * 0.5 + co * 0.5 * eng;
     }
     // inside, this channel is lamplight instead: what falls in through the holes and lies on the sill and the wall round them

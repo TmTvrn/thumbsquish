@@ -5,13 +5,14 @@
 import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector3, type Texture } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 // @ts-ignore plain JS, shared with the character
-import { makeDetail, makePrints } from '../../../thumbsquish/src/detail.js';
+import { makePrints } from '../../../thumbsquish/src/detail.js';
 import { rng } from './pot/util';
+import { skinPixels } from './pot/skin';
 const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, mix: tmix, modelWorldMatrix, normalize, normalLocal, pmremTexture, positionLocal, positionWorld, uniform, pow, sin, smoothstep, texture, varying, vec2, vec3, vec4 } = TSL as any; // node types are more trouble than help here
 
 let shared: Texture | null = null, woven: Texture | null = null, printed: Texture | null = null;
 /** Pores, creases, prints and mottling, tiling. xy: slope, z: height, w: mottling (all 0..1, 0.5 = flat). */
-export const detail = (): Texture => (shared ??= makeDetail(1024) as Texture);
+export const detail = (): Texture => { if (!shared) { shared = new DataTexture(skinPixels(1024), 1024, 1024, RGBAFormat, UnsignedByteType); const t = shared; t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; } return shared; };
 /** Real fingerprints, eight on a sheet. Loaded once by the stage before anything is built. */
 export const prints = (): Texture => printed!;
 export const loadPrints = async () => { printed ??= (await makePrints()) as Texture; };
