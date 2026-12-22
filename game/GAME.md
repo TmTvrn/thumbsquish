@@ -16,6 +16,8 @@
 - **Keys:** X jumps, Z calls the pieces back, C throws.
 - More notes are coming, card by card, in the gallery (`gallery/`).
 
+The owner's notes card by card are in `NOTES.md`.
+
 ## In one breath
 
 **The world is a half-made pot, turning on a wheel at night.** You run, and the world turns under you. Climb it, go round the back, go inside. You are Thumbsquish, a leftover lump: tear bits off yourself to make steps, weights and gifts, and whistle them home again. Everyone else on the shelf is finished. You never will be. That turns out to be the best thing about you.
