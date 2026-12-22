@@ -25,7 +25,7 @@ export async function createHeroView(stage: Stage, w: World) {
   // the dark under him: where he touches, no light gets in. In the air it waits for him on the ground below
   const dark = uniform(0.6), bm = new MeshBasicNodeMaterial(); { const r = length(uv().sub(0.5).mul(2)); bm.colorNode = vec4(0.03, 0.012, 0.008, 1); bm.opacityNode = exp(r.mul(r).mul(-3.2)).sub(0.04).max(0).mul(dark); } bm.transparent = true; bm.depthWrite = false; bm.polygonOffset = true; bm.polygonOffsetFactor = -3; bm.polygonOffsetUnits = -6;
   const blob = new Mesh(new PlaneGeometry(1, 1, 6, 6).rotateX(-Math.PI / 2), bm); blob.frustumCulled = false; blob.renderOrder = 2; stage.scene.add(blob);
-  let beat = -1, tick = 0, last = 0, slope = 0, round = 0, broke = 0, redo = 0, keep = '';
+  let beat = -1, tick = 0, last = 0, slope = 0, round = 0, broke = 0, small = 0, redo = 0, keep = '';
   const white = new Color(1, 1, 1), tint = new Color();
 
   function light() {
@@ -38,7 +38,7 @@ export async function createHeroView(stage: Stage, w: World) {
     U.boil.value.set(q(12.9898), q(78.233), q(37.719), 0.003 + 0.002 * (1 - scaleOf(h.size)));
     const now = h.mode + (h.act ?? '') + (actor.S.fid?.[0] ?? ''); if (now !== keep) { keep = now; U.redo.value = ++redo % 22; } // somebody's thumbs have been at him between poses
     const F = flatness(P.sy); U.flat.value = F; U.contact.value.set(P.x, P.z, 1.1, 0); U.fist.value.set(...P.spread.map((s: number) => clamp(1 - (s + 0.45) / 0.5, 0, 1)), 0); U.wet.value = 0.7; U.tail.value.set(...tailAxis, clamp(P.curl * 1.6 - 0.6, 0, 1) * (1 - P.stiff)); U.glaze.value = h.glaze;
-    upload(eyeInfo, COS.map((c, i) => c + (-0.1 - c) * clamp((P.eye[i].ball - 1) * 2.2, 0, 1)), P.eye.map((e: any) => 1 + clamp(e.pupil, -0.84, 0.65)), P.eye.map((e: any) => e.ball));
+    upload(eyeInfo, COS.map((c, i) => c + (-0.1 - c) * clamp((P.eye[i].ball - 1) * 2.2, 0, 1)), P.eye.map((e: any) => 1 + clamp(e.pupil, -0.84 + 0.3 * small, 0.65)), P.eye.map((e: any) => e.ball));
   }
   return {
     update(w: World, f: Frame) {
@@ -49,7 +49,7 @@ export async function createHeroView(stage: Stage, w: World) {
       broke -= f.dt; for (const e of f.events) if (e.type === 'crumble' && !h.on) broke = 0.4;
       const lip = !h.on && h.mode !== 'door' && h.mode !== 'held' && !s.flat && groundAt(w, h.shell, h.u, 0.35 * size, h.y - 0.05, h.y + 1.35 * size + 0.3); round += ((broke > 0 || (lip && !lip.id.startsWith('lump')) ? 1.05 : 0) - round) * (1 - Math.exp(-f.dt * (lip || broke > 0 ? 26 : 9)));
       slope += (clamp(h.on ? Math.atan(h.slope) * 0.85 : 0, -0.6, 0.6) - slope) * (1 - Math.exp(-f.dt * 14)); const at = stage.onStage(s, h.u, h.y, h.r + (round - into * 0.9) * s.side); mesh.position.copy(at); mesh.position.y += into * 0.25; mesh.scale.setScalar(MODEL * size * (1 - 0.75 * into)); mesh.visible = !(h.mode === 'lost' && h.modeT > 0.8);
-      light();
+      light(); { const c = stage.camera, far = c.position.distanceTo(mesh.position), H = stage.renderer.domElement.height, unit = (H / (2 * Math.tan((c.fov * Math.PI) / 360) * far)) * MODEL * size; U.near.value = clamp((unit - 20) / 55, 0, 1); small = clamp((60 - unit) / 40, 0, 1); }
       if (nb) { const dt = f.dt === 0 && beat === f.beat ? 0 : clamp(f.t - last, 1 / 24, 1 / 8); if (dt > 0 || beat < 0) { last = f.t; draw(f, dt || 1 / 12, az * 0.8); } }
       const fresh = f.beat !== beat; beat = f.beat;
       lumps.update(w, f, fresh, actor.held, mesh.position, size);
