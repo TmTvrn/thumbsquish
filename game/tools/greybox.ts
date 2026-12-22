@@ -6,7 +6,7 @@
 import { BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Float32BufferAttribute, Fog, Group, HemisphereLight, IcosahedronGeometry, Mesh, MeshStandardNodeMaterial, PerspectiveCamera, Shape, Path, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three/webgpu';
 const v = (x, y, z = 0) => new Vector3(x, y, z), tone = {}; const mat = (g, o = {}) => (tone[g + JSON.stringify(o)] ??= Object.assign(new MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, ...o }), {})) && (tone[g + JSON.stringify(o)].color.set(typeof g === 'number' ? new Color(g, g, g) : g), tone[g + JSON.stringify(o)]);
 const WALK = 0.62, MID = 0.3, DARK = 0.15, FAR = 0.36, ROPE = 0.72, LIME = '#8fc414';
-function kit(root) {
+export function kit(root) {
   const add = (geo, g, x = 0, y = 0, z = 0, o = {}) => { const m = new Mesh(geo, mat(g, o.mat)); m.position.set(x, y, z); if (o.r) m.rotation.set(...o.r); if (o.s) m.scale.set(...(Array.isArray(o.s) ? o.s : [o.s, o.s, o.s])); m.castShadow = o.cast ?? true; m.receiveShadow = true; root.add(m); return m; };
   const noise = (p, k, s) => Math.sin(p.x * k + s) * Math.sin(p.y * k * 1.13 + s * 2.1) * Math.sin(p.z * k * 0.91 + s * 3.7);
   const lump = (g, x, y, z, s, seed = 1, rough = 0.16, o = {}) => { const q = new SphereGeometry(1, 72, 44), a = q.attributes.position, p = v(0, 0, 0); for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i); const d = 1 + rough * (noise(p, 2.2, seed) + 0.5 * noise(p, 5, seed + 4)); a.setXYZ(i, p.x * d, p.y * d, p.z * d); } q.computeVertexNormals(); return add(q, g, x, y, z, { s, ...o }); };
@@ -22,7 +22,7 @@ function kit(root) {
 }
 
 /** One of the big ones: a mountain with short thick legs, seen as a shape. */
-function giant(K, x, y, z, s, g = FAR) { K.lump(g, x, y + 6.2 * s, z, [4.2 * s, 3.3 * s, 3 * s], 5, 0.12); K.lump(g, x + 3.4 * s, y + 8 * s, z + 0.6 * s, [1.9 * s, 1.6 * s, 1.7 * s], 8, 0.12); for (const [dx, up] of [[-2.3, 0], [1.9, 1.7]]) { K.tube(g, [[x + dx * s, y + 5 * s, z + s], [x + (dx + 0.3) * s, y + (2.8 + up) * s, z + 1.3 * s], [x + (dx + 0.2) * s, y + (0.8 + up) * s, z + 1.3 * s]], 1.05 * s, { n: 30 }); K.lump(g, x + (dx + 0.6) * s, y + (0.55 + up) * s, z + 1.7 * s, [1.75 * s, 0.62 * s, 1.35 * s], 3, 0.08); } K.eye(x + 4.3 * s, y + 8.7 * s, z + 1.9 * s, 0.52 * s, [0.2, -0.7, 0.8], 0.42); }
+export function giant(K, x, y, z, s, g = FAR) { K.lump(g, x, y + 6.2 * s, z, [4.2 * s, 3.3 * s, 3 * s], 5, 0.12); K.lump(g, x + 3.4 * s, y + 8 * s, z + 0.6 * s, [1.9 * s, 1.6 * s, 1.7 * s], 8, 0.12); for (const [dx, up] of [[-2.3, 0], [1.9, 1.7]]) { K.tube(g, [[x + dx * s, y + 5 * s, z + s], [x + (dx + 0.3) * s, y + (2.8 + up) * s, z + 1.3 * s], [x + (dx + 0.2) * s, y + (0.8 + up) * s, z + 1.3 * s]], 1.05 * s, { n: 30 }); K.lump(g, x + (dx + 0.6) * s, y + (0.55 + up) * s, z + 1.7 * s, [1.75 * s, 0.62 * s, 1.35 * s], 3, 0.08); } K.eye(x + 4.3 * s, y + 8.7 * s, z + 1.9 * s, 0.52 * s, [0.2, -0.7, 0.8], 0.42); }
 /** The thing to climb: a sleeping giant with his outline, a road winding up round it. */
 function tower(K, x, y, z, s, g, road = WALK) {
   K.lump(g, x, y + 3.5 * s, z, [3.3 * s, 4.4 * s, 3.2 * s], 12, 0.05); K.lump(g, x, y + 1.0 * s, z, [4.2 * s, 2.2 * s, 3.9 * s], 14, 0.06); const R = (t) => (4.3 - 2.3 * t ** 1.35) * s, p = []; for (let i = 0; i <= 150; i++) { const t = i / 150, a = -1.1 + t * Math.PI * 2 * 2.6; p.push([x + Math.sin(a) * R(t), y + (0.5 + 6.6 * t) * s, z + Math.cos(a) * R(t)]); } K.tube(road, p, 0.36 * s, { n: 420 });

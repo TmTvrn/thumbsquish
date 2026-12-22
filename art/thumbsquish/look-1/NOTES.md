@@ -1,0 +1,131 @@
+# Thumbsquish world studies
+
+[Grey scenes and direction](https://github.com/stevencasteel/bubble-trouble/tree/950d83c/art/thumbsquish) · GPT Image
+
+| Clay canyon · L1 | Copper and driftwood · L2 |
+|---|---|
+| ![L1](L1.png) | ![L2](L2.png) |
+| **Felt country · L3** | **Night shore · L4** |
+| ![L3](L3.png) | ![L4](L4.png) |
+| **Inside the rock · L5** | **Salt and shell · L6** |
+| ![L5](L5.png) | ![L6](L6.png) |
+
+## [L1 · Clay canyon](L1.png)
+
+References in order — open.png, thumbsquish.jpg
+
+```text
+Wide 16:9 maximum resolution. EDIT IMAGE 1 in place as a locked layout paintover. No reframing. Image 2 is a detail reference only, never paste its pose into the scene. Turn the attached grey block-out into a finished frame from a side-view 3D platform game. Keep its camera, composition, platform positions, sizes and silhouettes exactly as they are. Replace every grey surface with real, touchable materials.
+
+The hero is the small lime-green clay creature with purple spots, three eyestalks, two mismatched teeth and a striped curly tail. Keep him exactly like the attached character reference, in the same pose, place and size as in the block-out. He is the brightest, most saturated thing in the picture and stands out at once from everything around him.
+
+The place: A canyon country of soft, slumped hills, where the ground itself is clay in layers
+Materials: Four natural clays pressed together in thick bands, damp and smooth on top, darker and rougher in the cracks. Coarse twisted rope. Short velvety moss. Pebbles sunk into the ground
+Colours: Burnt orange, brick red and warm ochre, with near-black oxblood in every crevice; dusty blue-teal sky and moss
+Light: Low warm sun from the upper left, cool blue shadow
+
+It is a wild natural place on a strange small world, never made by people: odd rounded landforms, unfamiliar plants, funny little creatures, and one enormous slow creature in the distance. Near-photoreal macro detail with a real sense of touch: visible fibres, grain, pores, wear, moisture, soft light passing through thin edges. Bold, simple, friendly shapes with fine detail only up close. Everything he can stand on has a clean, slightly lighter top edge. The strip he moves along is perfectly sharp; the far distance and the nearest foreground are gently out of focus, like a tilt-shift photograph. Deep layers, soft contact shadows, rich but controlled colour. Cute, quirky, inviting, slightly dangerous.
+
+No people, hands, rooms, tools, pottery, tables, toys, buttons, Earth animals, Earth plants, text, logos or interface.
+Preserve the tiny RUNNING legless hero facing right, base at 30% across and 80% down, only 15% frame height, tail trailing left. Keep scenery muted behind him. Preserve exactly two thick suspended half-disc ledges in upper left and mid-left and one thin hanging weight dish at 59% across. Sagging plank bridge from 45% across to 73%, dark hollow entrance at far right. In hazy background retain a huge lumbering round stranger at left looking away, distant three-stalk mountain at right, two tiny flying seed beings, sparse knobbed alien sprouts. No extra platforms. No lime or strong purple except hero.
+```
+
+## [L2 · Copper and driftwood](L2.png)
+
+References in order — open.png, thumbsquish.jpg
+
+```text
+Wide 16:9 maximum resolution. EDIT IMAGE 1 in place as a locked layout paintover. No reframing. Image 2 is a detail reference only, never paste its pose into the scene. Turn the attached grey block-out into a finished frame from a side-view 3D platform game. Keep its camera, composition, platform positions, sizes and silhouettes exactly as they are. Replace every grey surface with real, touchable materials.
+
+The hero is the small lime-green clay creature with purple spots, three eyestalks, two mismatched teeth and a striped curly tail. Keep him exactly like the attached character reference, in the same pose, place and size as in the block-out. He is the brightest, most saturated thing in the picture and stands out at once from everything around him.
+
+The place: A forest of giant roots and old metal that grows like coral
+Materials: Silvery driftwood and deep red-brown bark with raised grain. Hammered copper with worn bright edges and turquoise tarnish. Thick wax that has dripped and set. Rope, tarred and frayed
+Colours: Plum-brown wood, bright copper, turquoise, a cream sky
+Light: Late afternoon, long glints on the metal, light glowing through the wax
+
+It is a wild natural place on a strange small world, never made by people: odd rounded landforms, unfamiliar plants, funny little creatures, and one enormous slow creature in the distance. Near-photoreal macro detail with a real sense of touch: visible fibres, grain, pores, wear, moisture, soft light passing through thin edges. Bold, simple, friendly shapes with fine detail only up close. Everything he can stand on has a clean, slightly lighter top edge. The strip he moves along is perfectly sharp; the far distance and the nearest foreground are gently out of focus, like a tilt-shift photograph. Deep layers, soft contact shadows, rich but controlled colour. Cute, quirky, inviting, slightly dangerous.
+
+No people, hands, rooms, tools, pottery, tables, toys, buttons, Earth animals, Earth plants, text, logos or interface.
+Preserve the tiny RUNNING legless hero facing right, base at 30% across and 80% down, only 15% frame height, tail trailing left. Keep scenery muted behind him. Preserve exactly two thick suspended half-disc ledges in upper left and mid-left and one thin hanging weight dish at 59% across. Sagging plank bridge from 45% across to 73%, dark hollow entrance at far right. In hazy background retain a huge lumbering round stranger at left looking away, distant three-stalk mountain at right, two tiny flying seed beings, sparse knobbed alien sprouts. No extra platforms. No lime or strong purple except hero.
+```
+
+## [L3 · Felt country](L3.png)
+
+References in order — open.png, thumbsquish.jpg
+
+```text
+Wide 16:9 maximum resolution. EDIT IMAGE 1 in place as a locked layout paintover. No reframing. Image 2 is a detail reference only, never paste its pose into the scene. Turn the attached grey block-out into a finished frame from a side-view 3D platform game. Keep its camera, composition, platform positions, sizes and silhouettes exactly as they are. Replace every grey surface with real, touchable materials.
+
+The hero is the small lime-green clay creature with purple spots, three eyestalks, two mismatched teeth and a striped curly tail. Keep him exactly like the attached character reference, in the same pose, place and size as in the block-out. He is the brightest, most saturated thing in the picture and stands out at once from everything around him.
+
+The place: Rolling country where the hills have a pelt
+Materials: Dense felted wool, thick woven cloth hanging in natural folds, long soft fringes instead of grass, seed pods like polished beads. It grew this way: no seams, stitches or knitted figures
+Colours: Warm cream, coral pink and faded sky blue, small touches of deep red
+Light: Bright soft morning, a glowing rim on every fuzzy edge
+
+It is a wild natural place on a strange small world, never made by people: odd rounded landforms, unfamiliar plants, funny little creatures, and one enormous slow creature in the distance. Near-photoreal macro detail with a real sense of touch: visible fibres, grain, pores, wear, moisture, soft light passing through thin edges. Bold, simple, friendly shapes with fine detail only up close. Everything he can stand on has a clean, slightly lighter top edge. The strip he moves along is perfectly sharp; the far distance and the nearest foreground are gently out of focus, like a tilt-shift photograph. Deep layers, soft contact shadows, rich but controlled colour. Cute, quirky, inviting, slightly dangerous.
+
+No people, hands, rooms, tools, pottery, tables, toys, buttons, Earth animals, Earth plants, text, logos or interface.
+Preserve the tiny RUNNING legless hero facing right, base at 30% across and 80% down, only 15% frame height, tail trailing left. Keep scenery muted behind him. Preserve exactly two thick suspended half-disc ledges in upper left and mid-left and one thin hanging weight dish at 59% across. Sagging plank bridge from 45% across to 73%, dark hollow entrance at far right. In hazy background retain a huge lumbering round stranger at left looking away, distant three-stalk mountain at right, two tiny flying seed beings, sparse knobbed alien sprouts. No extra platforms. No lime or strong purple except hero.
+```
+
+## [L4 · Night shore](L4.png)
+
+References in order — open.png, thumbsquish.jpg
+
+```text
+Wide 16:9 maximum resolution. EDIT IMAGE 1 in place as a locked layout paintover. No reframing. Image 2 is a detail reference only, never paste its pose into the scene. Turn the attached grey block-out into a finished frame from a side-view 3D platform game. Keep its camera, composition, platform positions, sizes and silhouettes exactly as they are. Replace every grey surface with real, touchable materials.
+
+The hero is the small lime-green clay creature with purple spots, three eyestalks, two mismatched teeth and a striped curly tail. Keep him exactly like the attached character reference, in the same pose, place and size as in the block-out. He is the brightest, most saturated thing in the picture and stands out at once from everything around him.
+
+The place: A shore at night, wet and quietly glowing
+Materials: Dark, smooth, wet stone. Wobbling clear jelly in the plants and in the big creature, lit from within. Beads of water, soft foam, dark rope with a wet shine
+Colours: Deep indigo and blue-grey, glowing amber and coral, pale moonlight
+Light: Moonlight from behind, warm light coming out of the living things
+
+It is a wild natural place on a strange small world, never made by people: odd rounded landforms, unfamiliar plants, funny little creatures, and one enormous slow creature in the distance. Near-photoreal macro detail with a real sense of touch: visible fibres, grain, pores, wear, moisture, soft light passing through thin edges. Bold, simple, friendly shapes with fine detail only up close. Everything he can stand on has a clean, slightly lighter top edge. The strip he moves along is perfectly sharp; the far distance and the nearest foreground are gently out of focus, like a tilt-shift photograph. Deep layers, soft contact shadows, rich but controlled colour. Cute, quirky, inviting, slightly dangerous.
+
+No people, hands, rooms, tools, pottery, tables, toys, buttons, Earth animals, Earth plants, text, logos or interface.
+Preserve the tiny RUNNING legless hero facing right, base at 30% across and 80% down, only 15% frame height, tail trailing left. Keep scenery muted behind him. Preserve exactly two thick suspended half-disc ledges in upper left and mid-left and one thin hanging weight dish at 59% across. Sagging plank bridge from 45% across to 73%, dark hollow entrance at far right. In hazy background retain a huge lumbering round stranger at left looking away, distant three-stalk mountain at right, two tiny flying seed beings, sparse knobbed alien sprouts. No extra platforms. No lime or strong purple except hero.
+```
+
+## [L5 · Inside the rock](L5.png)
+
+References in order — hide.png, thumbsquish.jpg, W2.png
+
+```text
+Wide 16:9 maximum resolution. EDIT IMAGE 1 in place as a locked layout paintover. No reframing. Image 2 is a detail reference only, never paste its pose into the scene. Turn the attached grey block-out into a finished frame from a side-view 3D platform game. Keep its camera, composition, platform positions, sizes and silhouettes exactly as they are. Replace every grey surface with real, touchable materials.
+
+The hero is the small lime-green clay creature with purple spots, three eyestalks, two mismatched teeth and a striped curly tail. Keep him exactly like the attached character reference, in the same pose, place and size as in the block-out. He is the brightest, most saturated thing in the picture and stands out at once from everything around him.
+
+The place: Inside a hill in the L1 canyon country, cut open so that we see the tunnels
+Materials: The clays of L1 in cross-section, wet and shiny in the tunnels, small stalactites, fine roots hanging in
+Colours: W2's colours: orange, red, ochre and a fourth, darker clay, the crevices nearly black
+Light: Dark and cool inside. One hard shaft of warm daylight bursts through the crack past the giant eye, and lights him from behind
+
+It is a wild natural place on a strange small world, never made by people: odd rounded landforms, unfamiliar plants, funny little creatures, and the huge eye of a giant creature pressed against the opening. Near-photoreal macro detail with a real sense of touch: visible fibres, grain, pores, wear, moisture, soft light passing through thin edges. Bold, simple, friendly shapes with fine detail only up close. Everything he can stand on has a clean, slightly lighter top edge. The strip he moves along is perfectly sharp; the far distance and the nearest foreground are gently out of focus, like a tilt-shift photograph. Deep layers, soft contact shadows, rich but controlled colour. Cute, quirky, inviting, slightly dangerous.
+
+No people, hands, rooms, tools, pottery, tables, toys, buttons, Earth animals, Earth plants, text, logos or interface.
+Third image supplies clay palette ONLY. Preserve first image tunnel outlines precisely. Huge single eye cropped by LEFT border, a crack of daylight behind it. Flattened worried hero just right of centre at x55%, base y63%, only 10% frame height. One separate spotted lime lump at x65%. Keep the upper right rope passage, tiny stone at lower right and bottom pocket with spikes.
+```
+
+## [L6 · Salt and shell](L6.png)
+
+References in order — open.png, thumbsquish.jpg
+
+```text
+Wide 16:9 maximum resolution. EDIT IMAGE 1 in place as a locked layout paintover. No reframing. Image 2 is a detail reference only, never paste its pose into the scene. Turn the attached grey block-out into a finished frame from a side-view 3D platform game. Keep its camera, composition, platform positions, sizes and silhouettes exactly as they are. Replace every grey surface with real, touchable materials.
+
+The hero is the small lime-green clay creature with purple spots, three eyestalks, two mismatched teeth and a striped curly tail. Keep him exactly like the attached character reference, in the same pose, place and size as in the block-out. He is the brightest, most saturated thing in the picture and stands out at once from everything around him.
+
+The place: A high wind-carved salt desert where ancient shells grow into curved cliffs and the land sings when the wind passes through
+Materials: Folded and fluted sandstone like the inside of a seashell, razor-thin peach nacre rims, matte chalk flanks, wind-polished flutes, round hollow resonant pods of fired red mineral, braided cinnamon fibre rope, translucent layers of smoky shell for the dish
+Colours: Pale apricot and chalk on top, dusty rose, deep iron red and petrol-blue undersides and a receding turquoise salt haze
+Light: Grazing dawn with long cool shadows, soft peach transmission through thin shell lips
+
+It is a wild natural place on a strange small world, never made by people: odd rounded landforms, unfamiliar plants, funny little creatures, and one enormous slow creature in the distance. Near-photoreal macro detail with a real sense of touch: visible fibres, grain, pores, wear, moisture, soft light passing through thin edges. Bold, simple, friendly shapes with fine detail only up close. Everything he can stand on has a clean, slightly lighter top edge. The strip he moves along is perfectly sharp; the far distance and the nearest foreground are gently out of focus, like a tilt-shift photograph. Deep layers, soft contact shadows, rich but controlled colour. Cute, quirky, inviting, slightly dangerous.
+
+No people, hands, rooms, tools, pottery, tables, toys, buttons, Earth animals, Earth plants, text, logos or interface.
+Preserve the tiny RUNNING legless hero facing right, base at 30% across and 80% down, only 15% frame height, tail trailing left. Keep scenery muted behind him. Preserve exactly two thick suspended half-disc ledges in upper left and mid-left and one thin hanging weight dish at 59% across. Sagging plank bridge from 45% across to 73%, dark hollow entrance at far right. In hazy background retain a huge lumbering round stranger at left looking away, distant three-stalk mountain at right, two tiny flying seed beings, sparse knobbed alien sprouts. No extra platforms. No lime or strong purple except hero.
+```

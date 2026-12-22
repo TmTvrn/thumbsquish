@@ -1,4 +1,4 @@
-// The grey scenes of tools/greybox.ts as pictures.   node tools/greybox.mjs <folder> [names] [--small]
+// The grey scenes of tools/greybox.ts as pictures.   node tools/grey.mjs <folder> [names] [--small]
 import { createServer } from 'vite'; import { chromium } from 'playwright'; import { mkdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
 const a = process.argv.slice(2), small = a.includes('--small'), [dir = 'shots', ...names] = a.filter((x) => !x.startsWith('--')), [W, H] = small ? [960, 540] : [1920, 1080]; mkdirSync(dir, { recursive: true });
 const ACT = { run: null, peek: 'peek', effort: 'effort', wonder: 'wonder' }, SC = { open: 'run', hide: 'peek', rope: 'effort', climb: 'wonder', shore: 'run' };
