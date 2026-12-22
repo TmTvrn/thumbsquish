@@ -10,12 +10,12 @@ import { arrive, groupOf, mindOf, newMind, type Mind, walkR } from './mind';
 import { moveHero, standOut } from './hero';
 import { moveLumps } from './clay';
 import { sinkRidges } from './pull';
-import { comeBack, moveGroups, regrow, runThings, throughDoor } from './things';
+import { comeBack, frost, moveGroups, regrow, runThings, throughDoor } from './things';
 
 export { DT } from './tune';
 export { shellOf } from './mind';
 export { groundAt, blockAt, isGone } from './space';
-export { near, weightAt, hurt } from './things';
+export { near, weightAt, hurt, frosted } from './things';
 export { aimPath } from './clay';
 export { heightOf } from './hero';
 
@@ -32,14 +32,14 @@ export function createWorld(level: Level): World {
 
 export function step(w: World, input: Input, dt = DT): void {
   const m = mindOf(w), h = w.hero; noticeMove(w, m);
-  w.t += dt; h.modeT += dt; h.safe = Math.max(0, h.safe - dt); m.buffer = Math.max(0, m.buffer - dt); m.coyote = Math.max(0, m.coyote - dt);
+  w.t += dt; h.modeT += dt; h.safe = Math.max(0, h.safe - dt); m.buffer = Math.max(0, m.buffer - dt); m.coyote = Math.max(0, m.coyote - dt); m.kept = input.jump && !m.prev.jump ? 0 : m.kept + dt;
   regrow(w, m, dt); moveGroups(w, dt); sinkRidges(w, m, dt);
   if (h.mode === 'lost') { if (h.modeT > 0.9) comeBack(w, m); }
-  else if (h.mode === 'door') throughDoor(w, m, dt);
+  else if (h.mode === 'door') throughDoor(w, m, input, dt);
   else if (h.mode === 'held') { const g = groupOf(w, h.on); if (g) { h.u += g.vu * dt; h.y += g.vy * dt; } h.aim = null; m.tear = -1; m.splat = 0; m.pulling = false; m.ridge = null; m.peak = h.y; m.called = true; } // the story has him; the ground still carries him
   else moveHero(w, m, input, dt);
   moveLumps(w, m, dt);
-  runThings(w, m, input, dt);
+  runThings(w, m, input, dt); frost(w, m, dt);
   m.at.shell = h.shell; m.at.u = h.u; m.at.y = h.y;
   w.level.script?.(w, dt);
   noticeMove(w, m); standOut(w, m, dt);

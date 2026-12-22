@@ -2,7 +2,7 @@
 import { TAU, clamp, damp, type Input, type Spot, type World } from '../types';
 import { delta } from '../geom';
 import { T, scaleOf } from './tune';
-import { arrive, emit, lumpMind, mindOf, setMode, shellOf, type Mind, walkR } from './mind';
+import { arrive, emit, lumpMind, mindOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
 import { heightOf } from './hero';
 import { blockAt } from './space';
 
@@ -15,12 +15,29 @@ export function weightAt(w: World, at: Spot, width: number): number {
   let n = over(w.hero) && w.hero.on ? w.hero.size : 0; for (const l of w.lumps) if (l.state === 'stuck' && l.on !== 'wall' && over(l)) n++; for (const t of w.things) if (t.def.kind === 'friend' && t.on >= 1 && over(t)) n += 2; return n;
 }
 
+/** How far a machine with this flag wants to go: all the way when it is on; with some of the clay its plate needs, some of the way. */
+function drive(w: World, flag: string): number {
+  if (w.flags[flag]) return 1; for (const t of w.things) if (t.def.kind === 'plate' && t.def.flag === flag) return clamp(((t.data.load as number) ?? 0) / (t.def.need ?? 1), 0, 1) ** 1.5; return 0;
+}
+/** Do his feet stand in the white that creeps out from Finial? */
+export function frosted(w: World, at: Spot): boolean {
+  const f = w.things.find((t) => t.def.kind === 'finial'), r = f?.data.frost; if (!f || typeof r !== 'number' || r <= 0 || f.shell !== at.shell || Math.abs(at.y - f.y) >= 0.7) return false;
+  const s = shellOf(w, at.shell); return Math.abs(delta(s, at.u, f.u)) * walkR(s, at.y) < r;
+}
+/** The white climbs him only while he stands in it, not while he is on his way out, and goes the moment he is out. A full squash cracks it. */
+export function frost(w: World, m: Mind, dt: number) {
+  const h = w.hero, f = w.things.find((t) => t.def.kind === 'finial'), cracks = m.cracks; m.cracks = false; if (!f || typeof f.data.frost !== 'number' || h.mode === 'held' || h.mode === 'lost') return;
+  if (cracks && h.glaze > 0.04) { h.glaze = Math.max(0, h.glaze - T.frost[2]); emit(w, 'crack', h, { power: 0.6, id: 'glaze' }); }
+  if (h.on && h.mode !== 'door' && frosted(w, h)) { const away = Math.abs(h.vx) > 0.3 && Math.sign(h.vx) === Math.sign(delta(shellOf(w, h.shell), h.u, f.u) || 1); if (!away) h.glaze = Math.min(1, h.glaze + T.frost[0] * (h.squash > 0.9 ? 0.25 : 1) * dt); }
+  else h.glaze = Math.max(0, h.glaze - T.frost[1] * dt);
+}
+
 export function moveGroups(w: World, dt: number) {
   const rim = w.groups.rim, top = w.level.shells.out?.top; if (rim && top) { const dy = w.grow * (top[1] - top[0]); rim.vy = (dy - rim.dy) / dt; rim.dy = dy; }
   for (const t of w.things) {
     const d = t.def; if (d.kind !== 'mover' || !d.group) continue; const g = (w.groups[d.group] ??= { du: 0, dy: 0, vu: 0, vy: 0 });
     if (d.flag) { // a machine with weight: sets off gently, arrives gently, about 2.4 units a second in between (or `period` seconds for the whole way)
-      const long = Math.hypot((d.du ?? 0) * walkR(shellOf(w, d.shell), d.y), d.dy ?? 0), secs = d.period ?? Math.max(0.5, long / 2.4), to = w.flags[d.flag] ? 1 : 0, at = (t.data.at as number) ?? 0, v = (t.data.v as number) ?? 0;
+      const long = Math.hypot((d.du ?? 0) * walkR(shellOf(w, d.shell), d.y), d.dy ?? 0), secs = d.period ?? Math.max(0.5, long / 2.4), to = drive(w, d.flag), at = (t.data.at as number) ?? 0, v = (t.data.v as number) ?? 0;
       const left = to - at, a = 6 / (secs * secs), vMax = 1.5 / secs, stop = Math.sqrt(2 * a * Math.abs(left)), want = Math.sign(left) * Math.min(vMax, stop), nv = v + clamp(want - v, -a * dt * 1.02, a * dt * 1.02); let next = at + nv * dt, keepV = nv; if (Math.abs(left) < 1e-4 || (left > 0) !== (to - next > 0)) { next = to; keepV = 0; }
       t.data.at = next; t.data.v = keepV; t.on = next;
     } else t.on = 0.5 - 0.5 * Math.cos(((w.t % (d.period ?? 6)) / (d.period ?? 6)) * TAU);
@@ -40,10 +57,10 @@ export function comeBack(w: World, m: Mind) {
   const h = w.hero, c = w.check; w.lumps = w.lumps.filter((l) => l.state === 'given' || l.state === 'taken'); m.lumps.clear();
   Object.assign(h, { shell: c.shell, u: c.u, y: c.y + 0.05, vx: 0, vy: 0, size: Math.max(1, h.max - w.lumps.filter((l) => l.state === 'taken').length), on: null, onClay: null, squash: 0, safe: 1.2, aim: null }); m.tear = -1; arrive(m, h); setMode(h, 'air'); emit(w, 'back', h);
 }
-export function throughDoor(w: World, m: Mind, dt: number) {
-  const h = w.hero; if (h.modeT <= 0.42 && m.door) { const d = w.level.doors.find((d) => d.id === m.door!.id)!, here = m.door.to === d.b ? d.a : d.b; h.u += delta(shellOf(w, h.shell), here.u, h.u) * (1 - Math.exp(-9 * dt)); return; }
+export function throughDoor(w: World, m: Mind, i: Input, dt: number) {
+  const h = w.hero, asked = waiting(m, i); if (h.modeT <= 0.42 && m.door) { const d = w.level.doors.find((d) => d.id === m.door!.id)!, here = m.door.to === d.b ? d.a : d.b; h.u += delta(shellOf(w, h.shell), here.u, h.u) * (1 - Math.exp(-9 * dt)); return; }
   if (m.door) { Object.assign(h, { shell: m.door.to.shell, u: m.door.to.u, y: m.door.to.y + 0.02, vx: 0, vy: 0, on: null, onClay: null, squash: 0 }); m.doorLock = m.door.id; m.door = null; h.modeT = 0.43; arrive(m, h); m.o = -0.35; emit(w, 'doorOut', h, { id: m.doorLock }); }
-  if (h.modeT > 0.8) setMode(h, 'air');
+  if (h.modeT > (asked ? 0.55 : 0.8)) { setMode(h, 'air'); if (asked) m.buffer = T.buffer; } // who is in a hurry is out sooner, and jumps
 }
 
 export function runThings(w: World, m: Mind, i: Input, dt: number) {
@@ -57,7 +74,7 @@ export function runThings(w: World, m: Mind, i: Input, dt: number) {
   for (const t of w.things) {
     const d = t.def, s = shellOf(w, t.shell); if (!s) continue; const R = walkR(s, t.y), here = h.shell === t.shell && h.mode !== 'lost' && h.mode !== 'door';
     if (d.group && w.groups[d.group] && d.kind !== 'mover') { const g = w.groups[d.group], du = (t.data.gu as number) ?? 0, dy = (t.data.gy as number) ?? 0; if (d.kind !== 'wire') t.u += g.du - du; t.y += g.dy - dy; t.data.gu = g.du; t.data.gy = g.dy; } // on top of wherever the story has put it
-    if (d.kind === 'plate') { const n = weightAt(w, t, d.w ?? 1.4), on = n >= (d.need ?? 1), was = t.data.down === true; t.data.down = on; t.data.weight = n; t.on = damp(t.on, clamp(n / (d.need ?? 1), 0, 1), 10, dt); if (d.flag) w.flags[d.flag] = on ? 1 : 0; if (on !== was) emit(w, 'plate', t, { id: d.id, power: on ? 1 : 0 }); }
+    if (d.kind === 'plate') { const n = weightAt(w, t, d.w ?? 1.4), on = n >= (d.need ?? 1), was = t.data.down === true; t.data.down = on; t.data.weight = n; t.data.need = d.need ?? 1; if (n !== ((t.data.load as number) ?? 0)) emit(w, 'load', t, { id: d.id, n, power: n / (d.need ?? 1) }); t.data.load = n; t.on = damp(t.on, clamp(n / (d.need ?? 1), 0, 1), 10, dt); if (d.flag) w.flags[d.flag] = on ? 1 : 0; if (on !== was) emit(w, 'plate', t, { id: d.id, power: on ? 1 : 0 }); }
     else if (d.kind === 'sponge') { t.t += dt; t.on = damp(t.on, h.on === d.id ? 0.4 : 0, 8, dt); }
     else if (d.kind === 'needle') { if (here && near(w, { ...h, y: h.y + H * 0.4 }, { ...t, y: t.y + 0.35 }, 0.26 + T.half * scaleOf(h.size) * 0.85)) hurt(w, t.u, d.id); }
     else if (d.kind === 'wire') { // it sweeps at knee height: lie flat, or jump it

@@ -19,7 +19,7 @@ export function friends(w: World, tale: Tale, dt: number) {
   for (const f of tale.friends) {
     f.modeT += dt; const d = far(w, h, f);
     if (!f.given && f.t.def.group) { f.u = f.t.u; f.y = f.t.y; } // riding the scales
-    if (!f.given && d < 7.5 && h.on && !tale.scene && !w.shot && once(tale, `saw-${f.who}`)) { say(w, f.who, 'oh', f); track(tale, glance(w, { shell: f.shell, u: h.u + delta(w.level.shells[f.shell], f.u, h.u) * 0.72, y: f.y + 0.7 }, 5.6, 0.9)); } // somebody is there
+    if (!f.given && d < 7.5 && h.on && h.onClay !== 'dry' && h.onClay !== 'glazed' && !tale.scene && !w.shot && once(tale, `saw-${f.who}`)) { say(w, f.who, 'oh', f); const du = delta(w.level.shells[f.shell], f.u, h.u); track(tale, glance(w, { shell: f.shell, u: h.u + du * 0.55, y: (f.y + h.y) / 2 + 0.8 }, Math.max(6.6, Math.abs(f.y - h.y) + 3.6, Math.abs(du) * 3.6), 1.1)); } // somebody is there
     if (!f.given && f.t.on >= 1) { f.given = true; f.busy = true; tale.tracks = tale.tracks.filter((p) => !p.done); play(tale, { crust, cutout, slice }[f.who as 'crust'](w, tale, f)); }
     else if (!f.given && !f.busy) {
       if (f.who === 'cutout') shy(w, tale, f, d, dt); else if (f.mode !== 'glad' || f.modeT > 0.9) mode(f, d < 5 || tale.load > 0 && f.who === 'slice' ? 'see' : 'need');
