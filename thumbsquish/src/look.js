@@ -3,18 +3,17 @@ import { NodeMaterial, LightingModel, PlaneGeometry, Mesh, RenderPipeline, Vecto
 import { Fn, vec2, vec3, vec4, float, texture, uniform, screenUV, screenCoordinate, screenSize, pass, mix, smoothstep, clamp, max, min, dot, sin, cos, sqrt, fract, floor, positionWorld, length, exp, pow, interleavedGradientNoise, varyingProperty, attribute } from "three/tsl";
 import { U, sphereAO } from "./clay.js";
 
+const U_soft = { size: 0.0125, slope: 0.35 };
 /** A wide soft shadow whose core stays tight: Vogel samples crowded toward the middle, turned per pixel. */
 export const softShadow = (count) => Fn(({ depthTexture, shadowCoord, shadow }) => {
 	const phi = interleavedGradientNoise(screenCoordinate.xy).mul(0.9), s = float(0).toVar();
 	for (let i = 0; i < count; i++) {
-		const r = ((i + 0.5) / count) ** 0.72 * U_soft.size, a = phi.add(i * 2.399963);
-		s.addAssign(texture(depthTexture, shadowCoord.xy.add(vec2(cos(a), sin(a)).mul(r))).compare(shadowCoord.z.sub(r * U_soft.slope)));
+		const r = ((i + 0.5) / count) ** 0.72, a = phi.add(i * 2.399963);
+		s.addAssign(texture(depthTexture, shadowCoord.xy.add(vec2(cos(a), sin(a)).mul(L.size.mul(r)))).compare(shadowCoord.z.sub(L.size.mul(r * U_soft.slope))));
 	}
 	return s.div(count);
 });
-const U_soft = { size: 0.0125, slope: 0.35 };
-
-export const L = { studio: uniform(1), grain: uniform(1), vig: uniform(1), time: uniform(0), expo: uniform(1), px: uniform(new Vector2(1, 1)) };
+export const L = { studio: uniform(1), grain: uniform(1), vig: uniform(1), time: uniform(0), expo: uniform(1), mood: uniform(0), size: uniform(U_soft.size), px: uniform(new Vector2(1, 1)) };
 const GRAY = 0.2159;
 
 class SetLight extends LightingModel {
@@ -22,7 +21,7 @@ class SetLight extends LightingModel {
 	direct({ lightNode }) { if (lightNode.shadowNode) this.shadow.mulAssign(lightNode.shadowNode); }
 	finish({ context }) {
 		const ao = varyingProperty("float", "vSetAO"), p = positionWorld, r = length(p.xz.sub(vec2(0.3, 0))).toVar();
-		const near = smoothstep(9, 4, r), sh = mix(1, mix(vec3(0.5, 0.5, 0.53), vec3(1), this.shadow), near), pool = exp(r.mul(r).mul(-0.012)).mul(0.14).add(0.98);
+		const near = smoothstep(9, 4, r), sh = mix(1, mix(vec3(0.5, 0.5, 0.53), vec3(1), this.shadow), near), dread = L.mood.negate().max(0), warm = L.mood.max(0), pool = exp(r.mul(r).mul(mix(-0.012, -0.05, dread))).mul(mix(0.14, 0.26, dread)).add(mix(0.98, 0.74, dread)).mul(mix(vec3(1), vec3(0.93, 0.98, 1.06), dread)).mul(mix(vec3(1), vec3(1.07, 1.02, 0.94), warm));
 		context.outgoingLight.rgb.assign(vec3(GRAY).mul(mix(vec3(1), sh.mul(mix(vec3(0.05, 0.055, 0.03), vec3(1), ao)).mul(pool), L.studio)));
 	}
 }

@@ -1,12 +1,11 @@
 // Thumbsquish: the page. Loads the sculpt, plays the performance, and lets you turn him, catch his eye and poke him.
-import { WebGPURenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, Mesh, DirectionalLight, NoToneMapping, SRGBColorSpace, PCFShadowMap, Vector3, Color, Sphere } from "three/webgpu";
+import { WebGPURenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, Mesh, DirectionalLight, NoToneMapping, SRGBColorSpace, PCFShadowMap, Vector3, Color, Sphere } from "three/webgpu";
 import { loadSculpt } from "./load.js";
-import { makeDetail } from "./detail.js";
+import { makeDetail, makePrints } from "./detail.js";
 import { clayMaterial, U, upload } from "./clay.js";
 import { solve, eyeInfo, tailAxis, skinPoint, spheres } from "./rig.js";
 import { softShadow, makeSet, makePipeline, L } from "./look.js";
-import { perform, camera, cadence, fill, base, LOOP } from "./act.js";
-import { MOUTH } from "./pose.js";
+import { perform, camera, cadence, mood, handled, fill, base, LOOP, REACT } from "./act.js";
 import { EYES, REF_YAW, DEG, clamp, sstep } from "./rigdef.js";
 
 const Q = new URLSearchParams(location.search), num = (k, d) => (Q.has(k) ? +Q.get(k) : d), $ = (id) => document.getElementById(id);
@@ -25,14 +24,16 @@ async function start() {
 	renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap;
 
 	const S = await loadSculpt(), geo = new BufferGeometry(), at = (n, a, s, norm = false) => geo.setAttribute(n, new BufferAttribute(a, s, norm));
-	at("position", S.position, 3); at("normal", S.normal, 3); at("data", S.data, 4, true); at("ids", S.ids, 4); at("boneA", S.boneA, 4); at("boneB", S.boneB, 4); at("wA", S.wA, 4, true); at("wB", S.wB, 4, true);
+	/** Four-wide streams of one type share a buffer: WebGPU promises only eight. */
+	const weave = (Type, list) => { const k = list.length, a = new Type(S.nv * 4 * k), b = new InterleavedBuffer(a, 4 * k); list.forEach(([n, src, norm], j) => { for (let i = 0; i < S.nv; i++) for (let c = 0; c < 4; c++) a[(i * k + j) * 4 + c] = src[i * 4 + c]; geo.setAttribute(n, new InterleavedBufferAttribute(b, 4, j * 4, !!norm)); }); };
+	at("position", S.position, 3); at("normal", S.normal, 3); weave(Uint8Array, [["data", S.data, true], ["ids", S.ids], ["boneA", S.boneA], ["boneB", S.boneB], ["limb", S.limb]]); weave(Uint16Array, [["wA", S.wA, true], ["wB", S.wB, true], ["mark", S.mark, true]]);
 	geo.setIndex(new BufferAttribute(S.index, 1)); geo.boundingSphere = new Sphere(new Vector3(0, 3, 0), 9);
-	const scene = new Scene(), cam = new PerspectiveCamera(12.2, 1, 8, 90), guy = new Mesh(geo, clayMaterial(makeDetail()));
+	const scene = new Scene(), cam = new PerspectiveCamera(12.2, 1, 8, 90), guy = new Mesh(geo, clayMaterial(makeDetail(), await makePrints()));
 	scene.background = new Color(0x808080);
 	guy.frustumCulled = false; guy.castShadow = guy.receiveShadow = true;
 	const sun = new DirectionalLight(0xffffff, 1), aim = new Vector3(0.2, 3.0, 0);
 	sun.castShadow = true; sun.position.copy(U.key.value).multiplyScalar(15).add(aim); sun.target.position.copy(aim);
-	Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 3, far: 30 });
+	Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 3, far: 36 });
 	sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0006; sun.shadow.filterNode = softShadow(20); sun.shadow.autoUpdate = false;
 	scene.add(sun, sun.target, makeSet(), guy);
 	const rp = makePipeline(renderer, scene, cam, 4);
@@ -40,34 +41,40 @@ async function start() {
 	// ---------------------------------------------------------------- state
 	const show = perform(), vec = new Float64Array(show.n), P = base(), rest = base();
 	const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-	const st = { t: num("t", reduce ? 11.3 : 0), play: !reduce, twos: !Q.has("smooth"), spin: false, yaw: num("yaw", 0) * DEG, vyaw: 0, pitch: num("pitch", 5) * DEG, vpitch: 0, zoom: num("zoom", 1), cx: num("cx", 0.12), cy: Q.has("cy") ? num("cy") : null, t0: num("fix", -1), match: Q.has("match") };
-	const live = { gaze: EYES.map(() => ({ y: 0, p: 0, vy: 0, vp: 0 })), look: 0, lookAt: [0, 0], lastMove: -9, poke: 0, vpoke: 0, press: 0, sy: 0, vsy: 0, lean: 0, vlean: 0, side: 0, vside: 0, fright: 0, blink: [0, 0, 0], hot: 0 };
+	const st = { t: num("t", reduce ? 15.9 : 0), play: !reduce, twos: !Q.has("smooth"), spin: false, yaw: num("yaw", 0) * DEG, vyaw: 0, pitch: num("pitch", 5) * DEG, vpitch: 0, zoom: num("zoom", 1), cx: num("cx", 0.12), cy: Q.has("cy") ? num("cy") : null, t0: num("fix", -1), match: Q.has("match") };
+	const live = { gaze: EYES.map(() => ({ y: 0, p: 0, vy: 0, vp: 0 })), look: 0, lookAt: [0, 0], lastMove: -9, poke: 0, vpoke: 0, press: 0, sy: 0, vsy: 0, lean: 0, vlean: 0, side: 0, vside: 0, react: null, hot: 0, count: 0, lastPoke: -99 };
 
+	const lay = (P, o) => { for (const k in o) if (P[k] && typeof o[k] === "object") lay(P[k], o[k]); else P[k] = o[k]; };
 	/** Pose him at loop time t, with whatever the visitor is doing to him on top. */
 	function pose(t, tick) {
 		if (st.match) { Object.assign(P, base()); } else fill(P, show.at(t, vec));
+		if (st.over) lay(P, st.over); // pose trials, still mode only
 		P.yaw = -REF_YAW + st.yaw;
-		const lock = 1 - 0.75 * sstep(6.0, 6.3, t) * (1 - sstep(7.2, 7.6, t)), lw = live.look * lock;
+		const lock = live.react ? 0 : 1 - 0.85 * sstep(5.6, 6.0, t) * (1 - sstep(11.4, 12.0, t)), lw = live.look * lock;
 		P.sy *= 1 + live.sy; P.lean += live.lean; P.side += live.side;
 		EYES.forEach((e, i) => {
 			const E = P.eye[i], G = live.gaze[i], K = P.stalk[i];
 			E.yaw += (G.y - E.yaw) * lw; E.pitch += (G.p - E.pitch) * lw; E.cy += (0.42 * (G.y - rest.eye[i].yaw) - E.cy) * lw; E.cp += (0.35 * (G.p - rest.eye[i].pitch) - E.cp) * lw;
 			K.fz += 0.16 * G.y * lw - live.side * (1.1 + 0.3 * i); K.fx += -0.12 * G.p * lw - live.lean * (1.2 + 0.25 * i); K.len *= 1 - live.sy * 0.6;
-			const b = sstep(0, 1, live.blink[i]), f = live.fright * (1 - b); E.up += (90 - E.up) * f * 0.8; E.lo += (86 - E.lo) * f * 0.8; E.up += (-8 - E.up) * b; E.lo += (8 - E.lo) * b; E.pupil -= 0.16 * live.fright;
 		});
-		if (live.fright > 0.01) for (const k of ["top", "bot"]) P.mouth[k] = P.mouth[k].map((v, i) => v + (MOUTH.oh[k][i] - v) * live.fright * 0.75);
-		P.curl -= 0.25 * live.fright;
+		const R = st.react ?? live.react; if (R) REACT[R.k].f(P, R.u, R.side);
 		solve(P);
 		const h = (k) => { const s = Math.sin(tick * k) * 43758.5453; return (s - Math.floor(s)) * 6.2832; };
-		U.boil.value.set(h(12.9898), h(78.233), h(37.719), st.match ? 0 : 0.0042);
-		if (!st.match && !st.twos) U.boil.value.set(1, 2, 3, 0.0042);
-		U.contact.value.set(P.x, P.z, 1.12 * P.sy ** -0.5 * (1 + P.belly * 0.7), Math.exp(-P.y * 9)); U.wet.value = st.match ? 0 : clamp((Math.max(P.eye[1].pupil, 0)) * 3, 0, 1); U.poke.value = live.poke; U.tail.value.set(...tailAxis, clamp(P.curl * 1.6 - 0.6, 0, 1)); L.time.value = tick % 97;
-		upload(eyeInfo, COS, P.eye.map((e) => 1 + clamp(e.pupil, -0.6, 0.4)));
+		U.boil.value.set(h(12.9898), h(78.233), h(37.719), st.match ? 0 : 0.0026);
+		if (!st.match && !st.twos) U.boil.value.set(1, 2, 3, 0.0026);
+		U.redo.value = st.match || !st.twos || reduce ? 0 : handled(t); // between poses somebody's thumbs have been at him
+		U.contact.value.set(P.x, P.z, 1.12 * P.sy ** -0.5 * (1 + P.belly * 0.7), Math.exp(-P.y * 9)); U.fist.value.set(...P.spread.map((s) => clamp(1 - (s + 0.45) / 0.5, 0, 1)), 0); U.wet.value = st.match ? 0 : clamp((Math.max(P.eye[1].pupil, 0)) * 3, 0, 1); U.poke.value = live.poke; U.tail.value.set(...tailAxis, clamp(P.curl * 1.6 - 0.6, 0, 1)); L.time.value = tick % 97;
+		{ const m = st.match || st.flat ? 0 : mood(t), d = Math.max(0, -m), w = Math.max(0, m); L.mood.value = m; U.keyC.value.set(1 - 0.07 * d, 0.972 - 0.02 * d + 0.004 * w, 0.93 + 0.05 * d - 0.05 * w); U.fillI.value = 0.24 * (1 - 0.35 * d + 0.25 * w); }
+		upload(eyeInfo, COS.map((c, i) => c + (-0.1 - c) * clamp((P.eye[i].ball - 1) * 2.2, 0, 1)), P.eye.map((e) => 1 + clamp(e.pupil, -0.84, 0.65)), P.eye.map((e) => e.ball));
+		{ // the shadow's own camera widens for the leap; its softness keeps its size on the table
+			const half = st.match ? 5 : clamp(camera(t)[0] * 0.66, 4.6, 8), c = sun.shadow.camera; if (Math.abs(c.right - half) > 0.02) { Object.assign(c, { left: -half, right: half, top: half * 1.15, bottom: -half * 0.85 }); c.updateProjectionMatrix(); aim.y = 3 + (half - 5) * 0.35; sun.target.position.copy(aim); sun.position.copy(U.key.value).multiplyScalar(18).add(aim); L.size.value = (0.0125 * 5) / half; }
+		}
 		sun.shadow.needsUpdate = true;
 	}
 	/** A long lens, square on. Fits the whole performance, standing or stretched, into any window. */
+	const view = () => { const R = st.react ?? live.react, c = camera(st.t), k = R && R.k === 0 ? sstep(0.1, 0.22, R.u) * (1 - sstep(1.0, 1.5, R.u)) : 0; return [c[0] + (Math.max(c[0], 9.2) - c[0]) * k, c[1]]; };
 	function frame() {
-		const w = innerWidth, h = innerHeight, a = w / h, tall = st.match ? 6.4 : st.t0 >= 0 ? 7.5 : camera(st.t), wide = 6.5, bar = still ? 0 : 66, room = h / (h - Math.min(bar, h * 0.3)), need = st.match ? tall : Math.max(tall * room, wide / a), d = 34; // the controls get their own strip under his feet
+		const w = innerWidth, h = innerHeight, a = w / h, [tall, wide] = st.match ? [6.4, 6.5] : st.t0 >= 0 ? [7.5, 6.5] : view(), bar = still ? 0 : 66, room = h / (h - Math.min(bar, h * 0.3)), need = st.match ? tall : Math.max(tall * room, wide / a), d = 34; // the controls get their own strip under his feet
 		cam.aspect = a; cam.fov = (2 * Math.atan(need / st.zoom / 2 / d)) / DEG;
 		const x = st.match ? 0.3 : st.cx, y = st.match ? num("cy", 2.77) : (st.cy ?? tall / 2 - 0.55 - (tall * (room - 1)) / 2);
 		cam.position.set(st.match ? num("cx", x) : x, y + Math.sin(st.pitch) * d, Math.cos(st.pitch) * d); cam.lookAt(cam.position.x, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -75,14 +82,16 @@ async function start() {
 	let dpr = Math.min(devicePixelRatio || 1, 2), tier = 1;
 	const size = () => { renderer.setPixelRatio(Q.has("dpr") ? num("dpr", 1) : Math.max(0.6, dpr * tier)); renderer.setSize(innerWidth, innerHeight, false); frame(); };
 
+	if (Q.has("flat")) { st.flat = true; L.studio.value = L.grain.value = L.vig.value = 0; }
 	if (st.match) { L.studio.value = L.grain.value = L.vig.value = 0; st.pitch = 0; }
+	U.detail.value = num("detail", 1);
 	size();
 	const hz = (t) => (live.hot > 0 ? 24 : cadence(t)), quant = (t) => { const r = hz(t); return Math.floor(t * r + 1e-6) / r; };
 	const draw = (t) => { const q = st.twos ? quant(t) : t; pose(q, Math.round(q * 24)); frame(); rp.render(); };
 	const info = () => ({ backend: renderer.backend.isWebGPUBackend ? "webgpu" : "webgl2", tris: S.nt, verts: S.nv, draws: renderer.info.render.drawCalls, dpr: renderer.getPixelRatio() });
 	if (still) {
 		draw(st.t); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-		window.__shot = async (o) => { for (const k of ["yaw", "pitch"]) if (k in o) st[k] = o[k] * DEG; for (const k of ["t", "zoom", "cx", "cy"]) if (k in o) st[k] = o[k]; draw(st.t); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
+		window.__shot = async (o) => { for (const k of ["yaw", "pitch"]) if (k in o) st[k] = o[k] * DEG; for (const k of ["t", "zoom", "cx", "cy", "over", "react"]) if (k in o) st[k] = o[k]; draw(st.t); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
 		window.__ready = info(); return;
 	}
 
@@ -112,8 +121,10 @@ async function start() {
 		}
 		if (hit < 0) return;
 		const j = hit * 3; U.pokeAt.value.set(S.position[j], S.position[j + 1], S.position[j + 2]); U.pokeN.value.set(S.normal[j], S.normal[j + 1], S.normal[j + 2]);
-		live.press = 1; live.hot = 0.9; live.vsy -= 1.1; live.vside -= clamp((o.x + d.x * best - 0.1) * 0.9, -1.2, 1.2); live.vlean -= 0.7; live.fright = 1;
-		const part = S.parts.find((q) => hit >= q.start && hit < q.start + q.count); if (part.eye >= 0) live.blink[part.eye] = 1.6;
+		live.press = 1;
+		// the first time he squeaks, the second he hides, the third he has had enough; leave him be and he forgets
+		if (!live.react || live.react.u > 0.5) { const T = now(); if (T - live.lastPoke > 9) live.count = 0; live.lastPoke = T; live.react = { k: live.count++ % REACT.length, u: 0, side: clamp(-(o.x + d.x * best - 0.1) * 1.4, -1, 1) }; if (reduce) live.react = null; }
+		else live.vsy -= 1.4;
 	}
 
 	const set = (b, on, a, c) => { if (a) b.textContent = on ? a : c; else b.setAttribute("aria-pressed", on); };
@@ -137,22 +148,22 @@ async function start() {
 		}
 		live.press = Math.max(0, live.press - dt / 0.13); spring(live, "poke", "vpoke", live.press > 0 ? 0.3 : 0, live.press > 0 ? 7 : 4.4, live.press > 0 ? 0.6 : 0.2, dt);
 		spring(live, "sy", "vsy", 0, 4, 0.17, dt); spring(live, "lean", "vlean", 0, 3.1, 0.2, dt); spring(live, "side", "vside", 0, 2.8, 0.18, dt);
-		live.fright = Math.max(0, live.fright - dt / 0.75); live.blink = live.blink.map((b) => Math.max(0, b - dt / 0.35)); live.hot = Math.max(0, live.hot - dt);
+		if (live.react) { live.react.u += dt; live.hot = 0.1; if (live.react.u > REACT[live.react.k].len) live.react = null; } live.hot = Math.max(0, live.hot - dt);
 	}
-	const moving = () => Math.abs(live.poke) + Math.abs(live.sy) + Math.abs(live.lean) + Math.abs(live.side) + live.fright > 0.004 || live.look > 0.02;
+	const moving = () => Math.abs(live.poke) + Math.abs(live.sy) + Math.abs(live.lean) + Math.abs(live.side) > 0.004 || live.react || live.look > 0.02;
 	let last = now(), key = "", cost = 0, count = 0, drew = false, warm = 0;
 	function tickFrame() {
 		requestAnimationFrame(tickFrame);
 		const T = now(), dt = Math.min(0.1, T - last), raw = T - last; last = T;
 		if (document.hidden) return;
 		for (let left = dt; left > 1e-5; left -= 1 / 120) step(Math.min(left, 1 / 120));
-		if (st.play) st.t = (st.t + dt) % LOOP;
+		if (st.play && !live.react) st.t = (st.t + dt) % LOOP; // the show waits while he deals with you
 		if (st.spin) st.yaw += dt * 0.55;
 		if (!drag) { st.yaw += st.vyaw * dt; st.pitch = clamp(st.pitch + st.vpitch * dt, PITCH[0], PITCH[1]); }
 		const f = Math.exp(-dt * 6); st.vyaw *= f; st.vpitch *= f;
 		// draw only when something changed: a held pose costs nothing
 		const beat = st.twos ? (live.hot > 0 || (moving() && !st.play) ? Math.floor(T * (live.hot > 0 ? 24 : 12)) : quant(st.t)) : st.play || moving() ? T : 0;
-		const k = [beat, st.twos, st.yaw.toFixed(4)].join(), c = [st.pitch.toFixed(4), st.zoom.toFixed(4), cam.aspect, camera(st.t).toFixed(3)].join();
+		const k = [beat, st.twos, st.yaw.toFixed(4)].join(), c = [st.pitch.toFixed(4), st.zoom.toFixed(4), cam.aspect, view().map((v) => v.toFixed(3))].join();
 		// quality follows the clock: resolution drops if frames that drew run long, and creeps back if there is plenty of room
 		if (drew && ++warm > 4 && raw < 4) { cost += raw; if (++count >= 24 || cost > 1.5) { const m = cost / count; if (m > 0.026 && tier > 0.5) { tier = Math.max(0.5, tier * (m > 0.045 ? 0.7 : 0.85)); size(); dirty = true; warm = 0; } else if (m < 0.0135 && tier < 1) { tier = Math.min(1, tier * 1.1); size(); dirty = true; warm = 0; } cost = count = 0; } }
 		drew = false;

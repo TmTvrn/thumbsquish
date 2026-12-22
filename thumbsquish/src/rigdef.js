@@ -26,40 +26,42 @@ export const I = (x, y, z = 0) => add(add(add(VT, mul(VR, (x - 320) / 100)), mul
 // ---------------------------------------------------------------- eyes
 // c: cup centre, R: cup radius, rb: eyeball radius, open: opening radius, off: the ball's centre in front of the cup's
 export const EYES = [
-	{ name: "short", c: I(185, 226, 0.75), R: 0.49, rb: 0.415, open: 0.348, off: 0.17, root: I(219, 312, 0.42), rs: 0.2, face: unit(add(VF, add(mul(VR, 0.02), mul(VU, -0.03)))), glint: [0.42, 0.42], pr: 0.44 },
-	{ name: "tall", c: I(279.5, 110, 0.45), R: 0.668, rb: 0.565, open: 0.482, off: 0.23, root: I(290, 296, 0.12), rs: 0.2, face: unit(add(VF, add(mul(VR, -0.1), mul(VU, -0.1)))), glint: [0.4, 0.36], pr: 0.435 },
-	{ name: "medium", c: I(399.5, 203, 0.2), R: 0.58, rb: 0.495, open: 0.418, off: 0.2, root: I(341, 310, 0.0), rs: 0.225, face: unit(add(VF, add(mul(VR, -0.08), mul(VU, -0.08)))), glint: [-0.26, 0.42], pr: 0.43 },
+	// slip: how far the ball and its opening sit off the cup's middle, down and to the side: the clay is heaviest over the top
+	{ name: "short", slip: [0, -0.045], c: I(185, 226, 0.75), R: 0.49, rb: 0.415, open: 0.348, off: 0.17, root: I(219, 312, 0.42), rs: 0.2, face: unit(add(VF, add(mul(VR, 0.02), mul(VU, -0.03)))), glint: [0.42, 0.42], pr: 0.44 },
+	{ name: "tall", slip: [-0.045, -0.075], c: I(279.5, 110, 0.45), R: 0.668, rb: 0.565, open: 0.482, off: 0.23, root: I(290, 296, 0.12), rs: 0.2, face: unit(add(VF, add(mul(VR, -0.1), mul(VU, -0.1)))), glint: [0.4, 0.36], pr: 0.435 },
+	{ name: "medium", slip: [-0.03, -0.065], c: I(399.5, 203, 0.2), R: 0.58, rb: 0.495, open: 0.418, off: 0.2, root: I(341, 310, 0.0), rs: 0.225, face: unit(add(VF, add(mul(VR, -0.08), mul(VU, -0.08)))), glint: [-0.26, 0.42], pr: 0.43 },
 ];
 for (const e of EYES) {
 	e.up = unit(sub([0, 1, 0], mul(e.face, e.face[1]))); e.right = cross(e.up, e.face);
-	e.ball = add(e.c, mul(e.face, e.off));
+	e.ball = add(add(e.c, mul(e.face, e.off)), add(mul(e.right, e.slip[0]), mul(e.up, e.slip[1])));
 }
 
 // ---------------------------------------------------------------- arms: straight out in the rest pose
 export const ARMS = [-1, 1].map((s) => {
-	const az = (s < 0 ? 80 : 73) * DEG, root = [s * 1.14 * Math.sin(az), s < 0 ? 1.6 : 1.42, 1.14 * Math.cos(az)];
+	const az = (s < 0 ? 70 : 60) * DEG, root = [s * 1.14 * Math.sin(az), s < 0 ? 1.6 : 1.5, 1.14 * Math.cos(az)];
 	const dir = unit([s * 0.94, -0.12, s < 0 ? 0.3 : 0.5]);
 	const palm = unit(sub([0, -0.25, -1], mul(dir, dot([0, -0.25, -1], dir)))); // the way the palm faces: back and down
-	return { side: s, root, dir, palm, b: unit(cross(palm, dir)), len: 2.12, wrist: 1.86 };
+	// the hand is modelled already rolled on its arm, so that his usual poses leave the forearm untwisted
+	let up = unit(cross(palm, dir)); if (up[1] < 0) up = mul(up, -1);
+	const th = s < 0 ? 1.8 : -2.2, roll = (v) => add(mul(v, Math.cos(th)), mul(cross(dir, v), Math.sin(th)));
+	return { side: s, root, dir, palm: roll(palm), up: roll(up), len: 2.12, wrist: 1.86 };
 });
 /** Fingers in the hand's frame: along b, length, radius, top to bottom. */
-export const FINGERS = [{ b: 0.315, l: 0.62, r: 0.168 }, { b: -0.01, l: 0.68, r: 0.158 }, { b: -0.31, l: 0.58, r: 0.145 }];
+export const FINGERS = [{ b: 0.295, l: 0.64, r: 0.168 }, { b: -0.005, l: 0.7, r: 0.165 }, { b: -0.295, l: 0.58, r: 0.152 }];
 for (const a of ARMS) {
-	const up = a.b[1] > 0 ? 1 : -1;
-	a.up = mul(a.b, up);
-	a.fingers = FINGERS.map((f) => ({ ...f, p0: add(add(a.root, mul(a.dir, a.len - 0.1)), add(mul(a.up, f.b), mul(a.palm, -0.05))), dir: unit(add(a.dir, mul(a.up, f.b * 0.75))) }));
+	a.fingers = FINGERS.map((f) => ({ ...f, p0: add(add(a.root, mul(a.dir, a.len - 0.1)), add(mul(a.up, f.b), mul(a.palm, -0.05))), dir: unit(add(a.dir, mul(a.up, f.b * 1.15))) }));
 }
 
 // ---------------------------------------------------------------- the tail: straight in the rest pose
 const troot = I(436, 508, -0.55), tdir = unit(add(VR, mul(VF, -0.12)));
-export const TAIL = { root: troot, dir: tdir, len: 4.78, base: 0.42 }; // base: how much of it is inside the body
+export const TAIL = { root: troot, dir: tdir, len: 4.86, base: 0.42 }; // base: how much of it is inside the body
 /** Radius along the visible tail (s = 0 where it leaves the body). */
-const TR = [[-0.6, 0.4], [0, 0.375], [0.5, 0.33], [0.95, 0.27], [1.4, 0.222], [1.9, 0.212], [2.4, 0.208], [2.8, 0.205], [3.2, 0.19], [3.6, 0.16], [3.95, 0.14], [4.2, 0.125], [4.44, 0.1]];
+const TR = [[-0.6, 0.4], [0, 0.375], [0.5, 0.33], [0.95, 0.27], [1.4, 0.222], [1.9, 0.212], [2.4, 0.208], [2.8, 0.222], [3.2, 0.208], [3.6, 0.185], [3.95, 0.17], [4.2, 0.16], [4.55, 0.14]];
 export const table = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) { const t = (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * t; } return T.at(-1)[1]; };
 export const tailR = (s) => table(TR, s);
 export const STRIPES = [0.05, 0.47, 0.92, 1.42, 1.88, 2.38, 2.74, 3.33, 3.72, 3.99];
 /** The coil's centre line, traced on the reference (image pixels). */
-export const COIL = [[436, 508], [473, 491], [506, 470], [530, 444], [541, 404], [529, 363], [490, 346], [451, 363], [449, 401], [476, 422], [505, 412], [513, 387], [497, 372], [481, 382], [483, 396]];
+export const COIL = [[436, 508], [473, 491], [506, 470], [530, 444], [541, 404], [529, 363], [490, 346], [451, 363], [449, 401], [476, 422], [505, 412], [513, 387], [498, 373], [484, 380], [480, 393], [488, 401]];
 
 // ---------------------------------------------------------------- the mouth, on the face's cylinder: x = azimuth * MR
 export const MR = 1.3, MW = 0.96, MX = -0.02;
@@ -88,12 +90,15 @@ for (const t of TEETH) { // axes: x across, y up its length, z out of the mouth;
 export const CHAINS = [], BONES = [];
 const chain = (name, p0, dir, length, n) => { const c = { name, p0, dir: unit(dir), len: length, n, first: BONES.length }; for (let i = 0; i < n; i++) BONES.push({ chain: name, i }); CHAINS.push(c); return c; };
 const bone = (name) => { BONES.push({ chain: name, i: 0 }); return BONES.length - 1; };
-export const SPINE = chain("spine", [0, 0, 0], [0, 1, 0], 3.1, 6);
+export const SPINE = chain("spine", [0, 0, 0], [0, 1, 0], 3.1, 9);
 for (const e of EYES) { const d = sub(e.c, e.root); e.chain = chain("stalk-" + e.name, e.root, d, len(d), 7); }
 for (const e of EYES) { e.bCup = bone("cup"); e.bBall = bone("ball"); e.bUp = bone("lidU"); e.bLo = bone("lidL"); }
 for (const a of ARMS) { a.chain = chain("arm", a.root, a.dir, a.len, 11); for (const f of a.fingers) f.chain = chain("finger", f.p0, f.dir, f.l, 4); }
 TAIL.chain = chain("tail", TAIL.root, TAIL.dir, TAIL.len, 34);
 for (const t of TEETH) t.bone = bone("tooth");
+/** The tongue: its own piece of clay on its own bones, rooted in the floor of the mouth. */
+export const TONGUE = { root: [0, 1.8, 0.28], dir: [0, 0, 1], len: 0.88 };
+TONGUE.chain = chain("tongue", TONGUE.root, TONGUE.dir, TONGUE.len, 7);
 export const NB = BONES.length;
 
 /** Quadratic B-spline weights over a chain at parameter t (0..1): [bone, weight] x3, scaled by k. */
@@ -104,19 +109,19 @@ export function chainWeights(c, t, k, out) {
 	return out;
 }
 /** How much a point belongs to a limb, and where along it: axial and lateral falloff at the limb's root. */
-function limb(c, p, r, a0, a1) {
+function limb(c, p, r, a0, a1, w0 = 1.15, w1 = 2.1) {
 	const d = sub(p, c.p0), ax = dot(d, c.dir), lat = len(sub(d, mul(c.dir, ax)));
-	return { t: ax / c.len, k: sstep(a0, a1, ax) * (1 - sstep(r * 1.25, r * 1.9, lat)), ax, lat };
+	return { t: ax / c.len, k: sstep(a0, a1, ax) * (1 - sstep(r * w0, r * w1, lat)), ax, lat };
 }
 /** The skin weights of a rest-pose point of the one-piece body (dome, stalks, arms, hands, tail). */
 export function bodyWeights(p) {
 	const out = [];
 	let left = 1;
-	for (const e of EYES) { const l = limb(e.chain, p, 0.36, 0.0, 0.42); if (l.k > 0) { chainWeights(e.chain, l.t, l.k, out); left -= l.k; } }
+	for (const e of EYES) { const l = limb(e.chain, p, 0.36, 0.0, 0.62); if (l.k > 0) { chainWeights(e.chain, l.t, l.k, out); left -= l.k; } }
 	{ const l = limb(TAIL.chain, p, 0.42, 0.25, 0.72); if (l.k > 0) { chainWeights(TAIL.chain, l.t, l.k, out); left -= l.k; } }
 	for (const a of ARMS) {
-		const l = limb(a.chain, p, 0.38, 0.28, 0.75);
-		const k = l.ax > 0.75 && l.lat < 0.95 ? 1 : l.k;
+		const l = limb(a.chain, p, 0.38, 0.22, 0.8, 1.0, 1.45);
+		const k = Math.max(l.k, sstep(1.3, 1.5, l.ax) * (l.lat < 0.95 ? 1 : 0));
 		if (k <= 0) continue;
 		let fk = 0;
 		if (l.ax > a.len - 0.1) { // fingers: the nearest two share a point, by distance

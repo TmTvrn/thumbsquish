@@ -7,7 +7,7 @@ const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", a
 const net = []; p.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url())) net.push(r.url()); });
 p.on("console", (m) => { const t = m.text(); if (!/ReadPixels/.test(t)) console.log(m.type(), t.slice(0, 700)); }); p.on("pageerror", (e) => console.log("pageerror", e.message));
 const t0 = Date.now(); await p.goto(pathToFileURL("/home/user/thumbsquish/dist/index.html").href + "?" + q); await p.waitForFunction(() => window.__ready, null, { timeout: 110000 }); console.log("ready", Date.now() - t0, "ms");
-const st = () => p.evaluate(() => { const { live: l, st: s, info } = window.__live; return { t: +s.t.toFixed(2), play: s.play, twos: s.twos, spin: s.spin, yaw: +s.yaw.toFixed(2), pitch: +s.pitch.toFixed(2), poke: +l.poke.toFixed(3), look: +l.look.toFixed(2), fright: +l.fright.toFixed(2), ...info() }; });
+const st = () => p.evaluate(() => { const { live: l, st: s, info } = window.__live; return { t: +s.t.toFixed(2), play: s.play, twos: s.twos, spin: s.spin, yaw: +s.yaw.toFixed(2), pitch: +s.pitch.toFixed(2), poke: +l.poke.toFixed(3), look: +l.look.toFixed(2), react: l.react && l.react.k, ...info() }; });
 await p.waitForTimeout(3000); console.log("run", JSON.stringify(await st()));
 await p.mouse.move(width * 0.85, height * 0.2); await p.waitForTimeout(1500); console.log("look", JSON.stringify(await st())); await p.screenshot({ path: out + "-look.png" });
 await p.mouse.move(width * 0.5, height * 0.72); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(150); console.log("poke", JSON.stringify(await st())); await p.screenshot({ path: out + "-poke.png" });

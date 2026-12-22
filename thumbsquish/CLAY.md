@@ -34,10 +34,8 @@ Notes from people who do this well, set against our first model. Based on projec
 
 ## Texture: made by code or from photos?
 
-**Mostly code, plus one small image of real fingerprints.**
+**All code.** We looked for free photos too, but the fingerprints we now grow ourselves have real loops, splits, endings and skin creases, and they belong to nobody.
 
-- **By code:** lumps, planes, grain, cracks, colour variation. It adds nothing to the download, never visibly repeats if we vary it, and keeps its size when he stretches.
-- **From photos:** only the few hero fingerprints. Our coded ones look like ripples in sand. Real ridges split, end and wobble in ways that are hard to fake.
-- **Budget:** one 512 px greyscale sheet with 6 to 8 prints, under about 150 KB, shared by every creature.
-- **Sources:** openly licensed (CC0 or public domain) only, licence noted beside the file. No forensic or biometric databases, and ridges are warped so no print matches a real person.
-- **Avoid:** a full photo texture set per creature. That is what makes games heavy, and photos carry baked-in lighting that fights ours.
+- **Made in the browser at load:** lumps, grain, cracks, colour variation. They add almost nothing to the download, and keep their size when he stretches.
+- **Grown ahead of time:** one 512 px sheet of eight fingerprints, 70 KB, that every creature can share (`bake/prints.mjs`).
+- **Avoid:** a photo texture set per creature. It makes games heavy, and photos carry baked-in lighting that fights ours.
