@@ -3,8 +3,8 @@
 import { writeFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import * as R from "../src/rigdef.js";
-const { add, sub, mul, dot, len, unit, cross, clamp, sstep, I, EYES, ARMS, TAIL, TEETH, TONGUE, MR, MW, MX } = R;
-const H = +(process.argv[2] || 0.0445);
+const { add, sub, mul, dot, len, unit, cross, clamp, sstep, I, EYES, ARMS, TAIL, TEETH, TONGUE, MR, MW, MX, smin, smax, ell, pear } = R;
+const H = +(process.argv[2] || 0.0446);
 
 // ---------------------------------------------------------------- noise and SDF kit
 const hash = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 506952113); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -14,19 +14,10 @@ function noise(x, y, z) {
 	return L(L(L(c(0, 0, 0), c(1, 0, 0), u), L(c(0, 1, 0), c(1, 1, 0), u), v), L(L(c(0, 0, 1), c(1, 0, 1), u), L(c(0, 1, 1), c(1, 1, 1), u), v), w) * 2 - 1;
 }
 let seed = 7; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * h * k / 6; };
-const smax = (a, b, k) => -smin(-a, -b, k);
-const ell = (p, c, r) => { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2], k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r[0], y / r[1], z / r[2]); return k0 < 1e-6 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1; };
 /** A sausage along a segment, radius by a function of the distance along it, with round ends. */
 const rod = (p, a, dir, l, rf) => { const d = sub(p, a), t = clamp(dot(d, dir), 0, l); return Math.hypot(d[0] - dir[0] * t, d[1] - dir[1] * t, d[2] - dir[2] * t) - rf(t); };
 
 // ---------------------------------------------------------------- the body
-const pear = (p) => {
-	let d = ell(p, [0.0, 0.87, -0.04], [1.72, 1.1, 1.52]);
-	d = smin(d, ell(p, [-0.02, 1.95, 0.02], [1.33, 1.2, 1.2]), 0.7);
-	d = smin(d, ell(p, [0, 2.1, 0.32], [1.14, 0.7, 0.93]), 0.5); // the muzzle
-	return smax(d, 0.0 - p[1], 0.34); // sat flat on the table
-};
 /** Signed distance to the mouth's outline on the unrolled face (< 0 inside), from a polyline of it. */
 const OUT = [];
 for (let i = 0; i <= 40; i++) { const u = -1 + i / 20; OUT.push([u * MW, R.lipTop(u)]); }
@@ -44,14 +35,15 @@ const mouth2 = (p) => outline(Math.atan2(p[0], p[2]) * MR - MX, p[1]) - 0.035; /
 const CAV = 0.5;
 const maw = (p, base) => smin(Math.max(ell(p, [0, 2.06, 0.55], [0.8, 0.44, 0.5]), base + 0.2), rod(p, [0, 2.12, 0.25], unit([0, -0.55, -0.8]), 0.75, (t) => 0.27 - 0.1 * t), 0.16);
 const GUMS = TEETH.map((t) => ({ t, c: add(t.c, add(mul(t.y, (t.top ? 0.9 : -0.9) * t.half[1]), mul(t.z, -0.1))) })), gum = (p, g) => { const v = sub(p, g.c); return ell([dot(v, g.t.x), dot(v, g.t.y), dot(v, g.t.z)], [0, 0, 0], [g.t.half[0] * 1.2, 0.1, g.t.half[2] * 1.15]); };
-const tongueSDF = (p) => {
+const tongueSDF = (p) => { // a fat roll with a round end, dented by thumbs, creased down the middle above and below (in a scream it is the underside that shows)
 	const x = p[0], y = p[1] - TONGUE.root[1], z = p[2] - TONGUE.root[2];
-	let d = smin(ell([x, y, z], [0, 0, 0.36], [0.33, 0.125, 0.46]), ell([x, y, z], [0, 0.01, 0.62], [0.31, 0.135, 0.25]), 0.1);
-	d += 0.05 * Math.exp(-(((x - 0.02 * Math.sin(z * 7)) / 0.045) ** 2)) * sstep(0.02, 0.08, y) * sstep(0.84, 0.66, z); // the crease down its middle
-	return d + 0.02 * noise(x * 4 + 3, y * 4, z * 4);
+	let d = smin(ell([x, y, z], [0, 0, 0.28], [0.25, 0.17, 0.4]), ell([x, y, z], [0, 0, 0.6], [0.31, 0.2, 0.25]), 0.14);
+	d += 0.11 * Math.exp(-(((x - 0.025 * Math.sin(z * 7)) / 0.06) ** 2)) * sstep(0.02, 0.1, Math.abs(y)) * sstep(0.86, 0.7, z);
+	for (const [a, b, c] of [[0.16, 0.5, 1], [-0.17, 0.66, 1], [-0.13, 0.3, 0.8], [0.17, 0.72, -1], [-0.15, 0.48, -1]]) d += 0.04 * Math.abs(c) * Math.exp(-(((x - a) / 0.1) ** 2 + ((z - b) / 0.11) ** 2)) * sstep(0, 0.08, y * Math.sign(c));
+	return d + 0.012 * noise(x * 4 + 3, y * 4, z * 4);
 };
 const armR = (t) => R.table([[0, 0.3], [0.5, 0.325], [0.95, 0.34], [1.4, 0.315], [1.86, 0.27], [2.12, 0.25]], t);
-const SR = EYES.map((e) => { const L = e.chain.len; return (t) => e.rs * (0.93 + 0.5 * (1 - sstep(0, 0.6, t)) + 0.32 * sstep(L - e.R - 0.42, L - e.R + 0.1, t)); });
+const SR = EYES.map((e, i) => { const L = e.chain.len; return (t) => e.rs * (0.95 + (i ? 0.34 : 0.1) * (1 - sstep(0, 0.42, t)) + 0.32 * sstep(L - e.R - 0.42, L - e.R + 0.1, t)); });
 function bodySDF(p) {
 	const face = p[2] > 0.2 && p[1] > 1.2 && p[1] < 3.2 && Math.abs(p[0]) < 1.9;
 	const base = pear(p);
@@ -67,7 +59,7 @@ function bodySDF(p) {
 	}
 	if (p[2] > -0.8 && p[2] < 1.3 && p[1] > 1.1 && p[1] < 2.9 && Math.abs(p[0]) < 1.1) d = smax(d, -maw(p, base), 0.07); // behind the lips it opens out, then runs down his throat
 	for (const g of GUMS) if (len(sub(p, g.c)) < 0.7) d = smin(d, gum(p, g), 0.07);
-	for (let i = 0; i < 3; i++) { const e = EYES[i]; d = smin(d, rod(p, e.root, e.chain.dir, e.chain.len - e.R * 0.7, SR[i]), 0.26); }
+	for (let i = 0; i < 3; i++) { const e = EYES[i]; d = smin(d, rod(p, e.root, e.chain.dir, e.chain.len - e.R * 0.7, SR[i]), 0.17); }
 	d = smin(d, rod(p, TAIL.root, TAIL.dir, TAIL.len - 0.07, (t) => R.tailR(t - TAIL.base)) + 0.012 * noise(p[0] * 2.5, p[1] * 2.5, p[2] * 2.5 + 40), 0.12);
 	for (const a of ARMS) {
 		const v = sub(p, a.root), ax = dot(v, a.dir); if (ax < -0.8) continue;
@@ -160,7 +152,7 @@ function press(m, size, amount, cap = 0.05) {
 	const { P, N } = m, order = P.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
 	const G = 0.25, grid = new Map(), key = (a, b, c) => ((a + 64) * 128 + b + 64) * 128 + c + 64, fl = (p) => p.map((v) => Math.floor(v / G)); let n = 0;
 	const near = (p, r, fn) => { const k = Math.ceil(r / G), [a, b, c] = fl(p); for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) for (let l = -k; l <= k; l++) { const A = grid.get(key(a + i, b + j, c + l)); if (A) for (const s of A) if (fn(s) === false) return false; } return true; };
-	for (const i of order) { const p = P[i], r = size(p) * (0.52 + 1.4 * rnd() ** 1.7);
+	for (const i of order) { const p = P[i], r = size(p) * (0.5 + 1.4 * rnd() ** 1.7);
 		if (!near(p, r, (s) => dot(s.n, N[i]) < 0.2 || len(sub(s.p, p)) > Math.min(r, s.r))) continue;
 		const s = { p, n: unit(add(N[i], mul([rnd() - 0.5, rnd() - 0.5, rnd() - 0.5], 0.24))), r, o: (rnd() - 0.55) * 0.05 * r, bowl: m.kind === 0 ? 0.1 + 0.26 * rnd() : 0.05 + 0.12 * rnd() }, k = key(...fl(p)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s); n++; }
 	const nb = P.map(() => []); for (const t of m.T) for (let e = 0; e < 3; e++) nb[t[e]].push(t[(e + 1) % 3]);
@@ -179,6 +171,40 @@ function press(m, size, amount, cap = 0.05) {
 	blur(D, 0.18, 1);
 	for (let i = 0; i < P.length; i++) P[i] = add(P[i], mul(N[i], D[i]));
 	return n;
+}
+
+/** Firm the presses into planes: face normals gather with those that nearly agree and stand off from those that don't, then the skin is moved to fit. */
+function plane(m, rounds, sig, keep = () => 1) {
+	const O = [...m.P];
+	const { P, T } = m, F = P.map(() => []); T.forEach((t, f) => t.forEach((v) => F[v].push(f)));
+	const nb = T.map((t) => [...new Set([...F[t[0]], ...F[t[1]], ...F[t[2]]])]);
+	const mid = () => T.map((t) => mul(add(add(P[t[0]], P[t[1]]), P[t[2]]), 1 / 3)), raw = () => T.map((t) => cross(sub(P[t[1]], P[t[0]]), sub(P[t[2]], P[t[0]])));
+	for (let r = 0; r < rounds; r++) {
+		const R0 = raw(), A = R0.map(len); let N = R0.map(unit);
+		for (let k = 0; k < 6; k++) N = N.map((n, f) => { let s = [0, 0, 0]; for (const g of nb[f]) { const w = A[g] * Math.exp((dot(n, N[g]) - 1) / (sig * sig)); s = add(s, mul(N[g], w)); } return unit(s); });
+		for (let k = 0; k < 8; k++) { const C = mid(); for (let i = 0; i < P.length; i++) { let v = [0, 0, 0]; for (const f of F[i]) v = add(v, mul(N[f], dot(N[f], sub(C[f], P[i])))); if (F[i].length) P[i] = add(P[i], mul(v, 0.7 / F[i].length)); } }
+	}
+	for (let i = 0; i < P.length; i++) P[i] = add(O[i], mul(sub(P[i], O[i]), keep(O[i])));
+}
+
+/** Ease out the spikes a press leaves in a tight crease (an armpit): wherever two faces fold back on each other, the skin round them relaxes. */
+function unfold(m) {
+	const { P, T } = m, nb = P.map(() => []), E = new Map(); let seen = 0;
+	T.forEach((t, f) => { for (let e = 0; e < 3; e++) { const a = t[e], b = t[(e + 1) % 3], k = Math.min(a, b) * 1e6 + Math.max(a, b); nb[a].push(b); if (E.has(k)) E.get(k).push(f); else E.set(k, [f]); } });
+	for (let it = 0; it < 24; it++) {
+		const F = T.map((t) => unit(cross(sub(P[t[1]], P[t[0]]), sub(P[t[2]], P[t[0]])))), hot = new Set();
+		for (const [f, g] of E.values()) if (g !== undefined && dot(F[f], F[g]) < 0.1) for (const i of [...T[f], ...T[g]]) hot.add(i);
+		if (!it) seen = hot.size; if (!hot.size) break;
+		for (const i of [...hot]) for (const j of nb[i]) hot.add(j);
+		const Q = [...hot].map((i) => { let c = [0, 0, 0]; for (const j of nb[i]) c = add(c, P[j]); return [i, R.mix3(P[i], mul(c, 1 / nb[i].length), 0.5)]; }); for (const [i, q] of Q) P[i] = q;
+	}
+	return seen;
+}
+
+/** Straighten a crease that the triangles cross in a zigzag, without filling it in (smooth, then swell back). where(p): how much, 0..1. */
+function comb(m, where, rounds) {
+	const { P, T } = m, nb = new Map(), W = P.map((p) => where(p)); for (const t of T) for (let e = 0; e < 3; e++) if (W[t[e]] > 0.02) { if (!nb.has(t[e])) nb.set(t[e], new Set()); nb.get(t[e]).add(t[(e + 1) % 3]).add(t[(e + 2) % 3]); }
+	for (let it = 0; it < rounds * 2; it++) for (const [i, q] of [...nb].map(([i, s]) => { let c = [0, 0, 0]; for (const j of s) c = add(c, P[j]); return [i, R.mix3(P[i], mul(c, 1 / s.size), W[i] * (it % 2 ? -0.52 : 0.5))]; })) P[i] = q;
 }
 
 // ---------------------------------------------------------------- spots, found by looking through the reference's camera
@@ -219,7 +245,7 @@ EYES.forEach((e, i) => {
 });
 TEETH.forEach((t, i) => part("tooth" + i, toothSDF(t, i), ...box(t.c, 0.45), H * 0.55, { kind: 4, cols: [2, 2, 2], bone: t.bone }));
 
-part("tongue", tongueSDF, [-0.45, TONGUE.root[1] - 0.25, TONGUE.root[2] - 0.2], [0.45, TONGUE.root[1] + 0.25, TONGUE.root[2] + 1], H, { kind: 5, cols: [5, 5, 5], bone: -2 });
+part("tongue", tongueSDF, [-0.45, TONGUE.root[1] - 0.3, TONGUE.root[2] - 0.25], [0.45, TONGUE.root[1] + 0.3, TONGUE.root[2] + 1], H, { kind: 5, cols: [5, 5, 5], bone: -2 });
 
 // inlay distances on the smooth surface, then occlusion, then the presses
 const cups = EYES.map(cupSDF);
@@ -250,11 +276,13 @@ const sizeBody = (p) => {
 	return p[2] > 0.3 && p[1] > 1.5 && p[1] < 2.8 ? 0.28 : 0.38;
 };
 for (const m of parts) {
-	const amt = { 0: (p) => { const r = redD(p); { const [x, l] = limbAx(TAIL.chain, p); if (l < 0.6 && x > 0.4) return 1.05; } for (const a of ARMS) { const [x, l] = limbAx(a.chain, p); if (l < 0.5 && x > 0.3 && x <= 1.6) return 1.25; if (l < 0.9 && x > 1.6) return 1.1 - 0.55 * sstep(1.7, 2.2, x); } return r < 0.05 ? 0.5 : mouth2(p) < 0.2 && p[2] > 0.4 && pear(p) > -0.3 ? 0.95 : 1.6; }, 1: () => 0.9, 2: (p) => { const e = EYES.find((e) => len(sub(p, e.ball)) < e.rb * 1.2), v = unit(sub(p, e.ball)), a = Math.acos(clamp(dot(v, e.face), -1, 1)); return 1.25 * sstep(e.pr * 0.9, e.pr * 1.5, a) + 0.12; }, 3: () => 0.4, 4: () => 0.3, 5: () => 1.1 }[m.kind];
+	const amt = { 0: (p) => { const r = redD(p); { const [x, l] = limbAx(TAIL.chain, p); if (l < 0.6 && x > 0.4) return 1; } for (const a of ARMS) { const [x, l] = limbAx(a.chain, p); if (l < 0.5 && x > 0.3 && x <= 1.6) return 1; if (l < 0.9 && x > 1.6) return 1 - 0.8 * sstep(1.75, 2.1, x); } return r < 0.05 ? 0.25 : mouth2(p) < 0.2 && p[2] > 0.4 && pear(p) > -0.3 ? 0.9 : 1.2; }, 1: () => 1, 2: (p) => { const e = EYES.find((e) => len(sub(p, e.ball)) < e.rb * 1.2), v = unit(sub(p, e.ball)), a = Math.acos(clamp(dot(v, e.face), -1, 1)); return 1.1 * sstep(e.pr * 0.9, e.pr * 1.4, a) + 0.08; }, 3: () => 0.4, 4: () => 0.3, 5: () => 0.6 }[m.kind];
 	const n = press(m, m.kind === 0 ? sizeBody : m.kind === 2 ? () => 0.24 : m.kind === 4 ? () => 0.2 : () => 0.25, amt, m.kind === 3 ? 0.01 : 0.085);
+	if (m.kind < 3) plane(m, 2, 0.13, m.kind === 0 ? (p) => { let k = 1 - 0.8 * sstep(0.06, -0.04, redD(p)); for (const a of ARMS) { const [x, l] = limbAx(a.chain, p); if (l < 0.95) k = Math.min(k, 1 - sstep(1.8, 2.1, x)); } return k; } : undefined); // fingers stay round and fat, the throat stays calm
 	// the seam where two clays meet: a hair of a groove
 	if (m.kind === 0) for (let i = 0; i < m.P.length; i++) m.P[i] = add(m.P[i], mul(m.N[i], -0.014 * Math.exp(-((m.dB[i] / 0.035) ** 2))));
-	log("press", m.name, n, "facets");
+	if (m.kind === 0) comb(m, (p) => (p[2] > 0.3 ? Math.exp(-(((mouth2(p) - 0.31) / 0.1) ** 2)) * sstep(2.15, 1.9, p[1]) * sstep(1.2, 0.95, Math.abs(p[0])) : 0), 12); // the crease under his lip, which the take draws out long
+	log("press", m.name, n, "facets", unfold(m), "folded");
 }
 
 // ---------------------------------------------------------------- pack (see src/load.js for the reader)
