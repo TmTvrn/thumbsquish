@@ -1,0 +1,10 @@
+# Thumbsquish: real-time character test
+
+A three.js model with a 15-second acting loop, on twos like stop motion. Open `dist/index.html`: it is one file and loads nothing else.
+
+- Drag turns him, tap pokes him, his eyes follow the pointer. Buttons: Pause, On twos / Smooth, Spin.
+- `?t=6.5&still=1` renders one frame; `&match=1` is the reference view; `?webgpu` tries WebGPU (not yet seen running live).
+- `bake/sculpt.mjs` sculpts the mesh into `src/thumbsquish.bin`. `npm i && node build.mjs` builds the page.
+- `shots/` holds the current look. The reference is `art/thumbsquish/reference/thumbsquish.jpg`.
+
+Not measured yet: frame rate on a real graphics card or phone.
