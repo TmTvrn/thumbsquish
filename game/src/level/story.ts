@@ -46,7 +46,7 @@ function hoist(w: World, tale: Tale, dt: number) {
 /** What he gets to see for having looked: from the very back and very high, all of it. And where the weight inside has its effect. */
 function view(w: World, tale: Tale) {
   if (tale.scene || w.shot) return; const h = w.hero;
-  if (w.events.some((e) => e.type === 'print' && e.id === 'print-view')) track(tale, (function* () { yield 4.4; if (w.hero.y > 22) yield* glance(w, { shell: 'out', u: w.hero.u, y: 15 }, 40, 3.2, 1.2); })()); // after the drawing has had its time
+  if (w.events.some((e) => e.type === 'print' && e.id === 'print-view')) track(tale, (function* () { yield 6.8; if (w.hero.y > 21) yield* glance(w, { shell: 'out', u: w.hero.u, y: 15 }, 40, 3.2, 1.2); })()); // after the drawing has had its time
   if (w.flags.shade && h.shell === 'in' && once(tale, 'shade')) { const d = w.level.doors.find((x) => x.id === 'window2')!; track(tale, glance(w, { ...d.b, y: d.b.y + 0.8 }, 6, 1.3, 3)); }
 }
 
@@ -136,5 +136,5 @@ function* morning(w: World, tale: Tale): Scene {
   t.data.mode = 'pass'; cue(w, 'thumb', { ...t, y: y + 3 }); yield* tween(1.4, (k) => put(mix(1.5, 4.6, k), 0.46 * k)); yield 0.8; yield* tween(1.0, (k) => put(mix(4.6, 7.8, k), 0.46)); yield 0.95; // not the vase. Not the bowl
   yield* tween(1.1, (k) => put(mix(7.8, h.u, k), 0.46 - 0.05 * Math.sin(k * Math.PI))); t.data.mode = 'stop'; shot(w, { shell: 'shelf', u: h.u + 0.1, y: y + 0.9 }, 3.1, { rate: 1.6 }); yield 1.5;
   act(w, 'thumb'); yield { dur: 0.7, f: (k) => put(h.u, 0.46 + 0.04 * k) }; t.data.mode = 'down'; shot(w, { shell: 'shelf', u: h.u, y: y + 0.66 }, 2.1, { rate: 1.1 }); yield* tween(1.9, (k) => put(h.u, 0.5 + 0.5 * k)); act(w, 'squished'); bump(w, 'squash', h, 0.5); cue(w, 'squish'); yield 0.15; // it fits
-  t.data.mode = 'up'; shot(w, { shell: 'shelf', u: h.u, y: y + 0.42 }, 1.6, { rate: 1.1 }); yield* tween(1.5, (k) => put(h.u, 1 - k)); yield 1.7; shot(w, { shell: 'shelf', u: h.u, y: y + 0.86 }, 2.6, { rate: 1.6 }); yield 0.8; act(w, 'cheer'); w.flags.end = 1; cue(w, 'end'); yield { until: () => false }; // he stays there, grinning
+  t.data.mode = 'up'; shot(w, { shell: 'shelf', u: h.u, y: y + 0.42 }, 1.6, { rate: 1.1 }); yield* tween(1.5, (k) => put(h.u, 1 - k)); yield 3.6; shot(w, { shell: 'shelf', u: h.u, y: y + 0.86 }, 2.6, { rate: 1.6 }); yield 0.8; act(w, 'cheer'); w.flags.end = 1; cue(w, 'end'); yield { until: () => false }; // his eyes find the child and shine 4 s after the squash: nothing moves until that has been seen. He stays there, grinning
 }
