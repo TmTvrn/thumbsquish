@@ -16,8 +16,8 @@ const outWall = { id: 'out', side: 1 as const, profile: [[-1, 4.4], [0, 4.0], [1
 const inWall = { id: 'in', side: -1 as const, profile: [[1, 3.2], [5, 4.2], [10.5, 5.1], [14, 5.1], [18, 4.4], [25, 3.6]] as [number, number][] };
 const o = kit(outWall), n = kit(inWall);
 
-/** Where the two collars of the neck are open. */
-const BITE = [2.75, 5.65];
+/** Where the upper collar is open, and where the way up the inside comes out above the lower one. */
+const BITE = 5.65, OUT = 2.4;
 
 const out: Shell = {
   ...outWall, clay: 'firm', floor: -3, top: [25, 44],
@@ -47,8 +47,8 @@ const out: Shell = {
   blocks: [
     o.block('rib', DOOR, 2.3, 3.2, 0.5, 2.9, 'fired', 'rib'), // go under it, or over it
     o.block('brick', DRY, -1.9, 0.0, 0.44, 1.35, 'fired', 'brick'),
-    // the neck: two collars of hard clay, each with one bite out of it, on opposite sides. Wind up to the bite; miss it and you are only one storey down
-    { id: 'collarA', u0: BITE[0] + 0.23 - TAU, u1: BITE[0] - 0.23, y0: 17.8, y1: 18.2, depth: 1.05, clay: 'fired', look: 'collar' }, { id: 'collarB', u0: BITE[1] + 0.25 - TAU, u1: BITE[1] - 0.25, y0: 21.3, y1: 21.7, depth: 1.05, clay: 'fired', look: 'collar' },
+    // the neck. The first collar is whole: the only way past it is inside, where she is. The second has one bite out of it, half a turn from where he comes out
+    ...[0, 1].map((k) => ({ id: `collarA${k}`, u0: k * Math.PI, u1: (k + 1) * Math.PI, y0: 17.8, y1: 18.2, depth: 1.05, clay: 'fired' as const, look: 'collar' })), { id: 'collarB', u0: BITE + 0.25 - TAU, u1: BITE - 0.25, y0: 21.3, y1: 21.7, depth: 1.05, clay: 'fired', look: 'collar' },
     o.block('t1', 4.2, -0.4, 0.4, 18.2, 19.2, 'fired', 'shard', 0.9), o.block('t2', 1.2, -0.35, 0.35, 18.2, 20.1, 'fired', 'shard', 0.9), o.block('t3', 4.4, -0.4, 0.4, 21.7, 22.8, 'fired', 'shard', 0.9),
   ],
   bands: [
@@ -63,6 +63,7 @@ const inn: Shell = {
     n.arc('i0', 0, TAU, 2.4, 2.4, 'wet', { depth: 1.7 }),
     n.arc('i1', 0.75, 1.45, 4.2), n.arc('i2', 1.85, 2.6, 5.9), n.arc('i3', 0.85, 1.5, 7.6),
     n.arc('i5', -0.42, 0.42, 9.4, 9.4, 'firm', { depth: 1.4 }), n.arc('i6', 0.82, 1.55, 10.6), n.arc('i7', 2.0, 2.75, 11.8), n.arc('i8', 3.15, 3.95, 13.0, 13.0, 'firm', { depth: 1.3 }), n.arc('i9', 4.35, 5.1, 14.2), n.arc('i10', 5.55, 6.6, 15.2, 15.2, 'firm', { depth: 1.35 }),
+    n.arc('k1', 0.75, 1.3, 16.5), n.arc('k2', 1.8, 2.3, 17.8), n.arc('k3', 2.85, 3.25, 19.0, 19.0, 'fired', { look: 'shard' }), n.arc('k4', TAU - OUT - 0.3, TAU - OUT + 0.45, 18.2, 18.2, 'firm', { depth: 1.35 }), // on up inside the neck
     n.arc('i11', -1.55, -0.95, 12.2, 12.2, 'fired', { look: 'shard' }), // seen from the way in, too high to jump to
     n.arc('i12', -2.75, -2.1, 8.0), n.arc('i13', -1.7, -1.0, 9.0), n.arc('i14', -1.05, -0.38, 6.5),
   ],
@@ -85,6 +86,7 @@ const things: ThingDef[] = [
   { id: 'hint-step', kind: 'hint', art: 'step', ...o.at(DOOR, 0.9, 4.5) },
   { id: 'hint-spring', kind: 'hint', art: 'spring', ...o.at(DRY, 1.9, 13.6) },
   { id: 'hint-up', kind: 'hint', art: 'up', ...o.at(DOOR, -1.2, 10.4) },
+  { id: 'hint-up2', kind: 'hint', art: 'up', ...o.at(DOOR, -2.9, 16.3) },
   { id: 'hint-flat', kind: 'hint', art: 'flat', ...o.at(HANDLE, -2.4, 10.5) },
   { id: 'hint-small', kind: 'hint', art: 'small', ...o.at(DRY, -3.8, 6.6) },
   { id: 'hint-weight', kind: 'hint', art: 'weight', ...o.at(SLIP, -3.0, 9.4) },
@@ -99,7 +101,7 @@ const things: ThingDef[] = [
   { id: 'goats2', kind: 'frieze', art: 'goat', frames: 5, span: 1.6, ...o.at(DOOR, 3.4, 16.6) },
   // ---- doors and checkpoints
   { id: 'check-pan', kind: 'check', ...o.at(DOOR, -0.2, 0) }, { id: 'check-porch', kind: 'check', ...o.at(DOOR, 0.9, 9.4) }, { id: 'check-in', kind: 'check', ...n.at(0, 1.0, 9.4) }, { id: 'check-in2', kind: 'check', ...n.at(3.55, 0, 13.0) },
-  { id: 'check-shoulder', kind: 'check', ...o.at(DOOR, 0, 15.2) }, { id: 'check-shoulder2', kind: 'check', ...o.at(DRY, 0, 15.2) }, { id: 'check-neck', kind: 'check', ...o.at(BITE[0], 1.9, 18.2) }, { id: 'check-neck2', kind: 'check', ...o.at(BITE[1], 1.9, 21.7) },
+  { id: 'check-shoulder', kind: 'check', ...o.at(DOOR, 0, 15.2) }, { id: 'check-shoulder2', kind: 'check', ...o.at(DRY, 0, 15.2) }, { id: 'check-neck', kind: 'check', ...o.at(OUT, 0.8, 18.2) }, { id: 'check-neck2', kind: 'check', ...o.at(BITE, 1.9, 21.7) },
   // ---- HANDLE: the plate that lifts the way up
   { id: 'plate1', kind: 'plate', ...o.at(HANDLE, 0.8, 0), need: 1, flag: 'lift', w: 1.8 }, { id: 'lifter', kind: 'mover', ...o.at(HANDLE, 3.4, 0), group: 'lift', flag: 'lift', dy: 5.1 },
   // ---- DRY: the shards on the pan, which Crust puts to use
@@ -134,7 +136,7 @@ const things: ThingDef[] = [
 
 export const pot: Level = {
   id: 'pot', name: 'The Unfinished Pot', start: o.at(DOOR, -0.2, 0.02), shells: { out, in: inn, shelf, floor },
-  doors: [{ id: 'hole', a: o.at(DOOR, 0, 9.4), b: n.at(0, 0, 9.4), r: 0.8 }, { id: 'window', a: o.at(DOOR, -1.6, 15.2), b: n.at(6.2, 0, 15.2), r: 0.8 }, { id: 'mouth', a: { shell: 'out', u: 0.9, y: 25 }, b: { shell: 'in', u: 1.1, y: 8.6 }, r: 0.8, flag: 'mouth' }],
+  doors: [{ id: 'hole', a: o.at(DOOR, 0, 9.4), b: n.at(0, 0, 9.4), r: 0.8 }, { id: 'window', a: o.at(DOOR, -1.6, 15.2), b: n.at(6.2, 0, 15.2), r: 0.8 }, { id: 'window2', a: o.at(OUT, 0, 18.2), b: n.at(TAU - OUT, 0, 18.2), r: 0.8 }, { id: 'mouth', a: { shell: 'out', u: 0.9, y: 25 }, b: { shell: 'in', u: 1.1, y: 8.6 }, r: 0.8, flag: 'mouth' }],
   things,
   zones: [
     { id: 'inside', shell: 'in', u0: 0, u1: TAU, y0: 0, y1: 26, music: 'inside', mood: 0.8 },
