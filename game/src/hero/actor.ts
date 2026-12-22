@@ -155,7 +155,7 @@ export function createActor() {
     const h = w.hero, f = Math.sign(h.vx) || h.face, t = S.clock; S.haul += (Math.abs(h.vx) * dt) / 2.6; const c = S.haul, C = (K, d = 0) => cyc(HAUL[K], c - d);
     G.yaw = f * 0.58; G.sy = C('sy') * 0.95; G.side = f * C('tx'); G.belly = 0.14; G.chest = 0.08; G.str = 0.1; G.strA = f * 0.5; G.y = 0;
     for (const j of [0, 1]) { const d = j === (f > 0 ? 1 : 0) ? 0 : 0.5, g = clamp(1.4 - C('hy', d) * 0.5, 0, 1); pin(j, f * C('hx', d), Math.max(0.27, C('hy', d)), C('hz', d) - 0.2, [f * 0.6, mix(0.4, -0.7, g), 0.2], [-f * 0.6, -0.6, -0.3]); fingers(j, FIST.map((q) => q * (0.3 + 0.7 * g)), 0.1); }
-    stalks({ len: [0.92, 1.05, 0.95], fz: [-0.14, 0, 0.1].map((z, i) => z - f * (0.3 + 0.16 * Math.sin(c * 2 * TAU - i))), fx: 0.05 }); allGaze(f * 0.6, 0.2); const e = Math.floor(t * 1.4) % 3; lids([40, 56, 40].map((u, i) => (i === e ? -4 : u)), [40, 50, 40].map((u, i) => (i === e ? 4 : u)), -0.9); eyes({ pupil: -0.3, ball: 1.12 });
+    stalks({ len: [0.92, 1.05, 0.95], fz: [-0.14, 0, 0.1].map((z, i) => z - f * (0.3 + 0.16 * Math.sin(c * 2 * TAU - i))), fx: 0.05 }); allGaze(f * 0.6, 0.2); const e = Math.floor(t * 1.4) % 3; lids([40, 56, 40].map((u, i) => (i === e && i !== 1 ? -4 : u)), [40, 50, 40].map((u, i) => (i === e && i !== 1 ? 4 : u)), -0.9); eyes({ pupil: -0.3, ball: 1.12 });
     mouth(M.fret); mouth(M.bite, 0.75); G.curl = 1.12; G.wag = f > 0 ? 0.5 : -0.2; G.tailUp = 0.2; shake(t, 0.9);
   }
   function hurting(w) {

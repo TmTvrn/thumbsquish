@@ -10,8 +10,8 @@ export const qId = [0, 0, 0, 1];
 export const qMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 export const qAxis = (ax, a) => { const s = Math.sin(a / 2); return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(a / 2)]; };
 export const qInv = (q) => [-q[0], -q[1], -q[2], q[3]];
-export const qRot = (q, v) => { const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; };
-export const qNorm = (q) => { const l = Math.hypot(...q) || 1; return q.map((v) => v / l); };
+export const qRot = (q, v) => { const x = q[0], y = q[1], z = q[2], w = q[3], tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; };
+export const qNorm = (q) => { const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
 export const qSlerp = (a, b, t) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const s = d < 0 ? -1 : 1; d = Math.min(1, d * s); if (d > 0.9995) return qNorm(a.map((v, i) => v + (b[i] * s - v) * t)); const o = Math.acos(d), so = Math.sin(o), x = Math.sin((1 - t) * o) / so, y = (s * Math.sin(t * o)) / so; return a.map((v, i) => v * x + b[i] * y); };
 /** The rotation taking unit vector a to unit vector b the short way. */
 export const qFromTo = (a, b) => { const d = dot(a, b); if (d < -0.9999) return qAxis(unit(cross(a, Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), Math.PI); const c = cross(a, b); return qNorm([c[0], c[1], c[2], 1 + d]); };
@@ -24,17 +24,22 @@ const M = new Float32Array(NB * 12); // rows of 3x4 matrices
 export const bones = M;
 /** bone i := T(pos) R(q) S(scale along axis `ax`, `rad` across it) T(-rest) */
 function setBone(i, rest, pos, q, axis, along, rad) {
-	const c = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => qRot(q, add(mul(e, rad), mul(axis, (along - rad) * dot(e, axis)))));
-	const o = i * 12;
-	for (let r = 0; r < 3; r++) { M[o + r * 4] = c[0][r]; M[o + r * 4 + 1] = c[1][r]; M[o + r * 4 + 2] = c[2][r]; M[o + r * 4 + 3] = pos[r] - (c[0][r] * rest[0] + c[1][r] * rest[1] + c[2][r] * rest[2]); }
+	// written out: this runs for every bone of every drawing
+	const o = i * 12, x = q[0], y = q[1], z = q[2], w = q[3], k = along - rad; let p0 = pos[0], p1 = pos[1], p2 = pos[2];
+	for (let e = 0; e < 3; e++) {
+		const f = k * axis[e], v0 = axis[0] * f + (e === 0 ? rad : 0), v1 = axis[1] * f + (e === 1 ? rad : 0), v2 = axis[2] * f + (e === 2 ? rad : 0), tx = 2 * (y * v2 - z * v1), ty = 2 * (z * v0 - x * v2), tz = 2 * (x * v1 - y * v0);
+		const c0 = v0 + w * tx + y * tz - z * ty, c1 = v1 + w * ty + z * tx - x * tz, c2 = v2 + w * tz + x * ty - y * tx, u = rest[e]; M[o + e] = c0; M[o + 4 + e] = c1; M[o + 8 + e] = c2; p0 -= c0 * u; p1 -= c1 * u; p2 -= c2 * u;
+	}
+	M[o + 3] = p0; M[o + 7] = p1; M[o + 11] = p2;
 }
-const applyM = (o, p) => [0, 1, 2].map((r) => M[o + r * 4] * p[0] + M[o + r * 4 + 1] * p[1] + M[o + r * 4 + 2] * p[2] + M[o + r * 4 + 3]);
+const applyR = (o, r, p) => M[o + r * 4] * p[0] + M[o + r * 4 + 1] * p[1] + M[o + r * 4 + 2] * p[2] + M[o + r * 4 + 3];
+const applyM = (o, p) => [applyR(o, 0, p), applyR(o, 1, p), applyR(o, 2, p)];
 /** Where the dome carries a rest point, and how it turns the things stuck there. */
 const FLAT = new Map(); let FL = 0; // FL: how flat he is in this pose
 function onBody(p, key = p) {
 	const W = D.chainWeights(SPINE, p[1] / SPINE.len, 1, []); let s = 0; const q = [0, 0, 0], X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0];
 	if (FL > 0) { let f = FLAT.get(key); if (!f) FLAT.set(key, (f = sub(flatRest(key).p, key))); p = add(p, mul(f, FL)); }
-	for (const [b, w] of W) { const o = b * 12, v = applyM(o, p); s += w; for (let r = 0; r < 3; r++) { q[r] += w * v[r]; X[r] += w * M[o + r * 4]; Y[r] += w * M[o + r * 4 + 1]; Z[r] += w * M[o + r * 4 + 2]; } }
+	for (const [b, w] of W) { const o = b * 12; s += w; for (let r = 0; r < 3; r++) { q[r] += w * applyR(o, r, p); X[r] += w * M[o + r * 4]; Y[r] += w * M[o + r * 4 + 1]; Z[r] += w * M[o + r * 4 + 2]; } }
 	const y = unit(Y), x = unit(sub(X, mul(y, dot(X, y))));
 	return { p: mul(q, 1 / s), q: qCols(x, y, cross(x, y)), X, Y, Z };
 }
@@ -42,7 +47,7 @@ function onBody(p, key = p) {
 /** A place on the rim of the pancake, carried along by the spine. */
 function onRim(az, a, out) {
 	const f = rim(az, a, out), W = D.chainWeights(SPINE, 0.2, 1, []); let s = 0; const p = [0, 0, 0];
-	for (const [b, w] of W) { const v = applyM(b * 12, f.p); s += w; for (let r = 0; r < 3; r++) p[r] += w * v[r]; }
+	for (const [b, w] of W) { s += w; for (let r = 0; r < 3; r++) p[r] += w * applyR(b * 12, r, f.p); }
 	const qb = onBody(LOW).q; return { p: mul(p, 1 / s), n: qRot(qb, f.n), t: qRot(qb, f.t) };
 }
 
