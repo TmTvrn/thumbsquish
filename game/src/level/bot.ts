@@ -17,7 +17,7 @@ type Think = Generator<Input, void, void>;
 const SMALL: Record<string, { on: string; size: number }> = { 'print-small': { on: 'i14', size: 3 }, 'print-low': { on: 'h4', size: 1 } };
 
 export function createBot(w: World, opt: BotOptions = {}) {
-  const nav = new Nav(w), bar = new Set(['rim']), log = opt.log ?? (() => {}); nav.bar = bar; const g = brain(); let done = false;
+  const nav = new Nav(w), bar = new Set(['rim', 'tread']), log = opt.log ?? (() => {}); nav.bar = bar; const g = brain(); let done = false;
   const sh = () => w.level.shells[w.hero.shell], units = (u: number) => delta(sh(), u, w.hero.u) * walkR(sh(), w.hero.y), busy = () => ['held', 'lost', 'door', 'hurt'].includes(w.hero.mode);
   const i = (o: Partial<Input> = {}): Input => ({ ...noInput(), ...o });
   const things = (kind: string) => w.things.filter((t) => t.def.kind === kind), wantsFriend = (t: Thing) => !t.on && (opt.friends ?? ['crust', 'cutout', 'slice']).includes(t.def.who!), wantsPrint = (t: Thing) => !t.on && (Array.isArray(opt.prints) ? opt.prints.includes(t.def.id) : opt.prints !== false);
