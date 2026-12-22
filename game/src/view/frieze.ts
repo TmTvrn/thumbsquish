@@ -1,6 +1,6 @@
 /** src/view/frieze.ts: drawings scratched into the wall that come alive as he runs past, hints, the count on heavy plates, and the thumbprints. (CAST's.) */
 import { TAU, clamp, damp, wrap, type Frame, type Shell, type Thing, type World } from '../types';
-import { delta, wallAngle, wallR } from '../geom';
+import { delta, wallAngle, wallR, wallTop } from '../geom';
 import type { Stage } from './stage';
 import { Book, Plate, SLIDE, ink, inTurn, type Drawing, type Ink } from '../cast/scratch';
 import { SCENES, type Now, type Scene } from '../cast/scenes';
@@ -14,10 +14,10 @@ import { FILMS, IDLE, ORDER, PRINT_Y, print, type Film } from '../cast/memories'
  * When he stops they walk on to the nearest place and are scratches again.
  * Every page of the flip-book is worked out once, a page at a time while he comes nearer, and kept: turning them costs next to nothing. What is out of sight is not touched.
  */
-const POSES = 12, MOMENTS = 24, QUIET = 3, SWELL = 1.2;
+const POSES = 12, MOMENTS = 24, QUIET = 3, SWELL = 1.2, TALLY = 1.35;
 interface Strip { t: Thing; s: Shell; a: number; sc: Scene; n: number; d: number; R: number; span: number; k: number; ring: boolean; pl: Plate; alive: number; at: number; built: number; lastU: number; seen: boolean; pages: Map<number, Ink>; behind: Map<number, Ink>; todo: number; now: Now; slot: number }
 interface HintAt { t: Thing; s: Shell; a: number; half: number; h: Hint; pages: Ink[]; steps: number; pl: Plate; built: number; near: boolean; t0: number }
-interface PrintAt { t: Thing; s: Shell; a: number; k: number; pl: Plate; built: number; since: number; film: Film; mark: Ink; mid: Ink | null; big: Ink | null; pages: Map<number, Ink>; wide: number }
+interface PrintAt { t: Thing; s: Shell; a: number; k: number; pl: Plate; built: number; since: number; film: Film; mark: Ink; mid: Ink | null; big: Ink | null; pages: Map<number, Ink>; wide: number; /** drawn the other way round, if there is something in front of the wall on her side */ flip: boolean }
 interface Count { t: Thing; s: Shell; a: number; pl: Plate; need: number; load: number; built: number; pop: number; pages: Map<number, Ink> }
 
 export function createFriezes(stage: Stage, w: World) {
@@ -31,13 +31,15 @@ export function createFriezes(stage: Stage, w: World) {
     } else if (def.kind === 'hint') {
       const art = HINTS[def.art ?? 'run'] ? def.art ?? 'run' : 'run', h = HINTS[art], k = def.s ?? 1, W = h.w * k + 0.5, key = `${art}${k}`; let pages = shared.get(key); if (!pages) shared.set(key, (pages = []));
       hints.push({ t, s, a, half: W / 2 / rad(s, t.y), h, pages, steps: Math.max(2, Math.round(h.time * 12)), pl: new Plate(book(s), s, t.u, t.y, W / 2, h.h * k + 0.3), built: -2, near: false, t0: 0 }); taken.push({ t, x0: -W / 2, x1: W / 2, y0: -0.3, y1: h.h * k });
-    } else if (def.kind === 'print') { const art = def.art && FILMS[def.art] ? def.art : ORDER[nth % ORDER.length], k = def.s ?? 1; nth++; prints.push({ t, s, a, k, pl: new Plate(book(s), s, t.u, t.y + PRINT_Y, 2.8 * k, 2.4 * k), built: -2, since: t.on >= 1 ? 99 : 0, film: FILMS[art], mark: ink(print(), k), mid: null, big: null, pages: new Map(), wide: 5 * k }); }
+    } else if (def.kind === 'print') { const art = def.art && FILMS[def.art] ? def.art : ORDER[nth % ORDER.length], free = s.flat || s.side < 0 ? 9 : wallTop(s, 0) - 0.75 - t.y, k = Math.min(def.s ?? 1, Math.max(0.55, free / 2.4)), film = FILMS[art], side = film.side ?? 1; nth++;
+      const shut = (x: number) => { const R = rad(s, t.y), y = t.y + 0.6; let n = 0; for (const b of s.blocks) if (y > b.y0 && y < b.y1 && Math.abs(delta(s, t.u, (b.u0 + b.u1) / 2) * R + x) < ((b.u1 - b.u0) / 2) * R + 0.35 * k) n++; for (const o of w.level.doors) for (const e of [o.a, o.b]) if (e.shell === t.shell && Math.abs(e.y + 0.5 - y) < o.r + 0.6 && Math.abs(delta(s, t.u, e.u) * R + x) < o.r + 0.5 * k) n += 2; return n; };
+      prints.push({ t, s, a, k, pl: new Plate(book(s), s, t.u, t.y + PRINT_Y, 2.8 * k, 2.4 * k), built: -2, since: t.on >= 1 ? 99 : 0, film, flip: shut(side * 1.2 * k) > shut(-side * 1.2 * k), mark: ink(print(), k), mid: null, big: null, pages: new Map(), wide: 5 * k }); }
   }
   // what a heavy plate still wants is scratched on the wall beside it, on whichever side is free
   for (const t of w.things) {
-    const need = Number(t.data.need ?? t.def.need ?? 1); if (t.def.kind !== 'plate' || need < 2) continue; const s = w.level.shells[t.shell], R = rad(s, t.y), half = (need * 0.42) / 2 + 0.2, off = (t.def.w ?? 1.4) / 2 + half + 0.1, y = t.y + 0.5;
-    const free = (x: number, up: number) => taken.every((q) => q.t.shell !== t.shell || q.t.y + q.y0 > y + up + 0.7 || q.t.y + q.y1 < y + up - 0.2 || Math.abs(delta(s, t.u, q.t.u) * R + x - (q.x0 + q.x1) / 2) > half + (q.x1 - q.x0) / 2), tries = [[off, 0], [-off, 0], [0, 1.6], [off, 1.3], [-off, 1.3]], [x, up] = tries.find((q) => free(q[0], q[1])) ?? tries[0], u = t.u + x / R;
-    counts.push({ t, s, a: wallAngle(s, u), pl: new Plate(book(s), s, u, y + up, half + 0.3, 0.9), need, load: 0, built: -2, pop: -99, pages: new Map() });
+    const need = Number(t.data.need ?? t.def.need ?? 1); if (t.def.kind !== 'plate' || need < 2) continue; const s = w.level.shells[t.shell], R = rad(s, t.y), half = (need * 0.42 * TALLY) / 2 + 0.2, off = (t.def.w ?? 1.4) / 2 + half + 0.1, y = t.y + 0.5;
+    const free = (x: number, up: number) => taken.every((q) => q.t.shell !== t.shell || q.t.y + q.y0 > y + up + 0.7 || q.t.y + q.y1 < y + up - 0.2 || Math.abs(delta(s, t.u, q.t.u) * R + x - (q.x0 + q.x1) / 2) > half + (q.x1 - q.x0) / 2), tries = [[0, 1.15], [off, 0.2], [-off, 0.2], [off, 1.3], [-off, 1.3]], [x, up] = tries.find((q) => free(q[0], q[1])) ?? tries[0], u = t.u + x / R;
+    counts.push({ t, s, a: wallAngle(s, u), pl: new Plate(book(s), s, u, y + up, half + 0.3, 1.2), need, load: 0, built: -2, pop: -99, pages: new Map() });
   }
   /** Is this stretch of wall somewhere we can see? */
   const seen = (t: Thing, s: Shell, a: number, half: number, f: Frame, up = 1) => {
@@ -86,23 +88,24 @@ export function createFriezes(stage: Stage, w: World) {
   // ---------------------------------------------------------------- a heavy plate: as many lumps as it wants, and the ones it has are filled in
   function count(q: Count, f: Frame) {
     const load = clamp(Math.floor(Number(q.t.data.load ?? q.t.data.weight ?? 0) + 1e-3), 0, q.need); if (load !== q.load) { if (load > q.load) q.pop = f.beat; q.load = load; }
-    const show = seen(q.t, q.s, q.a, 0.3, f, 1.5); q.pl.show(show); if (!show) return; const fresh = clamp(f.beat - q.pop, 0, 6), key = q.load * 8 + fresh; if (key === q.built) return; q.built = key; if (!q.pl.k) q.pl.slip(0, 0.22, q.need * 0.42 + 0.7, 0.86).keep();
-    let I = q.pages.get(key); if (!I) q.pages.set(key, (I = ink(tally(q.need, q.load, fresh / 6)))); q.pl.clear().draw(I, 0, 0, fresh < 6 ? 1 + fresh : 0, 1, fresh < 6 ? 1 : 0.4).done();
+    const show = seen(q.t, q.s, q.a, 0.3, f, 1.5); q.pl.show(show); if (!show) return; const fresh = clamp(f.beat - q.pop, 0, 6), key = q.load * 8 + fresh; if (key === q.built) return; q.built = key; if (!q.pl.k) q.pl.slip(0, 0.22 * TALLY, q.need * 0.42 * TALLY + 0.8, 0.8 * TALLY).keep();
+    let I = q.pages.get(key); if (!I) q.pages.set(key, (I = ink(tally(q.need, q.load, fresh / 6), TALLY))); q.pl.clear().draw(I, 0, 0, fresh < 6 ? 1 + fresh : 0, 1, fresh < 6 ? 1 : 0.4).done();
   }
   // ---------------------------------------------------------------- thumbprints: he presses himself in, and the wall remembers
   const still = new Map<Film, Ink>();
   function press(q: PrintAt, w: World, f: Frame): boolean {
     const show = seen(q.t, q.s, q.a, q.t.on >= 1 ? q.wide / 2 / rad(q.s, q.t.y) : 0.1, f, 3 * q.k), pl = q.pl; pl.show(show); if (q.t.on < 1) { q.since = 0; if (!show || q.built === -1) return show && dist(q.t, q.s, w) < 6; q.built = -1; pl.clear().draw(q.mark, 0, 0, 0, 0.17).done(); return dist(q.t, q.s, w) < 6; }
-    if (!show) { q.since = 99; return false; } const time = q.film.time; // whatever he found while we were not looking is simply there
+    if (!show) { q.since = 99; return false; } pl.over = true; if (!q.s.flat && q.s.side > 0) pl.cap = wallTop(q.s, w.grow) - 0.7 - q.t.y - PRINT_Y; const time = q.film.time; // whatever he found while we were not looking is simply there
     q.since += f.dt; const s = q.since, playing = s < time, beat = Math.floor(s * 12 + 1e-6), step = Math.floor(f.beat / QUIET) % IDLE, key = playing ? 1000 + beat : step; if (key === q.built) return false; q.built = key;
     // the print swells a little, a dark breath of slip spreads out from it, and the drawing begins
     if (!q.big) { q.big = ink(print(), q.k * SWELL); q.mid = ink(print(), q.k * (1 + SWELL) * 0.5); } const mid = playing && beat < 2, up = 0.5 * q.k * (SWELL - 1), spread = clamp(s / 0.55, 0.16, 1); pl.k = pl.n = 0; pl.keep();
     pl.slip(0, 0.46 * q.k, q.wide * (0.25 + 0.75 * spread * (2 - spread)), 2.5 * q.k, Math.min(0.94, 0.4 + s * 1.6)); pl.draw(mid ? q.mid! : q.big, 0, mid ? up / 2 : up, playing ? 1 + (beat % 5) : 0, 0.95, 1);
-    if (s < 0.95) { let I = still.get(q.film); if (!I) still.set(q.film, (I = ink(inTurn(q.film.draw(0, 0)), q.k * SWELL))); pl.draw(I, 0, up, 1 + (beat % 3), 0.95, 1, clamp((s - 0.12) / 0.75, 0, 1.12)); }
+    if (s < 0.95) { let I = still.get(q.film); if (!I) still.set(q.film, (I = ink(inTurn(turned(q, q.film.draw(0, 0))), q.k * SWELL))); pl.draw(I, 0, up, 1 + (beat % 3), 0.95, 1, clamp((s - 0.12) / 0.75, 0, 1.12)); }
     else { const p = playing ? beat : 1000 + step; let I = q.pages.get(p); if (!I) q.pages.set(p, (I = leaf(q, p))); pl.draw(I, 0, up, playing ? 1 + (beat % 5) : 1 + (step % 3), playing ? 1 : 0.9, playing ? 1 : 0.5); if (!playing && q.pages.size > IDLE) for (const k of q.pages.keys()) if (k < 1000) q.pages.delete(k); }
     pl.done(); return false;
   }
-  const leaf = (q: PrintAt, p: number): Ink => ink(p < 1000 ? q.film.draw(p / 12, (p / (IDLE * QUIET)) % 1) : q.film.draw(q.film.time, (p - 1000) / IDLE), q.k * SWELL);
+  const turned = (q: PrintAt, d: Drawing) => { if (q.flip) for (const l of d) { const p = l.p; for (let i = 0; i < p.length; i += 2) p[i] = -p[i]; } return d; };
+  const leaf = (q: PrintAt, p: number): Ink => ink(turned(q, p < 1000 ? q.film.draw(p / 12, (p / (IDLE * QUIET)) % 1) : q.film.draw(q.film.time, (p - 1000) / IDLE)), q.k * SWELL);
   /** He is standing by an unpressed print: get its film ready, a page at a time. */
   function wind(q: PrintAt): boolean { const n = Math.ceil(q.film.time * 12) + 1; for (let p = 11; p < n + IDLE; p++) { const k = p < n ? p : 1000 + p - n; if (!q.pages.has(k)) { q.pages.set(k, leaf(q, k)); return true; } } return false; }
 

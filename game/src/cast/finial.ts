@@ -13,11 +13,11 @@ const PROFILE: [number, number][] = [
   [0.15, 0.69], [0.2, 0.713], [0.226, 0.727], [0.232, 0.743], [0.222, 0.758], [0.186, 0.772], [0.158, 0.782], [0.156, 0.792], [0.172, 0.802], [0.175, 0.814], [0.162, 0.827], [0.132, 0.839], [0.112, 0.852], [0.105, 0.866],
 ];
 function points(): [number, number][] {
-  const out: [number, number][] = [], p = PROFILE, n = p.length; for (let i = 0; i < n - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n - 1, i + 2)], m = i < 2 ? 1 : i < 9 || i > 15 ? 2 : 4; for (let k = 0; k < m; k++) { const t = k / m, f = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); out.push([Math.max(0, f(0)), Math.max(0, f(1))]); } }
-  const a0 = Math.asin(0.105 / HEAD.r); for (let i = 0; i <= 34; i++) { const a = a0 + ((Math.PI - 0.13 - a0) * i) / 34; out.push([Math.sin(a) * HEAD.r, HEAD.y - Math.cos(a) * HEAD.r]); }
-  const top = HEAD.y + HEAD.r; for (let i = 0; i <= 10; i++) { const a = 0.6 + ((Math.PI - 0.6) * i) / 10; out.push([Math.sin(a) * 0.046, top + 0.036 - Math.cos(a) * 0.046]); } return out;
+  const out: [number, number][] = [], p = PROFILE, n = p.length; for (let i = 0; i < n - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n - 1, i + 2)], m = i < 2 ? 1 : i < 9 || i > 15 ? 2 : 3; for (let k = 0; k < m; k++) { const t = k / m, f = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); out.push([Math.max(0, f(0)), Math.max(0, f(1))]); } }
+  const a0 = Math.asin(0.105 / HEAD.r); for (let i = 0; i <= 22; i++) { const a = a0 + ((Math.PI - 0.13 - a0) * i) / 22; out.push([Math.sin(a) * HEAD.r, HEAD.y - Math.cos(a) * HEAD.r]); }
+  const top = HEAD.y + HEAD.r; for (let i = 0; i <= 7; i++) { const a = 0.6 + ((Math.PI - 0.6) * i) / 7; out.push([Math.sin(a) * 0.046, top + 0.036 - Math.cos(a) * 0.046]); } return out;
 }
-function body(seg = 64): BufferGeometry {
+function body(seg = 48): BufferGeometry {
   const P = points(), n = P.length, pos = new Float32Array(n * (seg + 1) * 3), nor = new Float32Array(pos.length), idx: number[] = [];
   for (let i = 0; i < n; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2 + Math.PI, s = Math.sin(t), c = Math.cos(t), o = (i * (seg + 1) + j) * 3; pos.set([P[i][0] * s, P[i][1], P[i][0] * c], o); nor.set([(dy / l) * s, -dx / l, (dy / l) * c], o); if (i < n - 1 && j < seg) { const q = i * (seg + 1) + j; idx.push(q, q + 1, q + seg + 1, q + 1, q + seg + 2, q + seg + 1); } } }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); const a = new Float32Array(pos.length / 3); for (let i = 0; i < a.length; i++) a[i] = (i % (seg + 1)) / seg; g.setAttribute('round', new BufferAttribute(a, 1)); g.setIndex(idx); return g;

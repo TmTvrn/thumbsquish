@@ -3,15 +3,15 @@
  * The cut is the smile: the wire bowed a little on its way through. The eyes are two nicks it left in passing, and they never stop laughing.
  * Marbled clay all the way through, so when the top half slides off, the stripes come apart, and only his gift lines them up again.
  */
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Matrix4, Mesh, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, Matrix4, Mesh, Vector3 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { clay, detail } from '../view/clay';
 import { LIME, Marks, cutInto, type Mark } from './marks';
 import { noise3, rowNormals, toward } from './mesh';
 import { cl, keys, type Actor, type Cue } from './act';
-const { attribute, mix, normalGeometry, positionLocal, sin, smoothstep, texture, varying, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
+const { attribute, mix, overrideNode, positionLocal, sin, smoothstep, texture, varying, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
 
-const SEG = 56, TOP = 0.97;
+const SEG = 48, TOP = 0.97;
 /** A gumdrop: how wide it is, by height and by angle. */
 const wide = (y: number, a: number) => { const t = cl(y / TOP, 0, 1), base = t < 0.12 ? 0.88 + 0.12 * Math.sin((t / 0.12) * 1.5708) : t < 0.42 ? 1 : Math.sqrt(Math.max(0, 1 - ((t - 0.42) / 0.58) ** 2.5)); return 0.375 * base * (1 + 0.035 * Math.sin(a * 2 + 1) + 0.03 * noise3(Math.cos(a) * 1.7 + 4, y * 3, Math.sin(a) * 1.7)); };
 /** The cut: lowest in the middle, up at the corners, and leaning a little. */
@@ -30,21 +30,24 @@ function half(top: boolean): BufferGeometry {
   const c = new Float32Array(pos.length / 3); c.fill(1, s0, s0 + (nCap + 1) * W); g.setAttribute('face', new BufferAttribute(c, 1)); return g;
 }
 let halves: [BufferGeometry, BufferGeometry] | null = null;
-/** Two clays folded into each other and never quite mixed. */
-function marbled(marks?: Marks) {
-  const m = clay({ color: 0xffffff, gloss: 0.12, bump: 0.3, size: 1.2 }), p: any = positionLocal, face = varying(attribute('face', 'float')) as any, g: any = texture(detail(), p.xy.mul(0.55)), g2: any = texture(detail(), p.zy.mul(0.6).add(0.2));
+/** Two clays folded into each other and never quite mixed; and between them, his. Everything is painted where it was before he came apart, so the stripes go with their half. */
+function marbled(marks: Marks) {
+  const m = clay({ color: 0xffffff, gloss: 0.12, bump: 0.3, size: 1.2 }), p: any = varying(attribute('rest', 'vec3')), what: any = varying(attribute('what', 'vec3')), face = what.x, isUp = what.y, lime = smoothstep(0.4, 0.6, what.z), still = (n: any) => (overrideNode as any)(positionLocal, () => p, n), g: any = texture(detail(), p.xy.mul(0.55)), g2: any = texture(detail(), p.zy.mul(0.6).add(0.2)); m.colorNode = still(m.colorNode); m.normalNode = still(m.normalNode); m.roughnessNode = still(m.roughnessNode);
   const w = sin(p.x.mul(5.2).add(p.z.mul(3.4))).mul(0.055).add(sin(p.z.mul(7.5).sub(p.x.mul(2.1)).add(1)).mul(0.032)).add(g.w.add(g2.w).sub(1).mul(0.02)), h = p.y.add(p.x.mul(0.3)).add(p.z.mul(0.16)).add(w).toVar(), band = (a: number, b: number, s = 0.006) => smoothstep(a - s, a + s, h).mul(smoothstep(b - s, b + s, h).oneMinus());
-  const dark = band(-1, 0.075).add(band(0.135, 0.185)).add(band(0.262, 0.355)).add(band(0.4, 0.418)).add(band(0.487, 0.52)).add(band(0.862, 0.93)).add(band(0.965, 2)), red = band(0.205, 0.236).add(band(0.443, 0.468)).add(band(0.818, 0.836)), cream = vec3(0.74, 0.55, 0.37), brown = vec3(0.105, 0.043, 0.024), rust = vec3(0.42, 0.115, 0.045);
-  const b: any = (m.colorNode as any).rgb; m.colorNode = vec4(b.mul(mix(mix(cream, rust, red.min(1)), brown, dark.min(1))), 1); m.normalNode = (m.normalNode as any).add(vec3(sin(p.x.mul(210).add(g.z.mul(9))).mul(0.09).mul(face), 0, 0)).normalize(); // the wire dragged
-  if (marks) cutInto(m, marks, { inside: 0x2a1108, ragged: 0.0012, lip: 0.012, at: p, front: smoothstep(0.02, 0.2, varying((normalGeometry as any).z)).mul(face.oneMinus()) }); return m;
+  const dark = band(-1, 0.075).add(band(0.135, 0.185)).add(band(0.262, 0.355)).add(band(0.4, 0.418)).add(band(0.487, 0.52)).add(band(0.862, 0.93)).add(band(0.965, 2)), red = band(0.205, 0.236).add(band(0.443, 0.468)).add(band(0.818, 0.836)), cream = vec3(0.74, 0.55, 0.37), brown = vec3(0.105, 0.043, 0.024), rust = vec3(0.42, 0.115, 0.045), his = new Color(LIME);
+  const b: any = (m.colorNode as any).rgb; m.colorNode = vec4(b.mul(mix(mix(mix(cream, rust, red.min(1)), brown, dark.min(1)), vec3(his.r, his.g, his.b), lime)), 1); m.roughnessNode = (m.roughnessNode as any).sub(lime.mul(0.1)); m.normalNode = (m.normalNode as any).add(vec3(sin(p.x.mul(210).add(g.z.mul(9))).mul(0.09).mul(face), 0, 0)).normalize(); // the wire dragged
+  cutInto(m, marks, { inside: 0x2a1108, ragged: 0.0012, lip: 0.012, at: p, front: smoothstep(0.02, 0.2, p.z).mul(face.oneMinus()).mul(isUp) }); return m;
 }
 
 export function createSlice(): Actor {
-  halves ??= [half(false), half(true)]; const marks = new Marks(24), root = new Group(), all = new Group(), low = new Mesh(halves[0], marbled()), up = new Mesh(halves[1], marbled(marks)); for (const q of [low, up]) { q.castShadow = q.receiveShadow = true; q.matrixAutoUpdate = false; all.add(q); } root.add(all);
-  // the seam: his clay, squeezed between the two halves. It is spun between them afresh on every beat, so it can stretch like gum
-  const SR = 9, sp = new Float32Array(SR * (SEG + 1) * 3), sg = new BufferGeometry(), si: number[] = []; for (let j = 0; j < SR - 1; j++) for (let i = 0; i < SEG; i++) { const q = j * (SEG + 1) + i; si.push(q, q + 1, q + SEG + 1, q + 1, q + SEG + 2, q + SEG + 1); } sg.setAttribute('position', new BufferAttribute(sp, 3).setUsage(DynamicDrawUsage)); const sn = new Float32Array(sp.length); sg.setAttribute('normal', new BufferAttribute(sn, 3).setUsage(DynamicDrawUsage)); sg.setIndex(si); const OOZE = Float32Array.from({ length: SEG + 1 }, (_, i) => { const a = (i / SEG) * 6.2832; return 0.05 + 0.022 * noise3(Math.cos(a) * 2.2, 7, Math.sin(a) * 2.2) + 0.012 * Math.sin(a * 5 + 1); });
-  const seam = new Mesh(sg, clay({ color: LIME, gloss: 0.25, bump: 0.22, size: 0.9 })); seam.castShadow = seam.receiveShadow = true; seam.frustumCulled = false; all.add(seam); const rim = Array.from({ length: SEG + 1 }, (_, i) => edge((i / SEG) * Math.PI * 2 + Math.PI));
-  const F = { slide: 0.05, lift: 0, tip: 0, twist: 0, nod: 0, x: 0, y: 0, lean: 0, sq: 0, turn: 0, eye: 1, wide: 0, far: 0, arcX: 0, blink: 0 }, G = { ...F }, Z0 = { ...F, slide: 0, eye: 1 }, names = Object.keys(F) as (keyof typeof F)[], kept = new Float32Array(18), L: Mark[] = [0, 1].map(() => ({ p: new Array(14).fill(0), w: new Array(7).fill(0) })); let was = ''; const ML = new Matrix4(), MU = new Matrix4(), T1 = new Matrix4(), T2 = new Matrix4();
+  halves ??= [half(false), half(true)]; const marks = new Marks(24), root = new Group(), all = new Group(); root.add(all);
+  // all of him is one mesh: the lower half, the upper half, which is moved as one piece, and the seam: his clay, squeezed between the two and spun between them afresh, so it can stretch like gum
+  const SR = 9, W = SEG + 1, at = (g: BufferGeometry, n: string) => g.getAttribute(n).array as Float32Array, lo = at(halves[0], 'position'), hi = at(halves[1], 'position'), hn = at(halves[1], 'normal'), nl = lo.length / 3, nu = hi.length / 3, n = nl + nu + SR * W, rim = Array.from({ length: W }, (_, i) => edge((i / SEG) * Math.PI * 2 + Math.PI));
+  const rest = new Float32Array(n * 3), what = new Float32Array(n * 3), idx: number[] = [...(halves[0].index!.array as Uint16Array)]; for (const i of halves[1].index!.array as Uint16Array) idx.push(i + nl); const solid = idx.length; for (let j = 0; j < SR - 1; j++) for (let i = 0; i < SEG; i++) { const q = nl + nu + j * W + i; idx.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); }
+  rest.set(lo); rest.set(hi, nl * 3); for (let j = 0; j < SR; j++) for (let i = 0; i < W; i++) { const o = (nl + nu + j * W + i) * 3, e = rim[i]; rest[o] = e[0]; rest[o + 1] = e[1] + j * 0.008; rest[o + 2] = e[2]; what[o + 2] = 1; } for (let q = 0; q < 2; q++) { const c = at(halves[q], 'face'); for (let i = 0; i < c.length; i++) { const o = ((q ? nl : 0) + i) * 3; what[o] = c[i]; what[o + 1] = q; } }
+  const pos = new Float32Array(rest), nor = new Float32Array(n * 3), g = new BufferGeometry(); nor.set(at(halves[0], 'normal')); nor.set(hn, nl * 3); g.setAttribute('position', new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage)); g.setAttribute('normal', new BufferAttribute(nor, 3).setUsage(DynamicDrawUsage)); g.setAttribute('rest', new BufferAttribute(rest, 3)); g.setAttribute('what', new BufferAttribute(what, 3)); g.setIndex(idx);
+  const mesh = new Mesh(g, marbled(marks)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; all.add(mesh); const OOZE = Float32Array.from({ length: W }, (_, i) => { const a = (i / SEG) * 6.2832; return 0.05 + 0.022 * noise3(Math.cos(a) * 2.2, 7, Math.sin(a) * 2.2) + 0.012 * Math.sin(a * 5 + 1); });
+  const F = { slide: 0.05, lift: 0, tip: 0, twist: 0, nod: 0, x: 0, y: 0, lean: 0, sq: 0, turn: 0, eye: 1, wide: 0, far: 0, arcX: 0, blink: 0 }, G = { ...F }, Z0 = { ...F, slide: 0, eye: 1 }, names = Object.keys(F) as (keyof typeof F)[], kept = new Float32Array(18), L: Mark[] = [0, 1].map(() => ({ p: new Array(14).fill(0), w: new Array(7).fill(0) })); let was = ''; const MU = new Matrix4(), T1 = new Matrix4(), T2 = new Matrix4();
   return {
     root, height: 1,
     pose(c: Cue) {
@@ -69,16 +72,18 @@ export function createSlice(): Actor {
       toward(F, G, names, fresh && mode !== 'gift' ? 0.5 : snap); if (!fresh || mode === 'gift') { F.blink = G.blink; F.eye = G.eye; F.wide = G.wide; }
       const sq = 1 - 0.11 * F.sq, w = 1 / Math.sqrt(sq); all.position.set(F.x, F.y, 0); all.rotation.set(0, F.turn, F.lean); all.scale.set(w, sq, w); if (lime <= 0) gap = 0.004;
       // the top half slides along the bow of the cut, so it climbs as it goes
-      const sx = F.slide, dy = 0.92 * sx * sx * 0.55 + 0.07 * sx + F.lift + gap, py = 0.46; ML.identity(); MU.makeTranslation(sx, dy + py, 0).multiply(T1.makeRotationZ(F.tip + sx * 0.5 * (Math.abs(sx) > 0.02 ? 1 : 0))).multiply(T2.makeRotationY(F.twist)).multiply(T1.makeRotationX(-F.nod)).multiply(T2.makeTranslation(0, -py, 0)); low.matrix.copy(ML); up.matrix.copy(MU); low.matrixWorldNeedsUpdate = up.matrixWorldNeedsUpdate = true;
+      const sx = F.slide, dy = 0.92 * sx * sx * 0.55 + 0.07 * sx + F.lift + gap, py = 0.46; MU.makeTranslation(sx, dy + py, 0).multiply(T1.makeRotationZ(F.tip + sx * 0.5 * (Math.abs(sx) > 0.02 ? 1 : 0))).multiply(T2.makeRotationY(F.twist)).multiply(T1.makeRotationX(-F.nod)).multiply(T2.makeTranslation(0, -py, 0));
       const ew = 0.056; for (let n = 0; n < 2; n++) { const s = n ? 1 : -1, x = s * 0.112 + 0.012 * F.arcX + 0.01, y = 0.675 + 0.012 * s, e = F.eye, r = F.blink ? 0.1 : F.wide, { p, w: W } = L[n] as { p: number[]; w: number[] }; for (let i = 0; i <= 6; i++) { const u = i / 6 * 2 - 1, k = r > 0.05 ? 0.4 : 1; p[i * 2] = x + u * ew * k + 0.013 * lx * (r > 0.05 ? 1 : 0); p[i * 2 + 1] = y + (r > 0.05 ? 0.3 * e : e) * 0.034 * (1 - u * u) + F.far * 0.02; W[i] = 0.0035 + 0.0085 * (1 - u * u) + r * 0.024 * Math.sqrt(1 - (u * 0.85) ** 2); } marks.g[n].set(x + 0.02 * lx - 0.006, y + 0.012 + F.far * 0.02, 0.0125, r > 0.3 ? 1.1 : 0); }
       marks.set(L); marks.light.value.setRGB(1.6 * c.light, 1.35 * c.light, 1.05 * c.light);
-      seam.visible = lime > 0; if (lime <= 0) return; const U = MU.elements; let moved = lime < 1 || kept[17] < 1; for (let i = 0; i < 16; i++) if (Math.abs(U[i] - kept[i]) > 1e-3) moved = true; if (Math.abs(gap - kept[16]) > 1e-3) moved = true; if (!moved) return; for (let i = 0; i < 16; i++) kept[i] = U[i]; kept[16] = gap; kept[17] = lime;
+      const U = MU.elements; let moved = lime !== kept[17] || lime < 1; for (let i = 0; i < 16; i++) if (Math.abs(U[i] - kept[i]) > 1e-3) moved = true; if (!moved && Math.abs(gap - kept[16]) < 1e-3) return; for (let i = 0; i < 16; i++) kept[i] = U[i]; kept[16] = gap; kept[17] = lime;
+      for (let i = 0, o = nl * 3; i < nu * 3; i += 3, o += 3) { const x = hi[i], y = hi[i + 1], z = hi[i + 2], a = hn[i], b = hn[i + 1], d = hn[i + 2]; pos[o] = U[0] * x + U[4] * y + U[8] * z + U[12]; pos[o + 1] = U[1] * x + U[5] * y + U[9] * z + U[13]; pos[o + 2] = U[2] * x + U[6] * y + U[10] * z + U[14]; nor[o] = U[0] * a + U[4] * b + U[8] * d; nor[o + 1] = U[1] * a + U[5] * b + U[9] * d; nor[o + 2] = U[2] * a + U[6] * b + U[10] * d; }
+      g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; g.setDrawRange(0, lime > 0 ? idx.length : solid); if (lime <= 0) return;
       const long = cl((gap - 0.1) / 0.6, 0, 1), fat = cl(lime * 1.6 - 0.6, 0, 1);
       for (let i = 0; i <= SEG; i++) {
         const e = rim[i], ooze = OOZE[i] * (1 - 0.8 * long); let grow = 1; if (lime < 1) { const a = (i / SEG) * 6.2832; grow = Math.min(1.02, lime * (1 + 0.35 * (1 - lime) * noise3(Math.cos(a) * 1.3, beat * 0.2, Math.sin(a) * 1.3))); }
-        for (let j = 0; j < SR; j++) { const v = j / (SR - 1), tube = Math.sin(Math.PI * v), k = grow * (j === 0 || j === SR - 1 ? 0.94 : 0.985) * (1 - long * 0.62 * tube) + (ooze * tube * fat) / 0.36, x = e[0] * k, y = cut(x) - (j === 1 ? 0.012 : 0.004), z = e[2] * k, o = (j * (SEG + 1) + i) * 3; sp[o] = x + (U[0] * x + U[4] * y + U[8] * z + U[12] - x) * v; sp[o + 1] = y + (U[1] * x + U[5] * y + U[9] * z + U[13] - y) * v - tube * ooze * 0.22 * (1 - long); sp[o + 2] = z + (U[2] * x + U[6] * y + U[10] * z + U[14] - z) * v; }
+        for (let j = 0; j < SR; j++) { const v = j / (SR - 1), tube = Math.sin(Math.PI * v), k = grow * (j === 0 || j === SR - 1 ? 0.94 : 0.985) * (1 - long * 0.62 * tube) + (ooze * tube * fat) / 0.36, x = e[0] * k, y = cut(x) - (j === 1 ? 0.012 : 0.004), z = e[2] * k, o = (nl + nu + j * W + i) * 3; pos[o] = x + (U[0] * x + U[4] * y + U[8] * z + U[12] - x) * v; pos[o + 1] = y + (U[1] * x + U[5] * y + U[9] * z + U[13] - y) * v - tube * ooze * 0.22 * (1 - long); pos[o + 2] = z + (U[2] * x + U[6] * y + U[10] * z + U[14] - z) * v; }
       }
-      rowNormals(sp, sn, 0, SR, SEG, false, -1); sg.attributes.position.needsUpdate = sg.attributes.normal.needsUpdate = true;
+      rowNormals(pos, nor, nl + nu, SR, SEG, false, -1);
     },
   };
 }

@@ -69,10 +69,17 @@ function scratchMaterial(): MeshStandardNodeMaterial {
 
 /** A drawing made ready: every point with its direction and how far along its line it is. Five numbers a point: x, y, tx, ty, l. */
 export interface Ink { n: number; from: Int32Array; p: Float32Array; w: Float32Array; d: Float32Array; o: Float32Array; e: Uint8Array }
+const BUF = new Float32Array(0);
 /** k scales it, about (x, y) = (0, 0). */
 export function ink(D: Drawing, k = 1): Ink {
-  D = D.filter((s) => s.p.length >= 4); const n = D.length, from = new Int32Array(n + 1); for (let i = 0; i < n; i++) from[i + 1] = from[i] + D[i].p.length / 2; const p = new Float32Array(from[n] * 5), I: Ink = { n, from, p, w: new Float32Array(n), d: new Float32Array(n), o: new Float32Array(n), e: new Uint8Array(n) };
-  D.forEach((s, i) => { const q = s.p, m = q.length / 2; I.w[i] = s.w * (k === 1 ? 1 : 0.4 + 0.6 * k); I.d[i] = s.d ?? 1; I.o[i] = s.o ?? 0; I.e[i] = s.e ?? 0; let l = 0; for (let j = 0; j < m; j++) { const a = Math.max(0, j - 1), b = Math.min(m - 1, j + 1), tx = q[b * 2] - q[a * 2], ty = q[b * 2 + 1] - q[a * 2 + 1], tl = Math.hypot(tx, ty) || 1, o = (from[i] + j) * 5; if (j) l += Math.hypot(q[j * 2] - q[j * 2 - 2], q[j * 2 + 1] - q[j * 2 - 1]) * k; p[o] = q[j * 2] * k; p[o + 1] = q[j * 2 + 1] * k; p[o + 2] = tx / tl; p[o + 3] = ty / tl; p[o + 4] = l; } });
+  D = D.filter((s) => s.p.length >= 4); const n = D.length, from = new Int32Array(n + 1), kept: number[] = [], I: Ink = { n, from, p: BUF, w: new Float32Array(n), d: new Float32Array(n), o: new Float32Array(n), e: new Uint8Array(n) };
+  D.forEach((s, i) => {
+    const q = s.p, m = q.length / 2; I.w[i] = s.w * (k === 1 ? 1 : 0.4 + 0.6 * k); I.d[i] = s.d ?? 1; I.o[i] = s.o ?? 0; I.e[i] = s.e ?? 0; let L = 0; for (let j = 1; j < m; j++) L += Math.hypot(q[j * 2] - q[j * 2 - 2], q[j * 2 + 1] - q[j * 2 - 1]) * k;
+    // where it runs straight, fewer points will do; its ends, where it thins out, keep all of theirs
+    let l = 0, last = -9, lx = 0, ly = 0; for (let j = 0; j < m; j++) { const a = Math.max(0, j - 1), b = Math.min(m - 1, j + 1), dx = q[b * 2] - q[a * 2], dy = q[b * 2 + 1] - q[a * 2 + 1], tl = Math.hypot(dx, dy) || 1, tx = dx / tl, ty = dy / tl; if (j) l += Math.hypot(q[j * 2] - q[j * 2 - 2], q[j * 2 + 1] - q[j * 2 - 1]) * k; if (j && j < m - 1 && l - last < (l < 0.1 || L - l < 0.1 ? 0.024 : tx * lx + ty * ly > 0.985 ? 0.13 : 0.03)) continue; last = l; lx = tx; ly = ty; kept.push(q[j * 2] * k, q[j * 2 + 1] * k, tx, ty, l); }
+    from[i + 1] = kept.length / 5;
+  });
+  I.p = new Float32Array(kept);
   return I;
 }
 
@@ -82,16 +89,16 @@ const CELL = 0.12;
 /** One mesh for every drawing in the same room. */
 export class Book {
   mesh: Mesh; plates: Plate[] = []; dirty = true; private max: number; private n = 0; private at: [Float32Array, Float32Array, Float32Array, Float32Array]; private idx: Uint32Array; private attrs: BufferAttribute[] = []; private ia!: BufferAttribute;
-  constructor(parent: Object3D, max = 24000) {
+  constructor(parent: Object3D, max = 32000) {
     this.max = max; this.at = [new Float32Array(max * 3), new Float32Array(max * 4), new Float32Array(max * 4), new Float32Array(max * 3)]; this.idx = new Uint32Array(max * 3); const g = new BufferGeometry();
     ['position', 'mark', 'pen', 'wall'].forEach((name, i) => { const a = new BufferAttribute(this.at[i], [3, 4, 4, 3][i]).setUsage(DynamicDrawUsage); this.attrs.push(a); g.setAttribute(name, a); }); g.setIndex((this.ia = new BufferAttribute(this.idx, 1).setUsage(DynamicDrawUsage))); g.setDrawRange(0, 0);
     this.mesh = new Mesh(g, scratchMaterial()); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 1; this.mesh.visible = false; parent.add(this.mesh);
   }
-  /** Puts together what can be seen: slip first, then what is scratched into it. Does nothing if nothing changed. */
+  /** Puts together what can be seen: slip first, then what is scratched into it, and then the same for whatever was brushed on later. Does nothing if nothing changed. */
   bind() {
     if (!this.dirty) return; this.dirty = false; let n = 0, k = 0; const [P, M, E, W] = this.at;
     for (const p of this.plates) { p.base = -1; if (!p.on || !p.n || n + p.n > this.max) continue; p.base = n; P.set(p.pos.subarray(0, p.n * 3), n * 3); M.set(p.mark.subarray(0, p.n * 4), n * 4); E.set(p.pen.subarray(0, p.n * 4), n * 4); W.set(p.wall.subarray(0, p.n * 3), n * 3); n += p.n; }
-    for (let layer = 0; layer < 2; layer++) for (const p of this.plates) if (p.base >= 0) { const q = p.idx, to = this.idx, base = p.base; for (let i = layer ? p.under : 0, e = layer ? p.k : p.under; i < e; i++) to[k++] = q[i] + base; }
+    for (let layer = 0; layer < 4; layer++) for (const p of this.plates) if (p.base >= 0 && p.over === layer >= 2) { const q = p.idx, to = this.idx, base = p.base; for (let i = layer & 1 ? p.under : 0, e = layer & 1 ? p.k : p.under; i < e; i++) to[k++] = q[i] + base; }
     for (const a of this.attrs) this.sent(a, n * a.itemSize); this.sent(this.ia, k); this.mesh.geometry.setDrawRange(0, k); this.mesh.visible = k > 0; this.n = n;
   }
   private sent(a: BufferAttribute, n: number) { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; }
@@ -99,7 +106,7 @@ export class Book {
 }
 /** A patch of wall to draw on: strokes and slip given in units from (u, y). */
 export class Plate {
-  n = 0; k = 0; base = -1; on = false; /** where the lower layer ends */ under = 0; /** which slide moves what is drawn now */ slot = 0;
+  n = 0; k = 0; base = -1; on = false; /** where the lower layer ends */ under = 0; /** its slip covers whatever others have drawn there */ over = false; /** nothing is drawn above this (units from y): the wall ends there */ cap = 99; /** which slide moves what is drawn now */ slot = 0;
   pos = new Float32Array(0); mark = this.pos; pen = this.pos; wall = this.pos; idx = new Uint32Array(0); private room = 0; private keepN = 0; private keepK = 0; private R: number; private lean: number; private grid: Float32Array | null = null; private gx: number; private gy: number; private y0: number;
   /** wide, tall: how far from (u, y) anything will ever be drawn: half the width, and the height above. */
   constructor(private book: Book, private s: Shell, private u: number, private y: number, wide: number, tall: number) {
@@ -119,7 +126,7 @@ export class Plate {
   /** Brush dark slip over a stretch `w` wide and `h` high around the middle (x, y). */
   slip(x: number, y: number, w: number, h: number, a = 1) {
     const nx = Math.max(2, Math.ceil(w / 0.3)), ny = Math.max(2, Math.ceil(h / 0.4)), at = this.n; this.need(at + (nx + 1) * (ny + 1));
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const e = (2 * i) / nx - 1, f = (2 * j) / ny - 1; this.vert(x + (e * w) / 2, y + (f * h) / 2, 1, 0, Math.max(0, 1 - ((1 - Math.abs(f)) * h) / 0.9), Math.max(0, 1 - ((1 - Math.abs(e)) * w) / 1.6), a, 0, 0); if (i < nx && j < ny) { const q = at + j * (nx + 1) + i; this.quad(q, q + 1, q + nx + 1, q + nx + 2); } }
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const e = (2 * i) / nx - 1, f = (2 * j) / ny - 1; this.vert(x + (e * w) / 2, Math.min(this.cap, y + (f * h) / 2), 1, 0, Math.max(0, 1 - ((1 - Math.abs(f)) * h) / 0.9), Math.max(0, 1 - ((1 - Math.abs(e)) * w) / 1.6), a, 0, 0); if (i < nx && j < ny) { const q = at + j * (nx + 1) + i; this.quad(q, q + 1, q + nx + 1, q + nx + 2); } }
     this.under = this.k; return this;
   }
   /** Everything so far stays; clear() goes back to here. */
@@ -138,7 +145,7 @@ export class Plate {
       for (let i = a, o = a * 5; i < b; i++, o += 5) {
         const tx = P[o + 2], ty = P[o + 3], l = P[o + 4]; if (l > len + 0.09) break;
         let tip = 1; if (!open0 && l < soft) tip = Math.sqrt(Math.max(0.02, l / soft)); if (!open1 && L - l < soft) tip = Math.min(tip, Math.sqrt(Math.max(0.02, (L - l) / soft)));
-        const at = seed + ((l * 50) | 0), off = T[at & 4095] * jit, hw = W * (1 + 0.44 * T[(at + 1777) & 4095]) * (0.35 + 0.65 * tip), X = x + P[o] - ty * off, Y = y + P[o + 1] + tx * off, dx = ty * hw, dy = tx * hw, f = l > len ? 0 : ends ? D * clamp((ends + 0.35 - Math.abs(X)) / 0.45, 0, 1) : D, q = this.n; this.n += 2;
+        const at = seed + ((l * 50) | 0), off = T[at & 4095] * jit, hw = W * (1 + 0.44 * T[(at + 1777) & 4095]) * (0.35 + 0.65 * tip), X = x + P[o] - ty * off, Y = y + P[o + 1] + tx * off, dx = ty * hw, dy = tx * hw, f = l > len || Y > this.cap ? 0 : ends ? D * clamp((ends + 0.35 - Math.abs(X)) / 0.45, 0, 1) : D, q = this.n; this.n += 2;
         let i3 = q * 3, i4 = q * 4;
         if (flat) { const px = sh.flat!.x + this.u + X, pz = sh.flat!.z + 0.01; pos[i3] = px - dx; pos[i3 + 2] = pz; pos[i3 + 3] = px + dx; pos[i3 + 5] = pz; }
         else {

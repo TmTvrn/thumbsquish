@@ -58,7 +58,7 @@ export function createLife(stage: Stage, w: World) {
   /** What is in his way in the next stretch: where it ends, or null. */
   const way = (y: number) => { for (const l of still) { const q = ledgeY(s, l, S.u, 0.06, y); if (q !== null && q > y - 0.1 && q - 0.75 < y) return q + 0.4; } for (const q of s.blocks) if (!q.group && Math.abs(wrap(S.u - (q.u0 + q.u1) / 2)) < (q.u1 - q.u0) / 2 + 0.06 && q.y1 > y - 0.1 && q.y0 - 0.5 < y) return q.y1 + 0.4; return null; };
   // ---- the spider's places: undersides with nothing below for a good while
-  const holds: { u: number; y: number; r: number }[] = []; for (const l of still) for (const t of [0.3, 0.7]) { const p = l.path, u = mix(p[0][0], p[p.length - 1][0], t), y = ledgeY(s, l, u) ?? 0; if (y < 3.5 || y > top) continue; let free = true; for (const q of s.ledges) if (q !== l) { const v = ledgeY(s, q, u, 0.1, y - 2); if (v !== null && v < y && v > y - 3.1) free = false; } if (free) holds.push({ u, y: y - 0.3, r: wallR(s, y - 0.3) + l.depth * 0.72 }); }
+  const holds: { u: number; y: number; r: number }[] = []; for (const l of still) for (const t of [0.3, 0.7]) { const p = l.path, u = mix(p[0][0], p[p.length - 1][0], t), y = ledgeY(s, l, u) ?? 0; if (y < 3.5 || y > top) continue; let free = true; for (const q of s.ledges) if (q !== l) { const v = ledgeY(s, q, u, 0.1, y - 2); if (v !== null && v < y && v > y - 3.1) free = false; } if (free) holds.push({ u, y: y - 0.55, r: wallR(s, y - 0.55) + l.depth * 0.8 }); }
   const spin = { i: -1, len: 1.2, shy: 0 }, fly = { mode: 'away' as 'away' | 'in' | 'sit' | 'out', t: 0, wait: 6, u: 0, y: 0, n: 0 };
 
   function moth(f: Frame) {
