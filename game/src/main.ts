@@ -21,13 +21,14 @@ import { createFx } from './view/fx';
 import { createCast } from './view/cast';
 import { createFriezes } from './view/frieze';
 import { createAudio } from './audio';
+import { createMirror } from './view/mirror';
 import { createTitle } from './view/title';
 import { createUi } from './ui';
 
 const Q = new URLSearchParams(location.search), num = (k: string, d: number) => (Q.has(k) ? Number(Q.get(k)) : d);
 async function boot() {
   const canvas = document.getElementById('c') as HTMLCanvasElement, stage = await createStage(canvas), w = createWorld({ pot, gym, cast: castGym }[Q.get('level') ?? 'pot'] ?? pot), real = !Q.has('still') && !Q.has('bot') && !Q.has('level'), last = real ? saved.get() : null, input = Q.has('bot') ? createBot(w) : createInput(window), audio = createAudio(w), ui = createUi(w, { sound: (on) => { audio.muted = !on; }, quiet: Q.has('still') || Q.has('bot') || Q.has('go'), again: !!last, forget: () => saved.forget() }); if (last) restore(w, last);
-  const views: { update(w: World, f: Frame): void }[] = [createStudio(stage), createPotView(stage, w), createFriezes(stage, w), await createCast(stage, w), await createHeroView(stage, w), createFx(stage, w), createTitle(stage), audio, ui];
+  const views: { update(w: World, f: Frame): void }[] = [createStudio(stage), createPotView(stage, w), createFriezes(stage, w), await createCast(stage, w), await createHeroView(stage, w), createFx(stage, w), createMirror(stage), createTitle(stage), audio, ui];
   const fit = () => stage.size(innerWidth, innerHeight, num('dpr', Math.min(devicePixelRatio || 1, 2))); fit(); addEventListener('resize', fit);
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock());
   let t = num('t', 0), acc = 0, then = performance.now(), events: Ev[] = [];
@@ -38,7 +39,7 @@ async function boot() {
   sim(Math.round(num('wait', 0.5) / DT), noInput()); if (Object.keys(o).length) set(o);
   // for tools: moves the clock on in film frames so that acting, crumbs and camera all really play. run(s, null): the bot or the player steers
   const run = (s: number, i: Partial<Input> | null = {}, blind = false) => { const n = Math.max(1, Math.round(s * 24)); for (let k = 0; k < n; k++) { sim(Math.round(s / n / DT), i ? { ...noInput(), ...i } : () => input.read()); t += s / n; stage.follow(w, s / n); const f: Frame = { t, dt: s / n, beat: Math.floor(t * 12 + 1e-6), cam: stage.cam, events }; for (const v of views) v.update(w, f); (window as any).__log?.push(...events); events = []; } if (!blind) draw(0); };
-  const g = ((window as any).__g = { w, stage, set, run, draw, sim: (s: number) => sim(Math.round(s / DT), () => input.read()), ready: false }); draw(0, true);
+  const g = ((window as any).__g = { w, stage, set, run, draw, sim: (s: number) => sim(Math.round(s / DT), () => input.read()), ready: false, warm: 0 }); draw(0, true); if (!Q.has('still') || Q.has('warm')) { const t0 = performance.now(); stage.warm(); g.warm = Math.round(performance.now() - t0); }
   if (Q.has('still')) { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); g.ready = true; return; }
   const meter = Q.has('fps') ? document.body.appendChild(Object.assign(document.createElement('pre'), { style: 'position:fixed;left:8px;top:4px;margin:0;color:#fff;font:12px monospace' })) : null; let ms = 16;
   // the key that switched the lamp on is not a jump; and a scene is skipped by holding any button for a moment, never by a stray press

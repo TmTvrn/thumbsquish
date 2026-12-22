@@ -35,6 +35,8 @@ export interface Stage {
   quality(q: 2 | 1 | 0 | null): void;
   /** 0 full, 1 lighter, 2 lightest: for small extras that can be left out. */
   level(): number;
+  /** Once, when everything has been built: makes every shader now instead of in the middle of a jump. */
+  warm(): void;
 }
 
 /** What each step down costs less of: pixels, the shadow map's side, how the soft edges are made (0 fourteen looks, 1 six, 2 none), and small extras. */
@@ -105,6 +107,11 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
     renderer, scene, camera, pot, cam, cost,
     quality(q) { gov.forced = q !== null; const l = q === null ? gov.level : 2 - q; if (l !== gov.level) { gov.set(l); fit(); } },
     level: () => STEPS[gov.level].tier,
+    /** Draws everything there is once, on a picture the size of a stamp, so that no shader has to be made while somebody is playing. */
+    warm() {
+      const stamp = new RenderTarget(8, 8, { type: HalfFloatType, samples: 4, depthBuffer: true }), was: [any, boolean, boolean][] = []; scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+      try { (renderer as any)._nodes?.nodeFrame?.update(); /* a new frame, or the shadows are not drawn again */ renderer.setRenderTarget(stamp); raw(scene, camera); } finally { renderer.setRenderTarget(null); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } stamp.dispose(); }
+    },
     size(w, h, k) { W = w; H = h; dpr = k; aspect = w / h; fit(); },
     follow(w, dt, snap = false) {
       const h = w.hero, shot = w.shot, at = shot ?? h, s = w.level.shells[at.shell], wide = clamp(1.35 / aspect, 1, 1.75), z = shot ? null : zoneAt(w);
