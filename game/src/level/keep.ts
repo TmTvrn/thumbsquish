@@ -1,6 +1,7 @@
 /** src/level/keep.ts: what is worth keeping between two visits: who is mended, what was found, and where his last label stands. (Director's.) */
 import type { World } from '../types';
 import { taleOf } from './tale';
+import { outlines } from './pedal';
 
 export interface Kept { v: 1; friends: string[]; prints: string[]; check: string | null; met?: boolean /* Finial has finished him once: from then on it costs him */ }
 export const keep = (w: World): Kept => ({ v: 1, friends: [...w.friends], prints: [...w.prints], check: w.things.find((t) => t.def.kind === 'check' && t.shell === w.check.shell && t.u === w.check.u && Math.abs(t.y - w.check.y) < 0.1)?.def.id ?? null, ...(taleOf(w).seen.has('meeting') ? { met: true } : {}) });
@@ -12,8 +13,8 @@ export function restore(w: World, k: Kept) {
     Object.assign(f, { given: true, busy: false, mode: 'idle', modeT: 0, trust: 1, shell: 'out', u: f.home, y: 0 }); f.t.on = 1; Object.assign(f.t, { shell: 'out', u: f.home, y: 0 }); w.friends.push(who); w.flags[who] = 1; if (who === 'slice') w.flags.free = 1; h.max = Math.max(1, h.max - 1);
   }
   for (const id of k.prints) { const t = w.things.find((x) => x.def.id === id && x.def.kind === 'print'); if (t && !t.on) { t.on = 1; w.prints.push(id); } }
-  h.size = h.max; const c = w.things.find((t) => t.def.id === k.check); if (c) { w.check = { shell: c.shell, u: c.u, y: c.y }; Object.assign(h, w.check, { on: null, vx: 0, vy: 0, mode: 'air' }); h.y += 0.02; c.on = 1; }
-  for (const id of ['waking', 'far-finial', ...(k.met ? ['meeting'] : [])]) tale.seen.add(id);
+  outlines(w, tale); h.size = h.max; const c = w.things.find((t) => t.def.id === k.check); if (c) { w.check = { shell: c.shell, u: c.u, y: c.y }; Object.assign(h, w.check, { on: null, vx: 0, vy: 0, mode: 'air' }); h.y += 0.02; c.on = 1; }
+  for (const id of ['waking', 'far-finial', ...(k.met ? ['meeting'] : []), ...(k.friends.length ? ['asked'] : [])]) tale.seen.add(id);
 }
 
 const KEY = 'thumbsquish.pot';

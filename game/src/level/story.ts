@@ -1,33 +1,33 @@
 /** src/level/story.ts: what happens, in order. No words anywhere: every scene is set-up, pause, pay-off. */
-import type { Input, Spot, World } from '../types';
+import type { Spot, World } from '../types';
 import { TAU, clamp, damp, mix, smooth } from '../types';
 import { delta, walkR, within } from '../geom';
-import { act, bump, cue, face, far, free, glance, hold, hop, say, shot, tween, type Scene } from './play';
-import { once, play, taleOf, thing, track, type Friend, type Tale } from './tale';
+import { act, bump, cue, face, far, free, hold, hop, say, shot, tween, type Scene } from './play';
+import { glimpse, once, play, taleOf, thing, track, type Friend, type Tale } from './tale';
+import { flung, foot, outlines } from './pedal';
+import { mindOf } from '../sim/mind';
 import { friends } from './friends';
 import { finial, patches, rimLap } from './finial';
-import { BOARDS, FINIAL_RIM } from './kit';
+import { BOARDS, FINIAL_RIM, TREAD } from './kit';
 
 /** How far the pot can rise, by how many are pushing. */
 export const CAP = [0, (BOARDS[0] - 25) / 19, (BOARDS[1] - 25) / 19, 1];
 
-/**
- * Runs after the physics, every step. `input` is what the player holds down: the rules do not hand it over yet, and until they do
- * anyone may set world.flags.skip = 1 to skip the scene that is playing.
- */
-export function script(w: World, dt: number, input?: Input) {
+/** Runs after the physics, every step. world.flags.skip = 1 skips the scene that is playing (the player holds a button for that); a light one ends at any fresh key. */
+export function script(w: World, dt: number) {
   const tale = taleOf(w), h = w.hero;
   if (once(tale, 'waking')) play(tale, waking(w));
-  view(w, tale);
   // ---- the scene that is playing. If something else took him (a tool, a test), the story lets go
-  const down = !!input && (input.jump || input.squash || input.throw || input.call), press = down && !tale.pressed; tale.pressed = down;
+  const m = mindOf(w), i = m.prev, keys = `${Math.sign(i.x)}${Math.sign(i.y)}${i.jump}${i.squash}${i.throw}${i.call}`, none = !i.x && !i.y && !i.jump && !i.squash && !i.throw && !i.call, press = keys !== tale.keys && !none; tale.keys = keys;
+  tale.still = none && h.on && Math.abs(h.vx) < 0.3 && (h.mode === 'ground' || h.mode === 'flat') ? tale.still + dt : 0;
+  view(w, tale);
   if (tale.scene) {
     if (tale.scene.hold && tale.scene.age > 0 && h.mode !== 'held' && !w.flags.ask) { tale.scene = null; w.shot = null; w.front = null; h.act = null; }
-    else { if ((press || w.flags.skip) && tale.scene.age > 0.35) tale.scene.skip(); tale.scene.step(dt); if (tale.scene?.done) tale.scene = null; }
+    else { const over = press && tale.scene.light; if ((over || w.flags.skip) && tale.scene.age > 0.35) { tale.scene.skip(); if (i.throw) { m.called = false; m.hold = 0; } } /* what ended it counts: he throws */ tale.scene.step(dt); if (tale.scene?.done) tale.scene = null; }
   }
   w.flags.skip = 0;
   for (const p of tale.tracks) p.step(dt); if (tale.tracks.some((p) => p.done)) tale.tracks = tale.tracks.filter((p) => !p.done);
-  ride(w, tale); hoist(w, tale, dt); friends(w, tale, dt); finial(w, tale, dt); patches(w, tale); if (tale.running) running(w, tale, dt);
+  ride(w, tale); hoist(w, tale, dt); friends(w, tale, dt); finial(w, tale, dt); if (tale.look) h.look = tale.look; patches(w, tale); if (tale.running) running(w, tale, dt);
   w.flags.mouth = w.flags.finale ? 0 : 1; // until the wheel runs, the rim is also a way back in
   if (!tale.scene) triggers(w, tale);
   const zone = w.level.zones.find((z) => z.shell === h.shell && h.y >= z.y0 && h.y < z.y1); if (zone && zone.id !== tale.zone) { tale.zone = zone.id; w.events.push({ type: 'zone', id: zone.id, shell: h.shell, u: h.u, y: h.y }); }
@@ -45,17 +45,20 @@ function hoist(w: World, tale: Tale, dt: number) {
 
 /** What he gets to see for having looked: from the very back and very high, all of it. And where the weight inside has its effect. */
 function view(w: World, tale: Tale) {
-  if (tale.scene || w.shot) return; const h = w.hero;
-  if (w.events.some((e) => e.type === 'print' && e.id === 'print-view')) track(tale, (function* () { yield 6.8; if (w.hero.y > 21) yield* glance(w, { shell: 'out', u: w.hero.u, y: 15 }, 40, 3.2, 1.2); })()); // after the drawing has had its time
-  if (w.flags.shade && h.shell === 'in' && once(tale, 'shade')) { const d = w.level.doors.find((x) => x.id === 'window2')!; track(tale, glance(w, { ...d.b, y: d.b.y + 1.5 }, 6.4, 2.3, 4)); } // long enough to see the lid go up
+  const h = w.hero; if (w.events.some((e) => e.type === 'print' && e.id === 'print-view')) tale.wide = w.t + 6.6;
+  if (w.t > tale.wide && h.on === 'vp') glimpse(w, tale, 'wide', 3.6, () => ({ at: { shell: 'out', u: h.u, y: 15 }, view: 40, rate: 1.2 })); // after the drawing has had its time
+  const door = w.level.doors.find((x) => x.id === 'window2')!, off = (at: Spot) => Math.abs(delta(w.level.shells[at.shell], h.u, at.u)) * walkR(w.level.shells[at.shell], h.y);
+  if (w.flags.shade && h.shell === 'in' && off(door.b) < 4 && h.y > 6) glimpse(w, tale, 'shade', 2.6, () => ({ at: { ...door.b, y: (h.y + door.b.y) / 2 + 0.9 }, view: Math.max(6.4, door.b.y - h.y + 4), look: door.b })); // from the plate up to the lid, going up
+  if (h.shell === 'out' && h.y < 18.4 && h.y > 18 && off(door.a) < 2.5) { const tag = thing(w, 'check-neck2'); glimpse(w, tale, 'gap', 2.2, () => ({ at: { shell: 'out', u: (h.u + tag.u) / 2, y: 20.4 }, view: 8, look: tag })); } // the gap, and the label above it
 }
 
 function triggers(w: World, tale: Tale) {
   const h = w.hero; if (h.mode === 'held' || h.mode === 'lost' || h.mode === 'door') return;
   if (tale.running) { if (w.grow >= CAP[Math.min(3, w.friends.length)] - 1e-4 && h.on) play(tale, stopping(w, tale)); return; }
-  if (h.shell === 'out' && h.on && h.y > 5 && h.y < 8 && h.onClay !== 'dry' && !w.shot && !tale.tracks.length && once(tale, 'far-finial')) play(tale, farOff(w, tale));
+  if (h.shell === 'out' && h.on && h.y > 5 && h.y < 7.6 && h.onClay !== 'dry') farOff(w, tale);
   if (h.on === 'rim' && tale.friends.every((f) => !f.busy || f.mode === 'idle')) { const n = w.friends.length; tale.press = h.squash > 0.5 && Math.abs(h.vx) > 0.6 ? tale.press + 1 / 120 : 0; if (n === 3 || (n && tale.press > 0.25)) play(tale, pushing(w, tale)); else if (once(tale, `rim${n}`)) play(tale, notYet(w, tale)); }
-  if (h.shell === 'floor') { h.u = clamp(h.u, -9.5, 9.5); const down = h.on ? tale.air > 0.12 && h.on === 'tread' : false; tale.air = h.on ? 0 : tale.air + 1 / 120; if (down) play(tale, flung(w)); return; }
+  if (h.shell === 'floor') { h.u = clamp(h.u, -9.5, 9.5); const down = h.on === 'tread' && Math.abs(h.u) < 1.9 && (tale.air > 0.12 || tale.still > 0.3); tale.air = h.on ? 0 : tale.air + 1 / 120; if (down) play(tale, flung(w, tale, TREAD)); return; } // he may walk over it: it takes him when he stands on it, or jumps on it
+  const tag = thing(w, 'check-neck2'); if (h.on === 'collarB' && w.check.y < 20) { w.check = { shell: tag.shell, u: tag.u, y: tag.y }; bump(w, 'check', tag, 1, 'check-neck2'); } // through is through, however far he flew past it
   if (h.shell === 'shelf' && h.on && h.u > 10.2 && once(tale, 'morning')) play(tale, morning(w, tale));
 }
 
@@ -63,41 +66,40 @@ function triggers(w: World, tale: Tale) {
 function* waking(w: World): Scene {
   const h = w.hero, up: Spot = { shell: 'shelf', u: 7, y: BOARDS[2] + 1.6 }; h.y = 0; h.on = 'pan'; h.onClay = 'wet'; hold(w, 'asleep');
   shot(w, { ...up, u: 5 }, 7.5, { cut: true }); cue(w, 'night', up); yield 0.1; shot(w, { ...up, u: 10.4 }, 7.2, { rate: 0.75 }); yield 2.9; // the finished ones, in the moonlight: past each of them, to the black one
+  outlines(w, taleOf(w)); shot(w, { shell: 'floor', u: -0.5, y: -14.4 }, 5.8, { cut: true }); cue(w, 'three-places'); yield 0.1; shot(w, { shell: 'floor', u: 0.3, y: -14.4 }, 5.2, { rate: 0.6 }); yield 1.5; // under it all: three places, nobody in them
   shot(w, { ...h, y: 1.4 }, 7, { cut: true }); yield 0.9; shot(w, { ...h, y: 0.7 }, 3.2, { rate: 0.9 }); yield 2.1; // and, far below, a lump
   act(w, 'wake'); cue(w, 'wake'); yield 4.4;
   act(w, 'wonder'); h.look = up; yield 0.9; shot(w, { shell: 'out', u: 0, y: 12 }, 26, { rate: 1.1 }); cue(w, 'look-up'); yield 2.6; // so far up
   shot(w, { ...h, y: 1.5 }, 7.2, { rate: 1.6 }); yield 0.9; h.face = 1; h.look = thing(w, 'check-pan'); act(w, 'peek'); yield 0.35; yield* hop(w, h, { u: h.u + 0.4 / walkR(w.level.shells.out, 0), y: h.y }, 0.3, 0.3); yield 0.3; free(w); cue(w, 'begin'); // his first step wakes the first label
 }
-/** Something white, very still, a long way up. Then she is only there. */
-function* farOff(w: World, tale: Tale): Scene {
+/** Something white, very still, a long way up. He goes on whenever he likes. */
+function farOff(w: World, tale: Tale) {
   const h = w.hero, f = tale.finial; const s = w.level.shells.out, ring = (u: number) => s.ledges.some((l) => l.id.startsWith('shoulder') && within(s, l.path[0][0], l.path[l.path.length - 1][0], u) !== null), u = h.u + (ring(h.u + 0.5) ? 0.5 : -0.5);
-  f.spot = { shell: 'out', u, y: 15.2, on: 'shoulder' }; hold(w, 'wonder'); h.look = { ...f.spot, y: 16 }; yield 0.5; shot(w, { ...f.spot, y: 15.9 }, 5, { rate: 2.2 }); cue(w, 'finial-far', f.spot); yield 2.4; act(w, 'peek'); shot(w, { ...h, y: h.y + 1.5 }, 7.2, { rate: 3 }); yield 0.8; free(w);
+  if (glimpse(w, tale, 'far-finial', 2.8, () => ({ at: { shell: 'out', u: (h.u + u) / 2, y: (h.y + 16.2) / 2 + 0.2 }, view: 16.2 - h.y + 2.4, look: { shell: 'out', u, y: 16 }, rate: 2.2 }))) { f.spot = { shell: 'out', u, y: 15.2, on: 'shoulder' }; cue(w, 'finial-far', f.spot); }
 }
 
 // ------------------------------------------------------------------ the rim
-const foot = (k: number): Spot => ({ shell: 'floor', u: -1.1 + k * 1.1, y: -15.6 });
 const pushers = (w: World, tale: Tale): Friend[] => w.friends.map((id) => tale.friends.find((f) => f.who === id)!);
-/** The pedal, with too few on it. Then those who are missing, each where he sits and waits; then back up here, where there is nobody to tell. */
+/** The camera goes along the pot from where it is to somewhere else, a little further back on the way: so one sees where that is. */
+function* travel(w: World, to: Spot, view: number, dur: number): Scene {
+  const a = { ...w.shot! }, d = delta(w.level.shells[to.shell], to.u, a.u); yield { dur, f: (k) => { const e = smooth(0, 1, k); w.shot = { shell: to.shell, u: a.u + d * e, y: mix(a.y, to.y, e), view: mix(a.view, view, e) + 2.4 * Math.sin(Math.PI * e), rate: 14 }; } };
+}
+/** The pedal, with too few on it. Then down along the pot to each who is missing, where he sits and waits; then back up here, where there is nobody to tell. */
 function* notYet(w: World, tale: Tale): Scene {
-  hold(w, 'wonder'); yield 0.6; const here = tale.friends.filter((f) => f.given), gone = tale.friends.filter((f) => !f.given), pedal = thing(w, 'pedal'); pedal.data.missing = gone.map((f) => f.who);
+  hold(w, 'wonder'); yield 0.6; const here = tale.friends.filter((f) => f.given), gone = tale.friends.filter((f) => !f.given), pedal = outlines(w, tale);
   const back = here.map((f) => ({ shell: f.shell, u: f.u, y: f.y })); here.forEach((f, k) => Object.assign(f, foot(k)));
   shot(w, { shell: 'floor', u: 0, y: -14 }, 6.4, { cut: true }); cue(w, 'pedal-empty'); yield 0.9; for (const f of here) { say(w, f.who, 'hm', f); bump(w, 'thump', f, 0.25, f.who); pedal.on = 0.12; yield 0.35; pedal.on = 0; } yield 1.2; // they push. It is not enough
   here.forEach((f, k) => Object.assign(f, back[k]));
-  for (const f of gone) { shot(w, { shell: f.shell, u: f.u, y: f.y + 0.8 }, 5.4, { cut: true }); yield 0.35; say(w, f.who, 'sigh', f); yield 1.35; }
-  shot(w, { ...w.hero, y: w.hero.y + 1.2 }, 5, { cut: true }); act(w, 'sad'); yield 1.3; act(w, 'wonder'); yield 0.6; free(w);
-}
-/** Down by the pedal, long before it is time: he jumps on it. He is much too light. It thinks about that, and gives him back. */
-function* flung(w: World): Scene {
-  const h = w.hero, p = thing(w, 'pedal'), y = h.y; hold(w, 'cheer'); shot(w, { shell: 'floor', u: h.u, y: -13.6 }, 6.4, { rate: 4 }); bump(w, 'thump', h, 0.5, 'hero'); yield { dur: 0.5, f: (k) => { p.on = 0.4 * smooth(0, 1, k); h.y = y - 0.1 * k; } }; yield 0.9; act(w, 'wonder'); yield 0.7;
-  w.spin = 0.6; p.on = 0; bump(w, 'toss', h, 1); yield* hop(w, h, { u: h.u, y: -7 }, 0.5, 1.2);
-  Object.assign(h, { shell: 'out', u: w.level.start.u - 0.55, y: 1.2, on: null, onClay: null }); shot(w, { shell: 'out', u: h.u, y: 3.4 }, 8, { cut: true }); const u = h.u; yield { dur: 0.75, f: (k) => { h.u = u + 0.3 * k; h.y = 0.3 + 6 * Math.sin(k * Math.PI * 0.56); } }; free(w); h.vy = -1; w.spin = 0.15;
+  const h = w.hero, up = { shell: h.shell, u: h.u, y: h.y + 1.2 }; shot(w, up, 5.4, { cut: true }); act(w, 'peek'); yield 0.45; cue(w, 'travel');
+  for (const f of gone.sort((a, b) => b.y - a.y)) { const from = w.shot!, d = Math.hypot(delta(w.level.shells.out, f.u, from.u) * 5, f.y - from.y); yield* travel(w, { shell: f.shell, u: f.u, y: f.y + 0.8 }, 5.4, Math.min(1.9, 0.6 + d * 0.09)); say(w, f.who, 'sigh', f); yield 0.85; }
+  if (gone.length) yield* travel(w, up, 5, 1.7); act(w, 'sad'); yield 1.1; act(w, 'wonder'); yield 0.6; free(w);
 }
 /** One, two, three: thump. It is their weight, which is partly his, that turns the wheel. */
 function* pushing(w: World, tale: Tale): Scene {
-  const h = w.hero, who = pushers(w, tale); w.flags.finale = 1; thing(w, 'pedal').data.missing = tale.friends.filter((f) => !f.given).map((f) => f.who); tale.tracks = []; hold(w, 'wonder'); // his clay comes home first
+  const h = w.hero, who = pushers(w, tale); w.flags.finale = 1; outlines(w, tale, []); tale.tracks = []; hold(w, 'wonder'); // his clay comes home first
   for (const l of w.lumps) if (l.state !== 'given' && l.state !== 'taken') { l.state = 'given'; l.on = 'home'; } h.size = h.max; h.glaze = 0; yield 0.5;
   shot(w, { shell: 'floor', u: -0.6, y: -14 }, 6.6, { cut: true }); cue(w, 'pedal'); who.forEach((f, k) => { Object.assign(f, { shell: 'floor', u: -5 - k * 1.3, y: -16, mode: 'leave', modeT: 0, busy: true }); }); yield 0.4;
-  for (const [k, f] of who.entries()) { yield* hop(w, f, { u: foot(k).u - 1.7, y: -16 }, 0.42, 0.5); yield* hop(w, f, foot(k), 0.4, 1.2); f.mode = 'pedal'; f.modeT = 0; bump(w, 'thump', f, 0.6 + 0.2 * k, f.who); thing(w, 'pedal').on = (k + 1) / 3; w.spin = 0.25 + (0.75 * (k + 1)) / who.length; yield 0.28; }
+  for (const [k, f] of who.entries()) { yield* hop(w, f, { u: foot(k).u - 1.7, y: -16 }, 0.42, 0.5); yield* hop(w, f, foot(k), 0.4, 1.2); f.mode = 'pedal'; f.modeT = 0; bump(w, 'thump', f, 0.6 + 0.2 * k, f.who); outlines(w, tale, w.friends.slice(0, k + 1)); thing(w, 'pedal').on = (k + 1) / 3; w.spin = 0.25 + (0.75 * (k + 1)) / who.length; yield 0.28; }
   cue(w, 'wheel'); yield 0.8; shot(w, { ...h, y: h.y + 1.3 }, 6, { cut: true }); act(w, 'effort'); w.front = h.u; yield 0.5; free(w); w.front = h.u; tale.running = true; thing(w, 'check-rim').y = -60; soften(w); tale.finial.laps = 0; tale.finial.lastSide = 0;
 }
 /** From now on the rim itself can be pulled up. This game gets its own copy of the wall: the level belongs to every game. */
