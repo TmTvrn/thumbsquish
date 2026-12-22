@@ -61,9 +61,10 @@ const freshLump = (): LumpMind => ({ grip: null, bear: 0, sink: 0, g: 0, end: 0,
 function launchLump(w: World, h: Hero, aimY: number, id: number): [Lump, LumpMind] {
   const s = shellOf(w, h.shell), k = scaleOf(h.size), R = walkR(s, h.y), l: Lump = { id, shell: h.shell, u: h.u, y: h.y + 0.55 * k, r: h.r, vx: 0, vy: 0, state: 'fly', t: 0, on: null };
   const a = freshLump();
-  if (h.squash > 0.5) l.y = h.y + 0.2 * k; const hand = (h.face * 0.3 * k) / R; if (!blockAt(w, h.shell, l.u + hand, l.y, 0.2, 0.3)) l.u += hand;
+  if (h.squash > 0.5) l.y = h.y + 0.2 * k; const shut = (side: number) => !!blockAt(w, h.shell, h.u + (side * (0.25 * k + 0.55)) / R, h.y + 0.25, 0.25, 0.7), face = aimY < 0 && shut(h.face) && !shut(-h.face) ? -h.face : h.face; // dropped where there is room: not against a wall, or into the door he means to crawl through
+  const hand = (face * 0.3 * k) / R; if (!blockAt(w, h.shell, l.u + hand, l.y, 0.2, 0.3)) l.u += hand;
   if (aimY > 0) { const [dx, dy] = T.throwUp, t = T.throwUpT, up = h.y + dy - l.y; l.vx = (h.face * dx - delta(s, l.u, h.u) * R) / t; l.vy = (2 * up) / t; a.g = (2 * up) / (t * t); a.end = t; l.on = 'wall'; } // rises to exactly there and takes hold
-  else { const v = aimY < 0 ? T.throwDown : T.throwFwd; l.vx = h.face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35); l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2); if (aimY === 0) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break; }
+  else { const v = aimY < 0 ? T.throwDown : T.throwFwd; l.vx = face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35); l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2); if (aimY === 0) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break; }
   return [l, a];
 }
 function throwLump(w: World, m: Mind) {
