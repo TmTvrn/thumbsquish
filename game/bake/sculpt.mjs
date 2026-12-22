@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import * as R from "../src/hero/rigdef.js";
 const { add, sub, mul, dot, len, unit, cross, clamp, sstep, I, EYES, ARMS, TAIL, TEETH, TONGUE, MR, MW, MX, smin, smax, ell, pear } = R;
-const H = +(process.argv[2] || 0.0445);
+const H = +(process.argv[2] || 0.0446);
 
 // ---------------------------------------------------------------- noise and SDF kit
 const hash = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 506952113); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -187,6 +187,26 @@ function plane(m, rounds, sig, keep = () => 1) {
 	for (let i = 0; i < P.length; i++) P[i] = add(O[i], mul(sub(P[i], O[i]), keep(O[i])));
 }
 
+/** Ease out the spikes a press leaves in a tight crease (an armpit): wherever two faces fold back on each other, the skin round them relaxes. */
+function unfold(m) {
+	const { P, T } = m, nb = P.map(() => []), E = new Map(); let seen = 0;
+	T.forEach((t, f) => { for (let e = 0; e < 3; e++) { const a = t[e], b = t[(e + 1) % 3], k = Math.min(a, b) * 1e6 + Math.max(a, b); nb[a].push(b); if (E.has(k)) E.get(k).push(f); else E.set(k, [f]); } });
+	for (let it = 0; it < 24; it++) {
+		const F = T.map((t) => unit(cross(sub(P[t[1]], P[t[0]]), sub(P[t[2]], P[t[0]])))), hot = new Set();
+		for (const [f, g] of E.values()) if (g !== undefined && dot(F[f], F[g]) < 0.1) for (const i of [...T[f], ...T[g]]) hot.add(i);
+		if (!it) seen = hot.size; if (!hot.size) break;
+		for (const i of [...hot]) for (const j of nb[i]) hot.add(j);
+		const Q = [...hot].map((i) => { let c = [0, 0, 0]; for (const j of nb[i]) c = add(c, P[j]); return [i, R.mix3(P[i], mul(c, 1 / nb[i].length), 0.5)]; }); for (const [i, q] of Q) P[i] = q;
+	}
+	return seen;
+}
+
+/** Straighten a crease that the triangles cross in a zigzag, without filling it in (smooth, then swell back). where(p): how much, 0..1. */
+function comb(m, where, rounds) {
+	const { P, T } = m, nb = new Map(), W = P.map((p) => where(p)); for (const t of T) for (let e = 0; e < 3; e++) if (W[t[e]] > 0.02) { if (!nb.has(t[e])) nb.set(t[e], new Set()); nb.get(t[e]).add(t[(e + 1) % 3]).add(t[(e + 2) % 3]); }
+	for (let it = 0; it < rounds * 2; it++) for (const [i, q] of [...nb].map(([i, s]) => { let c = [0, 0, 0]; for (const j of s) c = add(c, P[j]); return [i, R.mix3(P[i], mul(c, 1 / s.size), W[i] * (it % 2 ? -0.52 : 0.5))]; })) P[i] = q;
+}
+
 // ---------------------------------------------------------------- spots, found by looking through the reference's camera
 function hit(x, y) { let p = I(x, y, 4); for (let i = 0; i < 200; i++) { const s = pear(p); if (s < 0.002) return p; p = add(p, mul(R.VF, -s * 0.9)); } return p; }
 const polar = (az, y) => { const a = az * R.DEG; let r = 3; for (let i = 0; i < 60; i++) r -= pear([Math.sin(a) * r, y, Math.cos(a) * r]) * 0.8; return [Math.sin(a) * r, y, Math.cos(a) * r]; };
@@ -256,12 +276,13 @@ const sizeBody = (p) => {
 	return p[2] > 0.3 && p[1] > 1.5 && p[1] < 2.8 ? 0.28 : 0.38;
 };
 for (const m of parts) {
-	const amt = { 0: (p) => { const r = redD(p); { const [x, l] = limbAx(TAIL.chain, p); if (l < 0.6 && x > 0.4) return 1; } for (const a of ARMS) { const [x, l] = limbAx(a.chain, p); if (l < 0.5 && x > 0.3 && x <= 1.6) return 1; if (l < 0.9 && x > 1.6) return 1 - 0.8 * sstep(1.75, 2.1, x); } return r < 0.05 ? 0.5 : mouth2(p) < 0.2 && p[2] > 0.4 && pear(p) > -0.3 ? 0.9 : 1.2; }, 1: () => 1, 2: (p) => { const e = EYES.find((e) => len(sub(p, e.ball)) < e.rb * 1.2), v = unit(sub(p, e.ball)), a = Math.acos(clamp(dot(v, e.face), -1, 1)); return 1.1 * sstep(e.pr * 0.9, e.pr * 1.4, a) + 0.08; }, 3: () => 0.4, 4: () => 0.3, 5: () => 0.6 }[m.kind];
+	const amt = { 0: (p) => { const r = redD(p); { const [x, l] = limbAx(TAIL.chain, p); if (l < 0.6 && x > 0.4) return 1; } for (const a of ARMS) { const [x, l] = limbAx(a.chain, p); if (l < 0.5 && x > 0.3 && x <= 1.6) return 1; if (l < 0.9 && x > 1.6) return 1 - 0.8 * sstep(1.75, 2.1, x); } return r < 0.05 ? 0.25 : mouth2(p) < 0.2 && p[2] > 0.4 && pear(p) > -0.3 ? 0.9 : 1.2; }, 1: () => 1, 2: (p) => { const e = EYES.find((e) => len(sub(p, e.ball)) < e.rb * 1.2), v = unit(sub(p, e.ball)), a = Math.acos(clamp(dot(v, e.face), -1, 1)); return 1.1 * sstep(e.pr * 0.9, e.pr * 1.4, a) + 0.08; }, 3: () => 0.4, 4: () => 0.3, 5: () => 0.6 }[m.kind];
 	const n = press(m, m.kind === 0 ? sizeBody : m.kind === 2 ? () => 0.24 : m.kind === 4 ? () => 0.2 : () => 0.25, amt, m.kind === 3 ? 0.01 : 0.085);
-	if (m.kind < 3) plane(m, 2, 0.13, m.kind === 0 ? (p) => { let k = 1; for (const a of ARMS) { const [x, l] = limbAx(a.chain, p); if (l < 0.95) k = Math.min(k, 1 - sstep(1.8, 2.1, x)); } return k; } : undefined); // fingers stay round and fat
+	if (m.kind < 3) plane(m, 2, 0.13, m.kind === 0 ? (p) => { let k = 1 - 0.8 * sstep(0.06, -0.04, redD(p)); for (const a of ARMS) { const [x, l] = limbAx(a.chain, p); if (l < 0.95) k = Math.min(k, 1 - sstep(1.8, 2.1, x)); } return k; } : undefined); // fingers stay round and fat, the throat stays calm
 	// the seam where two clays meet: a hair of a groove
 	if (m.kind === 0) for (let i = 0; i < m.P.length; i++) m.P[i] = add(m.P[i], mul(m.N[i], -0.014 * Math.exp(-((m.dB[i] / 0.035) ** 2))));
-	log("press", m.name, n, "facets");
+	if (m.kind === 0) comb(m, (p) => (p[2] > 0.3 ? Math.exp(-(((mouth2(p) - 0.31) / 0.1) ** 2)) * sstep(2.15, 1.9, p[1]) * sstep(1.2, 0.95, Math.abs(p[0])) : 0), 12); // the crease under his lip, which the take draws out long
+	log("press", m.name, n, "facets", unfold(m), "folded");
 }
 
 // ---------------------------------------------------------------- pack (see bake/full.mjs for the reader)

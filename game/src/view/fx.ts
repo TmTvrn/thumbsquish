@@ -5,17 +5,18 @@
 // @ts-nocheck
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, clamp as tclamp, dot, exp, float, fract, length, normalize, positionGeometry, sin, smoothstep, texture, transformNormalToView, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { clamp, mix, type Clay, type Frame, type World } from '../types';
-import { delta, ledgeY, place, wallR, walkR, WALK } from '../geom';
+import { clamp, mix, wrap, type Clay, type Frame, type World } from '../types';
+import { delta, ledgeY, place, wallAngle, wallR, walkR, WALK } from '../geom';
 import { groundAt } from '../sim';
 import { T as TUNE, scaleOf } from '../sim/tune';
 import { detail } from './clay';
 import type { Stage } from './stage';
+import { SIGNS } from '../hero/actor';
 import { LIME, along, createPieces } from '../hero/pieces';
 
 const EARTH: Record<Clay, number[]> = { wet: [0.15, 0.05, 0.026], firm: [0.4, 0.155, 0.072], dry: [0.66, 0.45, 0.3], fired: [0.62, 0.21, 0.08], glazed: [0.7, 0.72, 0.68] };
 const SOFT: Record<Clay, number> = { wet: 1, firm: 0.5, dry: 0.12, fired: 0, glazed: 0 }, G = 21;
-const MAX = 100, MARKS = 26;
+const WHITE = [0.8, 0.82, 0.8]; const MAX = 100, MARKS = 26;
 
 export function createFx(stage: Stage, w0: World) {
   let seed = 5, beat = -1, last = 0; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) / 16777216; }, spread = (a: number) => (rnd() - 0.5) * 2 * a;
@@ -38,13 +39,18 @@ export function createFx(stage: Stage, w0: World) {
   })();
   const sh = (id: string) => w0.level.shells[id];
   /** A dent in soft ground. r: how wide, deep 0..1. */
-  function mark(w: World, at: any, r: number, deep: number, long = 1) { const s = sh(at.shell); if (s.flat || deep < 0.08) return; const g = groundAt(w, at.shell, at.u, 0.05, at.y - 0.3, at.y + 0.3); if (!g || g.id.startsWith('lump') || g.clay === 'fired' || g.clay === 'glazed') return; const near = marks.find((m) => m.shell === at.shell && Math.abs(m.y - g.y) < 0.2 && Math.abs(delta(s, m.u, at.u)) * m.R < r * 0.6 && m.r >= r * 0.8); if (near) { near.t = Math.min(near.t, 0.2); return; } if (marks.length >= MARKS) marks.shift(); const gr = g.group ? w.groups[g.group] : null; marks.push({ shell: at.shell, u: at.u, y: g.y, slope: g.slope, r, deep, long, t: 0, life: g.clay === 'wet' ? 16 : g.clay === 'firm' ? 7 : 3, col: EARTH[g.clay], group: g.group, du: gr?.du ?? 0, dy: gr?.dy ?? 0, R: walkR(s, g.y), z: at.z ?? 0 }); }
+  function mark(w: World, at: any, r: number, deep: number, long = 1) { const s = sh(at.shell); if (s.flat || deep < 0.08) return; const g = groundAt(w, at.shell, at.u, 0.05, at.y - 0.3, at.y + 0.3); if (!g || g.id.startsWith('lump') || g.clay === 'fired' || g.clay === 'glazed') return; const near = marks.find((m) => m.shell === at.shell && Math.abs(m.y - g.y) < 0.2 && Math.abs(delta(s, m.u, at.u)) * m.R < r * 0.6 && m.r >= r * 0.8); if (near) { near.t = Math.min(near.t, 0.2); return; } if (at.shell !== stage.cam.shell) return; if (marks.length >= MARKS) marks.shift(); const gr = g.group ? w.groups[g.group] : null; marks.push({ shell: at.shell, u: at.u, y: g.y, slope: g.slope, r, deep, long, t: 0, life: g.clay === 'wet' ? 16 : g.clay === 'firm' ? 7 : 3, col: EARTH[g.clay], group: g.group, du: gr?.du ?? 0, dy: gr?.dy ?? 0, R: walkR(s, g.y), z: at.z ?? 0, on: g.id }); }
+  const NO = { du: 0, dy: 0 }, groupAt = (w: World, id?: string) => (id ? w.groups[id] ?? NO : NO);
   /** A piece flying off. kind: crumb, puff (dry dust, like cotton wool), drop (slip or water). dx, dy: which way, units a second. */
-  function bit(at: any, kind: string, colour: number[], size: number, dx: number, dy: number, life: number, dz = spread(0.9), off = 0) { const s = sh(at.shell); if (P.length >= MAX) P.shift(); const R = walkR(s, at.y); P.push({ shell: at.shell, u: at.u + (off || spread(0.18)) / R, y: at.y + (at.up ?? 0.05), z: spread(0.22), vx: dx / R, vy: dy, vz: dz, k: kind, c: colour, r: size * (0.45 + 1.1 * rnd() ** 2), t: 0, life: life * (0.8 + 0.4 * rnd()), own: rnd(), floor: at.floor ?? groundAt(w0, at.shell, at.u, 0.05, at.y - 6, at.y + 0.25)?.y ?? -99, rest: false, spin: rnd() * 6 }); }
+  function bit(at: any, kind: string, colour: number[], size: number, dx: number, dy: number, life: number, dz = spread(0.9), off = 0) { const s = sh(at.shell); if (P.length >= MAX) P.shift(); const R = walkR(s, at.y); const under = at.floor === undefined ? groundAt(w0, at.shell, at.u, 0.05, at.y - 6, at.y + 0.25) : null, grp = under?.group ?? (at.y > 24.6 && at.shell === 'out' ? 'rim' : undefined), g0 = groupAt(w0, grp); P.push({ grp, du: g0.du, dy: g0.dy, shell: at.shell, u: at.u + (off || spread(0.18)) / R, y: at.y + (at.up ?? 0.05), z: spread(0.22), vx: dx / R, vy: dy, vz: dz, k: kind, c: colour, r: size * (0.45 + 1.1 * rnd() ** 2), t: 0, life: life * (0.8 + 0.4 * rnd()), own: rnd(), floor: at.floor ?? under?.y ?? -99, rest: false, spin: rnd() * 6 }); }
   const burst = (at: any, clay: Clay, n: number, force: number, side = 0) => { const c = EARTH[clay]; if (clay === 'glazed' || clay === 'fired') n = Math.ceil(n * 0.25); for (let i = 0; i < n; i++) { const d = (i % 2 ? 1 : -1) * (0.4 + rnd()) * force + side; if (clay === 'wet') bit(at, 'drop', c, 0.045, d * 1.1, (1.6 + 2.4 * rnd()) * force ** 0.5, 0.7); else if (clay === 'dry' && i % 2) bit(at, 'puff', c.map((v) => v * 1.15), 0.12, d * 0.6, 0.7 * rnd(), 0.5); else bit(at, 'crumb', c, 0.045, d, (1.2 + 2 * rnd()) * force ** 0.5, 0.75); } };
   const lime = (at: any, n: number, force: number, dir = 0) => { for (let i = 0; i < n; i++) bit({ ...at, up: at.up ?? 0.5 }, 'crumb', LIME, 0.04, spread(force) + dir, 1 + 2.5 * rnd(), 0.8); };
 
-  let ran = 0, foot = 1, runU = 0, wet = false;
+  /** Is this on the part of the shell we can see? Inside, the near half of the pot is cut away, and whatever lay on it goes too. */
+  const inView = (s: any, u: number, y: number) => { const c = stage.cam; if (s.flat) return true; const a = Math.abs(wrap(wallAngle(s, u) - c.a)); return a < (s.side < 0 ? 1.55 : 1.9) && Math.abs(y - c.y) < c.view; };
+  /** Down in the pot the clay is drained to moonlight, and so is whatever was knocked out of it. */
+  const moonlit = (c: number[], own = false) => { if (stage.cam.shell !== 'in' || own) return c; const l = (c[0] * 0.35 + c[1] * 0.55 + c[2] * 0.1) * 1.3; T3[0] = mix(c[0], l * 1.15, 0.8); T3[1] = mix(c[1], l * 1.62, 0.8); T3[2] = mix(c[2], l * 2.05, 0.8); return T3; }, T3 = [0, 0, 0];
+  let seen = '', had = 0, ran = 0, foot = 1, runU = 0, wet = false;
   function hear(w: World, f: Frame) {
     const h = w.hero, k = scaleOf(h.size);
     for (const e of f.events) {
@@ -62,6 +68,9 @@ export function createFx(stage: Stage, w0: World) {
         case 'stick': lime({ ...at, up: 0.05 }, 5, 1.6); if (e.clay && e.clay !== 'glazed') burst(at, e.clay, 3, 0.8); break;
         case 'slide': lime({ ...at, up: 0 }, 2, 0.5); break;
         case 'absorb': lime({ ...at, up: 0.6 * k }, 2, 1); break;
+        case 'crack': break;
+        case 'flattened': burst(at, clay, 10, 1.8); mark(w, at, 0.5 * k, SOFT[clay]); break;
+        case 'peel': lime({ ...at, up: 0.05 }, 3, 0.8); break;
         case 'hurt': lime({ ...at, up: 0.5 * k }, 9, 3); break;
         case 'cling': lime({ ...at, up: 0.5 }, 2, 0.4); break;
         case 'bounce': break;
@@ -80,6 +89,12 @@ export function createFx(stage: Stage, w0: World) {
     if (h.on && c === 'dry' && sp < 1 && h.size > 1 && rnd() < 0.5) bit({ ...at, y: h.y - 0.4, u: h.u + spread(0.5) / walkR(s, h.y), floor: -99 }, 'crumb', EARTH.dry, 0.05, 0, 0, 0.8, spread(0.2)); // the ledge is thinking about it
     let deep = false; for (const t of w.things) if (t.def.kind === 'water' && t.shell === h.shell && h.y < t.y - 0.1) deep = true; if (deep !== wet) { wet = deep; const y = h.y + 0.1; for (let i = 0; i < 10; i++) bit({ shell: h.shell, u: h.u, y, floor: -99 }, 'drop', [0.05, 0.1, 0.13], 0.065, spread(2.4), 2.4 + 3 * rnd(), 0.7); } void dt;
   }
+  /** Finial's white: a crackle when he tears a side of himself loose, and when he has got away it falls off him in flakes. */
+  function glaze(w: World) {
+    const h = w.hero, g = h.glaze, k = scaleOf(h.size), lost = had - g, flake = (n: number, f: number, hi: number) => { for (let i = 0; i < n; i++) bit({ shell: h.shell, u: h.u, y: h.y, up: (0.1 + hi * rnd()) * k, floor: h.on ? h.y : -99 }, 'flake', WHITE, 0.05, spread(f), 0.6 + 1.6 * rnd(), 0.9, 0.35 + 0.5 * rnd(), spread(0.35)); };
+    if (SIGNS.tug) flake(4, 1.6, 0.25); if (SIGNS.pour) { bit({ shell: h.shell, u: h.u, y: h.y, up: 0.62 * k }, 'drop', LIME, 0.05, 0, 0.1, 1.1, 0.35, -0.62 * k); }
+    if (lost > 0.004) flake(lost > 0.1 ? 9 : 1 + (rnd() < 0.5 ? 1 : 0), lost > 0.1 ? 2.2 : 0.8, 0.95 * Math.max(g, 0.2)); had = g;
+  }
   /** Where a throw will go, laid out in crumbs of himself. */
   function aim(w: World) {
     const h = w.hero; if (!h.aim || h.mode === 'throw' || h.size <= 1 || h.mode === 'held') return; const s = sh(h.shell), k = scaleOf(h.size), R = walkR(s, h.y), up = h.aim.y > 0, f = h.face, t0 = 0.3; let vx, vy, x = f * 0.3 * k, y = h.y + 0.55 * k, z = 0; const g = TUNE.lumpG;
@@ -91,20 +106,20 @@ export function createFx(stage: Stage, w0: World) {
 
   return {
     update(w: World, f: Frame) {
-      hear(w, f); if (f.beat === beat) return; const dt = clamp(f.t - last, 1 / 24, 1 / 8); beat = f.beat; last = f.t; trail(w, dt); const cur = stage.cam.shell; bits.begin();
+      hear(w, f); if (f.beat === beat) return; const dt = clamp(f.t - last, 1 / 24, 1 / 8); beat = f.beat; last = f.t; trail(w, dt); const cur = stage.cam.shell; if (cur !== seen) { seen = cur; for (let i = P.length - 1; i >= 0; i--) if (P[i].shell !== cur) P.splice(i, 1); } glaze(w); bits.begin();
       for (let i = P.length - 1; i >= 0; i--) {
-        const p = P[i], s = sh(p.shell); p.t += dt; if (p.t > p.life) { P.splice(i, 1); continue; }
+        const p = P[i], s = sh(p.shell); p.t += dt; if (p.grp) { const g = groupAt(w, p.grp), a = g.du - p.du, b = g.dy - p.dy; p.u += a; p.y += b; if (p.floor > -90) p.floor += b; p.du = g.du; p.dy = g.dy; } if (p.t > p.life) { P.splice(i, 1); continue; }
         if (!p.rest) { p.u += p.vx * dt; p.z += p.vz * dt; if (p.k === 'puff') { p.vx *= 0.75; p.vz *= 0.75; p.y += (p.vy + 0.25) * dt; } else { p.vy -= G * dt; p.y += p.vy * dt; if (p.y < p.floor + 0.02 && p.vy < 0) { p.y = p.floor + 0.02; if (p.k === 'drop' || p.vy > -2.5) { p.rest = true; } else { p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; } } } }
-        if (p.shell !== cur) continue; const a = p.u * s.side, r = (s.flat ? WALK : wallR(s, p.y) + s.side * WALK) + s.side * p.z, c = s.flat ? [s.flat.x + p.u, p.y, s.flat.z + r] : place(s, p.u, p.y, r), q = p.t / p.life, X = s.flat ? [1, 0, 0] : [Math.cos(a) * s.side, 0, -Math.sin(a) * s.side], out = s.flat ? [0, 0, 1] : [Math.sin(a) * s.side, 0, Math.cos(a) * s.side];
+        if (p.shell !== cur || !inView(s, p.u, p.y)) continue; const a = p.u * s.side, r = (s.flat ? WALK : wallR(s, p.y) + s.side * WALK) + s.side * p.z, c = s.flat ? [s.flat.x + p.u, p.y, s.flat.z + r] : place(s, p.u, p.y, r), q = p.t / p.life, X = s.flat ? [1, 0, 0] : [Math.cos(a) * s.side, 0, -Math.sin(a) * s.side], out = s.flat ? [0, 0, 1] : [Math.sin(a) * s.side, 0, Math.cos(a) * s.side];
         let R = p.r * (q > 0.75 ? 1 - (q - 0.75) * 3 : 1), ax; if (p.k === 'puff') R = p.r * Math.sin(Math.min(1, q * 1.6 + 0.25) * Math.PI * 0.93) * 1.3;
         if (p.k === 'drop') { if (p.rest) ax = [X.map((v) => v * R * 1.5), [0, R * 0.4, 0], out.map((v) => v * R * 1.3)]; else { const vx = p.vx * walkR(s, p.y), d = [X[0] * vx + out[0] * p.vz, p.vy, X[2] * vx + out[2] * p.vz]; ax = along(d, R, clamp(Math.hypot(...d) * 0.12, 0, 0.7)); } }
-        else { const t = p.rest ? p.spin : p.spin + p.t * 9, ca = Math.cos(t), sa = Math.sin(t), e = p.k === 'puff' ? 0.8 : 0.65; ax = [X.map((v, j) => (v * ca + (j === 1 ? sa : 0)) * R), X.map((v, j) => (-v * sa + (j === 1 ? ca : 0)) * R * e), out.map((v) => v * R * 0.85)]; }
-        bits.add(c, ax[0], ax[1], ax[2], p.c, p.k === 'drop' ? 1 : 0, 0, 0, p.own);
+        else { const t = p.rest ? p.spin : p.spin + p.t * 9, ca = Math.cos(t), sa = Math.sin(t), e = p.k === 'puff' ? 0.8 : p.k === 'flake' ? 0.2 : 0.65; ax = [X.map((v, j) => (v * ca + (j === 1 ? sa : 0)) * R), X.map((v, j) => (-v * sa + (j === 1 ? ca : 0)) * R * e), out.map((v) => v * R * 0.85)]; }
+        bits.add(c, ax[0], ax[1], ax[2], moonlit(p.c, p.c === LIME), p.k === 'drop' || p.k === 'flake' ? 1 : 0, 0, 0, p.own);
       }
       aim(w); bits.end();
       let n = 0; for (let i = marks.length - 1; i >= 0; i--) {
-        const m = marks[i], s = sh(m.shell); m.t += dt; if (m.t > m.life) { marks.splice(i, 1); continue; } if (m.shell !== cur) continue; const gr = m.group ? w.groups[m.group] : null, u = m.u + (gr ? gr.du - m.du : 0), y = m.y + (gr ? gr.dy - m.dy : 0), a = u * s.side, c = place(s, u, y + 0.012, wallR(s, y) + s.side * (WALK + m.z)), fade = m.deep * (1 - Math.max(0, m.t / m.life - 0.5) * 2) * (m.t < 0.1 ? 1.15 : 1), o = n++ * 4, X = [Math.cos(a) * s.side, m.slope, -Math.sin(a) * s.side], Z = [Math.sin(a) * s.side, 0, Math.cos(a) * s.side];
-        for (let r = 0; r < 3; r++) { const b = mk.B[r].array as Float32Array; b[o] = X[r] * m.r * m.long; b[o + 1] = r === 1 ? m.r : 0; b[o + 2] = Z[r] * m.r; b[o + 3] = c[r]; } (mk.B[3].array as Float32Array).set([m.col[0], m.col[1], m.col[2], clamp(fade, 0, 1.3)], o);
+        const m = marks[i], s = sh(m.shell); m.t += dt; if (m.t > m.life) { marks.splice(i, 1); continue; } if (m.shell !== cur || !inView(s, m.u, m.y)) continue; const mc = moonlit(m.col); const gr = m.group ? w.groups[m.group] : null, u = m.u + (gr ? gr.du - m.du : 0), y = m.y + (gr ? gr.dy - m.dy : 0), a = u * s.side, c = place(s, u, y + 0.012, wallR(s, y) + s.side * (WALK + m.z)), fade = m.deep * (1 - Math.max(0, m.t / m.life - 0.5) * 2) * (m.t < 0.1 ? 1.15 : 1), o = n++ * 4, X = [Math.cos(a) * s.side, m.slope, -Math.sin(a) * s.side], Z = [Math.sin(a) * s.side, 0, Math.cos(a) * s.side];
+        for (let r = 0; r < 3; r++) { const b = mk.B[r].array as Float32Array; b[o] = X[r] * m.r * m.long; b[o + 1] = r === 1 ? m.r : 0; b[o + 2] = Z[r] * m.r; b[o + 3] = c[r]; } (mk.B[3].array as Float32Array).set([mc[0], mc[1], mc[2], clamp(fade, 0, 1.3)], o);
       }
       mk.g.instanceCount = n; mk.mesh.visible = n > 0; for (const b of mk.B) b.needsUpdate = true;
     },
