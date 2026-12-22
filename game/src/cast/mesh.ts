@@ -19,3 +19,21 @@ export function skin(f: Sdf, lo: number[], hi: number[], cell: number): BufferGe
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v = V[at(i, j, k)] < 0; if (v !== V[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], v); if (v !== V[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], v); if (v !== V[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], v); }
   const G = new BufferGeometry(); G.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); G.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); G.setIndex(idx); return G;
 }
+
+/**
+ * Normals for sheets of points that lie in rows (`rows` of `n` + 1, the last the same place as the first), worked out from the neighbours, straight into the array.
+ * ring: the last row meets the first. flip: +1 or -1, which side is out.
+ */
+export function rowNormals(p: Float32Array, out: Float32Array, at: number, rows: number, n: number, ring: boolean, flip = 1) {
+  const W = (n + 1) * 3, a0 = at * 3;
+  for (let k = 0; k < rows; k++) {
+    const row = a0 + k * W, up = a0 + (k + 1 < rows ? k + 1 : ring ? 0 : k) * W, dn = a0 + (k > 0 ? k - 1 : ring ? rows - 1 : 0) * W;
+    for (let i = 0; i < n; i++) {
+      const o = row + i * 3, l = row + (i ? i - 1 : n - 1) * 3, r = row + (i + 1 < n ? i + 1 : 0) * 3, u = up + i * 3, d = dn + i * 3, ax = p[u] - p[d], ay = p[u + 1] - p[d + 1], az = p[u + 2] - p[d + 2], bx = p[r] - p[l], by = p[r + 1] - p[l + 1], bz = p[r + 2] - p[l + 2];
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, q = flip / (Math.sqrt(x * x + y * y + z * z) || 1); out[o] = x * q; out[o + 1] = y * q; out[o + 2] = z * q;
+    }
+    out[row + n * 3] = out[row]; out[row + n * 3 + 1] = out[row + 1]; out[row + n * 3 + 2] = out[row + 2];
+  }
+}
+/** a, moved toward b: every number in it. For poses. */
+export function toward<T extends Record<string, number>>(a: T, b: T, names: (keyof T)[], k: number) { for (let i = 0; i < names.length; i++) { const n = names[i]; (a as Record<keyof T, number>)[n] += (b[n] - a[n]) * k; } }
