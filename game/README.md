@@ -37,6 +37,7 @@ Everything can be looked at without playing. All of them start their own page in
 | `node tools/live.mjs shots/live.png "" "2 ! key:Enter 1 !"` | the page as a player gets it, in real time; can also say how loud it is |
 | `node tools/hand.mjs open 4801` | keeps a game open that waits between commands |
 | `node tools/listen.mjs scene:climb:3:0:16` | writes music and noises to `shots/`, with a picture of the sound |
+| `node tools/movie.mjs shots/a.mp4 "0-14 22-31"` | films those seconds of the bot's game with their sound (after `npm run build`, with ffmpeg) |
 | `node tools/map.mjs` | draws the level unrolled |
 
 `npm test` runs the rules, hours of mashing, and a bot that finishes the level.
