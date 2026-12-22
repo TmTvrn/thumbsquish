@@ -48,15 +48,15 @@ function asks(w: World, tale: Tale, f: Friend): boolean {
   if (f.mode === 'ask') { if (Math.hypot(dx, dy) > AWAY) { mode(f, 'miss'); say(w, f.who, 'oh', f); cue(w, `miss-${f.who}`, f); } }
   else if (h.on && dx < 3.2 && (Math.abs(dy) < 1.6 || f.who === 'slice' && dy > 0 && dy < 2.2 /* the ledge over the swing */) && (f.who !== 'cutout' || f.trust >= 1)) { mode(f, 'ask'); say(w, f.who, 'ask', f); }
   else if (f.mode === 'miss' && f.modeT > 1.3) f.mode = 'see'; // and on with whatever he does when nobody helps
-  if (f.mode === 'ask' && f.modeT > 0.2 && h.on && h.onClay !== 'dry' && !tale.scene && !tale.running && h.mode !== 'held' && h.mode !== 'lost' && h.mode !== 'door' && once(tale, 'asked')) play(tale, asking(w, f), true);
+  if (f.mode === 'ask' && f.modeT > 0.2 && h.on && h.onClay !== 'dry' && !tale.scene && !tale.running && h.mode !== 'held' && h.mode !== 'lost' && h.mode !== 'door' && once(tale, 'asked')) play(tale, asking(w, tale, f), true);
   return f.mode === 'ask' || f.mode === 'miss';
 }
 const AWAY = 4;
 /** The very first time, whoever it is: he is shown what they want, and from whom. `asked` runs with thing.t: his eyes on the hollow, on the finger, on his own belly. Me? */
-function* asking(w: World, f: Friend): Scene {
+function* asking(w: World, tale: Tale, f: Friend): Scene {
   hold(w, 'asked'); face(w, f); f.mode = 'ask'; f.modeT = 0; w.hero.look = f; cue(w, 'ask', f); shot(w, both(w, f, 3.5).at, both(w, f, 3.5).view, { rate: 5 });
   const go = (dur: number) => ({ dur, f: () => { const b = both(w, f, 3.5); w.shot = { ...w.shot!, ...b.at, view: b.view }; } }); // the swing may still be moving
-  yield go(1.9); say(w, 'hero', 'ask'); yield go(1.5); free(w);
+  track(tale, room(w, f)); yield go(1.9); say(w, 'hero', 'ask'); yield go(1.5); free(w);
 }
 
 /** Cutout before the gift. Upright and near: he is off round the handle. Flat and still: he comes closer, and shows you. */
@@ -83,11 +83,15 @@ function flee(w: World, tale: Tale, f: Friend, wait: number) {
   track(tale, (function* () { say(w, 'cutout', 'eek', f); yield wait; yield* hop(w, f, to.p, 0.55, 1.4); bump(w, 'land', f, 0.2, 'cutout'); f.busy = false; })());
 }
 
+/** Room between them, so that we see both faces. */
+function* room(w: World, f: Friend): Scene {
+  const h = w.hero, s = w.level.shells[f.shell], R = walkR(s, f.y), l = s.ledges.find((x) => x.id === h.on), d = delta(s, h.u, f.u) * R, du = l && l.group ? w.groups[l.group].du : 0;
+  if (l && Math.abs(d) < 1.45) { const u0 = h.u, side = Math.sign(d) || 1, to = f.u + (side * 1.45) / R, a = l.path[0][0] + du + 0.3 / R, b = l.path[l.path.length - 1][0] + du - 0.3 / R, u1 = u0 + delta(s, clamp(a + delta(s, to, a), a, b), u0); yield { dur: 0.4, f: (k: number) => { h.u = u0 + (u1 - u0) * k; } }; } else yield 0.4;
+}
 /** The part all three share: the pinch goes in, and it takes its time. */
 function* gift(w: World, tale: Tale, f: Friend): Scene {
   hold(w, 'gift'); once(tale, 'asked'); face(w, f); mode(f, 'gift'); const mid = { shell: f.shell, u: f.u - delta(w.level.shells[f.shell], f.u, w.hero.u) * 0.4, y: f.y + 0.9 }; shot(w, mid, 4.2, { rate: 2.6 }); cue(w, `gift-${f.who}`, f);
-  const h = w.hero, s = w.level.shells[f.shell], R = walkR(s, f.y), l = s.ledges.find((x) => x.id === h.on), d = delta(s, h.u, f.u) * R, du = l && l.group ? w.groups[l.group].du : 0; // room between them, so that we see both faces
-  if (l && Math.abs(d) < 1.45) { const u0 = h.u, side = Math.sign(d) || 1, to = f.u + (side * 1.45) / R, a = l.path[0][0] + du + 0.3 / R, b = l.path[l.path.length - 1][0] + du - 0.3 / R, u1 = u0 + delta(s, clamp(a + delta(s, to, a), a, b), u0); yield { dur: 0.4, f: (k: number) => { h.u = u0 + (u1 - u0) * k; } }; } else yield 0.4;
+  yield* room(w, f);
   yield 2.5; mode(f, 'glad'); say(w, f.who, 'glad', f); yield 1.1;
 }
 function* crust(w: World, tale: Tale, f: Friend): Scene {
