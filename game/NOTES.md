@@ -2,7 +2,7 @@
 
 Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner has been through the whole gallery.** The name in brackets is the card's id (`gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in `GAME.md`.
 
-Status: **Moves**, **Acts**, **The others** and **Things to play with** **Places** and **Drawings on the wall** done. Still to come: signs (drawings that teach a move), memories, story, music, sounds, references.
+Status: **Moves**, **Acts**, **The others**, **Things to play with**, **Places**, **Drawings on the wall** and **Drawings that teach a move** done. Still to come: memories, story, music, sounds, references.
 
 ## What keeps coming back
 
@@ -44,6 +44,10 @@ Said while looking at the places, and at the reference picture of the climb (W3)
 
 **The feeling:** Kirby, Yoshi and Mario for how cute, charming and quirky their worlds are. (The feeling only; nobody of theirs.)
 
+**A helper who becomes the drawing.** A creature of his own kind, green like him or another colour, who turns up every once in a while the way the fairy helps you in Zelda. It **splats itself on the surroundings like a canvas, and the drawing plays inside its own body**. This is the owner's answer to how the moving drawings belong in the world.
+
+**Everything belongs to the world and feels like a thing you could touch**: diegetic, skeuomorphic, tactile. Teaching, signs and whatever the player has to read are made of the world's own stuff, never laid on top of it.
+
 Open questions, asked by the owner and not answered yet:
 
 1. What does he want? What is the goal?
@@ -51,7 +55,7 @@ Open questions, asked by the owner and not answered yet:
 3. Are the others around him like him, or is he the only one? Kirby does things nobody else in his world can. **So "everything is clay" is open again**: is it the world, or just him?
 4. How do paths branch when you move left and right?
 5. Which materials go with clay and rope?
-6. What are the moving drawings in this world: who drew them, on what, and why do they move?
+6. The moving drawings: mostly answered by the helper (above). Its colour is open, and whether drawings on walls stay as well.
 7. What does he squeeze into when he hides?
 
 Suggestions made in chat, **not decided**:
@@ -132,4 +136,4 @@ Nothing said about the sides of the pot one by one (front, handle, dry, wet, nec
 |---|---|---|
 | The antelopes (`draw-goat`, `draw-herd`) | "I really liked how the antelope were animated and jumped", like the first film ever of a running horse | Not an Earth animal |
 | The fish and the others (`draw-*`) | The whole idea, the animation and the design: "you got good design sense. Let's keep that somehow" | Subjects from this world, and a reason for being there |
-| The ones that teach (`sign-*`) | "Lovely and really cool" | More to come from the owner |
+| The ones that teach, all thirteen (`sign-*`) | "Lovely and really cool". Cute, and right for teaching the player inside the world | Played by the helper who splats itself on the wall (above) |
