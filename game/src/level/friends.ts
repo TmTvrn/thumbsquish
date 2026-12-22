@@ -60,7 +60,7 @@ function flee(w: World, tale: Tale, f: Friend, wait: number) {
 
 /** The part all three share: the pinch goes in, and it takes its time. */
 function* gift(w: World, f: Friend): Scene {
-  hold(w, 'gift'); face(w, f); mode(f, 'gift'); const mid = { shell: f.shell, u: f.u - (f.u - w.hero.u) * 0.4, y: f.y + 0.9 }; shot(w, mid, 4.2, { rate: 2.6 }); cue(w, `gift-${f.who}`, f);
+  hold(w, 'gift'); face(w, f); mode(f, 'gift'); const mid = { shell: f.shell, u: f.u - delta(w.level.shells[f.shell], f.u, w.hero.u) * 0.4, y: f.y + 0.9 }; shot(w, mid, 4.2, { rate: 2.6 }); cue(w, `gift-${f.who}`, f);
   const h = w.hero, s = w.level.shells[f.shell], R = walkR(s, f.y), l = s.ledges.find((x) => x.id === h.on), d = delta(s, h.u, f.u) * R, du = l && l.group ? w.groups[l.group].du : 0; // room between them, so that we see both faces
   if (l && Math.abs(d) < 1.45) { const u0 = h.u, side = Math.sign(d) || 1, to = f.u + (side * 1.45) / R, a = l.path[0][0] + du + 0.3 / R, b = l.path[l.path.length - 1][0] + du - 0.3 / R, u1 = u0 + delta(s, clamp(a + delta(s, to, a), a, b), u0); yield { dur: 0.4, f: (k: number) => { h.u = u0 + (u1 - u0) * k; } }; } else yield 0.4;
   yield 2.5; mode(f, 'glad'); say(w, f.who, 'glad', f); yield 1.1;

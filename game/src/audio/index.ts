@@ -33,7 +33,7 @@ const VOICES: Record<string, Record<string, [string, number, number]>> = {
 };
 
 export function createAudio(_w: World) {
-  const kiln = new Kiln(); let ctx: AudioContext | null = null, band: Band | null = null, muted = false, volume = 1, scene: Scene = 'night', forced: Scene | null = 'night', spin = 0, lastA = 0, stride = 0, still = 0, hidden = false, idle = 0, nextSnore = 6, cueT = 0, glazeT = 0, frozen = 0;
+  const kiln = new Kiln(); let ctx: AudioContext | null = null, band: Band | null = null, muted = false, volume = 1, scene: Scene = 'night', forced: Scene | null = 'night', spin = 0, lastA = 0, stride = 0, still = 0, hidden = false, idle = 0, nextSnore = 6, cueT = 0, glazeT = 0, frozen = 0, tape = false;
   const near = (w: World, s: Spot) => { const h = w.hero, sh = w.level.shells[s.shell]; if (!sh) return { pan: 0, gain: 0.6 }; const dx = delta(sh, s.u, h.shell === s.shell ? h.u : 0) * walkR(sh, s.y), d = Math.hypot(dx, s.y - h.y); return { pan: clamp(dx / 8, -0.8, 0.8), gain: (h.shell === s.shell ? 1 : 0.35) / (1 + (d / 7) ** 2) }; };
   const later = (b: Band, name: string, sec: number, o: Say = {}) => b.play(name, { k: 0, ...o, at: b.ctx.currentTime + sec });
   /** Moments of the story. */
@@ -60,10 +60,12 @@ export function createAudio(_w: World) {
   return {
     get muted() { return muted; }, set muted(v: boolean) { muted = v; band?.out.gain.setTargetAtTime(v ? 0 : 0.9 * volume, ctx!.currentTime, 0.03); },
     set volume(v: number) { volume = v; if (!muted) band?.out.gain.setTargetAtTime(0.9 * v, ctx!.currentTime, 0.03); },
-    unlock() { if (!ctx) { const A = window.AudioContext; if (!A) return; ctx = new A({ latencyHint: 'interactive' }); band = new Band(ctx, kiln); band.out.gain.value = muted ? 0 : 0.9 * volume; document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (hidden) void ctx!.suspend(); else void ctx!.resume(); }); } if (ctx.state === 'suspended' && !hidden) void ctx.resume(); },
+    /** For making a film: plays into a tape instead of the loudspeakers. Whoever holds the tape moves it on. */
+    record(t: BaseAudioContext) { while (!kiln.fire(500)); tape = true; ctx = t as AudioContext; band = new Band(t, kiln); band.out.gain.value = 0.9; },
+    unlock() { if (tape) return; if (!ctx) { const A = window.AudioContext; if (!A) return; ctx = new A({ latencyHint: 'interactive' }); band = new Band(ctx, kiln); band.out.gain.value = muted ? 0 : 0.9 * volume; document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (hidden) void ctx!.suspend(); else void ctx!.resume(); }); } if (ctx.state === 'suspended' && !hidden) void ctx.resume(); },
     update(w: World, f: Frame) {
       kiln.fire(band ? 7 : 4); const b = band; if (!b || !ctx) return;
-      frozen = f.dt === 0 ? frozen + 1 : 0; if (frozen === 4) void ctx.suspend(); else if (!frozen && ctx.state === 'suspended' && !hidden) void ctx.resume(); if (!f.dt) return;
+      if (tape) { if (!f.dt) return; } else { frozen = f.dt === 0 ? frozen + 1 : 0; if (frozen === 4) void ctx.suspend(); else if (!frozen && ctx.state === 'suspended' && !hidden) void ctx.resume(); if (!f.dt) return; }
       const h = w.hero, size = 1.32 - 0.075 * h.size, inside = h.shell === 'in';
       // ---- what scene are we in
       if (forced === 'night' && w.t > 1 && h.mode !== 'held') { forced = null; b.bloom(1, 6); } // no story script: just play
