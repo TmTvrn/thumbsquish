@@ -17,9 +17,9 @@ const stick = (dx: number, dy: number) => `<circle r="7" opacity=".45"/><path d=
 /** What to press, by what is in the player's hands. [mark, wide, hold] and '+' together or '>' then. */
 type Key = [string, boolean?, boolean?] | '+' | '>';
 const WAYS: Record<'keys' | 'pad' | 'touch', Record<string, Key[]>> = {
-  keys: { run: [[ARROW.l], [ARROW.r]], jump: [[BAR, true]], press: [[ARROW.d]], crawl: [[ARROW.d], '+', [ARROW.r]], spring: [[ARROW.d, false, true], '>', [BAR, true]], slam: [[BAR, true], '>', [ARROW.d]], throw: [[X]], throwUp: [[ARROW.u], '+', [X]], call: [[X, false, true]], plate: [[X]], gift: [[X]], pull: [[ARROW.d], '+', [ARROW.r]], door: [[ARROW.u]] },
-  pad: { run: [[stick(1, 0)]], jump: [[A]], press: [[stick(0, 1)]], crawl: [[stick(0.7, 0.7)]], spring: [[stick(0, 1), false, true], '>', [A]], slam: [[A], '>', [stick(0, 1)]], throw: [[X]], throwUp: [[stick(0, -1)], '+', [X]], call: [[X, false, true]], plate: [[X]], gift: [[X]], pull: [[stick(0.7, 0.7)]], door: [[stick(0, -1)]] },
-  touch: { run: [[stick(1, 0)]], jump: [[HOP]], press: [[stick(0, 1)]], crawl: [[stick(0.7, 0.7)]], spring: [[stick(0, 1), false, true], '>', [HOP]], slam: [[HOP], '>', [stick(0, 1)]], throw: [[FLING]], throwUp: [[stick(0, -1)], '+', [FLING]], call: [[FLING, false, true]], plate: [[FLING]], gift: [[FLING]], pull: [[stick(0.7, 0.7)]], door: [[stick(0, -1)]] },
+  keys: { run: [[ARROW.l], [ARROW.r]], jump: [[BAR, true]], press: [[ARROW.d]], crawl: [[ARROW.d], '+', [ARROW.r]], spring: [[ARROW.d, false, true], '>', [BAR, true]], slam: [[BAR, true], '>', [ARROW.d]], throw: [[X]], throwUp: [[ARROW.u], '+', [X]], call: [[X, false, true]], plate: [[ARROW.d], '+', [X]], gift: [[X]], pull: [[ARROW.d], '+', [ARROW.r]], door: [[ARROW.u]] },
+  pad: { run: [[stick(1, 0)]], jump: [[A]], press: [[stick(0, 1)]], crawl: [[stick(0.7, 0.7)]], spring: [[stick(0, 1), false, true], '>', [A]], slam: [[A], '>', [stick(0, 1)]], throw: [[X]], throwUp: [[stick(0, -1)], '+', [X]], call: [[X, false, true]], plate: [[stick(0, 1)], '+', [X]], gift: [[X]], pull: [[stick(0.7, 0.7)]], door: [[stick(0, -1)]] },
+  touch: { run: [[stick(1, 0)]], jump: [[HOP]], press: [[stick(0, 1)]], crawl: [[stick(0.7, 0.7)]], spring: [[stick(0, 1), false, true], '>', [HOP]], slam: [[HOP], '>', [stick(0, 1)]], throw: [[FLING]], throwUp: [[stick(0, -1)], '+', [FLING]], call: [[FLING, false, true]], plate: [[stick(0, 1)], '+', [FLING]], gift: [[FLING]], pull: [[stick(0.7, 0.7)]], door: [[stick(0, -1)]] },
 };
 void DOT;
 // ---- what he found
@@ -46,7 +46,9 @@ export function createUi(w: World, o: { sound(on: boolean): void; forget(): void
   dark.addEventListener('pointerdown', begin); dot.addEventListener('click', () => pause(true)); veil.addEventListener('click', (e) => { if (e.target === veil) pause(false); });
   addEventListener('keydown', (e) => { if (e.repeat) return; if (!started) { if ((e.target as HTMLElement | null)?.closest?.('button')) return; if (!e.metaKey && !e.ctrlKey && !e.altKey) begin(); } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') pause(!paused); else if (e.key === 'm' || e.key === 'M') { sound = !sound; o.sound(sound); } });
   let moved = 0; addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') moved = performance.now(); });
-  const near = (): string => { let best = '', d0 = 3.1; const h = w.hero, s = w.level.shells[h.shell]; if (h.mode === 'held') return ''; for (const t of w.things) if (t.def.kind === 'hint' && t.shell === h.shell && t.def.art && Math.abs(t.y - h.y) < 2.6) { const d = Math.abs(delta(s, t.u, h.u)) * walkR(s, h.y); if (d < d0) { d0 = d; best = t.def.art; } } return best; };
+  let kept = '', keptT = 0; // a hint stays a while: he may be in the air when it matters
+  const near = (): string => { const n = nearest(); if (n) { if (n !== kept && (w.hero.on || !kept)) kept = n; if (n === kept) keptT = 2.6; } else if ((keptT -= 0.15) < 0 || w.hero.mode === 'held') kept = ''; return kept; };
+  const nearest = (): string => { let best = '', d0 = 3.1; const h = w.hero, s = w.level.shells[h.shell]; if (h.mode === 'held') return ''; for (const t of w.things) if (t.def.kind === 'hint' && t.shell === h.shell && t.def.art && Math.abs(t.y - h.y) < 2.6) { const d = Math.abs(delta(s, t.u, h.u)) * walkR(s, h.y); if (d < d0) { d0 = d; best = t.def.art; } } return best; };
   return {
     get started() { return started; }, get paused() { return paused; },
     /** Holding a button during a scene: a ring closes, then the scene is over. */
