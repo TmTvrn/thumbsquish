@@ -3,6 +3,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, LatheG
 import * as TSL from 'three/tsl';
 import { TAU, clamp, damp, mix, smooth, wrap, type Frame, type Shell, type Thing, type World } from '../../types';
 import { WALK, place, wallR as wallOf } from '../../geom';
+import { MIRROR } from '../mirror';
 import { WELL, dress, weave } from '../clay';
 import { ENV, type Stage } from '../stage';
 import { potShape } from '../studio';
@@ -77,16 +78,15 @@ export class Things {
     dress(m, { N: normalize(n), T, B: B3, at: vec2(positionLocal.x.mul(Math.cos(a)).sub(positionLocal.z.mul(Math.sin(a))), positionLocal.y), slope: vec2(0), cav: float(0), tone: float(0), occ: float(1), state: vec4(0) }); const dots = (TSL as any).fract((TSL as any).sin((TSL as any).dot((TSL as any).screenCoordinate.xy.floor(), vec2(12.9898, 78.233))).mul(43758.5)); m.opacityNode = (TSL as any).select(dots.greaterThan(hide), 1, 0); m.alphaTest = 0.5;
     const mesh = new Mesh(g, m), o = new Group(); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; o.add(mesh); o.userData.free = true; this.put(t, o, (_w, f) => { hide.value = smooth(1.0, 0.62, Math.abs(wrap(a - f.cam.a))); mesh.visible = hide.value < 0.99; }, 0, 20);
   }
-  /** The finished vase he sees himself in: black glaze, clear as a mirror. Every bit of it looks along its own reflected ray for him. */
+  /** The finished vase he sees himself in: black glaze, clear as a mirror. Every bit of it looks along its own reflected ray for him, and finds him as the vase sees him (../mirror.ts). */
   private looking(t: Thing) {
-    const d = t.def, sc = d.s ?? 1, g = new LatheGeometry(round(([[0.001, 0], [0.5, 0], [0.56, 0.06], [0.78, 0.45], [0.92, 0.9], [0.93, 1.25], [0.8, 1.65], [0.56, 1.98], [0.38, 2.2], [0.33, 2.42], [0.36, 2.6], [0.46, 2.72], [0.44, 2.75], [0.33, 2.66], [0.28, 2.4]] as [number, number][]).map(([x, y]) => new Vector2(x, y))), 56), m = new MeshStandardNodeMaterial(), him = uniform(new Vector3(0, -99, 0)), size = uniform(1);
-    const T: any = TSL, y = positionLocal.y, thin = smoothstep(2.35, 2.7, y).add(smoothstep(0.16, 0.02, y)), N = normalize(T.normalWorld), I = normalize(T.positionWorld.sub(T.cameraPosition)), R = T.reflect(I, N).toVar(), P = T.positionWorld, facing = T.dot(N, I).abs();
+    const d = t.def, sc = d.s ?? 1, g = new LatheGeometry(round(([[0.001, 0], [0.5, 0], [0.56, 0.06], [0.78, 0.45], [0.92, 0.9], [0.93, 1.25], [0.8, 1.65], [0.56, 1.98], [0.38, 2.2], [0.33, 2.42], [0.36, 2.6], [0.46, 2.72], [0.44, 2.75], [0.33, 2.66], [0.28, 2.4]] as [number, number][]).map(([x, y]) => new Vector2(x, y))), 56), m = new MeshStandardNodeMaterial();
+    const T: any = TSL, y = positionLocal.y, thin = smoothstep(2.35, 2.7, y).add(smoothstep(0.16, 0.02, y)), P = T.positionWorld, N = normalize(T.normalWorld), I = normalize(P.sub(T.cameraPosition)), D: any = MIRROR.dir, H = normalize(D.sub(I));
     m.colorNode = vec4(tmix(vec3(0.011, 0.012, 0.02), vec3(0.3, 0.12, 0.03), thin.clamp(0, 1)), 1); m.roughnessNode = float(0.045);
-    const hit = (c: any, r: any, flat = 1) => { const S = vec3(1, flat, 1), o = P.sub(c).mul(S), v = R.mul(S), b = T.dot(o, v), a = T.dot(v, v), q = b.mul(b).sub(a.mul(T.dot(o, o).sub(r.mul(r)))), on = smoothstep(0, r.mul(r).mul(0.16), q).mul(T.step(b, 0)); const at = o.add(v.mul(b.negate().sub(q.max(0).sqrt()).div(a))); return { on, n: normalize(at) }; };
-    const shade = (n: any) => T.dot(n, normalize(vec3(-0.3, 0.7, 0.6))).mul(0.5).add(0.55); let e: any = vec3(0); const body = hit(him.add(vec3(0, 0.27, 0).mul(size)), size.mul(0.36), 1.25); e = tmix(e, vec3(0.42, 0.58, 0.02).mul(shade(body.n)), body.on);
-    for (const [x, h, r] of [[-0.24, 0.66, 0.13], [0.02, 0.84, 0.15], [0.27, 0.64, 0.13]]) { const q = hit(him.add(vec3(x, h, 0.02).mul(size)), size.mul(r)), look = T.dot(q.n, normalize(vec3(0.75, 0.05, 0.6))), c = tmix(tmix(vec3(0.34, 0.07, 0.55), vec3(0.85, 0.82, 0.74), smoothstep(0.55, 0.62, look)), vec3(0.01), smoothstep(0.9, 0.93, look)); e = tmix(e, c.mul(shade(q.n)), q.on); }
-    m.emissiveNode = e.mul(facing.oneMinus().mul(0.5).add(0.5)).mul(thin.clamp(0, 1).oneMinus());
-    const mesh = new Mesh(g, m), o = new Group(); mesh.scale.setScalar(sc); mesh.castShadow = mesh.receiveShadow = true; o.add(mesh); this.put(t, o, (w) => { const h = w.hero, s = this.shells[h.shell]; if (h.shell === t.shell && s.flat) { him.value.set(s.flat.x + h.u, h.y, s.flat.z + h.r); size.value = 0.72 + 0.14 * h.size; } else him.value.y = -99; }, 0.45, 5);
+    // a round vase makes everybody very thin. This one is a little kinder: its glaze is flatter where he looks into it
+    const n = normalize(vec3(tmix(N.x, H.x, 0.6), tmix(N.y, H.y, 0.3), tmix(N.z, H.z, 0.6))), R = T.reflect(I, n), far = T.dot((MIRROR.him as any).sub(P), D).div(T.dot(R, D).max(0.05)), at = P.add(R.mul(far)).sub(MIRROR.him as any).toVar(), p = vec2(T.dot(at, MIRROR.right as any), at.y).div(MIRROR.half as any).toVar(), q = vec2(p.x.mul(0.5).add(0.5), p.y.mul(-0.5).add(0.5)), inside = T.step(p.abs().x, 0.99).mul(T.step(p.abs().y, 0.99)).mul(T.step(0.06, T.dot(R, D))).mul(MIRROR.on as any);
+    const see = texture(MIRROR.film.texture, q).mul(inside), facing = T.dot(N, I).abs(); m.emissiveNode = see.rgb.mul(facing.oneMinus().mul(0.35).add(0.5)).mul(thin.clamp(0, 1).oneMinus());
+    const mesh = new Mesh(g, m), o = new Group(); mesh.scale.setScalar(sc); mesh.castShadow = mesh.receiveShadow = true; o.add(mesh); this.put(t, o, undefined, 0.45, 5);
   }
   /** Where the moon looks straight down into the pot: a pale shaft standing in the dark, and its spot on the ground. */
   private beam(t: Thing) {

@@ -11,6 +11,7 @@ import { groundAt } from '../sim';
 import { scaleOf } from '../sim/tune';
 import { LIGHT, type Stage } from './stage';
 import { detail } from './clay';
+import { SEEN } from './mirror';
 import { loadHero, loadPrints } from '../hero/load.js';
 import { U, clayMaterial, upload } from '../hero/clay.js';
 import { eyeInfo, tailAxis } from '../hero/rig.js';
@@ -20,7 +21,7 @@ import { MODEL, createActor } from '../hero/actor';
 import { createLumps } from '../hero/lumps';
 
 export async function createHeroView(stage: Stage, w: World) {
-  const [geo, prints] = await Promise.all([loadHero(), loadPrints()]), mesh = new Mesh(geo, clayMaterial(detail(), prints)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; stage.scene.add(mesh);
+  const [geo, prints] = await Promise.all([loadHero(), loadPrints()]), mesh = new Mesh(geo, clayMaterial(detail(), prints)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.layers.enable(SEEN); stage.scene.add(mesh);
   const actor = createActor(), lumps = createLumps(stage), COS = EYES.map((e) => Math.sqrt(1 - (e.open / e.rb) ** 2)); if (new URLSearchParams(location.search).has('still')) (window as any).__hero = { actor, mesh, U };
   // the dark under him: where he touches, no light gets in. In the air it waits for him on the ground below
   const dark = uniform(0.6), bm = new MeshBasicNodeMaterial(); { const r = length(uv().sub(0.5).mul(2)); bm.colorNode = vec4(0.03, 0.012, 0.008, 1); bm.opacityNode = exp(r.mul(r).mul(-3.2)).sub(0.04).max(0).mul(dark); } bm.transparent = true; bm.depthWrite = false; bm.polygonOffset = true; bm.polygonOffsetFactor = -3; bm.polygonOffsetUnits = -6;
