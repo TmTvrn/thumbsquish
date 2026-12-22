@@ -4,11 +4,11 @@
  */
 import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { mix, smooth, type Frame, type Ledge, type Shell, type World } from '../../types';
+import { mix, smooth, wrap, type Frame, type Ledge, type Shell, type World } from '../../types';
 import { wallR } from '../../geom';
 import { dress } from '../clay';
 import { ENV } from '../stage';
-import { reliefOf, type WallMap } from './map';
+import { holesOf, reliefOf, type WallMap } from './map';
 import { noise } from './util';
 import { REF, wallSkin } from './wall';
 const { Fn, attribute, cos, cross, exp, float, mix: tmix, normalize, sin, uniform, varying, vec2, vec3, vec4 } = TSL as any;
@@ -35,8 +35,11 @@ export class Ridges {
     if (!q) q = this.make();
     q.id = l.id; q.anchor = l.path[l.path.length >> 1][0] - (MAX / 2) * SUB; q.lo = 1; q.hi = 0; return q;
   }
+  /** Doorways. A ridge that comes past one lies down in the sill of it, and only rises again beside it. */
+  private holes: { u: number; y: number }[] | null = null;
+  private sill(u: number, y: number): [number, number] { let k = 0, to = y; for (const h of this.holes ?? []) { const dy = y - h.y; if (dy < -0.9 || dy > 1.9) continue; const near = smooth(1.75, 1.05, Math.abs(wrap(u - h.u)) * wallR(this.s, h.y)) * smooth(0.95, 0.4, dy); /* only as far as he does not notice that he walks a little above it */ if (near > k) { k = near; to = Math.min(y, h.y - 0.12); } } return [k, to]; }
   private column(q: Slot, c: number, u: number, y: number, depth: number, end: number, t: number, fresh: boolean) {
-    const s = this.s, n1 = noise(u * 5.1, y * 0.7) - 0.5, n2 = noise(u * 13, y) - 0.5, a = u * s.side;
+    const s = this.s, [k0, sill] = this.sill(u, y); if (k0 > 0) { y = mix(y, sill, k0); end *= 1 - 0.72 * k0; } const n1 = noise(u * 5.1, y * 0.7) - 0.5, n2 = noise(u * 13, y) - 0.5, a = u * s.side;
     for (let j = 0; j < K; j++) { const S = SEC[j], fall = 0.07 * n2 * (j > 5 && j < 11 ? 1 : 0.15), o = j === 0 || j === K - 1 ? -0.03 : S[0] * depth * end * (1 + 0.26 * n1 * (j > 4 && j < 10 ? 1 : 0.2)) + (j > 6 ? fall * end : 0), v = S[1] * (1 + 0.35 * n1 * (j > 9 || j === 0 ? 1 : 0)) * (j > 5 ? 0.45 + 0.55 * end : 1) + (j > 5 && j < 10 ? fall : 0), yy = y + v, r = wallR(s, yy) + s.side * (o + reliefOf(this.map, a, yy)), i = c * K + j; q.pos[i * 3] = r * Math.sin(a); q.pos[i * 3 + 1] = yy; q.pos[i * 3 + 2] = r * Math.cos(a); q.inf[i * 4] = a; q.inf[i * 4 + 1] = yy; q.inf[i * 4 + 2] = S[2]; q.inf[i * 4 + 3] = S[3]; if (fresh) q.born[i * 2] = t; q.born[i * 2 + 1] = Math.max(0, o); }
   }
   private normals(q: Slot, c: number) {
@@ -48,7 +51,7 @@ export class Ridges {
   }
   update(w: World, f: Frame) {
     this.clock.value = f.t; this.beat++; const here = f.cam.shell === this.s.id, reach = f.cam.view * 0.72 + 1.5;
-    if (here) for (const l of w.ridges) {
+    this.holes ??= holesOf(w.level, this.s); if (here) for (const l of w.ridges) {
       const q = this.slot(l), p = l.path, a = p[0][0], b = p[p.length - 1][0]; q.seen = this.beat; q.mesh.userData.full = l.depth / 0.95;
       if (q.hi < q.lo || a !== q.a || b !== q.b) {
         const e = OVER / wallR(this.s, p[0][1]), first = q.hi < q.lo, olo = q.lo, ohi = q.hi, grewA = a !== q.a, grewB = b !== q.b, lo = Math.max(0, Math.floor((a - e - q.anchor) / SUB)), hi = Math.min(MAX - 1, Math.ceil((b + e - q.anchor) / SUB)), tail = 11; q.a = a; q.b = b; q.lo = lo; q.hi = hi;
