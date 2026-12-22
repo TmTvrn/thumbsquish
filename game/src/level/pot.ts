@@ -70,7 +70,7 @@ const inn: Shell = {
     n.arc('i5', -0.42, 0.42, 9.4, 9.4, 'firm', { depth: 1.4 }), n.arc('i6', 0.8, 1.65, 10.6), n.arc('i7', 1.95, 2.85, 11.8), n.arc('i8', 3.15, 3.95, 13.0, 13.0, 'firm', { depth: 1.3 }), n.arc('i9', 4.25, 5.15, 14.2), n.arc('i10', 5.55, 6.6, 15.2, 15.2, 'firm', { depth: 1.35 }),
     n.arc('k1', 0.65, 1.4, 16.5), n.arc('k2', 1.72, 2.4, 17.8), n.arc('k3', 2.75, 3.3, 19.0, 19.0, 'fired', { look: 'shard' }), n.arc('k4', TAU - OUT - 0.3, TAU - OUT + 0.45, 18.2, 18.2, 'firm', { depth: 1.35 }), // on up inside the neck
     n.arc('i11', -1.65, -0.8, 12.2, 12.2, 'fired', { look: 'shard' }), // seen from the way in, too high to jump to
-    n.arc('i12', -2.75, -2.1, 8.0), n.arc('i13', -1.7, -1.0, 9.0), n.arc('i14', -1.2, -0.36, 6.5),
+    n.arc('i12', -2.9, -1.98, 8.0), n.arc('i13', -1.7, -1.0, 9.0), n.arc('i14', -1.2, -0.36, 6.5),
   ],
   blocks: [ // a room for a small him: the gap under its front wall is 0.28, for three pinches or fewer
     { id: 'room0', u0: -0.74, u1: -0.6, y0: 6.78, y1: 8.4, depth: 1.1, clay: 'fired', look: 'brick' }, { id: 'room1', u0: -1.24, u1: -1.14, y0: 6.5, y1: 8.4, depth: 1.1, clay: 'fired', look: 'brick' }, { id: 'room2', u0: -1.24, u1: -0.6, y0: 8.4, y1: 8.7, depth: 1.1, clay: 'fired', look: 'brick' },
