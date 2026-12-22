@@ -2,6 +2,7 @@
 import { clamp, noInput, type Block, type Ev, type Hero, type HeroMode, type Input, type Ledge, type Lump, type Shell, type Spot, type World } from '../types';
 import { WALK, walkR as exactR } from '../geom';
 import { T } from './tune';
+import type { Way } from './ways';
 
 /** What a lump remembers. grip: the block it hangs on. g, end: its own gravity and the seconds left while it flies up to take hold. mark: his press when it landed. */
 export interface LumpMind { grip: string | null; bear: number; sink: number; g: number; end: number; mark: number; delay: number; slide: number; o: number; ov: number; seen: number }
@@ -17,7 +18,11 @@ export interface Mind {
   ridge: Ledge | null; ridgeDir: 1 | -1; ridgeShell: Record<string, string>; slump: Record<string, { t: number; depth: number }>; pulling: boolean;
   /** A ledge coming down on him: its name, seconds flat (0: not yet), whether one is close; `past` is one that has had its turn. */
   over: { id: string; t: number; near: boolean; past: string | null }; /** seconds a jump press has waited for him to be able to answer */ kept: number; poke: boolean; cracks: boolean;
-  door: { to: Spot; id: string } | null; doorLock: string | null; upHeld: number;
+  /** He is being carried: over an edge, over the rim, up the string. leanX, leanT: the last side he steered to, and how long ago. noHaul: an edge he has let go of. */
+  way: Way | null; leanX: 1 | -1; leanT: number; noHaul: string | null; down: number; dent: number; held: boolean;
+  /** `up` meant for a door: seconds it still counts. upLock: it must be let go first. shut: has this press already rattled a shut door? */
+  wish: number; upLock: boolean; shut: boolean;
+  door: { to: Spot; from: Spot; id: string } | null; doorLock: string | null; upHeld: number;
   /** How far he stands out from the wall, and how fast that changes. */
   o: number; ov: number; at: Spot; swimming: boolean;
   lumps: Map<number, LumpMind>; index: Map<string, { item: Ledge | Block; shell: string; block: boolean }>; count: number;
@@ -27,7 +32,7 @@ export const mindOf = (w: World): Mind => minds.get(w)!;
 export function newMind(w: World): Mind {
   const m: Mind = {
     prev: noInput(), coyote: 0, buffer: 0, jumping: false, bounce: false, charge: 0, grace: 0, fromY: w.hero.y, peak: w.hero.y, rose: false, helped: false, carry: 0, splat: 0, splatT: 0, peel: 0, skid: false, climbing: false, pressN: 0,
-    step: 0, groundY: w.hero.y, hold: 0, called: false, tear: -1, aimY: 0, upT: 0, aimUp: 0, standing: {}, cracked: {}, gone: {}, nextId: 1, ridge: null, ridgeDir: 1, ridgeShell: {}, slump: {}, pulling: false, over: { id: '', t: 0, near: false, past: null }, kept: 9, poke: false, cracks: false, door: null, doorLock: null, upHeld: 0,
+    step: 0, groundY: w.hero.y, hold: 0, called: false, tear: -1, aimY: 0, upT: 0, aimUp: 0, standing: {}, cracked: {}, gone: {}, nextId: 1, ridge: null, ridgeDir: 1, ridgeShell: {}, slump: {}, pulling: false, over: { id: '', t: 0, near: false, past: null }, kept: 9, poke: false, cracks: false, way: null, leanX: 1, leanT: 9, noHaul: null, down: 0, dent: 0, held: false, wish: 0, upLock: false, shut: false, door: null, doorLock: null, upHeld: 0,
     o: WALK, ov: 0, at: { shell: w.hero.shell, u: w.hero.u, y: w.hero.y }, swimming: false, lumps: new Map(), index: new Map(), count: -1,
   };
   minds.set(w, m); return m;
@@ -37,7 +42,7 @@ export const lumpMind = (m: Mind, l: Lump): LumpMind => { let a = m.lumps.get(l.
 export const emit = (w: World, type: Ev['type'], at: Spot, more: Partial<Ev> = {}) => { w.events.push({ type, shell: at.shell, u: at.u, y: at.y, ...more }); };
 export const setMode = (h: Hero, m: HeroMode) => { if (h.mode !== m) { h.mode = m; h.modeT = 0; } };
 /** He is simply somewhere else now: no arc, no long fall, no half-finished move. */
-export function arrive(m: Mind, h: Hero) { m.o = WALK; m.ov = 0; m.peak = m.fromY = h.y; m.step = 0; m.splat = 0; m.carry = 0; m.ridge = null; m.pulling = false; m.swimming = false; m.over = { id: '', t: 0, near: false, past: null }; m.at.shell = h.shell; m.at.u = h.u; m.at.y = h.y; }
+export function arrive(m: Mind, h: Hero) { m.o = WALK; m.ov = 0; m.peak = m.fromY = h.y; m.step = 0; m.splat = 0; m.carry = 0; m.ridge = null; m.pulling = false; m.swimming = false; m.way = null; m.down = 0; m.over = { id: '', t: 0, near: false, past: null }; m.at.shell = h.shell; m.at.u = h.u; m.at.y = h.y; }
 /** Was jump pressed while he could not answer, and is it still meant? */
 export const waiting = (m: Mind, i: Input) => m.kept < T.kept || (i.jump && m.kept < 1.2);
 const radii = new WeakMap<Shell, { y0: number; r: Float64Array }>();
