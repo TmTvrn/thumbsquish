@@ -37,8 +37,6 @@ export function finial(w: World, tale: Tale, dt: number) {
   if (h.mode === 'held' || h.mode === 'lost') return;
   // the white creeps out along the clay from her feet while he is near. What it does to him when his feet are in it is a rule of the game (sim)
   const level = h.shell === f.spot.shell && Math.abs(h.y - f.spot.y) < 1.6, close = level && d < 5.5; t.data.frost = clamp(((t.data.frost as number) ?? 0) + dt * (close ? 1.3 : -3), 0, 4.4);
-  /* UNTIL FEEL'S RULE IS MERGED: delete this block then */ { if (w.events.some((e) => e.type === 'squash') && h.glaze > 0.04) { h.glaze = Math.max(0, h.glaze - 0.22); bump(w, 'crack', h, 0.6); }
-    const d0 = delta(w.level.shells[h.shell], h.u, f.spot.u), away = Math.sign(h.vx) === Math.sign(d0) && Math.abs(h.vx) > 0.5, inIt = !!h.on && h.shell === f.spot.shell && Math.abs(h.y - f.spot.y) < 0.7 && Math.abs(d0) * walkR(w.level.shells[h.shell], h.y) < (t.data.frost as number); h.glaze = clamp(h.glaze + dt * (inIt ? (away ? 0 : 0.28 * (h.squash > 0.9 ? 0.25 : 1)) : -0.6), 0, 1); }
   if (h.glaze >= 1 && h.on) play(tale, once(tale, 'meeting') ? meeting(w, tale) : finished(w, tale));
 }
 
