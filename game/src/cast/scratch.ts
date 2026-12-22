@@ -3,11 +3,12 @@
  * A drawing is a list of strokes in units (x to the right, y up). A Plate turns drawings into one mesh lying on the wall.
  */
 import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, MeshStandardNodeMaterial, type Object3D } from 'three/webgpu';
-import { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp as tclamp, float, max as tmax, mix as tmix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, sin as tsin, smoothstep, texture, varying, vec3, vec4 } from 'three/tsl';
+import * as TSL from 'three/tsl';
 import { place, wallR } from '../geom';
 import { clamp, type Shell } from '../types';
 import { detail } from '../view/clay';
 import * as Pot from '../view/pot';
+const { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp: tclamp, float, max: tmax, mix: tmix, modelViewMatrix, modelWorldMatrix, normalize, positionGeometry, sin: tsin, smoothstep, texture, varying, vec3, vec4 } = TSL as any; // shading sums, untyped on purpose
 
 /** p: x, y, x, y ... already smooth enough to join with straight lines. w: how wide the point is, in units. */
 export interface Stroke { p: number[]; w: number; /** how hard it was pressed, 0..1 */ d?: number; /** when it is drawn, 0..1 */ o?: number; /** which way the ends thin out: both (default), none, start, end */ e?: 0 | 1 | 2 | 3 }
@@ -17,10 +18,10 @@ export const hash = (x: number, y = 0) => { const s = Math.sin(x * 127.1 + y * 3
 export const noise = (x: number, y = 0) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i, y) * (1 - u) + hash(i + 1, y) * u; };
 
 /** A smooth line through a few points (centripetal enough for hands). `close` joins the ends. */
-export function curve(q: number[], step = 0.05, close = false): number[] {
+export function curve(q: number[], step = 0.036, close = false): number[] {
   const n = q.length / 2, out: number[] = [], P = (i: number): [number, number] => { const k = close ? ((i % n) + n) % n : clamp(i, 0, n - 1); return [q[k * 2], q[k * 2 + 1]]; };
   for (let i = 0; i < (close ? n : n - 1); i++) {
-    const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2), L = Math.hypot(c[0] - b[0], c[1] - b[1]), m = Math.max(1, Math.min(14, Math.ceil(L / step)));
+    const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2), L = Math.hypot(c[0] - b[0], c[1] - b[1]), m = Math.max(1, Math.min(14, Math.max(L > 0.03 ? 3 : 1, Math.ceil(L / step))));
     for (let k = 0; k < m; k++) { const t = k / m, t2 = t * t, t3 = t2 * t; for (const j of [0, 1]) out.push(0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3)); }
   }
   out.push(...P(close ? 0 : n - 1)); return out;
@@ -41,17 +42,17 @@ export function scratchMaterial(): MeshStandardNodeMaterial {
   const mark: any = varying(attribute('mark', 'vec4')), side: any = varying(attribute('side', 'vec3')), nrm: any = attribute('normal', 'vec3'), p: any = varying(positionGeometry), v = mark.x, s = mark.y, depth = mark.z, fresh = varying(attribute('fresh', 'float')) as any;
   const uv = attribute('at', 'vec2') as any, at = varying(uv) as any, g1: any = texture(map, at.div(2.3)).toVar(), g2: any = texture(map, at.mul(1.7)).toVar(), isLine = smoothstep(0.5, 0.6, mark.w).toVar();
   // --- the slip: brushed on in long strokes, thin and streaky where the brush ran dry (v: 0 middle .. 1 edge, s: 0 middle .. 1 end, both 1 = the end of the paint)
-  const streak: any = texture(map, at.mul(vec3(0.05, 1.3, 0).xy)).w.sub(0.5).mul(2.2).toVar(), rag = streak.mul(0.22).add(g1.w.sub(0.5).mul(0.3)), left = float(1).sub(tmax(v.abs().add(rag.mul(0.5)), s.abs().add(rag))), slipA = smoothstep(0.0, 0.1, left).mul(tclamp(streak.mul(0.25).add(0.96), 0.6, 1)).mul(depth);
-  const slip = vec3(0.058, 0.026, 0.017).mul(g1.w.mul(0.7).add(0.65));
+  const streak: any = texture(map, at.mul(vec3(0.05, 1.3, 0).xy)).w.sub(0.5).mul(2.2).toVar(), rag = streak.mul(0.26).add(g1.z.sub(0.5).mul(0.2)), left = float(1).sub(tmax(v.abs().add(rag.mul(0.5)), s.abs().add(rag))), slipA = smoothstep(0.0, 0.1, left).mul(tclamp(streak.mul(0.25).add(0.96), 0.6, 1)).mul(depth);
+  const slip = vec3(0.058, 0.026, 0.017).mul(streak.mul(0.35).add(g1.z.mul(0.3)).add(0.85));
   // --- the scratch: a groove with torn edges, light clay in it, and the slip pushed up in a burr on both sides
-  const a = v.abs(), torn = g2.z.sub(0.5).mul(0.55).add(tsin(s.mul(61)).mul(0.03)), edge = float(0.5).add(torn.mul(0.35)), core = float(1).sub(smoothstep(edge.sub(0.12), edge.add(0.06), a)).toVar(), skip = smoothstep(0.86, 0.97, g2.w.add(depth.mul(0.22)).add(0.12)).oneMinus();
+  const a = v.abs(), torn = g2.z.sub(0.5).mul(0.55).add(tsin(s.mul(61)).mul(0.03)), edge = float(0.5).add(torn.mul(0.35)), core = float(1).sub(smoothstep(edge.sub(0.12), edge.add(0.06), a)).toVar(), skip = smoothstep(0.5, 0.75, g2.z.add(depth.mul(0.2)).add(0.1)).oneMinus();
   const burr = smoothstep(edge, edge.add(0.12), a).mul(float(1).sub(smoothstep(0.72, 0.98, a))).toVar();
   const light = tmix(vec3(0.5, 0.29, 0.17), vec3(0.86, 0.66, 0.46), depth.mul(0.75).add(fresh.mul(0.25))).mul(g2.z.mul(0.5).add(0.74));
   const lineCol = tmix(slip.mul(1.5).add(vec3(0.02, 0.011, 0.007)), light, core), lineA = tmax(core.mul(tclamp(skip.oneMinus().add(depth).sub(0.3), 0.3, 1)), burr.mul(0.92)).mul(smoothstep(0, 0.12, depth));
   m.colorNode = vec4(tmix(slip, lineCol, isLine), 1); m.opacityNode = tmix(slipA, lineA, isLine);
   const slope = v.sign().mul(burr.mul(1.1).sub(core.mul(smoothstep(0.1, 0.5, a)).mul(1.5))).mul(isLine).mul(depth.mul(0.6).add(0.5)), grain = side.mul(g1.x.sub(0.5)).mul(0.5).add(vec3(0, 1, 0).mul(g1.y.sub(0.5)).mul(0.5));
   m.normalNode = normalize(cameraViewMatrix.transformDirection((modelWorldMatrix as any).transformDirection(normalize((varying(nrm) as any).add(side.mul(slope)).sub(grain)))));
-  m.roughnessNode = tmix(float(0.5).add(g1.w.mul(0.2)), tmix(float(0.42), float(0.9), core), isLine); m.metalnessNode = float(0);
+  m.roughnessNode = tmix(float(0.62).sub(streak.mul(0.1)), tmix(float(0.42), float(0.9), core), isLine); m.metalnessNode = float(0);
   // it lies on the wall, but the wall is lumpy: draw it a hand's breadth nearer than it is, so no lump can swallow it
   const view: any = modelViewMatrix.mul(vec4(positionGeometry, 1)), near = view.xyz.mul(float(1).sub(float(0.34).div(view.xyz.length()))), c0: any = cameraProjectionMatrix.mul(view), c1: any = cameraProjectionMatrix.mul(vec4(near, 1));
   m.vertexNode = vec4(c0.xy, c1.z.div(c1.w).mul(c0.w), c0.w); void p;

@@ -45,11 +45,11 @@ export function goat(P: Pose, o: GoatOpts = {}): Drawing {
   // back, neck, rump: one line, without lifting the hand
   const tail = o.tail ?? 0.5, [tx, ty] = B(-0.47, 0.06);
   d.push({ p: curve([...head(-0.05, 0.045), ...[nx - Math.sin(n) * 0.09 + Math.cos(n) * 0.14, ny + Math.cos(n) * 0.09 + Math.sin(n) * 0.14], ...pts(0.26, 0.135, 0.08, 0.075, -0.16, 0.085, -0.36, 0.115, -0.475, 0.03, -0.47, -0.1)]), w: W * 1.2 });
-  d.push({ p: curve([...head(0.02, -0.075), ...[nx + Math.sin(n) * 0.07 + Math.cos(n) * 0.17, ny - Math.cos(n) * 0.07 + Math.sin(n) * 0.17], ...pts(0.435, -0.05, 0.4, -0.17, 0.3, -0.215, 0.1, -0.2, -0.12, -0.15, -0.26, -0.09)]), w: W * 1.1 });
+  d.push({ p: curve([...head(0.02, -0.075), ...[nx + Math.sin(n) * 0.07 + Math.cos(n) * 0.17, ny - Math.cos(n) * 0.07 + Math.sin(n) * 0.17], ...pts(0.47, -0.05, 0.445, -0.17, 0.35, -0.25, 0.16, -0.245, -0.08, -0.17, -0.25, -0.08)]), w: W * 1.1 });
   d.push({ p: curve([tx + 0.02, ty, tx - 0.05, ty + 0.05 + 0.06 * tail, tx - 0.045 - 0.05 * (1 - tail), ty + 0.1 + 0.09 * tail]), w: W * 1.2 });
   limb(0.33, -0.05, P[4], P[5], false, true); limb(-0.33, 0.02, P[8], P[9], true, true);
   // the flank, shaded with quick slanting strokes
-  for (let i = 0; i < 9; i++) { const x = 0.27 - i * 0.062, t = 0.07 - 0.02 * Math.sin(i * 2.1), b = -0.1 - 0.035 * Math.sin(i * 1.3 + 1) + (i > 6 ? 0.05 : 0); d.push({ p: line(...B(x, t), ...B(x - 0.075, b)), w: W * 0.62, d: 0.72 }); }
+  for (let i = 0; i < 9; i++) { const x = 0.27 - i * 0.062, t = 0.07 - 0.02 * Math.sin(i * 2.1), b = -0.17 + 0.012 * i - 0.03 * Math.sin(i * 1.3 + 1); d.push({ p: line(...B(x, t), ...B(x - 0.075, b)), w: W * 0.62, d: 0.72 }); }
   // head: a wedge, an ear, a beard, one eye
   const jaw = 0.03 * (o.chew ?? 0);
   d.push({ p: curve([...head(-0.05, 0.05, 0.06, 0.055, 0.15, 0.012, 0.215, -0.03, 0.205, -0.065, 0.13, -0.072 - jaw * 0.4, 0.05, -0.085 - jaw, -0.02, -0.07)]), w: W });
