@@ -131,7 +131,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
       const lean = clamp(goal === 0 ? 0 : goal - lead, -0.36 * view * aspect, 0.36 * view * aspect) * tall;
       const u = shot ? su : w.front ?? h.u + (lead + lean) / R0, a = s.flat ? u : wallAngle(s, u);
       const jump = snap || cam.shell !== at.shell || !!shot?.cut, rate = shot ? shot.rate ?? 2 : 7; cam.shell = at.shell;
-      if (jump) { cam.a = a; cam.y = y; cam.view = view; } else { const d = s.flat ? a - cam.a : wrap(a - cam.a); cam.a += d * (1 - Math.exp(-dt * rate)); cam.y = damp(cam.y, y, shot ? rate : h.on ? 4 : h.vy < -4 ? 2.2 - (h.vy + 4) * 0.55 : 2.2, dt); if (!shot && h.mode !== 'lost') cam.y = clamp(cam.y, h.y - cam.view * 0.34, h.y + cam.view * mix(0.3, 0.33, tall)); cam.view = damp(cam.view, view, shot ? rate : 1.6, dt); }
+      if (jump) { cam.a = a; cam.y = y; cam.view = view; } else { const d = s.flat ? a - cam.a : wrap(a - cam.a); cam.a += d * (1 - Math.exp(-dt * rate)); const ride = !shot && h.mode === 'cling' && h.vy > 7; /* up the string: he is the only thing that stands still in the picture */ cam.y = damp(cam.y, ride ? h.y + 1 : y, ride ? 16 : shot ? rate : h.on ? 4 : h.vy < -4 ? 2.2 - (h.vy + 4) * 0.55 : 2.2, dt); if (!shot && !ride && h.mode !== 'lost') cam.y = clamp(cam.y, h.y - cam.view * 0.34, h.y + cam.view * mix(0.3, 0.33, tall)); cam.view = damp(cam.view, view, shot ? rate : 1.6, dt); }
       cam.cut = s.side < 0 ? 1 : 0;
       // a slam lands with weight: the picture drops a little and settles
       if (wasSlam && h.on) { shake = 0.05 + 0.016 * h.size; shakeT = 0; } wasSlam = h.mode === 'slam'; shakeT += dt; const jolt = shakeT < 0.6 ? -shake * Math.exp(-shakeT * 9) * Math.cos(shakeT * 34) : 0;
