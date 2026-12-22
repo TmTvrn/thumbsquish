@@ -86,6 +86,7 @@ function soften(w: World) { const o = w.level.shells.out; w.level = { ...w.level
 /** The wheel turns by itself now. Stand still and it carries him round the back, and round to the front again. */
 function running(w: World, tale: Tale, dt: number) {
   const h = w.hero, s = w.level.shells.out, cap = CAP[Math.min(3, w.friends.length)]; w.grow = Math.min(w.grow, cap); w.spin = 1;
+  if (h.mode !== 'held' && h.y < 25 + w.groups.rim.dy - 2.5) Object.assign(h, { shell: 'out', u: w.front ?? h.u, y: 25.6 + w.groups.rim.dy, vx: 0, vy: 0, on: null, onClay: null, mode: 'air', modeT: 0 }); // the rim never leaves him behind
   if (w.front !== null && h.shell === 'out') { const ahead = delta(s, h.u, w.front) * walkR(s, h.y), v = 4.3 + 0.7 * (w.grow / cap) + clamp(ahead - 1.6, 0, 3) * 1.6; w.front += (v * dt) / walkR(s, h.y); }
   thing(w, 'pedal').on = 0.75 + 0.25 * Math.sin(w.t * 6); rimLap(w, tale, dt);
 }
