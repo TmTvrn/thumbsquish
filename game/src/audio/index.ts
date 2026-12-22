@@ -36,17 +36,27 @@ const VOICES: Record<string, Record<string, [string, number, number]>> = {
   finial: { '': ['plate', 0.2, 2.6] },
 };
 
+/** D, F sharp, A: one for each friend. */
+const PLACES = [62, 66, 69];
 export function createAudio(_w: World) {
   const kiln = new Kiln(); let ctx: AudioContext | null = null, band: Band | null = null, muted = false, volume = 1, scene: Scene = 'night', forced: Scene | null = 'night', spin = 0, lastA = 0, stride = 0, still = 0, hidden = false, idle = 0, nextSnore = 6, cueT = 0, glazeT = 0, frozen = 0, tape = false;
   const near = (w: World, s: Spot) => { const h = w.hero, sh = w.level.shells[s.shell]; if (!sh) return { pan: 0, gain: 0.6 }; const dx = delta(sh, s.u, h.shell === s.shell ? h.u : 0) * walkR(sh, s.y), d = Math.hypot(dx, s.y - h.y); return { pan: clamp(dx / 8, -0.8, 0.8), gain: (h.shell === s.shell ? 1 : 0.35) / (1 + (d / 7) ** 2) }; };
   const later = (b: Band, name: string, sec: number, o: Say = {}) => b.play(name, { k: 0, ...o, at: b.ctx.currentTime + sec });
   /** Moments of the story. */
-  const cue = (id: string, b: Band, o: Say) => {
+  const cue = (id: string, b: Band, o: Say, w: World) => {
     const t = b.ctx.currentTime, chord = (ms: number[], v = 0.16, len = 4) => ms.forEach((m, i) => b.note('rim', m, t + i * 0.12, v, len));
     if (id === 'lamp') { b.play('knock', { gain: 0.9, rate: 1.9, k: 0 }); later(b, 'knock', 0.07, { gain: 0.5, rate: 2.4, k: 1 }); }
     else if (id === 'night') { forced = 'night'; b.bloom(0, 0.1); }
     else if (id === 'wake') { [0.35, 0.85, 1.4].forEach((s, k) => later(b, 'pop', s, { k, gain: 0.85 })); later(b, 'peel', 2.5, { gain: 0.6 }); later(b, 'hmm', 3.2, { gain: 0.4 }); }
     else if (id === 'look-up' || id === 'look-back') { [79, 83, 86, 91].forEach((m, i) => b.note('chime', m, t + 0.3 + i * 0.19, 0.2)); later(b, id === 'look-up' ? 'ask' : 'wow', 0.8, { gain: 0.4 }); }
+    // three places under the wheel, three notes of one chord: hollow while nobody stands there, and they ring once somebody does
+    else if (id === 'three-places') PLACES.forEach((m, i) => { b.note('cup', m, t + 0.35 + i * 0.34, 0.2, 0.5); b.play('tap', { at: t + 0.35 + i * 0.34, gain: 0.22, rate: 0.7, k: i }); });
+    else if (id === 'outlines' || id === 'outlines-2') b.dip(0.05, id === 'outlines' ? 3.4 : 2.1);
+    else if (id === 'fits') { const n = clamp(w.friends.length, 1, 3); b.play('knock', { gain: 0.8, rate: 0.62 }); b.play('low', { gain: 0.5, k: 0 }); PLACES.slice(0, n).forEach((m, i) => { b.note('rim', m, t + 0.05 + i * 0.09, 0.2, 2.6); b.note('cup', m + 12, t + 0.05 + i * 0.09, 0.3); }); if (n === 3) b.note('chime', 86, t + 0.4, 0.26); }
+    else if (id === 'grind') { b.play('creak', { gain: 0.5, rate: 0.5, k: 0 }); later(b, 'creak', 0.4, { gain: 0.35, rate: 0.42, k: 1 }); }
+    else if (id === 'flung') { b.play('unplate', { gain: 0.7, rate: 0.7 }); b.play('spring', { gain: 0.9, rate: 0.9 }); later(b, 'slideUp', 0.1, { gain: 0.35, rate: 0.8 }); later(b, 'yay', 0.55, { gain: 0.4 }); }
+    else if (id === 'travel') b.play('hole', { gain: 0.35, rate: 0.55 });
+    else if (id === 'ask') b.dip(0.3, 3.2);
     else if (id === 'begin') { forced = null; b.bloom(1, 9); }
     else if (id === 'snore') b.play('snore', { ...o, gain: 0.5, k: 0, rate: 1 });
     else if (id.startsWith('gift')) { b.dip(0.04, 4.4); later(b, 'press', 0.35, { gain: 0.7 }); chord([55, 62, 67, 71, 74], 0.17, 3.2); const who = id.slice(5); if (who === 'crust') { later(b, 'creak', 1.6, { gain: 0.5, rate: 1.3 }); [2.1, 2.3, 2.45].forEach((s, i) => b.play(i ? 'tap' : 'low', { at: t + s, gain: 0.6, k: 0 })); } else if (who === 'cutout') [79, 83, 86, 91, 95].forEach((m, i) => b.note('chime', m, t + 2 + i * 0.1, 0.24)); else { later(b, 'slideUp', 1.9, { gain: 0.45 }); b.note('ocarina', 79, t + 2.35, 0.34, 0.5); } later(b, 'yay', 2.8, { gain: 0.42 }); }
@@ -77,7 +87,7 @@ export function createAudio(_w: World) {
       const fin = w.things.find((t) => t.def.kind === 'finial' && t.shell === h.shell), close = fin && fin.data.seen ? Number(fin.data.near ?? 0) : 0; still = damp(still, close > 0.45 ? 1 : 0, 3, f.dt);
       const want: Scene = forced ?? (w.front !== null ? 'run' : still > 0.5 ? 'still' : inside ? 'deep' : 'climb'); if (want !== scene) { scene = want; b.place(inside); } b.scene = scene; b.grow = w.grow; b.friends = w.friends.length; b.known = w.prints.length; for (const x of w.friends) b.players.add(x);
       // ---- what happened
-      for (const e of f.events) { const at = near(w, e), o: Say = { pan: at.pan, gain: at.gain, rate: size }; if (e.type === 'cue') cue(e.id ?? '', b, { ...o, rate: 1 }); else if (e.type === 'say') { const v = VOICES[e.who ?? 'hero'] ?? VOICES.hero, s = v[e.mood ?? ''] ?? v[''] ?? v.hmm; if (s) b.play(s[0], { pan: at.pan, gain: s[1] * at.gain, rate: s[2] * (e.who === 'hero' || !e.who ? size : 1) }); } else EVENTS[e.type]?.(e, b, o, w); if (e.type === 'door' || e.type === 'doorOut') b.place(h.shell === 'in'); }
+      for (const e of f.events) { const at = near(w, e), o: Say = { pan: at.pan, gain: at.gain, rate: size }; if (e.type === 'cue') cue(e.id ?? '', b, { ...o, rate: 1 }, w); else if (e.type === 'say') { const v = VOICES[e.who ?? 'hero'] ?? VOICES.hero, s = v[e.mood ?? ''] ?? v[''] ?? v.hmm; if (s) b.play(s[0], { pan: at.pan, gain: s[1] * at.gain, rate: s[2] * (e.who === 'hero' || !e.who ? size : 1) }); } else EVENTS[e.type]?.(e, b, o, w); if (e.type === 'door' || e.type === 'doorOut') b.place(h.shell === 'in'); }
       // ---- what goes on
       const v = Math.abs((f.cam.a - lastA) / Math.max(f.dt, 0.004)); lastA = f.cam.a; spin = damp(spin, Math.min(1.4, v < 6 ? v * 0.9 : 0) + (w.front !== null ? 0.4 * w.spin : 0), 5, f.dt);
       b.hum('wheel', clamp(spin * 0.42, 0, 0.55), 0.62 + 0.5 * spin, b.sfx); b.hum('rain', 0.5 * (1 - w.dawn), 1, b.amb); b.hum('radio', scene === 'night' ? 0.5 : 0, 1, b.amb); b.hum('rub', h.mode === 'pull' ? 0.18 + 0.4 * clamp(Math.abs(h.vx) / 7, 0, 1) : 0, 0.75 + 0.35 * clamp(Math.abs(h.vx) / 7, 0, 1) + 0.5 * w.grow);

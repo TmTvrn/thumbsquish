@@ -10,7 +10,7 @@ import { Nav, here, keyOf, type Node } from '../src/level/nav';
 import { taleOf } from '../src/level/tale';
 
 /** Width and height of a hint, as src/cast/hints.ts draws them (it cannot be loaded without a browser). */
-const SIZE: Record<string, [number, number]> = { door: [2, 1.5], press: [1.7, 1.1], spring: [1.7, 1.9], slam: [1.9, 1.75], throwUp: [2, 1.95] };
+const SIZE: Record<string, [number, number]> = { door: [2, 1.5], press: [1.7, 1.1], spring: [1.7, 1.9], slam: [1.9, 1.75], throwUp: [2, 1.95], where: [1.8, 1.6], wire: [2.6, 1.5] };
 const LONG = 240000;
 /** Lets the bot play. Returns what it did and how long the parts took, in the game's own seconds. */
 function play(o: BotOptions & { skip?: boolean; stop?: (w: World) => boolean } = {}, max = 700) {
@@ -41,6 +41,15 @@ describe('the map', () => {
     for (const size of [5, 4, 3, 2, 1]) for (const [u, dir] of [[0.15, 1], [1.05, -1], [0.85, -1]] as const) {
       const w = createWorld({ ...pot, script: undefined }); Object.assign(w.hero, { shell: 'out', u, y: 0.12, size, face: dir }); for (let k = 0; k < 40; k++) step(w, noInput()); for (let k = 0; k < 360; k++) step(w, { ...noInput(), squash: true, y: -1, x: dir });
       const rib = pot.shells.out.blocks.find((b) => b.id === 'rib')!; if (dir > 0) expect(w.hero.u, `size ${size} going right`).toBeGreaterThan(rib.u1); else expect(w.hero.u, `size ${size} going left from ${u}`).toBeLessThan(rib.u0);
+    }
+  });
+  // two strangers lost their evening here: a ridge pulled to the right from the door has to end under the gap, and any jump from it has to go through
+  for (const size of [5, 3, 1]) it(`carries him from the upper door through the gap (${size} pinches)`, () => {
+    const o = pot.shells.out, R = walkR(o, 18.2), door = pot.doors.find((d) => d.id === 'window2')!.a, tag = pot.things.find((t) => t.id === 'check-neck2')!, gap = o.blocks.find((b) => b.id === 'collarB')!;
+    expect((gap.u0 + Math.PI * 2 - gap.u1) * walkR(o, 21.1)).toBeGreaterThan(2.2); expect(delta(o, tag.u, door.u) * R).toBeLessThan(6.6); for (const t of pot.things) if (['needle', 'wire', 'slip'].includes(t.kind) && t.shell === 'out' && t.y > 18) expect(Math.abs(delta(o, t.u, tag.u)) * walkR(o, 21.3) - (t.span ?? 0) * 4.67, t.id).toBeGreaterThan(3);
+    for (const from of [-2, 0, 1.5]) for (const x of [0, 1]) {
+      const w = createWorld({ ...pot, script: undefined }), go = (s: number, i = {}) => { for (let k = 0; k < s * 120; k++) step(w, { ...noInput(), ...i }); }; Object.assign(w.hero, { shell: 'out', u: door.u + from / R, y: 18.22, size, max: size }); go(0.3); go(3, { squash: true, x: 1 }); expect(w.hero.on).toMatch(/^ridge/); go(0.25);
+      go(0.5, { jump: true, x }); go(0.5, { x: 1 }); go(0.5); expect(w.hero.on, `from ${from}, holding ${x}`).toBe('collarB'); 
     }
   });
   // size 1 is the hardest case: no clay left to throw a step with. (i14 is the small room: whoever is too big for its door got in smaller, and can be again.)
@@ -75,6 +84,29 @@ describe('the story', () => {
   it('lets the first meeting cost nothing: he stays, she is gone', () => {
     const w = awake(); beside(w); const u0 = w.hero.u; let cracks = 0, lost = false; for (let k = 0; k < 120 * 16; k++) { step(w, noInput()); for (const e of w.events) { if (e.type === 'crack') cracks++; if (e.type === 'lost') lost = true; } w.events.length = 0; }
     expect(lost).toBe(false); expect(cracks).toBeGreaterThanOrEqual(3); expect(Math.abs(w.hero.u - u0)).toBeLessThan(0.05); expect(w.hero.y).toBeGreaterThan(15); expect(w.hero.glaze).toBeLessThan(0.05); expect(w.hero.mode).not.toBe('held'); const f = w.things.find((t) => t.def.kind === 'finial')!; expect(Math.abs(f.u - w.hero.u) * 5).toBeGreaterThan(3); expect(keep(w).met).toBe(true);
+  });
+  const put = (w: World, u: number, y: number, more = {}) => Object.assign(w.hero, { shell: 'out', u, y: y + 0.05, on: null, mode: 'air', vx: 0, vy: 0, ...more }), wait = (w: World, s: number, i = {}, each = () => {}) => { for (let k = 0; k < s * 120; k++) { step(w, { ...noInput(), ...i }); each(); w.events.length = 0; } };
+  for (const [who, place, du] of [['crust', 'beside him', 1.6], ['cutout', 'once he trusts him', 1.5], ['slice', 'on the swing', -1.5], ['slice', 'on the ledge above', 0.8]] as const) it(`${who} asks when he stands near: ${place}`, () => {
+    const w = awake(), t = w.things.find((q) => q.def.who === who)!, f = taleOf(w).friends.find((q) => q.who === who)!, above = place === 'on the ledge above', R = walkR(pot.shells.out, t.y); if (who === 'cutout') { wait(w, 0.1); expect(t.data.mode).not.toBe('ask'); f.trust = 1; }
+    put(w, t.u + du / R, above ? 15.2 : t.y); let held = 0; const cues: string[] = []; wait(w, 5, {}, () => { if (w.hero.mode === 'held') { held += 1 / 120; expect(w.hero.act).toBe('asked'); expect(t.data.mode).toBe('ask'); } for (const e of w.events) if (e.type === 'cue') cues.push(e.id!); });
+    expect(cues).toContain('ask'); expect(held).toBeGreaterThan(3); expect(held).toBeLessThan(3.6); expect(t.data.mode).toBe('ask'); expect(t.t, 'goes on where the scene left off').toBeGreaterThan(3.4); expect(w.hero.mode).not.toBe('held');
+    put(w, t.u + 5 / R, t.y); wait(w, 0.5); expect(t.data.mode).toBe('miss'); put(w, 0, 0); wait(w, 1.4); expect(['need', 'see']).toContain(t.data.mode); expect(taleOf(w).seen.has('asked')).toBe(true);
+  });
+  it('ends the first meeting at any key, and a throw counts', () => {
+    const w = awake(), t = w.things.find((q) => q.def.who === 'crust')!; put(w, t.u + 2 / 6, t.y); for (let k = 0; k < 240 && w.hero.mode !== 'held'; k++) step(w, noInput()); expect(w.hero.act).toBe('asked'); wait(w, 0.6); expect(w.hero.mode).toBe('held');
+    w.hero.face = -1; wait(w, 0.08, { throw: true }); expect(w.hero.mode).not.toBe('held'); let given = false; wait(w, 1.5, {}, () => { given ||= w.events.some((e) => e.type === 'friend'); }); expect(given).toBe(true);
+  });
+  it('shows with the first gift what it is for, and shorter with the second', { timeout: LONG }, () => {
+    const w = createWorld(pot), bot = createBot(w, { prints: false }), p = w.things.find((t) => t.def.id === 'pedal')!, spans: number[] = [], seen: string[][] = []; let from = -1, who = '';
+    while (w.t < 260 && spans.length < 3) { step(w, bot.read()); for (const e of w.events) { if (e.type === 'friend') who = e.who!; if (e.type === 'cue' && e.id!.startsWith('outlines')) from = w.t; if (e.type === 'cue' && e.id === 'fits') { seen.push([...(p.data.filled as string[])]); expect(w.things.find((t) => t.def.who === who)!.shell).toBe('floor'); expect(p.on).toBeGreaterThan(0.05); } } if (from > 0 && w.hero.mode !== 'held') { spans.push(w.t - from); from = -1; } w.events.length = 0; }
+    expect(seen).toEqual([w.friends.slice(0, 1), w.friends.slice(0, 2), w.friends]); expect(spans[0]).toBeGreaterThan(2.4); expect(spans[0]).toBeLessThan(3.3); expect(spans[1]).toBeLessThan(1.8); expect(p.on).toBe(0); for (const t of w.things) if (t.def.kind === 'friend') expect([t.shell, t.y, t.data.mode]).toEqual(['out', 0, 'idle']);
+  });
+  it('never holds him for what he only happens to see, and gives the camera back when he moves', () => {
+    const w = awake(), R = walkR(pot.shells.out, 6.1); put(w, -0.2, 6.1); wait(w, 0.2); expect(w.shot).toBeNull(); let looked = false; wait(w, 0.8, {}, () => { expect(w.hero.mode).not.toBe('held'); looked ||= !!w.shot; }); expect(looked).toBe(true);
+    const s = w.shot!; expect(Math.abs(w.hero.y - s.y)).toBeLessThan(s.view / 2); expect(Math.abs(delta(pot.shells.out, w.hero.u, s.u)) * R).toBeLessThan(2.5); wait(w, 0.05, { x: 1 }); expect(w.shot).toBeNull();
+  });
+  it('lets him walk over the pedal, onto it without a jump, and takes him when he stands on it', () => {
+    const w = awake(); Object.assign(w.hero, { shell: 'floor', u: -4, y: -15.9, on: null, mode: 'air', vx: 0 }); let on = false; wait(w, 1.7, { x: 1 }, () => { on ||= w.hero.on === 'tread'; }); expect(on).toBe(true); expect(w.hero.shell).toBe('floor'); expect(w.hero.u).toBeGreaterThan(2.3); wait(w, 0.75, { x: -1 }); wait(w, 1); expect(w.hero.mode).toBe('held'); wait(w, 7); expect(w.hero.shell).toBe('out'); expect(w.hero.mode).not.toBe('held');
   });
   it('gives him back when he jumps on the pedal', () => {
     const w = awake(); Object.assign(w.hero, { shell: 'floor', u: 0, y: -14, on: null, mode: 'air' }); for (let k = 0; k < 120 * 8; k++) { step(w, noInput()); w.events.length = 0; } expect(w.hero.shell).toBe('out'); expect(w.hero.on).not.toBeNull(); expect(w.hero.mode).not.toBe('held');

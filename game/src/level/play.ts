@@ -14,7 +14,8 @@ export type Scene = Generator<Beat, void, void>;
 
 export class Player {
   private beat: Beat | null = null; private t = 0; private fast = false; age = 0; done = false;
-  constructor(private g: Scene, readonly hold = false) {}
+  /** hold: it has him. light: any fresh key ends it. */
+  constructor(private g: Scene, readonly hold = false, readonly light = false) {}
   skip() { this.fast = true; }
   step(dt: number) {
     this.age += dt;
@@ -31,9 +32,6 @@ export const cue = (w: World, id: string, at: Spot = w.hero) => { w.events.push(
 export const say = (w: World, who: string, mood: string, at: Spot = w.hero) => { w.events.push({ type: 'say', who, mood, shell: at.shell, u: at.u, y: at.y }); };
 export const bump = (w: World, type: string, at: Spot, power = 1, id?: string) => { w.events.push({ type, power, id, shell: at.shell, u: at.u, y: at.y }); };
 export const shot = (w: World, at: Spot, view: number, more: Partial<Shot> = {}) => { w.shot = { shell: at.shell, u: at.u, y: at.y, view, ...more }; };
-
-/** The camera looks over there for a moment. He goes on playing. */
-export function* glance(w: World, at: Spot, view: number, sec: number, rate = 5): Scene { if (w.shot) return; shot(w, at, view, { rate }); const mine = w.shot; yield sec; if (w.shot === mine) w.shot = null; }
 
 /** The story takes him, on his feet and at rest. */
 export function hold(w: World, act: string | null = null) { const h = w.hero; h.mode = 'held'; h.modeT = 0; h.vx = h.vy = 0; h.squash = 0; h.aim = null; h.act = act; }
