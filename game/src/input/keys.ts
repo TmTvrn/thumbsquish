@@ -1,12 +1,12 @@
 /**
  * src/input/keys.ts: the keyboard. By the place of the key, not its letter, so it works on every layout.
- * Two hands: arrows to move, Z or space to jump, X to throw, C to call. Or WASD to move, space to jump, J to throw, K to call.
+ * Two hands: arrows to move, X (or space) to jump, C to throw, Z to call. Or WASD to move, space to jump, J to throw, K to call.
  * One hand: WASD, space, E to throw, Q to call; or arrows with Enter to jump, right Ctrl to throw, / to call.
  */
 export type Key = 'l' | 'r' | 'u' | 'd' | 'jump' | 'throw' | 'call';
 export const KEYS: Record<string, Key> = {
   ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd',
-  Space: 'jump', KeyZ: 'jump', Enter: 'jump', Numpad0: 'jump', KeyX: 'throw', KeyJ: 'throw', KeyE: 'throw', ControlRight: 'throw', KeyC: 'call', KeyK: 'call', KeyQ: 'call', Slash: 'call',
+  Space: 'jump', KeyX: 'jump', Enter: 'jump', Numpad0: 'jump', KeyC: 'throw', KeyJ: 'throw', KeyE: 'throw', ControlRight: 'throw', KeyZ: 'call', KeyK: 'call', KeyQ: 'call', Slash: 'call',
 };
 export function createKeys(target: Window, used: () => void) {
   const down = new Map<string, Key>(), tapped = new Set<Key>(); let last: 'l' | 'r' = 'r';

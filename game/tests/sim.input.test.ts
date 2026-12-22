@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { layout, roleAt, stick } from '../src/input/touch';
 import { readPad } from '../src/input/pad';
-import { createKeys } from '../src/input/keys';
+import { createKeys, KEYS } from '../src/input/keys';
 
 const still = { x: 0, up: false, down: false };
 describe('thumbs', () => {
@@ -21,6 +21,7 @@ describe('pads', () => {
   it('stick, d-pad, buttons', () => { expect(readPad(pad([0.1, 0.1]), null).any).toBe(false); expect(readPad(pad([0.9, 0]), null).x).toBe(1); expect(readPad(pad([0.4, 0]), null).x).toBeLessThan(0.6); const d = readPad(pad([0.7, 0.7]), null); expect([d.x, d.squash]).toEqual([1, true]); expect(readPad(pad([0, 0], 14, 0), null)).toMatchObject({ x: -1, jump: true }); expect(readPad(pad([0, -1], 2), null)).toMatchObject({ y: 1, throw: true }); });
 });
 describe('keys', () => {
+  it('X jumps, Z calls the pieces back, C throws', () => { expect([KEYS.KeyX, KEYS.KeyZ, KEYS.KeyC]).toEqual(['jump', 'call', 'throw']); });
   it('a tap shorter than a frame is seen once; the last direction wins', () => {
     const on: Record<string, (e: unknown) => void> = {}, t = { addEventListener: (n: string, f: (e: unknown) => void) => { on[n] = f; } } as unknown as Window, k = createKeys(t, () => {}), ev = (code: string) => ({ code, key: '', preventDefault() {}, target: null });
     on.keydown(ev('Space')); on.keyup(ev('Space')); expect(k.has('jump')).toBe(true); k.seen(); expect(k.has('jump')).toBe(false); on.keydown(ev('ArrowLeft')); on.keydown(ev('KeyD')); expect(k.x()).toBe(1); on.keyup(ev('KeyD')); k.seen(); expect(k.x()).toBe(-1);

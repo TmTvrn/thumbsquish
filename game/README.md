@@ -17,10 +17,10 @@ npm run dev
 | | Keys | Pad | Touch |
 |---|---|---|---|
 | Run | arrows or A D | stick | left thumb |
-| Jump | Space | A | right thumb |
+| Jump | X or Space | A | right thumb |
 | Press flat, slam | down or S | stick down | left thumb down |
-| Tear off a lump and throw it (up: onto the wall) | X | X | upper lump |
-| Whistle the lumps home | hold X | hold X | hold it |
+| Tear off a lump and throw it (up: onto the wall) | C | X | upper lump |
+| Whistle the lumps home | Z | Y, or hold X | hold it |
 | Go through a hole | up or W | stick up | left thumb up |
 | Pause, sound | Esc, M | Start | the small lump on the right |
 

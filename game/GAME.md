@@ -4,6 +4,18 @@
 
 ![The world is a pot](art/pot.jpg)
 
+## Where this is going now (the owner's notes on the first place, 22 December)
+
+**These notes come before everything below them.** What follows describes the game as built.
+
+- **The world is clay, and nobody made it.** No potter, no human room, no pottery, no tools, no child's thumb. It is not a thing on somebody's table: clay is simply what this place is made of, the way a woollen game world is wool. It should first of all be pretty. This replaces the pot, the wheel, the studio, the shelf and the ending.
+- **Stays:** tearing off, throwing and calling back; how thrown pieces look when they fly and splat; putting yourself into things to solve them; standing on a dish to lift something; the small damaged him and his "ow!"; the drawings on the walls that move; the music, and how it changes when you go inside; the moth; the tilt-shift look; the white glaze as the menace.
+- **Crust stays**, a piece of him pressed into the forehead and all. **Cutout goes**: the design is not liked, the animation is, so the way it moves should live on in somebody else.
+- **The white one is not a chess piece.** The spreading white stays; what it comes from is open.
+- **New: he learns what his own body can do.** Doors that open because he has found a new use for himself, and never because he picked up an item. First idea: a lump of himself as a springboard. (Today only a flat press and the sponge throw him high.)
+- **Keys:** X jumps, Z calls the pieces back, C throws.
+- More notes are coming, card by card, in the gallery (`gallery/`).
+
 ## In one breath
 
 **The world is a half-made pot, turning on a wheel at night.** You run, and the world turns under you. Climb it, go round the back, go inside. You are Thumbsquish, a leftover lump: tear bits off yourself to make steps, weights and gifts, and whistle them home again. Everyone else on the shelf is finished. You never will be. That turns out to be the best thing about you.
