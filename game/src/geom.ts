@@ -37,7 +37,7 @@ export function within(s: Shell, u0: number, u1: number, u: number, pad = 0): nu
 /** The height of a ledge's top at u, or null if it is not there. Checks every turn of a long spiral and returns the one nearest `near`. */
 export function ledgeY(s: Shell, l: Ledge, u: number, pad = 0, near = Infinity, g?: World['groups'][string]): number | null {
   const p = l.path, n = p.length, a = p[0][0], b = p[n - 1][0], v = u - (g?.du ?? 0); let best: number | null = null;
-  for (let k = s.flat ? 0 : Math.ceil((a - pad - v) / TAU); v + k * TAU <= b + pad; k++) {
+  for (let k = s.flat ? 0 : Math.ceil((a - pad - v) / TAU); (!s.flat || !k) && v + k * TAU <= b + pad; k++) {
     if (v + k * TAU < a - pad) break;
     const x = clamp(v + k * TAU, a, b); let i = 1; while (i < n - 1 && p[i][0] < x) i++;
     const y = mix(p[i - 1][1], p[i][1], clamp((x - p[i - 1][0]) / Math.max(1e-6, p[i][0] - p[i - 1][0]), 0, 1)) + (g?.dy ?? 0);

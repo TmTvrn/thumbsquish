@@ -33,13 +33,20 @@ async function boot() {
     stage.follow(w, dt, snap); lives[k].live?.(w, look[k]); stage.light(look[k]); const f: Frame = { t, dt, beat: Math.floor(t * 12 + 1e-6), cam: stage.cam, events }; input.feel(events); mass.update(w, f.beat); for (const v of views) v.update(w, f); sound?.update(w, f); lives[k].update?.(w, f); events = [];
   };
   const draw = () => stage.renderer.render(stage.scene, stage.camera);
+  /** Tells the renderer that a new picture begins, which it otherwise only learns from the screen: without this he is missing from the first one. */
+  const fresh = () => (stage.renderer as any)._nodes?.nodeFrame?.update();
+  /** Every place drawn once behind the loading cover, with nothing left out: all shaders are made now, and not at a door. */
+  const warm = () => {
+    const was: [any, boolean][] = []; stage.scene.traverse((o: any) => { was.push([o, o.frustumCulled]); o.frustumCulled = false; });
+    for (let i = areas.length - 1; i >= 0; i--) { stage.enter(areas[i]); stage.light(look[i]); roots.forEach((r, k) => { r.visible = i === k; }); fresh(); draw(); } for (const [o, c] of was) o.frustumCulled = c; stage.enter(first);
+  };
   if (hold) { const p = first.painting; stage.hold([p.pos, p.to, p.fov]); }
   if (at || hold) { Object.assign(w.hero, { u: at?.[0] ?? 0, y: (at?.[1] ?? 0) + 0.05, vx: 0, vy: 0, on: null, mode: 'air' }); if (massOf(w) && !at) { const m = massOf(w); if (first.id === 'canyon') m.x = -9; else { m.x = first.id === 'cave' ? 1.62 : 1.02; m.y = 0.05; } } }
   /** Film frames: s seconds with these keys held. */
   const run = (s: number, i: Partial<Input> = {}) => { const n = Math.max(1, Math.round(s * 24)); for (let k = 0; k < n; k++) { sim(Math.round(s / n / DT), { ...noInput(), ...i }); t += s / n; show(s / n); } };
   const g = ((window as any).__g = { w, stage, areas, look, lives, roots, run, draw, ready: false }); show(0, true);
   if (still) { stage.quality(2); if (hold && first.painting.act === 'run') { const m = massOf(w), mx = m?.x, to = w.hero.u; w.hero.u -= Number(Q.get('pose')) || 3.35; if (m) m.x = 99; run(0.5); for (let i = 0; i < 40 && w.hero.u < to; i++) run(1 / 24, { x: 1 }); w.hero.u = to; if (m) { m.x = mx!; m.y = 0.05; m.vx = m.vy = 0; } show(0, true); } else if (hold) { w.hero.act = first.painting.act; run(1.4); } else run(0.4); g.ready = true; return; }
-  draw(); const meter = Q.has('fps') ? document.body.appendChild(Object.assign(document.createElement('pre'), { style: 'position:fixed;left:8px;top:4px;margin:0;color:#fff;font:12px monospace' })) : null; let ms = 16;
-  const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - then) / 1000); then = now; t += dt; acc += dt; const n = Math.floor(acc / DT); acc -= n * DT; if (n) sim(n, input.read()); show(dt); draw(); ms += (dt * 1000 - ms) * 0.05; if (meter) meter.textContent = `${(1000 / ms).toFixed(0)} fps  ${stage.cost.triangles} tris  ${stage.cost.calls} calls`; }; requestAnimationFrame(loop); g.ready = true;
+  { const t0 = performance.now(); warm(); show(0, true); fresh(); draw(); console.log('warmed up in', Math.round(performance.now() - t0), 'ms'); then = performance.now(); } const meter = Q.has('fps') ? document.body.appendChild(Object.assign(document.createElement('pre'), { style: 'position:fixed;left:8px;top:4px;margin:0;color:#fff;font:12px monospace' })) : null; let ms = 16;
+  const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.1, (now - then) / 1000)); /* (the first time stamp can be older than ours) */ then = now; t += dt; acc += dt; const n = Math.floor(acc / DT); acc -= n * DT; if (n) sim(n, input.read()); show(dt); draw(); ms += (dt * 1000 - ms) * 0.05; if (meter) meter.textContent = `${(1000 / ms).toFixed(0)} fps  ${stage.cost.triangles} tris  ${stage.cost.calls} calls`; }; requestAnimationFrame(loop); g.ready = true;
 }
 boot().then(() => document.getElementById('wait')?.remove()).catch((e) => { console.error(e); const m = document.getElementById('wait'); if (m) m.textContent = 'This needs a browser with WebGL 2.'; (window as any).__g = { error: String(e?.stack ?? e) }; });

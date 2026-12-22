@@ -49,7 +49,7 @@ async function boot() {
     return i;
   };
   const loop = (now: number) => {
-    requestAnimationFrame(loop); const dt = Math.min(0.1, (now - then) / 1000); then = now; ms += (dt * 1000 - ms) * 0.05; if (meter) meter.textContent = `${(1000 / ms).toFixed(0)} fps  ${stage.renderer.info.render.triangles} tris  ${stage.renderer.info.render.drawCalls} calls`;
+    requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.1, (now - then) / 1000)); then = now; ms += (dt * 1000 - ms) * 0.05; if (meter) meter.textContent = `${(1000 / ms).toFixed(0)} fps  ${stage.renderer.info.render.triangles} tris  ${stage.renderer.info.render.drawCalls} calls`;
     if (!ui.started) { t += dt; return draw(dt); } if (ui.paused) return draw(0); // before the lamp goes on he sleeps, but the night goes on
     t += dt; acc += dt; const n = Math.floor(acc / DT); acc -= n * DT; if (n) sim(n, steer(n * DT)); draw(dt);
   };

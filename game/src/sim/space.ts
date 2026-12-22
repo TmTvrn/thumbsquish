@@ -17,7 +17,7 @@ function span(l: Ledge): [number, number, number] {
 /** geom.ledgeY, found by halving instead of walking along: this is asked hundreds of times a step. */
 export function topAt(s: Shell, l: Ledge, u: number, pad = 0, near = Infinity, g?: World['groups'][string]): number | null {
   const p = l.path, n = p.length, a = p[0][0], b = p[n - 1][0], v = u - (g?.du ?? 0); let best: number | null = null;
-  for (let k = s.flat ? 0 : Math.ceil((a - pad - v) / TAU); v + k * TAU <= b + pad; k++) {
+  for (let k = s.flat ? 0 : Math.ceil((a - pad - v) / TAU); (!s.flat || !k) && v + k * TAU <= b + pad; k++) { // (a flat place does not go round)
     const q = v + k * TAU; if (q < a - pad) break; const x = clamp(q, a, b); let lo = 1, hi = n - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (p[mid][0] < x) lo = mid + 1; else hi = mid; }
     const c = p[lo - 1], d = p[lo], y = mix(c[1], d[1], clamp((x - c[0]) / Math.max(1e-6, d[0] - c[0]), 0, 1)) + (g?.dy ?? 0); if (best === null || (near === Infinity ? y > best : Math.abs(y - near) < Math.abs(best - near))) best = y;
   }

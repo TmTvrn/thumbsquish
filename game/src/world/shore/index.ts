@@ -12,8 +12,9 @@ import { rocks, solids, SEA } from './rock';
 import { drops, froth, splashes, water } from './water';
 import { raft } from './raft';
 import { glow } from './glow';
+import { wader } from './wader';
 const look: Look = {
-  key: { dir: [0.14, 0.7, -0.62], color: '#b4c9f4', power: 1.4 }, rim: { dir: [-0.35, 0.75, 0.8], color: '#f1ecff', power: 1.05 }, sky: { up: '#5a71a8', down: '#2a2430', power: 1.15, hero: 1.5 },
+  key: { dir: [0.14, 0.7, -0.62], color: '#b4c9f4', power: 1.4 }, rim: { dir: [-0.35, 0.75, 0.8], color: '#f1ecff', power: 1.9 }, sky: { up: '#5a71a8', down: '#5f5a66', power: 2.0, hero: 1.5 },
   env: { up: '#0e1730', mid: '#22304f', down: '#05070d', power: 1, cards: [{ dir: [0.1, 0.55, -0.8], size: [1.2, 0.25], color: '#a6c2f5', power: 6 }, { dir: [-0.55, 0.62, 0.55], size: [0.3, 0.36], color: '#dbe6ff', power: 5 }, { dir: [0.8, 0.7, -0.2], size: [0.25, 0.8], color: '#7fa0dd', power: 2.5 }] },
   fog: { color: NIGHT, near: 24, far: 105 }, back: NIGHT, focus: { near: [14.6, 18.6], far: [26, 50], size: 0.0135, moves: true }, bloom: { power: 0.42, from: 0.75 }, exposure: 1, vignette: 0.45,
 };
@@ -23,7 +24,7 @@ export const area: Area = {
   camera: { back: 17, up: 2.2, high: 0.38, fov: 27, stop: [-6.4, 17.3, 2, 6] },
   async build(k) {
     const night = await sky(), stone = rocks(), sea = water(), foam = froth(solids), wash = splashes(), float = raft(), lit = glow(); k.root.add(night.root, stone.root, sea.root, foam.root, wash.mesh, float.root, lit.root);
-    const big = bigOne({ skin: 'jelly', seed: 3 }), at0 = [-3.1, -4.75, -24], s = 1.2; big.tilt = 0.13; big.sleepy = 0.3; let pace = 0; big.root.position.set(...at0); big.root.scale.setScalar(s);
+    const big = wader(bigOne({ skin: 'jelly', seed: 3 })), at0 = [-3.1, -4.75, -24], s = 1.2; big.tilt = 0.13; big.sleepy = 0.3; let pace = 0; big.root.position.set(...at0); big.root.scale.setScalar(s);
     const plants = sprouts([{ x: -1.8, y: 0, z: -1.9, h: 1.5, seed: 2 }, { x: 9.75, y: 0.68, z: -2.1, h: 1.2, seed: 4 }, { x: 5.0, y: 4.1, z: -0.6, h: 0.72, seed: 5 }, { x: 13.35, y: 1.18, z: -1.1, h: 1.6, seed: 6 }, { x: 15.3, y: 1.2, z: -2, h: 1.2, seed: 8 }, { x: 17.6, y: 3.6, z: -47, h: 3.6, seed: 9 }, { x: 3.6, y: 0.4, z: -58, h: 4, seed: 10 }, { x: 13.2, y: -0.6, z: -44, h: 2, seed: 3 }], 'jelly');
     const flies = drifters([{ x: 8.7, y: 4.9, z: -2.4, s: 1 }, { x: 9.6, y: 4.2, z: -3.2, s: 0.8 }, { x: 0.6, y: 3.1, z: -2.6, s: 0.9 }, { x: 14.6, y: 4.3, z: -2.2, s: 1 }], 'glow'); const alive = [big, plants, flies]; k.root.add(...alive.map((q) => q.root));
     let warm = 0, last = '', wash0 = 9, wet = false; const splash = (x, z, p) => { wash.at0.value.set(x, 0, z, 0); sea.ring.value.set(x, z, 0, p); wash0 = 0; };
@@ -37,7 +38,7 @@ export const area: Area = {
         // it is looking for him: it wanders, and now and then it finds him; when the light goes up it turns to that
         const t = f.t % 17, see = (x, y, z) => [(x - at0[0]) / s, (y - at0[1]) / s, (z - at0[2]) / s]; big.look = m?.home > 0 ? see(11.7, 3, 0) : t > 9 && t < 14 ? see(h.u, h.y + 0.6, 0) : null; for (const q of alive) q.update(w, f);
       },
-      live(w, l) { const d = k.stage.camera.position.z; l.focus.near = [d - 6.4, d - 2.5]; l.focus.far = [d + 5, d + 29]; /* sharp where he is, however far the camera stands */ const m = massOf(w), q = m && Math.hypot(m.x - 11.75, m.y - 1.5), near = Math.max(0, 1 - Math.hypot(w.hero.u - 11.2, w.hero.y - 1.6) / 3.2) * 0.4 + (m?.home > 0 ? 0.8 : 0); warm = damp(warm, near, 2, 1 / 60); l.sky.down = '#' + new Color('#2a2430').lerp(new Color('#8a4a24'), Math.min(1, warm)).getHexString(); l.bloom.power = look.bloom.power + 0.12 * warm; },
+      live(w, l) { const d = k.stage.camera.position.z; l.focus.near = [d - 6.4, d - 2.5]; l.focus.far = [d + 5, d + 29]; /* sharp where he is, however far the camera stands */ const m = massOf(w), q = m && Math.hypot(m.x - 11.75, m.y - 1.5), near = Math.max(0, 1 - Math.hypot(w.hero.u - 11.2, w.hero.y - 1.6) / 3.2) * 0.4 + (m?.home > 0 ? 0.8 : 0); warm = damp(warm, near, 2, 1 / 60); l.sky.down = '#' + new Color('#5f5a66').lerp(new Color('#8a4a24'), Math.min(1, warm)).getHexString(); l.bloom.power = look.bloom.power + 0.12 * warm; },
     };
   },
 };

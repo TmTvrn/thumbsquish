@@ -17,5 +17,5 @@ export const shell: Shell = land('cave', {
   blocks: [B('left', -9, -6.3, -2, 9), B('right', 6.75, 9, -2, 2.1), B('up', 8.3, 10.5, 2.1, 9), ...roof.slice(1).map(([x, y], i) => B(`roof${i}`, roof[i][0], x, (y + roof[i][1]) / 2, 2.0))],
 });
 export const things: ThingDef[] = [{ id: 'check-cave', kind: 'check', shell: 'cave', u: -2.6, y: 0 }];
-/** Where he comes in, and the way on to the shore. `out` is close enough to the end wall that he reaches it with his mass jammed in front of him; the drawn holes (rock.ts, `pits`) lie deeper in, so they stand further out to look right. */
-export const from = { u: -3.6, y: 0.02 }, out = { u: 5.7, y: -0.98 };
+/** Where he comes in (through the crack, out of the light), and the way on to the shore. `out` is close enough to the end wall that he reaches it with his mass jammed in front of him; the drawn holes (rock.ts, `pits`) lie deeper in, so they stand further out to look right. */
+export const from = { u: -4.9, y: 0.02 }, out = { u: 5.7, y: -0.98 };
