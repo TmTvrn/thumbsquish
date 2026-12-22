@@ -3,7 +3,8 @@ import { ACESFilmicToneMapping, Color, DirectionalLight, Group, HalfFloatType, H
 import * as TSL from 'three/tsl';
 import { clamp, damp, mix, smooth, wrap, type CamState, type Shell, type World, type Zone } from '../types';
 import { SUN, loadPrints } from './clay';
-import { delta, place, walkR, wallAngle, wallR, WALK } from '../geom';
+import { delta, place, walkR, wallAngle, wallR, wallTop, WALK } from '../geom';
+import { scaleOf } from '../sim/tune';
 const { Fn, If, float, fract, renderOutput, screenUV, smoothstep, texture, uniform, vec2, vec4, dot, sin } = TSL as any;
 
 /**
@@ -119,9 +120,17 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
       dip = damp(dip, h.on || shot ? 0 : clamp((h.vy + 5.5) * 0.55, -4.2, 0), h.on ? 3 : 5, dt); // falling: look at where he will land
       // whatever a scene wants to look at: if he is in it, he is in it whole, on a narrow screen too
       let su = shot?.u ?? 0; if (shot && h.shell === at.shell) { const R = s.flat ? 1 : walkR(s, h.y), half = ((fixed || shot.view * wide) * aspect) / 2, d = delta(s, h.u, su) * R; if (Math.abs(d) < half + 1.2 && Math.abs(h.y + 0.5 - shot.y) < (shot.view * wide) / 2) su += (d - clamp(d, 0.5 - half, half - 0.5)) / R; }
-      const u = shot ? su : w.front ?? h.u + (s.flat ? lead : lead / Math.max(4, wallR(s, h.y))), a = s.flat ? u : wallAngle(s, u), zoom = z?.zoom ? (z.zoom > 3 ? z.zoom : 7.2 / z.zoom) : 7.2, view = fixed || (shot ? shot.view : zoom) * wide, y = shot ? shot.y : h.y + 1.5 * Math.min(1.3, view / 7.2 / Math.max(1, wide * 0.8)) + dip;
+      const zoom = z?.zoom ? (z.zoom > 3 ? z.zoom : 7.2 / z.zoom) : 7.2, tall = (wide - 1) / 0.75;
+      // on a narrow screen he is never less than about a twelfth of it, whatever a place or a glance asks for; a scene that holds him may go as far back as it likes
+      const most = Math.max(7.2 * wide, (11.5 * scaleOf(h.size)) / aspect), asked = (shot ? shot.view : zoom) * wide, view = fixed || (tall > 0 && !(shot && h.mode === 'held') ? mix(asked, Math.min(asked, most), Math.min(1, tall * 2)) : asked);
+      // he climbs: a tall picture has him low in it, and lowest at the foot of the pot, where there is only wheel below him
+      const over = s.top && s.side > 0 ? smooth(8, 0.5, wallTop(s, w.grow) - h.y) : 0; /* near the rim there is only the room above him: then the pot is what we want to see */
+      const up = mix(0.208, 0.262 + (s.id === 'out' ? 0.03 * smooth(4, 0, h.y) : 0) - 0.235 * over, tall), y = shot ? shot.y : h.y + (tall > 0 ? up * view : 1.5 * Math.min(1.3, view / 7.2)) + dip;
+      // in a place that wants to be seen whole, a narrow picture leans toward the middle of it, but never so far that he is near the edge
+      const R0 = s.flat ? 1 : Math.max(4, wallR(s, h.y)), lean = !shot && z && zoom > 7.2 && !s.flat && z.u1 - z.u0 < 3 ? clamp((wrap((z.u0 + z.u1) / 2 - h.u) * R0 - lead) * 0.8, -0.2 * view * aspect, 0.2 * view * aspect) * tall : 0;
+      const u = shot ? su : w.front ?? h.u + (lead + lean) / R0, a = s.flat ? u : wallAngle(s, u);
       const jump = snap || cam.shell !== at.shell || !!shot?.cut, rate = shot ? shot.rate ?? 2 : 7; cam.shell = at.shell;
-      if (jump) { cam.a = a; cam.y = y; cam.view = view; } else { const d = s.flat ? a - cam.a : wrap(a - cam.a); cam.a += d * (1 - Math.exp(-dt * rate)); cam.y = damp(cam.y, y, shot ? rate : h.on ? 4 : h.vy < -4 ? 2.2 - (h.vy + 4) * 0.55 : 2.2, dt); if (!shot && h.mode !== 'lost') cam.y = clamp(cam.y, h.y - cam.view * 0.34, h.y + cam.view * 0.3); cam.view = damp(cam.view, view, shot ? rate : 1.6, dt); }
+      if (jump) { cam.a = a; cam.y = y; cam.view = view; } else { const d = s.flat ? a - cam.a : wrap(a - cam.a); cam.a += d * (1 - Math.exp(-dt * rate)); cam.y = damp(cam.y, y, shot ? rate : h.on ? 4 : h.vy < -4 ? 2.2 - (h.vy + 4) * 0.55 : 2.2, dt); if (!shot && h.mode !== 'lost') cam.y = clamp(cam.y, h.y - cam.view * 0.34, h.y + cam.view * mix(0.3, 0.33, tall)); cam.view = damp(cam.view, view, shot ? rate : 1.6, dt); }
       cam.cut = s.side < 0 ? 1 : 0;
       // a slam lands with weight: the picture drops a little and settles
       if (wasSlam && h.on) { shake = 0.05 + 0.016 * h.size; shakeT = 0; } wasSlam = h.mode === 'slam'; shakeT += dt; const jolt = shakeT < 0.6 ? -shake * Math.exp(-shakeT * 9) * Math.cos(shakeT * 34) : 0;
