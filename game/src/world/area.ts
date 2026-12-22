@@ -21,7 +21,7 @@ export interface Look {
 export interface Area {
   id: string; shell: Shell; things: ThingDef[]; zones: Zone[]; doors: Door[]; start: { u: number; y: number }; look: Look;
   /** The painting it is built after, for tools/look.mjs: the grey scene's camera (he stands at 0, 0, 0), and what he is doing. */
-  painting: { file: string; pos: [number, number, number]; to: [number, number, number]; fov: number; act: 'run' | string };
+  painting: { file: string; pos: [number, number, number]; to: [number, number, number]; fov: number; act: 'run' | string; /** where he stands in it, if not at 0, 0; and what else is so just then */ at?: [number, number]; pose?(w: World): void };
   /** The camera while playing: how high it looks above his feet, how far back it stands, and where it must stop: [left, right, low, high] for the point it looks at. */
   camera: { back: number; up: number; high: number; fov: number; stop: [number, number, number, number] };
   build(k: Kit): Promise<Live> | Live;

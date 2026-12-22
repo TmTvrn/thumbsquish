@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { createWorld, step } from '../src/sim';
+import { noInput, type Input, type World } from '../src/types';
+import { journey, ORDER } from '../src/world/journey';
+import { addMass, massOf, MASS } from '../src/world/mass';
+import { FULL, WHOLE } from '../src/sim/tune';
+import * as rope from '../src/world/rope/level';
+import * as feet from '../src/world/feet/level';
+import * as climb from '../src/world/climb/level';
+/** The three stretches that are still grey: they can be done, with all of him, and not without the thing they are about. */
+const L = { rope, feet, climb }, start = (id: keyof typeof L, whole = true) => { const l = L[id], w = createWorld(journey([{ id, shell: l.shell, things: l.things, zones: [], doors: [], start: { u: -5, y: 0.1 } }])); addMass(w, id, whole ? -5 : -3.4, 0.1, whole); go(w, 0.4); return w; };
+const go = (w: World, secs: number, i: Partial<Input> = {}, till?: (w: World) => boolean) => { const said: string[] = []; for (let k = 0; k < secs * 120; k++) { step(w, { ...noInput(), ...i }); for (const e of w.events) said.push(e.type); w.events = []; if (till?.(w)) break; } return said; };
+const clay = (w: World) => (w.hero.size === WHOLE ? FULL : w.hero.size) + massOf(w).clay + w.lumps.length;
+describe('the rope lift', () => {
+  it('does not carry all of him; it does when he throws enough of himself up first, and then he has them back', () => {
+    const w = start('rope'); go(w, 6, { x: 1 }, (q) => q.hero.u > 2.95); go(w, 2); expect(w.groups.lift.dy).toBeLessThan(0.05); expect(w.hero.size).toBe(WHOLE);
+    go(w, 0.05, { throw: true }); go(w, 1.2); expect(massOf(w).worn).toBe(false); expect(massOf(w).on).toBe('lift'); expect(w.hero.on).toBe('lift');
+    const seen: number[] = []; for (let n = 0; n < 4; n++) { go(w, 0.75, { throw: true, y: 1 }); go(w, 1.6); seen.push(w.groups.lift.dy); } console.log('lift', seen.map((v) => v.toFixed(2)).join(' '), 'size', w.hero.size, 'lumps', w.lumps.map((l) => `${l.u.toFixed(1)},${l.y.toFixed(1)}`).join(' '));
+    expect(w.hero.size).toBe(1); go(w, 2); expect(w.groups.lift.dy).toBeGreaterThan(rope.UP - 0.12); expect(clay(w)).toBe(FULL + MASS);
+    go(w, 4, { x: 1 }, (q) => massOf(q).x > 5.8); expect(massOf(w).on).toBe('top'); go(w, 0.05, { call: true }); go(w, 2.5); console.log('on top', w.hero.u.toFixed(2), w.hero.y.toFixed(2), 'size', w.hero.size, 'mass', massOf(w).x.toFixed(2)); expect(w.lumps.length).toBe(0); expect(w.hero.size + massOf(w).clay).toBe(FULL + MASS);
+  });
+});
+describe('the feet', () => {
+  it('flatten whoever stands there, and let go of him again', () => { const w = start('feet', false); w.hero.u = feet.FEET[0].u; const said = go(w, 9); expect(said).toContain('splat'); expect(said).toContain('peel'); expect(clay(w)).toBe(FULL + MASS); expect(w.hero.mode).not.toBe('held'); });
+  it('can be crossed by waiting for each one, all of him on', () => {
+    const w = start('feet'); let hit = 0, t = 0; while (w.hero.u < 15.6 && t++ < 60 * 120) { const h = w.hero, i = feet.FEET.findIndex((f) => h.u < f.u + f.half + 0.3), F = feet.FEET[i], p = F ? feet.step(w, i) : 0; let x = 1; if (F && h.u > F.u - F.half - 0.75 && h.u < F.u - F.half - 0.1 && !(p > 3.1 && p < 3.9)) x = 0; step(w, { ...noInput(), x }); hit += w.events.filter((e) => e.type === 'splat').length; w.events = []; } console.log('feet: crossed in', (t / 120).toFixed(1), 'splats', hit); expect(w.hero.u).toBeGreaterThan(15.5); expect(hit).toBe(0); expect(w.hero.size).toBe(WHOLE);
+  });
+});
+describe('the climb', () => {
+  const up = (cap: number, held: boolean, whole = true) => { const c = climb.CAPS[cap], w = start('climb', whole); Object.assign(w.hero, { u: c.u, y: c.y + 1.2, vx: 0, vy: 0, on: null, mode: 'air' }); if (!whole) massOf(w).x = -6; let top = 0, hit = false; go(w, 2.5, { jump: held }, (q) => { hit ||= q.hero.vy > 2; if (hit) top = Math.max(top, q.hero.y); return hit && q.hero.vy < -1; }); return top - c.y; };
+  it('needs the big bounce when he is whole', () => { const a = [up(0, false), up(0, true), up(0, false, false), up(0, true, false)]; console.log('cap: whole', a[0].toFixed(2), a[1].toFixed(2), 'alone', a[2].toFixed(2), a[3].toFixed(2)); const need = [2.75 - climb.CAPS[0].y, 5.65 - climb.CAPS[1].y, 10.55 - climb.CAPS[2].y]; console.log('needed', need.map((v) => v.toFixed(2)).join(' ')); for (const n of need) { expect(a[1]).toBeGreaterThan(n + 0.25); expect(a[0]).toBeLessThan(n); } });
+});
+describe('the whole level', () => {
+  it('goes from the canyon to the cup through all six places, with all of him', async () => {
+    const mods: Record<string, any> = { canyon: await import('../src/world/canyon/level'), cave: await import('../src/world/cave/level'), shore: await import('../src/world/shore/level'), rope, feet, climb }, w = createWorld(journey(ORDER.map((id) => ({ id, shell: mods[id].shell, things: mods[id].things, zones: [], doors: [], start: { u: -4, y: 0.1 } })))); addMass(w, 'canyon', -4, 0.1, true);
+    const h = w.hero, m = massOf(w), been: string[] = [], T0 = () => (w.t - 0).toFixed(0), on = (id: string) => h.shell === id, walk = (id: string, till: (w: World) => boolean = () => false) => { let still = 0, last = 0; for (let k = 0; k < 40 * 120 && on(id) && m.home < 1 && !till(w); k++) { still = Math.abs(h.u - last) < 0.002 ? still + 1 : 0; last = h.u; step(w, { ...noInput(), x: 1, jump: still > 60 }); if (still > 100) still = 0; w.events = []; } };
+    const to = (u: number) => go(w, 8, { x: Math.sign(u - h.u) }, () => Math.abs(h.u - u) < 0.06), spring = (x: number, till: (w: World) => boolean) => go(w, 2.2, { jump: true, x }, till);
+    for (const id of ORDER) {
+      go(w, 1.2); been.push(`${h.shell} ${T0()}`); expect(h.shell).toBe(id);
+      if (id === 'rope') { to(2.95); go(w, 0.6); go(w, 0.05, { throw: true }); go(w, 1); for (let n = 0; n < 4; n++) { go(w, 0.75, { throw: true, y: 1 }); go(w, 1); } go(w, 2.5); go(w, 5, { x: 1 }, () => m.x > 6.4); go(w, 0.05, { call: true }); go(w, 2); go(w, 3, { x: 1 }, () => m.x - h.u < 1.1); go(w, 2.5, { call: true }); expect(h.size).toBe(WHOLE); walk(id); }
+      else if (id === 'feet') { for (let k = 0; k < 40 * 120 && on(id); k++) { const i = feet.FEET.findIndex((f) => h.u < f.u + f.half + 0.3), F = feet.FEET[i], p = F ? feet.step(w, i) : 0; step(w, { ...noInput(), x: F && h.u > F.u - F.half - 0.75 && h.u < F.u - F.half - 0.1 && !(p > 3.1 && p < 3.9) ? 0 : 1 }); w.events = []; } }
+      else if (id === 'climb') { const hop = (cap: number, x: number, land: string) => { const c = climb.CAPS[cap]; for (let n = 0; n < 12 && h.on !== land; n++) { to(c.u - x * 1.5); go(w, 0.5, { x, jump: true }, () => h.y > c.y + 0.3 && Math.abs(h.u - c.u) < 0.5); go(w, 1.2, { jump: true }, () => h.vy > 6); go(w, 1.6, { jump: true, x }, () => h.on === land); } console.log(land, h.on, h.u.toFixed(1), h.y.toFixed(1), T0()); }; hop(0, 1, 't1'); hop(1, -1, 't2'); go(w, 4, { x: -1 }, () => h.u < -2.8); hop(2, 1, 't4'); walk(id); }
+      else walk(id);
+    }
+    console.log(been.join(' > '), 'home', w.t.toFixed(1)); expect(m.home).toBe(1);
+  });
+});

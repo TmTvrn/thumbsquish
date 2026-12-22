@@ -1,4 +1,6 @@
-# The new world: canyon → inside the rock → shore
+# The new world: canyon → rope lift → the feet → inside the rock → the sleeper → shore
+
+(The rope lift, the feet and the sleeper are grey for now: their rules are in `src/world/{rope,feet,climb}/level.ts`, their blocks in `src/world/grey.ts`. Pictures for painting: `node tools/look.mjs rope out.png --size 1920x1080`.)
 
 One level in three places, built after three paintings the owner chose. The page is `world.html` (`src/world/main.ts`). The rules, the hero, his acting and his lumps are the old game's (`src/sim`, `src/hero`, `src/view/hero.ts`) and stay as they are.
 

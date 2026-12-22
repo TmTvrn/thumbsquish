@@ -1,6 +1,6 @@
 /**
- * src/world/main.ts: canyon -> inside the rock -> shore. (Director's.)
- * ?area=canyon|cave|shore  start there, and load only that      ?still  stand still, driven through window.__g (tools/look.mjs)
+ * src/world/main.ts: the first level, six places (journey.ts, ORDER). (Director's.)
+ * ?area=canyon|rope|feet|cave|climb|shore  start there, and load only that      ?still  stand still, driven through window.__g (tools/look.mjs)
  * ?hold  the painting's camera and pose      ?at=x,y  put him there      ?nomass      ?fps
  */
 import { Group } from 'three/webgpu';
@@ -14,12 +14,12 @@ import { createWorldStage } from './stage';
 import { loadStack } from './tex';
 import { addMass, massOf } from './mass';
 import { massView } from './massview';
-import { journey } from './journey';
+import { journey, ORDER } from './journey';
 import { createSound } from './sound';
 
-const Q = new URLSearchParams(location.search), only = Q.get('area'), still = Q.has('still'), LOAD: Record<string, () => Promise<{ area: Area }>> = { canyon: () => import('./canyon'), cave: () => import('./cave'), shore: () => import('./shore') };
+const Q = new URLSearchParams(location.search), only = Q.get('area'), still = Q.has('still'), LOAD: Record<string, () => Promise<{ area: Area }>> = { canyon: () => import('./canyon'), cave: () => import('./cave'), shore: () => import('./shore'), rope: () => import('./grey').then((m) => ({ area: m.ropeArea })), feet: () => import('./grey').then((m) => ({ area: m.feetArea })), climb: () => import('./grey').then((m) => ({ area: m.climbArea })) };
 async function boot() {
-  const canvas = document.getElementById('c') as HTMLCanvasElement, [stage] = await Promise.all([createWorldStage(canvas), loadStack()]), areas = (await Promise.all((only ? [only] : ['canyon', 'cave', 'shore']).map((n) => LOAD[n]()))).map((m) => m.area), first = areas[0];
+  const canvas = document.getElementById('c') as HTMLCanvasElement, [stage] = await Promise.all([createWorldStage(canvas), loadStack()]), areas = (await Promise.all((only ? only.split(',') : ORDER).map((n) => LOAD[n]()))).map((m) => m.area), first = areas[0];
   const level = journey(areas);
   const w = createWorld(level), input = createInput(window), look: Look[] = areas.map((a) => structuredClone(a.look)), roots = areas.map(() => new Group()), lives: Live[] = []; stage.scene.add(...roots); if (!Q.has('nomass')) { const apart = Q.has('hold') || !!Q.get('at') || Q.has('apart'); addMass(w, first.id, first.start.u + (apart ? 1.6 : 0), first.start.y, !apart); }
   for (let i = 0; i < areas.length; i++) { const t0 = performance.now(), env = stage.enter(areas[i]); lives.push(await areas[i].build({ stage: stage as never, w, root: roots[i], env })); console.log(areas[i].id, 'built in', Math.round(performance.now() - t0), 'ms'); }
@@ -41,7 +41,7 @@ async function boot() {
     for (let i = areas.length - 1; i >= 0; i--) { stage.enter(areas[i]); stage.light(look[i]); roots.forEach((r, k) => { r.visible = i === k; }); fresh(); draw(); } for (const [o, c] of was) o.frustumCulled = c; stage.enter(first);
   };
   if (hold) { const p = first.painting; stage.hold([p.pos, p.to, p.fov]); }
-  if (at || hold) { Object.assign(w.hero, { u: at?.[0] ?? 0, y: (at?.[1] ?? 0) + 0.05, vx: 0, vy: 0, on: null, mode: 'air' }); if (massOf(w) && !at) { const m = massOf(w); if (first.id === 'canyon') m.x = -9; else { m.x = first.id === 'cave' ? 1.62 : 1.02; m.y = 0.05; } } }
+  if (at || hold) { Object.assign(w.hero, { u: at?.[0] ?? first.painting.at?.[0] ?? 0, y: (at?.[1] ?? first.painting.at?.[1] ?? 0) + 0.05, vx: 0, vy: 0, on: null, mode: 'air' }); if (!at && first.painting.pose) first.painting.pose(w); else if (massOf(w) && !at) { const m = massOf(w); if (first.id === 'canyon') m.x = -9; else { m.x = first.id === 'cave' ? 1.62 : 1.02; m.y = 0.05; } } }
   /** Film frames: s seconds with these keys held. */
   const run = (s: number, i: Partial<Input> = {}) => { const n = Math.max(1, Math.round(s * 24)); for (let k = 0; k < n; k++) { sim(Math.round(s / n / DT), { ...noInput(), ...i }); t += s / n; show(s / n); } };
   const g = ((window as any).__g = { w, stage, areas, look, lives, roots, run, draw, ready: false }); show(0, true);

@@ -226,3 +226,14 @@ A face marked "expression only" is to be kept as an expression, on somebody made
 ## His mass is a beanbag chair (the owner, after seeing the first build)
 "It looks like a ball, but in the reference image it looks like a big lump of clay that has a saggy … it should have the physics of a beanbag chair. You're pushing this beanbag chair that kind of sloshes, not a soccer ball."
 Built so: `src/world/bag.ts` (a loose skin round a fixed amount of heavy clay), `mass.ts` (he sinks in before it moves, it goes in heaves, stops soon, takes him in and flings him up when he lands on it), `massview.ts`. Look at it with `node tools/lump.mjs shots/lump.png`.
+
+## After playing the first level (the owner, 22 December)
+"It looks gorgeous. It's running great." The contrast of the character and "the photorealism" are liked, and so are the little plants that move when he walks by.
+
+- **The lump is all him.** He starts with all of it on. Thrown off, it's like metaballs: clay "mushes into each other". When he needs more he takes a chunk and **eats it**.
+- **Everything he can bounce on works like the springs in old Mario games:** hold jump and it's a bigger bounce. Always, for everything of that kind.
+- **He winds up and throws really far**, not only in an arc.
+- **Out of clay, the throw button never whistles.** A disappointed "oof".
+- **The level should be longer**, from blockouts that get painted first.
+
+Done: all of these. The level has six places now, three of them still grey (`src/world/grey.ts`), and each is about something else: the lift (be lighter), the feet (wait), the sleeper (big bounce).

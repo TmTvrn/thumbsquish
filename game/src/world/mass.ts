@@ -16,7 +16,7 @@ export const MASS = 8, HEART = 3;
 const radius = (clay: number) => FULL_R * Math.cbrt(clay / MASS);
 /** How far up in it he sits when he has it on. */
 const RISE = 0.62;
-export interface Mass { shell: string; x: number; y: number; vx: number; vy: number; r: number; on: string | null; /** how far it has rolled, radians */ roll: number; pushed: number; squish: number; home: number; /** how deep he leans into it, 0..GIVE */ lean: number; clay: number; /** he has it on */ worn: boolean; /** seconds since he put it on or threw it off */ since: number; /** just thrown off: he does not run into it yet */ loose: number }
+export interface Mass { shell: string; x: number; y: number; vx: number; vy: number; r: number; on: string | null; /** how far it has rolled, radians */ roll: number; pushed: number; squish: number; home: number; /** how deep he leans into it, 0..GIVE */ lean: number; clay: number; /** he has it on */ worn: boolean; /** seconds since he put it on or threw it off */ since: number; /** just thrown off: he does not run into it yet */ loose: number; /** something is pressing down on it: how high above the ground */ roof?: number }
 /** How far it gives before it moves. */
 export const GIVE = 0.2;
 /** It goes over its own weight three times a turn: slow while it is heaped up, quick when it tips. 0.55..1.2 */

@@ -2,7 +2,7 @@
 
 You make the images, Claude writes direction and builds the 3D, the owner decides. This page is all you need. It replaces everything older, the shoeboxes included. Rewrite any prompt you can beat, and disagree out loud.
 
-**The job now: the shore painting, and textures.** The look is chosen. Go to [Next](#next-the-shore-and-textures).
+**The job now: three new places that make the first level longer.** Go to [Next](#next-three-new-places-for-level-one).
 
 ## The game in six lines
 
@@ -32,6 +32,7 @@ You make the images, Claude writes direction and builds the 3D, the owner decide
 | `open` | [open.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/open.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/open-numbered.jpg) |
 | `hide` | [hide.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/hide.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/hide-numbered.jpg) |
 | `rope` | [rope.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope-numbered.jpg) |
+| `feet` | [feet.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet-numbered.jpg) |
 | `climb` | [climb.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb-numbered.jpg) |
 
 Pictures of ours the owner loves, for materials and colour only, all in `batch-1/` on branch `thumbsquish-art`: **`W2`** (the colours: "excellent"), `W6` (the door, the arch, the ground), `W7` (only the platform on the far left and the spikes), `W8` (copper and wood). Ignore the workshops around them.
@@ -42,19 +43,65 @@ Pictures of ours the owner loves, for materials and colour only, all in `batch-1
 
 **`hide`** The rock is cut open so that we can see in. 1 him, flat and hoping. 2 a big lump of himself that he pushes along to plug things (same lime clay, his purple spots). 3 the eye of the big one, at the crack. 4 daylight and the colours of the outside bursting in past it. 5 rock in layers. 6 the way up. 7 a pocket below.
 
-**`rope`** 1 him, on a dish. 2 the dish. 3 a rope over two wheels. 4 two huge curved horns or roots, growing out of the ground, that hold the wheels. 5 spikes. 6 a pipe that grows out of the rock. 7 a lump of him plugging it, and it's about to blow. 8 a lump of him as a weight. 9 where he wants to get to. This must look like it belongs there, not like a scale from a shop.
-
-**`climb`** 1 him, at the foot. 2 a sleeping giant of his own kind, so old that it has become a mountain. 3 the road that winds up around it. 4 a rope ladder. 5 a way in. 6 the villain, waiting at the top: thin, hunched, long arms, a face like a goblin's. 7 plants as big as trees.
+**`rope`, `feet`, `climb`** are new, see [Next](#next-three-new-places-for-level-one).
 
 ## Where we are
 
-Round 1 is done and it's wonderful. The owner chose **`L1` → `L5` → `L4`** as three stretches of one level: canyon, inside the rock, shore at night. We're building them in 3D now.
+`L1`, `L5` and `L7` are built in real-time 3D and playable, as canyon, inside the rock and shore. The owner says it looks gorgeous and wants the level longer.
 
-## Next: the shore, and textures
+## Next: three new places for level one
 
-**The shore.** Paint [shore.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/shore.png) ([numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/shore-numbered.jpg)) in the look of `L4`, with him and `L4` attached → `look-1/L7.png`.
+The level is now six places, and the light goes from noon to night:
 
-1 him, running up behind his mass. 2 his mass: lime clay with his purple spots, as tall as he is. 3 the way out of the rock. 4 a raft of bound-together stalks, just big enough for both. 5 the rope he pulls it across by. 6 a long slope to push the mass up, with a clean light edge. 7 **the goal**: a cup of wet stone exactly the size of his mass, glowing softly inside. 8 a bouncy jelly cap. 9 a hanging ledge, the high way round. 10 one of the big ones, wading, half see-through and lit from inside. It's looking for him. 11 calm dark water with foam at the rocks. 12 three tall stalks with jelly tops that lean over the cup and light up when the mass lands in it.
+| | Place | Light | Look |
+|---|---|---|---|
+| 1 | Canyon | warm day | `L1`, built |
+| 2 | **Rope lift** (`rope`) | late afternoon, long shadows | **paint it** |
+| 3 | **The feet** (`feet`) | low red sun through dust | **paint it** |
+| 4 | Inside the rock | dark, one shaft of light | `L5`, built |
+| 5 | **The sleeper** (`climb`) | blue dusk, first glow | **paint it** |
+| 6 | Shore | night | `L7`, built |
+
+These grey pictures come straight out of the playable game, so sizes and gaps are exact. They replace the older `rope` and `climb` pictures: the pipe, the ladder and the villain at the top are gone.
+
+**What's new about him.** The big spotted lump isn't a thing he pushes. **It's him.** He starts with all of it on, a wide saggy mountain with his face on top. He can heave it off, tear pieces from himself and throw them, bite chunks out of the lump and eat them to get them back, and bounce on it like a cushion. Where clay parts or joins there's a stretchy neck. The lump sags like a beanbag chair. It's never a ball.
+
+### `rope` → `look-1/L8.png`
+
+Attach [rope.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope.png), the hero reference and `L1.png`. [Numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope-numbered.jpg).
+
+1 him. 2 his lump. 3 pieces he has thrown up ahead of him, so that he and the lump weigh less. 4 a hanging dish that carries them both up. 5 the big stone that pulls it up: when he's light enough, it wins. 6 and 7 two wheels, held by the tips of two huge curved horns or roots that grow out of the ground. 8 the low ground. 9 the high ground, a sheer cliff. 10 the way on, into a hollow. 11 a hanging ledge. 12 more canyon behind, in haze.
+
+> Repaint the attached grey picture as a close-to-photoreal, tactile place in the same world as L1, later in the day. Keep its camera, layout, sizes and outlines exactly. A gorge between a low bank and a high cliff of slumped ochre, brick and oxblood clay in layers. Two enormous weathered horns, ridged and chipped, dusty bone going to rust at the root, curve in from both sides and carry two worn wooden wheels. A thick frayed tan rope runs over the wheels: a heavy pitted boulder in a sling on the left, a shallow beaten copper-brown dish on three ropes on the right. On the dish sit the small lime clay alien from the reference and a saggy lump of the same lime clay with purple spots. Two small pieces of the same clay lie on the high cliff. Low golden sun from the left, long soft shadows, dust in the air, teal haze far away. Coral knobbly plants, a little dusty moss. A clean pale lip on every edge he can stand on. Nothing man-made: it looks grown, found and patched together. The lime alien is the brightest thing in the picture.
+
+### `feet` → `look-1/L9.png`
+
+Attach [feet.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet.png), the hero reference and `L1.png`. [Numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet-numbered.jpg).
+
+1 him, running for it. 2 his lump. 3, 4 and 5 the feet of the big ones, marching. They don't even know he's there. Between steps each hangs up there and shakes for a moment, and its shadow is the warning. 6 and 7 prints worn into the ground where they always tread. 8 the crack in the rock he's making for, which leads into `L5`. 9 more of the herd. 10 the herd far away, up to the sky. 11 plants bent by the wind of it.
+
+> Repaint the attached grey picture as a close-to-photoreal, tactile place. Keep its camera, layout, sizes and outlines exactly. A wide flat plain at low red sun, thick with golden dust. Colossal soft creatures march through it; we only see their feet and legs, like moving towers, and far away their round bodies as shadows in the dust. The hide is dusty rose and plum clay-like skin with deep soft folds, cracked heels, big blunt toes, grit and little stones stuck in the soles. The ropes round the ankles are creases in the hide, not jewellery. Dust bursts from under a foot that has just left its print. The ground is dry ochre and brick clay with big worn footprints that hold a little shine. On the right a dark crack in a red rock. Tiny in the middle, running, the lime clay alien from the reference and his saggy lime lump with purple spots, in a gap of clear light. The feeling: enormous, comic and a bit terrifying. No blood, no cruelty.
+
+### `climb` → `look-1/L10.png`
+
+Attach [climb.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb.png), the hero reference and `L7.png`. [Numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb-numbered.jpg).
+
+1 him, at the foot, looking up. 2 his lump. 3 a bouncy cap: with all of him on he only gets up if he really pushes off. 4 to 7 the way up, on the folds of its belly: terrace, terrace, a sloping road, the top. 8 where he goes in: the mouth, in the middle of a yawn. 9 three closed eyes. 10 and 11 its arms and belly. 12 plants. 13 ropes somebody left. 14 another cap.
+
+> Repaint the attached grey picture as a close-to-photoreal, tactile place. Keep its camera, layout, sizes and outlines exactly: a low camera looking up. A sleeping giant of the same kind as the small alien in the reference, three eyestalks with heavy closed lids and two big front teeth in a wide yawn, but so old that it has become a mountain: skin of slate-blue and dusty violet-grey stone and dried clay, cracked like a dry lake, moss and small trees of knobbly plants growing in its folds. No lime and no strong purple on it. The folds of its belly are terraces with a clean pale edge. Amber see-through jelly caps glow softly on three of them. Deep blue dusk, the last warm light along one side, first mist round the feet, a faint warm glow deep in its throat. Tiny at the bottom, the lime clay alien with his saggy lime lump with purple spots, the brightest thing in the picture. The feeling: huge, gentle, asleep, wonderful.
+
+### A sheet of him with all of it on → `reference/whole.png`
+
+Our own 3D version is running already, and your picture would help to make it better. Plain background, the same light, six poses in two rows:
+
+1. standing with the whole lump on, wide and saggy, his face, arms and eyestalks at the top
+2. squashed flat with all of it on
+3. heaving it off, with a stretchy neck of clay between him and it
+4. winding up: one arm pulled far back like taffy, a piece in its hand
+5. biting a chunk out of the lump, cheeks full
+6. out of clay: tiny, all three eyestalks drooping, looking at his empty hand
+
+**The still-open wishes** from the last round come after these: `sky-canyon` with edges that meet, a wetter `shorestone`.
 
 **How our materials work**
 
@@ -64,14 +111,7 @@ Round 1 is done and it's wonderful. The owner chose **`L1` → `L5` → `L4`** a
 - 1024 × 1024 is plenty: the whole game has to load as one small page.
 - Layers, moss lines, wet edges and spots are placed by code, so plain materials like your first five are exactly right.
 
-**Still needed, most useful first** (into `textures/source/`)
-
-1. `shorestone`: the dark, wet, blue-grey stone of `L4`, with a little olive growth.
-2. `wood`: the worn brown posts and planks of `L1`, grain vertical.
-3. `rope`: loose tan fibres, all running vertical. We twist the strands in 3D.
-4. `skin`: the big creature's hide in `L1`, dusty pink clay, very soft.
-5. `berry`: the knobbly plants' coral red, waxy, with tiny pits.
-6. `sky-canyon` and `sky-shore`: only sky and clouds, no land, no moon, 3:1 and as wide as you can. The left and right edges should meet.
+**New materials these places want**, once a painting is chosen (into `textures/source/`): `horn`, `hide-rose`, `sleeper` (cracked slate-blue skin).
 
 ## How to deliver
 
