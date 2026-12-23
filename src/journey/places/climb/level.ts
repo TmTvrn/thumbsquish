@@ -1,5 +1,6 @@
 /** Up the side of a sleeping big one, as the rules see it (built in grey: index.ts). Bouncy caps from terrace to terrace: hold jump. With his mass on him he needs every bit of it; without it he flies. */
 import type { Shell, ThingDef } from '../../../core/level';
+import type { World } from '../../../core/world';
 import { check, land, wall, type Stretch } from '../../level/stretch';
 export const shell: Shell = land('climb', {
   floor: -5,
@@ -71,6 +72,30 @@ export const things: ThingDef[] = [
 ];
 export const from = { u: -5.4, y: 0.02 },
   out = { u: 5.6, y: 10.6 };
+/** The whole sleeper, seen once as he arrives: middle, height and distance, and for so long (the camera eases there and back). */
+export const LOOK = { u: 2.5, y: 10.2, view: 44, secs: 2.4 };
+export function rules(w: World, dt: number) {
+  const h = w.hero,
+    end = () => {
+      if (w.shot?.shell === 'climb') w.shot = null;
+    };
+  if (h.shell !== 'climb') {
+    w.flags.seen = 0;
+    return end();
+  }
+  const t = w.flags.seen ?? 0;
+  if (t >= LOOK.secs || h.mode === 'door') return;
+  // arriving is coming in at the near end: not being put down somewhere else
+  const jumps = h.on === null && h.vy > 1,
+    throws = !!h.aim || h.mode === 'throw';
+  if (jumps || throws || (t === 0 && (h.u > -2 || h.y > 1.5))) {
+    w.flags.seen = LOOK.secs;
+    return end();
+  }
+  w.flags.seen = t + dt;
+  if (t + dt >= LOOK.secs) return end();
+  w.shot = { shell: 'climb', u: LOOK.u, y: LOOK.y, view: LOOK.view };
+}
 export const level: Stretch = {
   id: 'climb',
   shell,
@@ -78,4 +103,5 @@ export const level: Stretch = {
   start: { u: -4.5, y: 0.1 },
   from,
   out,
+  rules,
 };
