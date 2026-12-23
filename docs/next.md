@@ -36,7 +36,7 @@ How its creatures behaved, never what they looked like. Each would get a new bod
 
 Everything it found was worked on; what each place asks now is in [places.md](places.md). Still open:
 
-- **The cave asks nothing.** A low roof does not do it: he goes flat by himself. A step made of his own clay needs more height than painting `L5` has.
+- **Does the cave's eye read?** Holding still until it loses interest is new, and only tried by us: watch a newcomer. Should it give up by itself after many bumps, for somebody who never lets go?
 - **Very small he can still spring up the rope cliff** without the lift. With all of him he cannot.
 - **The sleeper in grey is over budget**: about 693,000 triangles with shadows, most of it one joined body. Bring it under 600,000 when it is built after its painting.
 - **Rolling and jumping at once** can look tumbled for a drawing or two, and his rolling arms are long and thin.

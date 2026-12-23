@@ -57,6 +57,7 @@ describe('walls', () => {
   });
   it('under a low roof still press him flat, and he creeps on', () => {
     const w = at('cave', -4.9, 0.1);
+    w.flags.eye = cave.BORED; // who looks in (cave.test.ts) has lost interest: this is about the roof
     let flat = 0;
     go(w, 5, { x: 1 }, () => (flat = Math.max(flat, w.hero.squash)));
     expect(flat).toBeGreaterThan(0.3);

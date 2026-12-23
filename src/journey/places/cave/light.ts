@@ -15,6 +15,7 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
   PlaneGeometry,
+  Vector2,
   Vector3,
   Vector4,
 } from 'three/webgpu';
@@ -60,9 +61,13 @@ export const U = {
   t: uniform(0),
   sun: uniform(new Color(1, 0.36, 0.085)),
   power: uniform(1),
+  /** Which way the shaft goes, and how far: while it looks at him, the light is on him (index.ts). */
+  lean: uniform(new Vector2(0.96, -0.28)),
+  reach: uniform(2.5),
 };
+U.lean.value.set(LEAN.x, LEAN.y);
 const S = vec3(SOURCE.x, SOURCE.y, SOURCE.z),
-  D = vec2(LEAN.x, LEAN.y);
+  D = U.lean;
 /** 0..1ish at a place (a node). The same as `beamAt`. */
 export const beam = Fn(([p]) => {
   const q = p.xy.sub(S.xy),
@@ -77,13 +82,14 @@ export const beam = Fn(([p]) => {
   return body
     .mul(rays)
     .mul(smoothstep(-0.2, 0.7, t))
-    .mul(exp(t.max(0).div(-2.5)).mul(1.5));
+    .mul(exp(t.max(0).div(U.reach.negate())).mul(1.5));
 });
 export function beamAt(x, y) {
   const qx = x - SOURCE.x,
     qy = y - SOURCE.y,
-    t = qx * LEAN.x + qy * LEAN.y,
-    a = (-qx * LEAN.y + qy * LEAN.x) / (Math.max(0, t) + 1.1),
+    d = U.lean.value,
+    t = qx * d.x + qy * d.y,
+    a = (-qx * d.y + qy * d.x) / (Math.max(0, t) + 1.1),
     s = Math.min(1, Math.max(0, (t + 0.2) / 0.9));
   return (
     (Math.exp(-(((a - 0.02) / 0.075) ** 2)) +
@@ -94,7 +100,7 @@ export function beamAt(x, y) {
     s *
     (3 - 2 * s) *
     1.5 *
-    Math.exp(-Math.max(0, t) / 2.5)
+    Math.exp(-Math.max(0, t) / U.reach.value)
   );
 }
 const shadow = (p, L, c) => {

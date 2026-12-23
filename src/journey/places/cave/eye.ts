@@ -1,6 +1,6 @@
 /**
- * Who looks in. One giant eye pressed to the crack, a lid as heavy as a boulder, and what goes on behind it: it searches on twos, finds him when he moves,
- * loses him when he lies flat or stands behind his mass, sulks, blinks slowly, and now and then shoves over for a better look and shuts out its own light.
+ * Who looks in. One giant eye pressed to the crack, a lid as heavy as a boulder. What it does to him is in level.ts; here it is acted, on twos:
+ * it comes, stares while he moves, droops the longer he keeps still, and dozes once it has lost interest. Left alone it searches and blinks, and now and then shoves over for a better look and shuts out its own light.
  */
 // @ts-nocheck
 import {
@@ -21,6 +21,7 @@ import { LAYERS, MEAN } from '../../materials/textures';
 import { tri } from '../../materials/matter';
 import { at } from './draw';
 import { U, sunOn } from './light';
+import { COMING, LOOKING, BORED, WATCH } from './level';
 import { bumpy } from '../../materials/fine-relief';
 const {
   abs,
@@ -124,12 +125,10 @@ export function flesh(tint = '#78404c', size = 1.7) {
   m.emissiveNode = sunOn(c, N, 0.35);
   return m;
 }
-/** The scare, in seconds after he comes in: two steps outside, the shove, the pause with nothing moving, and then it looks. */
-const STEPS = [1.5, 2.1],
-  SHOVE = 2.75,
-  HIT = 3.05,
-  STARE = 3.6,
-  WAKE = 4.6,
+/** Its coming, in seconds after he comes in: two steps outside, and the shove. All of it within WATCH.comes. */
+const STEPS = [0.05, 0.3],
+  SHOVE = 0.45,
+  HIT = 0.65,
   AWAY = -2.7;
 /** thud: the ground gives (0..1). */
 export function eye(root: Group, thud: (power: number) => void = () => {}) {
@@ -231,17 +230,15 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
     P = { yaw: 1.0, pitch: -0.15, lid: 0, low: 0, pupil: 1, shift: 0, heave: 0 },
     T = { ...P },
     S = {
-      mode: 'search',
       t: 0,
       next: 3.5,
-      seen: 0,
-      gone: 0,
       blink: 3,
       blinkT: 9,
       shove: 7,
       shoveT: 9,
-      force: '' as string,
       arr: -1,
+      was: 0,
+      bumps: 0,
     };
   let beat = -1,
     last = 0;
@@ -271,78 +268,48 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
       P.shift = AWAY + (0.42 - AWAY) * q * q;
       P.lid = 0.45;
     } // it comes in fast, too far, squashes, and settles
-    else if (a < STARE) {
-      P.shift += ((a < HIT + 0.2 ? 0.42 : 0) - P.shift) * 0.4;
-      T.heave = a < HIT + 0.17 ? 0.13 : -0.03;
-      T.lid = 0.86;
-      T.low = 0.5;
-    } else if (a < WAKE) {
-      P.shift *= 0.5;
-      T.lid = 0.34;
-      T.pupil = 0.58;
-    } // holds quite still
     else {
+      P.shift *= 0.4;
+      T.heave = a < HIT + 0.17 ? 0.13 : -0.03;
       T.lid = -0.28;
       T.pupil = 1.35;
-      if (a > WAKE + 0.55) {
-        S.arr = -1;
-        T.shift = 0;
-        S.mode = 'search';
-        S.t = 0;
-        S.next = 0.1;
-        S.shove = 9;
-        S.blink = 3;
-      }
     }
   };
   const act = (w, dt) => {
-    if (S.arr >= 0) return arrive(dt);
     const h = w.hero,
-      k = biggestChunk(w, 'cave'),
-      here = h.shell === 'cave',
-      cover = !!k && k.n > 3 && h.size < 4 && h.u > k.x && h.u - k.x < 1.35 && h.y < k.y + 0.7,
-      flat = h.squash > 0.75,
-      moves = Math.hypot(h.vx, h.vy) > 0.7,
-      F = S.force;
-    S.t += dt;
-    S.seen = here && !cover && !flat && moves ? S.seen + dt : Math.max(0, S.seen - dt * 0.7);
-    S.gone = cover || flat || !here ? S.gone + dt : !moves ? S.gone + dt * 0.22 : 0;
-    const to = (m) => {
-      S.mode = m;
+      now = w.flags.eye ?? 0,
+      is = h.shell === 'cave' ? now : 0;
+    if (is === COMING && S.was !== COMING) {
+      S.arr = 0;
+      P.shift = AWAY;
+    }
+    if (is !== S.was) {
+      S.was = is;
       S.t = 0;
       S.next = 0;
-    };
-    if (F) {
-      if (S.mode !== F && F !== 'blink' && F !== 'cut') to(F);
-      if (F === 'blink' && S.blinkT > 1.6) S.blinkT = 0;
-      if (F === 'cut' && S.shoveT > 1.2) S.shoveT = 0.5;
-    } else if (S.mode !== 'found' && S.seen > 0.3) to('found');
-    else if (S.mode === 'found' && S.gone > 1.1) {
-      to('puzzled');
-      S.seen = 0;
-    } else if (S.mode === 'puzzled' && S.t > 2.4) {
-      to('search');
-      S.blinkT = 0;
-      if (d() < 0.6) S.shove = 1.2;
+      S.blink = 3;
     }
-    if (S.mode === 'found') {
+    if (is === COMING) return arrive(dt);
+    S.arr = -1;
+    S.t += dt;
+    if (is === LOOKING) {
+      // the longer he keeps still, the heavier the lid: that is how one sees it working
+      const calm = clamp((w.flags.eyeCalm ?? 0) / WATCH.calm, 0, 1),
+        moving = Math.hypot(h.vx, h.vy) > 0.7;
       look(h.u + h.vx * 0.12, h.y + 0.45);
-      if (S.t < 0.25) {
-        T.lid = -0.26;
-        T.pupil = 0.62;
-      } else {
-        T.lid = S.t < 1.6 ? -0.2 : 0.02;
-        T.pupil = S.t < 1.6 ? 1.42 : 1.26;
-      }
-      T.low = 0;
-    } else if (S.mode === 'puzzled') {
-      T.lid = 0.4;
-      T.low = 0.55;
+      T.lid = moving ? -0.3 : -0.24 + 0.74 * calm * calm;
+      T.pupil = moving ? 1.45 : 1.3 - 0.6 * calm;
+      T.low = 0.55 * calm * calm;
+      T.shift = 0;
+    } else if (is === BORED) {
+      T.lid = S.t < 2 ? 0.55 : 0.62;
+      T.low = 0.5;
       T.pupil = 0.72;
+      T.shift = 0;
       if (S.t > S.next) {
-        S.next = S.t + 0.35;
-        T.yaw += (d() - 0.5) * 0.28;
-        T.pitch += (d() - 0.5) * 0.14;
+        S.next = S.t + 1.4 + 2 * d();
+        T.yaw = 0.55 + (d() - 0.5) * 0.5;
+        T.pitch = -0.2 + (d() - 0.5) * 0.14;
       }
     } else {
       T.pupil = 0.98 + 0.05 * Math.sin(S.t * 2);
@@ -359,14 +326,20 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
       }
     }
     S.blinkT += dt;
-    if ((S.blink -= dt) < 0 && !F) {
+    if ((S.blink -= dt) < 0) {
       S.blink = 3.5 + 4 * d();
-      if (S.mode !== 'found' || d() < 0.3) S.blinkT = 0;
+      if (is !== LOOKING) S.blinkT = 0;
     }
     S.shoveT += dt;
-    if ((S.shove -= dt) < 0 && !F) {
+    if (is === 0 && (S.shove -= dt) < 0) {
       S.shove = 9 + 8 * d();
       S.shoveT = 0;
+    }
+    // it bumps the rock: a short one, straight out of the stare
+    if ((w.flags.bumps ?? 0) !== S.bumps) {
+      S.bumps = w.flags.bumps;
+      S.shoveT = 1.3;
+      thud(0.9);
     }
     // it gathers itself (a little back), shoves, stays, and slumps home
     const s = S.shoveT;
@@ -377,11 +350,6 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
     P,
     S,
     body,
-    /** it is not there yet: he has just come in */ away() {
-      S.arr = 0;
-      P.shift = AWAY;
-      U.open.value = 1.3;
-    },
     update(w, f) {
       if (f.beat !== beat) {
         const dt = clamp(f.t - last, 1 / 24, 0.2);

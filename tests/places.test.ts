@@ -150,9 +150,10 @@ describe('the whole level', () => {
         let still = 0,
           last = 0;
         for (let k = 0; k < 40 * 120 && on(id) && homeOf(w) < 1 && !till(w); k++) {
-          still = Math.abs(h.u - last) < 0.002 ? still + 1 : 0;
+          const wait = mods.cave.isWatched(w); // in the cave: not a move while the big one looks
+          still = !wait && Math.abs(h.u - last) < 0.002 ? still + 1 : 0;
           last = h.u;
-          step(w, { ...noInput(), x: 1, jump: still > 60 });
+          step(w, { ...noInput(), x: wait ? 0 : 1, jump: still > 60 });
           if (still > 100) still = 0;
           w.events = [];
         }

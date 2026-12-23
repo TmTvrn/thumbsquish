@@ -8,14 +8,15 @@ import * as cave from '../src/journey/places/cave/level';
 import * as shore from '../src/journey/places/shore/level';
 import { groundUnder } from '../src/journey/materials/contact';
 
-/** Holds right (and jumps when he stands still) until `till`, for at most so long. */
+/** Holds right (and jumps when he stands still) until `till`, for at most so long; lets go while the cave's big one looks. */
 const right = (w: World, secs: number, till: () => boolean) => {
   let still = 0,
     last = 0;
   for (let k = 0; k < secs * 120 && !till(); k++) {
     still = Math.abs(w.hero.u - last) < 0.002 ? still + 1 : 0;
     last = w.hero.u;
-    step(w, { ...noInput(), x: 1, jump: still > 60 });
+    if (cave.isWatched(w)) still = 0;
+    step(w, { ...noInput(), x: cave.isWatched(w) ? 0 : 1, jump: still > 60 });
     if (still > 100) still = 0;
     w.events = [];
   }

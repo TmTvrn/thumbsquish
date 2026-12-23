@@ -2,10 +2,10 @@
 // @ts-nocheck
 import { Color, Mesh } from 'three/webgpu';
 import type { Place, Look } from '../place';
-import { level, shell } from './level';
+import { level, shell, isWatched } from './level';
 import { EYE } from './draw';
 import { face, deep, clay } from './rock';
-import { U, shaft, dust, beamAt } from './light';
+import { U, SOURCE, LEAN, shaft, dust, beamAt } from './light';
 import { eye } from './eye';
 import { small } from './small';
 import { biggestChunk } from '../../level/cup';
@@ -52,23 +52,16 @@ export const cave: Place = {
     k.root.add(shaft(), dust());
     await k.rest();
     const S = small(k.root),
-      Q = new URLSearchParams(location.search),
       said = [];
     await k.rest();
     let shake = 9,
-      came = false;
+      beat = -1;
     const E = eye(k.root, (p) => {
       said.push(p);
       S.shed(Math.round(14 + 40 * p * p));
       shake = 0;
     });
-    (window as any).__cave = {
-      eye: E,
-      force: (n) => {
-        E.S.force = n;
-      },
-      U,
-    };
+    (window as any).__cave = { eye: E, U };
     const { sun, rim } = k.stage.lamps;
     return {
       // he is lit by the shaft when he stands in it, and by next to nothing when he does not: his light is changed here, and the rock's lamp put back in update()
@@ -94,10 +87,20 @@ export const cave: Place = {
       update(w, f) {
         sun.intensity = base.power;
         rim.intensity = 0.25;
-        if (!came && w.hero.shell === 'cave') {
-          came = true;
-          if (!Q.has('hold') && w.hero.u < -4) E.away();
-        } // the scare: only once, and only when he comes in by the crack
+        if (f.beat !== beat) {
+          // while it looks, its light swings onto him and reaches as far as he is: out of the light is out of its sight
+          beat = f.beat;
+          const on = isWatched(w) && w.hero.shell === 'cave',
+            L = U.lean.value,
+            x = on ? w.hero.u - SOURCE.x : LEAN.x,
+            y = on ? w.hero.y + 0.4 - SOURCE.y : LEAN.y,
+            n = Math.hypot(x, y);
+          L.x += (x / n - L.x) * 0.45;
+          L.y += (y / n - L.y) * 0.45;
+          L.normalize();
+          U.reach.value += ((on ? 7 : 2.5) - U.reach.value) * 0.45;
+          U.power.value += ((on ? 1.45 : 1) - U.power.value) * 0.45;
+        }
         E.update(w, f);
         S.update(w, f);
         for (const power of said.splice(0))

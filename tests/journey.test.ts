@@ -50,9 +50,10 @@ describe('he is one big soft body', () => {
     while (homeOf(w) < 1 && t++ < 90 * 120) {
       const h = w.hero;
       if (at.at(-1) !== h.shell) at.push(h.shell);
-      stuck = Math.abs(h.u - last) < 0.002 ? stuck + 1 : 0;
+      const wait = cave.isWatched(w); // in the cave: not a move while the big one looks
+      stuck = !wait && Math.abs(h.u - last) < 0.002 ? stuck + 1 : 0;
       last = h.u;
-      step(w, { ...noInput(), x: 1, jump: stuck > 60 });
+      step(w, { ...noInput(), x: wait ? 0 : 1, jump: stuck > 60 });
       if (stuck > 100) stuck = 0;
       w.events = [];
     }
