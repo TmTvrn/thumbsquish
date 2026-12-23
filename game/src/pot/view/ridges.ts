@@ -16,7 +16,7 @@ import { wallR } from '../../geom';
 import { dress } from '../../view/clay';
 import { ENV } from './stage';
 import { holesOf, reliefOf, type WallMap } from './map';
-import { noise } from '../../view/pot/util';
+import { noise } from '../../view/noise';
 import { REF, wallSkin } from './wall';
 const {
   Fn,

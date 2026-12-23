@@ -19,8 +19,8 @@ import {
 import * as TSL from 'three/tsl';
 // @ts-ignore plain JS, shared with the character
 import { makePrints } from '../../../thumbsquish/src/detail.js';
-import { rng } from './pot/util';
-import { skinPixels } from './pot/skin';
+import { rng } from './noise';
+import { skinPixels } from './skin';
 const {
   Fn,
   If,

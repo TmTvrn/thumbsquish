@@ -4,7 +4,7 @@
  */
 // @ts-nocheck
 import { BoxGeometry, Color, CylinderGeometry, Group, SphereGeometry, TorusGeometry } from 'three/webgpu';
-import { giant, kit } from '../../tools/greybox';
+import { giant, kit } from './greybox';
 import { damp, type World } from '../types';
 import { mindOf } from '../sim/mind';
 import type { Area, Look } from './area';

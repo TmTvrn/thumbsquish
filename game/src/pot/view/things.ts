@@ -31,7 +31,7 @@ import type { Stage } from '../../view/stage';
 import { potShape } from './studio';
 import { holesOf, relief } from './map';
 import { Kit, thingMat, type Look } from './shapes';
-import { noise, rng, seedOf } from '../../view/pot/util';
+import { noise, rng, seedOf } from '../../view/noise';
 const {
   Fn,
   fract,
@@ -1993,7 +1993,7 @@ export class Things {
               (Math.abs(wrap(t.u * s.side - cam.a)) < 1.8 ||
                 (s.side > 0 &&
                   !!s.top &&
-                  t.y > s.top[0] - 0.5))) /* on the rim one sees across the hole to the far side */);
+                  t.y > s.top[0] - 0.5)))) /* on the rim one sees across the hole to the far side */;
       q.o.visible = vis;
       if (!vis) continue;
       if (!q.o.userData.free) {

@@ -32,7 +32,7 @@ import { isGone, strain } from '../../sim';
 import { GLAZE, WELL, dress, weave } from '../../view/clay';
 import { ENV } from './stage';
 import { holesOf, mapOf, reliefOf, type WallMap } from './map';
-import { noise, ring, rng, seedOf } from '../../view/pot/util';
+import { noise, ring, rng, seedOf } from '../../view/noise';
 import { REF, wallSkin } from './wall';
 const {
   Fn,

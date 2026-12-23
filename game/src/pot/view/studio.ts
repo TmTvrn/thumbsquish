@@ -40,7 +40,7 @@ import type { Frame, World } from '../../types';
 import { LAMP } from './stage';
 import type { Stage } from '../../view/stage';
 import { film } from './map';
-import { rng } from '../../view/pot/util';
+import { rng } from '../../view/noise';
 const {
   Fn,
   abs,

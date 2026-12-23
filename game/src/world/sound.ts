@@ -4,7 +4,7 @@
  */
 import { bulkOf } from '../sim/tune';
 import { clamp, damp, type Frame, type World } from '../types';
-import { EVENTS } from '../audio';
+import { EVENTS } from '../audio/events';
 import { Band, Kiln, type Say } from '../audio/band';
 import air from './music/air.mp3?url';
 

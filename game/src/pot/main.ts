@@ -20,7 +20,7 @@ import { createHeroView } from '../view/hero';
 import { createFx } from '../view/fx';
 import { createCast } from './view/cast';
 import { createFriezes } from './view/frieze';
-import { createAudio } from '../audio';
+import { createAudio } from './audio';
 import { createMirror } from '../view/mirror';
 import { createTitle } from './view/title';
 import { createUi } from './ui';

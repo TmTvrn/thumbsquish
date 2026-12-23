@@ -17,7 +17,7 @@ import {
   type MeshStandardNodeMaterial,
 } from 'three/webgpu';
 import { stuff } from '../../view/clay';
-import { noise } from '../../view/pot/util';
+import { noise } from '../../view/noise';
 
 let mat: MeshStandardNodeMaterial | null = null;
 export const thingMat = () => (mat ??= stuff());

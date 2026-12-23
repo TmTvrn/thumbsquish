@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * src/view/pot/skin.ts: the clay's fine skin (pores, rubbed prints, scratches, cracks, nicks), one tiling square. The recipe is thumbsquish/src/detail.js to the
+ * src/view/skin.ts: the clay's fine skin (pores, rubbed prints, scratches, cracks, nicks), one tiling square. The recipe is thumbsquish/src/detail.js to the
  * last bit; here it is worked out a row at a time, which takes a third of the time.
  */
 export function skinPixels(N = 1024): Uint8Array {

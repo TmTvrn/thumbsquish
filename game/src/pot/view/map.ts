@@ -33,7 +33,7 @@ import * as TSL from 'three/tsl';
 import { TAU, clamp, smooth, wrap, type Level, type Shell } from '../../types';
 import { wallR } from '../../geom';
 import { detail, weave, prints } from '../../view/clay';
-import { ringRow, rng, noise } from '../../view/pot/util';
+import { ringRow, rng, noise } from '../../view/noise';
 const {
   Fn,
   If,

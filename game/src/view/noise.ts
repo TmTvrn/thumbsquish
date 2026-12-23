@@ -1,4 +1,4 @@
-/** src/view/pot/util.ts: seeded chance and soft noise. Everything on the pot is made with these, so it looks the same every time. */
+/** src/view/noise.ts: seeded chance and soft noise. Everything on the pot is made with these, so it looks the same every time. */
 export const rng = (seed: number) => {
   let s = seed | 0;
   return () => {
