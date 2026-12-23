@@ -3,6 +3,7 @@ import { clamp, clayOf, smooth, type Block, type Input, type Thing, type World }
 import { delta } from '../geom';
 import { T, scaleOf } from './tune';
 import { emit, itemOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
+import { measuresOf, type Move } from './body';
 import { clearOf, fits, groundAt, headroom, isGone } from './space';
 
 export type Way =
@@ -28,7 +29,7 @@ export type Way =
   | { kind: 'string'; t: number; from: Thing; to: Thing; u: number; y: number; du: number };
 
 /** An edge just above his feet, beside him, that he is (or was a moment ago) leaning to: he takes hold of it. */
-export function grab(w: World, m: Mind, half: number, low: number, tall: number, H: number, g: number): boolean {
+export function grab(w: World, m: Mind, { half, low, tall, height, gravity }: Move): boolean {
   const h = w.hero,
     s = shellOf(w, h.shell),
     R = walkR(s, h.y);
@@ -43,7 +44,7 @@ export function grab(w: World, m: Mind, half: number, low: number, tall: number,
     if (
       rise <= 0.02 ||
       rise >= T.haul ||
-      b.y0 + dy >= h.y + H ||
+      b.y0 + dy >= h.y + height ||
       b.id === m.letGoOf ||
       clayOf(w, b) === 'glazed' ||
       isGone(w, b.id)
@@ -54,7 +55,7 @@ export function grab(w: World, m: Mind, half: number, low: number, tall: number,
       hit = { b, du, v },
       gap = clearOf(s, hit, half, h.y, -side as 1 | -1) * R * side;
     if (gap < -0.03 || gap > 0.1) continue; // beside it, not over or under it
-    const up = m.jumping || m.fullRise ? g : g * T.gravityLetGo;
+    const up = m.jumping || m.fullRise ? gravity : gravity * T.gravityLetGo;
     if (h.vy > 0 && (h.vy * h.vy) / (2 * up) > rise - 0.04) continue; // this jump takes him over by itself
     if (!fits(w, h.shell, h.u, h.y, half, rise + low)) continue;
     const wide = (b.u1 - b.u0) * R;
@@ -191,10 +192,7 @@ const drop = (w: World, m: Mind, vy = 0) => {
 export function carry(w: World, m: Mind, i: Input, dt: number) {
   const h = w.hero,
     a = m.way!,
-    k = scaleOf(h.size),
-    half = T.half * k,
-    tall = T.tall * k,
-    low = T.low * k;
+    { half, tall, low } = measuresOf(h.size);
   a.t += dt;
   m.steerAge = 9;
   if (a.kind === 'haul') {

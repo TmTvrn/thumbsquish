@@ -231,6 +231,9 @@ export const newLumpMind = (): LumpMind => ({
   outSpeed: 0,
   atOnce: false,
 });
+/** What `hero.on` and `lump.on` say for standing on this lump. */
+export const nameOf = (l: Lump) => `lump${l.id}`;
+export const lumpNamed = (w: World, name: string) => w.lumps.find((l) => nameOf(l) === name);
 export const lumpMind = (m: Mind, l: Lump): LumpMind => {
   let a = m.lumps.get(l.id);
   if (!a) m.lumps.set(l.id, (a = newLumpMind()));

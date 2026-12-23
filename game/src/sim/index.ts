@@ -7,7 +7,8 @@ import { clamp, type Hero, type Input, type Level, type Thing, type World } from
 import { delta } from '../geom';
 import { DT, POT_RULES, T, speedOf } from './tune';
 import { arrive, groupOf, mindOf, newMind, type Mind, walkR } from './mind';
-import { moveHero, standOut } from './hero';
+import { moveHero } from './hero';
+import { standOut } from './standout';
 import { moveLumps } from './clay';
 import { sinkRidges } from './pull';
 import { carry } from './ways';
@@ -19,7 +20,7 @@ export { groundAt, blockAt, isGone } from './space';
 export { springOn } from './spring';
 export { near, weightAt, hurt, frosted } from './things';
 export { aimPath } from './clay';
-export { heightOf } from './hero';
+export { heightOf } from './body';
 
 export function createWorld(level: Level): World {
   const s = level.start,

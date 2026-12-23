@@ -3,7 +3,7 @@ import { TAU, clamp, damp, type Input, type Spot, type World } from '../types';
 import { delta, isOpen } from '../geom';
 import { T, scaleOf } from './tune';
 import { arrive, emit, lumpMind, mindOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
-import { heightOf } from './hero';
+import { heightOf } from './body';
 import { blockAt } from './space';
 import { pullOf, takeString } from './ways';
 
