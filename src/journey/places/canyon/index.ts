@@ -15,6 +15,7 @@ import { softNoise } from '../../materials/noise';
 import { AT, clays, THUD, WHO } from './clay';
 import { bridge, DIP, LOAD, longRope, postMat, ropeMat, stiff, woodMat } from './bridge';
 import { level, sag, shell } from './level';
+import { createMarks } from './marks';
 import { ground, hanging, hill, peak, plate, rock, seamLine, settle, STANDS, stone, tone, tunnel } from './shapes';
 import { sky } from './sky';
 import { way } from './way';
@@ -220,6 +221,10 @@ export const canyon: Place = {
     put(join([left, right]), clay, false); // the ground has nothing under it to shade
 
     put(tunnel(), deep(), false);
+    // ---- how he is played, scratched where each move is first of use
+    await k.rest();
+    const marks = createMarks({ ground: left, hang1: h1, hang2: h2 });
+    root.add(marks.mesh);
     // ---- far away
     const hills = [
       hill({
@@ -669,6 +674,7 @@ export const canyon: Place = {
           dt = f.dt;
         air.update(k.stage.camera.position, f.t);
         stroll(beast, w, dt);
+        marks.update();
         fall += (-thud * 190 - fall * 5) * dt;
         thud = Math.max(-0.014, Math.min(0.014, thud + fall * dt));
         THUD.value = thud;

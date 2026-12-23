@@ -1,5 +1,5 @@
 /** The journey's page: load, build, and then the loop. What the page's address can ask for is in options.ts. */
-import { createInput, type Device } from '../input';
+import { createInput } from '../input';
 import type { Input } from '../core/input';
 import { settings } from '../core/settings';
 import { comeBack } from '../rules/hero/trouble';
@@ -39,34 +39,6 @@ function createMeter(stage: JourneyStage) {
     box.textContent = `${(1000 / ms).toFixed(0)} fps  ${stage.cost.triangles} tris  ${stage.cost.calls} calls`;
   };
 }
-const HOW: Record<Device, string> = {
-  keys: 'Arrows: walk. X: jump. Down: press flat. C: throw clay, hold it to throw far. Z: call it back.',
-  pad: 'Stick: walk. A: jump. Down: press flat. X: throw clay, hold it to throw far. Y: call it back.',
-  touch:
-    'Left thumb: walk, pull down to press flat. Right thumb: jump. Small lumps: throw clay (hold: far), call it back.',
-};
-/** The first words over the picture, until he has walked, jumped and thrown: the way out of the canyon needs all three. */
-function firstWords(input: ReturnType<typeof createInput>): Watcher {
-  const how = $('how')!;
-  let shown: Device | null = null,
-    walked = false,
-    jumped = false,
-    thrown = false;
-  how.hidden = false;
-  return (w, f) => {
-    if (walked && jumped && thrown) return;
-    if (shown !== input.last) {
-      shown = input.last;
-      how.textContent = HOW[shown];
-      how.classList.toggle('top', shown === 'touch'); // below are the thumbs
-    }
-    walked ||= w.hero.mode === 'ground' && Math.abs(w.hero.vx) > 0.5;
-    jumped ||= f.events.some((e) => e.type === 'jump' || e.type === 'spring');
-    thrown ||= f.events.some((e) => e.type === 'throw');
-    if (walked && jumped && thrown) how.style.opacity = '0';
-  };
-}
-
 /** The loop as a player gets it: it can be paused, it keeps his place, and it says so when something is wrong. */
 function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createInput>, sound: Sound) {
   const { w } = game,
@@ -228,7 +200,6 @@ async function boot() {
     stage.quality(0);
     strikePose(game);
   } else {
-    if (!options.save || w.hero.shell === 'canyon') watchers.push(firstWords(input));
     play(stage, game, input, sound!);
   }
   tools.ready = true;

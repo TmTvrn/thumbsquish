@@ -8,8 +8,6 @@
 <style>
   html, body { margin: 0; height: 100%; background: #1a1210; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
   canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
-  #how { position: fixed; left: 0; right: 0; bottom: 7vh; text-align: center; color: #fff3df; font: 600 17px/1.4 system-ui, sans-serif; text-shadow: 0 1px 8px #000a, 0 0 2px #000a; pointer-events: none; transition: opacity 1.2s; }
-  #how.top { top: 9vh; bottom: auto; padding: 0 64px; }
   [hidden] { display: none !important; }
   /* the sign of life at a slow door moves by itself, even while the work holds everything else up */
   #busy { position: fixed; right: 26px; bottom: 26px; width: 26px; height: 24px; border-radius: 48% 52% 55% 45%; background: #a06b50; pointer-events: none; animation: breathe 1s steps(6) .25s infinite alternate both; }
@@ -41,5 +39,5 @@
   #wait { position: fixed; inset: 0; display: grid; place-items: center; color: #d9a26a; font: 16px system-ui, sans-serif; pointer-events: none; }
 </style>
 </head>
-<body><canvas id="c"></canvas><div id="wait">One moment…</div><div id="how" hidden></div><div id="busy" role="status" aria-label="Building the next place" hidden></div><script type="module" src="/src/journey/main.ts"></script></body>
+<body><canvas id="c"></canvas><div id="wait">One moment…</div><div id="busy" role="status" aria-label="Building the next place" hidden></div><script type="module" src="/src/journey/main.ts"></script></body>
 </html>
