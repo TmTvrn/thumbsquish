@@ -9,6 +9,7 @@ import * as TSL from 'three/tsl';
 import { MEAN, stack } from '../../materials/textures';
 import { NL, at, lampAt, lampIs, lift, rgb } from './kit';
 import { softNoise } from '../../materials/noise';
+import { grounded } from '../../materials/contact';
 const {
   Fn,
   Loop,
@@ -134,17 +135,19 @@ export function wetStone(o: any = {}) {
     .mul(0.6)
     .add(softNoise(vec3(P.x.mul(2.6), P.y.mul(5), P.z.mul(4)).add(3)).mul(0.4))
     .toVar(); // long smooth shapes: where the wet skin happens to face the sky
-  const turn = P.y.sub(1.2).atan(P.x.add(8.6)),
-    comb = P.x.lessThan(0).select(
-      softNoise(vec3(turn.mul(2.6), P.z.mul(2.2), 1))
-        .mul(0.5)
-        .add(softNoise(vec3(turn.mul(9), P.z.mul(9), 5)).mul(0.5)),
-      glide,
-    ); // on the hood it runs round with the curve
+  // on the hood it stands in fine beads, the same size all over the curve
+  const beads = softNoise(P.mul(13).add(3)).toVar(),
+    comb = P.x.lessThan(0).select(softNoise(P.mul(3.1)).mul(0.4).add(beads.mul(0.75)), glide);
   const crown = smoothstep(0.05, 0.5, n.y)
       .mul(smoothstep(2.0, 4.2, P.y))
       .mul(P.x.lessThan(0).select(exp(P.z.add(1.75).div(0.5).pow(2).negate()).mul(1.5).add(0.12), float(0.5)))
-      .mul(smoothstep(-0.22, 0.25, comb).mul(hM.mul(0.35).add(0.75))),
+      .mul(
+        smoothstep(
+          P.x.lessThan(0).select(float(-0.08), float(-0.22)),
+          P.x.lessThan(0).select(float(0.45), float(0.25)),
+          comb,
+        ).mul(hM.mul(0.35).add(0.75)),
+      ),
     wetter = hL.mul(0.65).add(patch.mul(0.35)).toVar(),
     film = smoothstep(0.08, 0.26, glide)
       .mul(0.55)
@@ -229,5 +232,5 @@ export function wetStone(o: any = {}) {
   }
   /* what stands alone against the night gets a cold rim */ if (o.more)
     m.emissiveNode = m.emissiveNode.add(o.more({ P, c }));
-  return m;
+  return grounded(m);
 }

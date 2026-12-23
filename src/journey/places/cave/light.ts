@@ -150,7 +150,7 @@ export const glare = (p) =>
 /** Warm haze low beside the crack, behind what grows there. */
 export const haze = (p) => U.sun.mul(exp(length(p.xy.sub(vec2(-6.5, 0.5)).mul(vec2(0.75, 1))).div(-0.75))).mul(U.open);
 /** The night outside the way out: a little cold light that spills over what lies before it. */
-const C = vec3(out.u + 0.75, floors.way(out.u) + 0.95, -1.75);
+const C = vec3(out.u + 2.3, floors.way(out.u) + 0.7, -1.2);
 export const coolOn = (albedo, N) => {
   const to = C.sub(positionWorld),
     d = length(to),
