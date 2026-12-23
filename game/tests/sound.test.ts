@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Kiln } from '../src/audio/band';
+import { Kiln } from '../src/audio/kiln';
 
 describe('the sounds', () => {
   it('are all real numbers, can be heard, and do not click where they go round', { timeout: 60000 }, () => {

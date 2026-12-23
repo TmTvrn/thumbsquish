@@ -2,6 +2,7 @@
  * src/world/main.ts: the first level, six places (journey.ts, ORDER). (Director's.)
  * ?area=canyon|rope|feet|cave|climb|shore  start there, and load only that      ?still  stand still, driven through window.__g (tools/look.mjs)
  * ?hold  the painting's camera and pose      ?at=x,y  put him there      ?size=n  how many pinches he has with him (1..13)      ?fps
+ * ?tex=512  painted pictures of this size (else by the screen)
  */
 import { Group } from 'three/webgpu';
 import { createWorld, step, DT } from '../sim';
@@ -11,7 +12,7 @@ import { createHeroView } from '../view/hero';
 import { createFx } from '../view/fx';
 import type { Area, Live, Look } from './area';
 import { createWorldStage } from './stage';
-import { loadStack } from './tex';
+import { forgetPixels, loadStack } from './tex';
 import { journey, ORDER } from './journey';
 import { createSound } from './sound';
 
@@ -28,7 +29,10 @@ const Q = new URLSearchParams(location.search),
   };
 async function boot() {
   const canvas = document.getElementById('c') as HTMLCanvasElement,
-    [stage] = await Promise.all([createWorldStage(canvas), loadStack()]),
+    [stage] = await Promise.all([
+      createWorldStage(canvas),
+      loadStack(Number(Q.get('tex')) || (still ? 1024 : undefined)),
+    ]),
     areas = (await Promise.all((only ? only.split(',') : ORDER).map((n) => LOAD[n]()))).map((m) => m.area),
     first = areas[0];
   const level = journey(areas);
@@ -155,6 +159,7 @@ async function boot() {
   {
     const t0 = performance.now();
     warm();
+    forgetPixels();
     show(0, true);
     fresh();
     draw();

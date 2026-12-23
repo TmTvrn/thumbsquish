@@ -37,7 +37,10 @@ export type Layer = (typeof LAYERS)[number];
 /** The average colour of each picture (sRGB 0..1), so that a tint can be worked out. */
 export const MEAN: Record<Layer, [number, number, number]> = {} as never;
 export let stack: DataArrayTexture;
-const N = 1024;
+/** A screen of fewer lines than this never shows the painted pictures at their full size: half of it (a quarter of the memory) looks the same there. */
+const SMALL_SCREEN = 900;
+const lines = () => Math.min(screen.width, screen.height) * Math.min(devicePixelRatio || 1, 2);
+let N = 1024;
 async function pixels(url: string): Promise<Uint8ClampedArray> {
   const i = new Image();
   i.src = url;
@@ -48,25 +51,32 @@ async function pixels(url: string): Promise<Uint8ClampedArray> {
   x.drawImage(i, 0, 0, N, N);
   return x.getImageData(0, 0, N, N).data;
 }
-export async function loadStack(): Promise<void> {
+/** size: of each picture; by itself it goes by the screen. */
+export async function loadStack(size?: number): Promise<void> {
   if (stack) return;
-  const all = new Uint8Array(N * N * 4 * LAYERS.length);
+  N = size ?? (lines() < SMALL_SCREEN ? 512 : 1024);
+  const n = N * N,
+    all = new Uint32Array(n * LAYERS.length);
   await Promise.all(
-    LAYERS.map(async (n, k) => {
-      const [c, h] = await Promise.all([pixels(files[`./tex/${n}.webp`]), pixels(files[`./tex/${n}-h.webp`])]),
-        o = k * N * N * 4,
-        m = [0, 0, 0];
-      for (let i = 0; i < N * N * 4; i += 4) {
-        for (let q = 0; q < 3; q++) {
-          all[o + i + q] = c[i + q];
-          m[q] += c[i + q];
-        }
-        all[o + i + 3] = h[i];
+    LAYERS.map(async (name, k) => {
+      const [colour, height] = (
+          await Promise.all([pixels(files[`./tex/${name}.webp`]), pixels(files[`./tex/${name}-h.webp`])])
+        ).map((p) => new Uint32Array(p.buffer)), // a pixel at a time: alpha, blue, green, red
+        from = k * n;
+      let r = 0,
+        g = 0,
+        b = 0;
+      for (let i = 0; i < n; i++) {
+        const c = colour[i];
+        r += c & 255;
+        g += (c >>> 8) & 255;
+        b += (c >>> 16) & 255;
+        all[from + i] = (c & 0xffffff) | (height[i] << 24);
       }
-      MEAN[n] = m.map((v) => v / (N * N * 255)) as never;
+      MEAN[name] = [r, g, b].map((v) => v / (n * 255)) as never;
     }),
   );
-  stack = new DataArrayTexture(all, N, N, LAYERS.length);
+  stack = new DataArrayTexture(new Uint8Array(all.buffer), N, N, LAYERS.length);
   Object.assign(stack, {
     format: RGBAFormat,
     type: UnsignedByteType,
@@ -79,6 +89,10 @@ export async function loadStack(): Promise<void> {
     anisotropy: 4,
     needsUpdate: true,
   });
+}
+/** Once every place is built and the card has the pictures, our own copy of them (60 MB) can go. */
+export function forgetPixels() {
+  (stack.image as { data: unknown }).data = null;
 }
 /** A painted sky (3:1, its left and right edges meet, no moon in it), or the iris decal (one eye's middle, round). */
 export async function picture(name: 'sky-canyon' | 'sky-shore' | 'iris'): Promise<Texture> {

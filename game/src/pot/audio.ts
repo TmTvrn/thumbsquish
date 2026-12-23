@@ -4,7 +4,9 @@
  */
 import { clamp, damp, type Frame, type Spot, type World } from '../types';
 import { delta, walkR } from '../geom';
-import { Band, Kiln, type Say, type Scene } from '../audio/band';
+import { Band, type Say } from '../audio/band';
+import { Kiln } from '../audio/kiln';
+import type { Scene } from '../audio/music';
 import { EVENTS } from '../audio/events';
 
 const VOICES: Record<string, Record<string, [string, number, number]>> = {
@@ -269,7 +271,6 @@ export function createAudio(_w: World) {
       }
       b.scene = scene;
       b.grow = w.grow;
-      b.friends = w.friends.length;
       b.known = w.prints.length;
       for (const x of w.friends) b.players.add(x);
       // ---- what happened

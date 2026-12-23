@@ -1,472 +1,260 @@
 /**
- * src/audio/band.ts: the players and the room they play in. Knows nothing about the game except what it is told:
- * which scene, who has joined, how high the pot has grown. Works on any audio context, so a tool can listen to it too.
+ * src/audio/band.ts: the room the sounds are played in: plays noises and notes, and sends them to the loudspeaker, the
+ * radio, the room and the well. Knows nothing about the game except what it is told: which scene, who has joined, how
+ * high the pot has grown. Works on any audio context, so a tool can listen to it too.
  */
-import { SR, dice, done, hiss, mix as add, ring, type Snd } from './dsp';
-import { LOOPS, NOISES, chime, cup, jug, ocarina, rattle, rim, ting, uduLow, uduTap } from './clay';
-import { CHORD, DEEP, DEEP_LEAD, FORM, STRAINS, type Note } from './score';
+import { SR, dice } from './dsp';
+import { Kiln, PITCHED } from './kiln';
+import { createMusic, type Scene } from './music';
 
-/** night: only the radio, half asleep. climb: the waltz. deep: inside the pot. run: the rising rim. still: she is looking at you. shelf: a music box. hush: nothing. */
-export type Scene = 'night' | 'climb' | 'deep' | 'run' | 'still' | 'shelf' | 'hush' | 'end';
+/** How a noise is played. */
 export interface Say {
   gain?: number;
+  /** Speed, and with it pitch: 1 as it was made. */
   rate?: number;
+  /** -1 left, 1 right. */
   pan?: number;
+  /** When, on the context's clock; now if left out. */
   at?: number;
+  /** Which take; if left out any but the last one. */
   k?: number;
-  dry?: boolean;
+  /** Part of the music: exactly as asked, and through the radio. */
   music?: boolean;
 }
-
-const PITCHED: Record<string, [number[], (m: number) => Snd]> = {
-  ocarina: [[60, 64, 68, 72, 76, 80, 84], ocarina],
-  jug: [[43, 47, 51], jug],
-  cup: [[60, 65, 70, 75], cup],
-  chime: [[74, 79, 84, 89], chime],
-  rim: [[47, 54, 61, 68], rim],
-  ting: [[84, 91, 96], (m) => ting(m)],
-};
-const HITS: Record<string, () => Snd[]> = {
-  low: () => [uduLow()],
-  tap: () => [uduTap(0), uduTap(1), uduTap(2)],
-  rattle: () => [rattle(0), rattle(1), rattle(2)],
-};
-
-/** All sounds, made a few at a time so that nothing stutters. */
-export class Kiln {
-  made = new Map<string, Snd[]>();
-  private todo: [string, () => Snd[]][] = [];
-  private bufs = new Map<string, AudioBuffer[]>();
-  constructor() {
-    for (const n of ['pop', 'pat', 'hop', 'land', 'squash', 'tear', 'stick', 'splat']) this.todo.push([n, NOISES[n]]);
-    for (const [n, [at, f]] of Object.entries(PITCHED)) for (const m of at) this.todo.push([`${n}${m}`, () => [f(m)]]);
-    for (const [n, f] of Object.entries(HITS)) this.todo.push([n, f]);
-    for (const [n, f] of Object.entries(LOOPS)) this.todo.push([n, () => [f()]]);
-    for (const [n, f] of Object.entries(NOISES)) if (!this.todo.some((t) => t[0] === n)) this.todo.push([n, f]);
-    this.todo.push(
-      ['room', () => [echo(0.5, 5200, 1), echo(0.5, 5200, 2)]],
-      ['well', () => [echo(2.7, 2100, 3, [92, 141, 187, 263, 349]), echo(2.7, 2100, 4, [92, 144, 190, 259, 353])]],
-    );
-  }
-  /** Work for this many milliseconds. True when everything is ready. */
-  fire(ms: number): boolean {
-    const t0 = performance.now();
-    while (this.todo.length && performance.now() - t0 < ms) {
-      const [n, f] = this.todo.shift()!;
-      this.made.set(n, f());
-    }
-    return !this.todo.length;
-  }
-  get(ctx: BaseAudioContext, name: string): AudioBuffer[] | null {
-    const had = this.bufs.get(name);
-    if (had) return had;
-    const raw = this.made.get(name);
-    if (!raw) return null;
-    const b = raw.map((x) => {
-      const q = ctx.createBuffer(1, x.length, SR);
-      q.copyToChannel(x as Float32Array<ArrayBuffer>, 0);
-      return q;
-    });
-    this.bufs.set(name, b);
-    return b;
-  }
-}
-/** The sound of a place: noise dying away, and for the pot its own deep notes. */
-function echo(sec: number, bright: number, seed: number, notes: number[] = []): Snd {
-  const r = dice(seed);
-  return done(
-    add(
-      [
-        hiss(
-          sec,
-          (t) => bright * Math.exp((-t / sec) * 2.2) + 200,
-          (t) => Math.exp((-t / sec) * 6.5),
-          0.6,
-          0,
-          seed,
-        ),
-        1,
-      ],
-      [
-        ring(
-          sec,
-          notes.map((f) => [f, 0.05 + 0.02 * r(), sec * 0.8]),
-        ),
-        notes.length ? 0.5 : 0,
-      ],
-    ),
-    0.5,
-  );
-}
+/** The same noise twice within this many seconds is one noise. */
+const TOO_SOON = 0.045;
 
 export class Band {
   out: GainNode;
-  /** Never dipped, and with an echo from far away: for memories. */ solo: GainNode;
+  /** Never dipped, and with an echo from far away: for memories. */
+  solo: GainNode;
   music: GainNode;
   sfx: GainNode;
   amb: GainNode;
-  private thin: GainNode;
-  private full: GainNode;
-  private duck: GainNode;
-  private room: GainNode;
-  private well: GainNode;
-  private wellM: GainNode;
-  private loops = new Map<string, { src: AudioBufferSourceNode; g: GainNode }>();
-  private last = new Map<string, [number, number]>();
-  private conv = false;
-  private roomC: ConvolverNode;
-  private wellC: ConvolverNode;
   scene: Scene = 'night';
-  /** Phrases of the lullaby he remembers: one for each print, in the order he finds them. */ known = 0;
-  friends = 0;
+  /** Phrases of the lullaby he remembers: one for each print, in the order he finds them. */
+  known = 0;
+  /** Friends who play along. */
   players = new Set<string>();
+  /** How far the pot's rim has risen: 0..1. */
   grow = 0;
-  private r = dice(7);
-  private next = 0;
-  private form = 0;
-  private bar = 0;
-  private deep = 0;
-  private was: Scene = 'night';
+  random = dice(7);
+  private fromRadio: GainNode;
+  private allAround: GainNode;
+  /** Goes down for a moment when something else must be heard. */
+  private duck: GainNode;
+  private toRoom: GainNode;
+  private toWell: GainNode;
+  private musicToWell: GainNode;
+  private roomEcho: ConvolverNode;
+  private wellEcho: ConvolverNode;
+  private hasEchoes = false;
+  private loops = new Map<string, { src: AudioBufferSourceNode; volume: GainNode }>();
+  /** When each noise was last played, and which take. */
+  private last = new Map<string, [at: number, take: number]>();
+  private score = createMusic(this);
   constructor(
     public ctx: BaseAudioContext,
     public kiln: Kiln,
   ) {
-    const g = (v = 1, to?: AudioNode) => {
+    const gain = (v = 1, to?: AudioNode) => {
         const n = ctx.createGain();
         n.gain.value = v;
         if (to) n.connect(to);
         return n;
       },
-      f = (type: BiquadFilterType, hz: number, q = 0.7) => {
+      filter = (type: BiquadFilterType, hz: number, q = 0.7) => {
         const n = ctx.createBiquadFilter();
         n.type = type;
         n.frequency.value = hz;
         n.Q.value = q;
         return n;
       };
-    const lim = ctx.createDynamicsCompressor();
-    lim.threshold.value = -9;
-    lim.ratio.value = 8;
-    lim.attack.value = 0.003;
-    lim.release.value = 0.16;
-    lim.knee.value = 6;
-    lim.connect(ctx.destination);
-    this.out = g(0.9, lim);
-    this.sfx = g(0.85, this.out);
-    this.amb = g(0.5, this.out);
-    this.duck = g(1, this.out);
-    this.music = g(0.5, this.duck);
-    this.solo = g(1, this.out);
-    this.roomC = ctx.createConvolver();
-    this.wellC = ctx.createConvolver();
-    this.room = g(0.16);
-    this.well = g(0);
-    this.wellM = g(0.05);
-    this.room.connect(this.roomC);
-    this.well.connect(this.wellC);
-    this.wellM.connect(this.wellC);
-    this.roomC.connect(this.out);
-    this.wellC.connect(this.out);
-    this.sfx.connect(this.room);
-    this.sfx.connect(this.well);
-    this.solo.connect(g(0.3)).connect(this.wellC);
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -9;
+    limiter.ratio.value = 8;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.16;
+    limiter.knee.value = 6;
+    limiter.connect(ctx.destination);
+    this.out = gain(0.9, limiter);
+    this.sfx = gain(0.85, this.out);
+    this.amb = gain(0.5, this.out);
+    this.duck = gain(1, this.out);
+    this.music = gain(0.5, this.duck);
+    this.solo = gain(1, this.out);
+    this.roomEcho = ctx.createConvolver();
+    this.wellEcho = ctx.createConvolver();
+    this.toRoom = gain(0.16);
+    this.toWell = gain(0);
+    this.musicToWell = gain(0.05);
+    this.toRoom.connect(this.roomEcho);
+    this.toWell.connect(this.wellEcho);
+    this.musicToWell.connect(this.wellEcho);
+    this.roomEcho.connect(this.out);
+    this.wellEcho.connect(this.out);
+    this.sfx.connect(this.toRoom);
+    this.sfx.connect(this.toWell);
+    this.solo.connect(gain(0.3)).connect(this.wellEcho);
     // the radio: a small speaker in a wooden box
-    this.thin = g(1);
-    this.full = g(0, this.music);
-    const hp = f('highpass', 430),
-      lp = f('lowpass', 2700, 0.9),
-      box = f('peaking', 1050, 1.4);
+    this.fromRadio = gain(1);
+    this.allAround = gain(0, this.music);
+    const highpass = filter('highpass', 430),
+      lowpass = filter('lowpass', 2700, 0.9),
+      box = filter('peaking', 1050, 1.4);
     box.gain.value = 5;
-    const sh = ctx.createWaveShaper(),
-      c = new Float32Array(257);
-    for (let i = 0; i < 257; i++) c[i] = Math.tanh(((i - 128) / 128) * 2.2) / Math.tanh(2.2);
-    sh.curve = c;
-    this.thin.connect(hp).connect(box).connect(lp).connect(sh).connect(g(0.55, this.music));
-    this.full.connect(this.room);
-    this.full.connect(this.wellM);
+    const speaker = ctx.createWaveShaper(),
+      curve = new Float32Array(257);
+    for (let i = 0; i < 257; i++) curve[i] = Math.tanh(((i - 128) / 128) * 2.2) / Math.tanh(2.2);
+    speaker.curve = curve;
+    this.fromRadio.connect(highpass).connect(box).connect(lowpass).connect(speaker).connect(gain(0.55, this.music));
+    this.allAround.connect(this.toRoom);
+    this.allAround.connect(this.musicToWell);
   }
-  private to(p: AudioParam, v: number, sec: number) {
+  private slideTo(p: AudioParam, v: number, sec: number) {
     p.cancelScheduledValues(this.ctx.currentTime);
     p.setTargetAtTime(v, this.ctx.currentTime, sec / 3);
   }
-  /** 0: from the radio, 1: all around you. */
+  /** Where the music comes from. 0: from the radio, 1: all around you. */
   bloom(k: number, sec = 6) {
-    this.to(this.full.gain, k, sec);
-    this.to(this.thin.gain, (1 - k) ** 1.5, sec);
+    this.slideTo(this.allAround.gain, k, sec);
+    this.slideTo(this.fromRadio.gain, (1 - k) ** 1.5, sec);
   }
-  /** In the pot, or out in the room. */
+  /** Inside something deep, or out in the open. */
   place(inside: boolean, sec = 0.5) {
-    this.to(this.well.gain, inside ? 0.34 : 0, sec);
-    this.to(this.room.gain, inside ? 0.04 : 0.16, sec);
-    this.to(this.wellM.gain, inside ? 0.6 : 0.04, sec);
-    this.to(this.amb.gain, inside ? 0.12 : 0.5, sec);
+    this.slideTo(this.toWell.gain, inside ? 0.34 : 0, sec);
+    this.slideTo(this.toRoom.gain, inside ? 0.04 : 0.16, sec);
+    this.slideTo(this.musicToWell.gain, inside ? 0.6 : 0.04, sec);
+    this.slideTo(this.amb.gain, inside ? 0.12 : 0.5, sec);
   }
+  /** The music steps back for `sec` seconds. */
   dip(depth = 0.45, sec = 0.5) {
     const p = this.duck.gain,
-      t = this.ctx.currentTime;
-    p.cancelScheduledValues(t);
-    p.setTargetAtTime(depth, t, 0.02);
-    p.setTargetAtTime(1, t + sec * 0.5, sec * 0.35);
+      now = this.ctx.currentTime;
+    p.cancelScheduledValues(now);
+    p.setTargetAtTime(depth, now, 0.02);
+    p.setTargetAtTime(1, now + sec * 0.5, sec * 0.35);
   }
 
   /** Play one noise, a different take each time. */
-  play(name: string, o: Say = {}): void {
-    const b = this.kiln.get(this.ctx, name);
-    if (!b) return;
+  play(name: string, how: Say = {}): void {
+    const takes = this.kiln.get(this.ctx, name);
+    if (!takes) return;
     const now = this.ctx.currentTime,
-      at = Math.max(now, o.at ?? now),
-      was = this.last.get(name);
-    if (was && !o.music && at - was[0] < 0.045 && o.k === undefined) return;
-    let k = o.k ?? Math.floor(this.r() * b.length);
-    if (o.k === undefined && was && b.length > 1 && k === was[1]) k = (k + 1) % b.length;
-    this.last.set(name, [at, k]);
+      at = Math.max(now, how.at ?? now),
+      last = this.last.get(name);
+    if (last && !how.music && at - last[0] < TOO_SOON && how.k === undefined) return;
+    let take = how.k ?? Math.floor(this.random() * takes.length);
+    if (how.k === undefined && last && takes.length > 1 && take === last[1]) take = (take + 1) % takes.length;
+    this.last.set(name, [at, take]);
     this.start(
-      b[k % b.length],
+      takes[take % takes.length],
       at,
-      (o.gain ?? 1) * (o.music ? 1 : 0.92 + 0.16 * this.r()),
-      (o.rate ?? 1) * (o.music ? 1 : 0.97 + 0.06 * this.r()),
-      o.music ? null : this.sfx,
-      o.pan ?? 0,
+      (how.gain ?? 1) * (how.music ? 1 : 0.92 + 0.16 * this.random()),
+      (how.rate ?? 1) * (how.music ? 1 : 0.97 + 0.06 * this.random()),
+      how.music ? null : this.sfx,
+      how.pan ?? 0,
     );
   }
+  /** One note on one clay instrument. `len`: seconds until it is let go, 0 to let it ring. `bus`: null for the music. */
+  note(who: string, midi: number, at: number, gain: number, len = 0, pan = 0, bus: AudioNode | null = null) {
+    const [made] = PITCHED[who];
+    let nearest = made[0];
+    for (const m of made) if (Math.abs(m - midi) < Math.abs(nearest - midi)) nearest = m;
+    const takes = this.kiln.get(this.ctx, `${who}${nearest}`);
+    if (takes)
+      this.start(takes[0], Math.max(at, this.ctx.currentTime), gain, 2 ** ((midi - nearest) / 12), bus, pan, len);
+  }
+  /** `bus` null: the music. `hold`: seconds until it fades, 0 to play it to its end. */
   private start(
-    b: AudioBuffer,
+    buffer: AudioBuffer,
     at: number,
     gain: number,
     rate: number,
     bus: AudioNode | null,
     pan = 0,
     hold = 0,
-    rel = 0.08,
+    release = 0.08,
   ) {
     if (gain < 0.004) return;
-    const s = this.ctx.createBufferSource(),
-      g = this.ctx.createGain();
-    s.buffer = b;
-    s.playbackRate.value = rate;
-    g.gain.value = gain;
-    s.connect(g);
-    let end: AudioNode = g;
+    const src = this.ctx.createBufferSource(),
+      volume = this.ctx.createGain();
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    volume.gain.value = gain;
+    src.connect(volume);
+    let end: AudioNode = volume;
     if (Math.abs(pan) > 0.04) {
-      const p = this.ctx.createStereoPanner();
-      p.pan.value = Math.max(-0.85, Math.min(0.85, pan));
-      g.connect(p);
-      end = p;
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+      volume.connect(panner);
+      end = panner;
     }
     if (bus) end.connect(bus);
     else {
-      end.connect(this.thin);
-      end.connect(this.full);
+      end.connect(this.fromRadio);
+      end.connect(this.allAround);
     }
-    s.start(at);
+    src.start(at);
     if (hold) {
-      g.gain.setValueAtTime(gain, at + hold);
-      g.gain.setTargetAtTime(0, at + hold, rel / 3);
-      s.stop(at + hold + rel * 2.5);
+      volume.gain.setValueAtTime(gain, at + hold);
+      volume.gain.setTargetAtTime(0, at + hold, release / 3);
+      src.stop(at + hold + release * 2.5);
     }
-  }
-  /** One note on one clay instrument. */
-  note(who: string, midi: number, at: number, gain: number, len = 0, pan = 0, bus: AudioNode | null = null) {
-    const set = PITCHED[who][0];
-    let m = set[0];
-    for (const x of set) if (Math.abs(x - midi) < Math.abs(m - midi)) m = x;
-    const b = this.kiln.get(this.ctx, `${who}${m}`);
-    if (b) this.start(b[0], Math.max(at, this.ctx.currentTime), gain, 2 ** ((midi - m) / 12), bus, pan, len);
   }
   /** Something that goes on: set how loud and how fast, every frame. */
   hum(name: string, gain: number, rate = 1, bus: AudioNode = this.sfx) {
-    let l = this.loops.get(name);
-    if (!l) {
+    let loop = this.loops.get(name);
+    if (!loop) {
       if (gain < 0.01) return;
-      const b = this.kiln.get(this.ctx, name);
-      if (!b) return;
+      const takes = this.kiln.get(this.ctx, name);
+      if (!takes) return;
       const src = this.ctx.createBufferSource(),
-        g = this.ctx.createGain();
-      src.buffer = b[0];
+        volume = this.ctx.createGain();
+      src.buffer = takes[0];
       src.loop = true;
-      g.gain.value = 0;
-      src.connect(g).connect(bus);
+      volume.gain.value = 0;
+      src.connect(volume).connect(bus);
       src.start();
-      this.loops.set(name, (l = { src, g }));
-    }
-    const t = this.ctx.currentTime;
-    l.g.gain.setTargetAtTime(gain, t, 0.06);
-    l.src.playbackRate.setTargetAtTime(rate, t, 0.08);
-  }
-
-  /** Call often. Writes the music a little ahead of now. */
-  update(ahead = 0.45) {
-    if (!this.conv) {
-      const a = this.kiln.get(this.ctx, 'room'),
-        b = this.kiln.get(this.ctx, 'well');
-      if (a && b) {
-        const rate = this.ctx.sampleRate,
-          two = (x: AudioBuffer[]) => {
-            const n = Math.floor((x[0].length * rate) / SR),
-              q = this.ctx.createBuffer(2, n, rate);
-            for (const c of [0, 1]) {
-              const from = x[c].getChannelData(0),
-                to = q.getChannelData(c);
-              for (let i = 0; i < n; i++) {
-                const k = (i * SR) / rate,
-                  j = k | 0;
-                to[i] = from[j] + ((from[j + 1] ?? 0) - from[j]) * (k - j);
-              }
-            }
-            return q;
-          };
-        /* an echo must be made at the speakers own rate */ this.roomC.buffer = two(a);
-        this.wellC.buffer = two(b);
-        this.conv = true;
-      }
+      this.loops.set(name, (loop = { src, volume }));
     }
     const now = this.ctx.currentTime;
-    if (this.next < now) this.next = now + 0.06;
-    if (this.scene !== this.was) {
-      if (this.scene === 'run' || (this.scene === 'climb' && this.was === 'night') || this.scene === 'end') {
-        this.form = 0;
-        this.bar = 0;
-      }
-      if (this.scene === 'deep') this.deep = 0;
-      if (this.scene === 'shelf') {
-        this.form = 0;
-        this.bar = 0;
-      }
-      this.was = this.scene;
-    }
-    while (this.next < now + ahead) this.next += this.write(this.next);
+    loop.volume.gain.setTargetAtTime(gain, now, 0.06);
+    loop.src.playbackRate.setTargetAtTime(rate, now, 0.08);
   }
-  private write(t: number): number {
-    switch (this.scene) {
-      case 'hush':
-        return 0.3;
-      case 'still': {
-        for (let i = 0; i < 2; i++) this.note('chime', 86, t + i * 0.62, 0.1);
-        return 1.24;
-      } // the music has stuck on one note
-      case 'deep':
-        return this.slow(t);
-      default:
-        return this.waltz(t);
-    }
-  }
-  private jit = (ms = 7) => ((this.r() - 0.5) * ms) / 500;
-  private waltz(t: number): number {
-    const s = this.scene,
-      run = s === 'run',
-      box = s === 'shelf',
-      night = s === 'night',
-      bpm = run ? 176 + 26 * this.grow : box ? 104 : night ? 126 : s === 'end' ? 160 : 150,
-      q = 60 / bpm,
-      key = run ? (this.grow > 0.66 ? 4 : this.grow > 0.33 ? 2 : 0) : 0;
-    const order = run || s === 'end' ? ['A', 'B', 'A'] : box ? ['A', 'B'] : night ? ['A'] : FORM,
-      name = order[this.form % order.length],
-      st = STRAINS[name],
-      b = this.bar,
-      [bass, tones] = CHORD[st.chords[b]],
-      last = name !== 'C' && b === st.chords.length - 1,
-      full = run || s === 'end' ? 1.15 : 1,
-      has = (w: string) => this.players.has(w) || s === 'end';
-    const at = (beat: number) => t + (beat - (beat === 1 ? 0.06 : 0)) * q + this.jit(); // the second beat a hair early: that is what makes it turn
-    if (box) {
-      const mine = (b >> 1) + (name === 'B' ? 8 : 0) < this.known;
-      /* what he has not found is only a whisper */ for (const n of st.lead)
-        if (n.bar === b) this.note('chime', n.midi + 12, at(n.beat), mine ? 0.72 : 0.16);
-      this.note('cup', bass + 24, at(0), b % 2 ? 0.16 : 0.34);
-      tones.forEach((m, i) => this.note('cup', m + 12, at(1) + i * 0.02, 0.1, 0, -0.25 + 0.25 * i));
-    } else {
-      const up = b % 2 && !last ? tones[0] - 12 : bass;
-      this.note('jug', (up > 52 ? up - 12 : up) + key, at(0), (night ? 0.36 : 0.46) * full);
-      if (last) this.note('jug', 43 + key, at(2), 0.38 * full);
-      if (!last)
-        for (const [beat, v] of [
-          [1, 0.24],
-          [2, 0.18],
-        ])
-          tones.forEach((m, i) =>
-            this.note('cup', m + key, at(beat) + i * 0.011, v * (night ? 0.6 : 1) * full, 0, -0.25 + 0.2 * i),
-          );
-      if (name !== 'C' || !night)
-        for (const n of st.lead)
-          if (n.bar === b)
-            this.note('ocarina', n.midi + key, at(n.beat), (night ? 0.3 : 0.42) * full, n.len * q * 0.93, 0.08);
-      if (run) for (const n of st.lead) if (n.bar === b) this.note('chime', n.midi + key + 12, at(n.beat), 0.17);
-      if (has('crust')) {
-        this.play('low', { at: at(0), gain: 0.4 * full, music: true });
-        for (const [beat, v] of name === 'C'
-          ? [
-              [1, 0.34],
-              [1.5, 0.22],
-              [2, 0.38],
-              [2.5, 0.28],
-            ]
-          : [
-              [1, 0.28],
-              [2, 0.32],
-              [2.5, b % 4 === 3 ? 0.34 : 0],
-            ])
-          if (v) this.play('tap', { at: at(beat), gain: v * full, music: true });
-        if (b % 2) this.play('rattle', { at: at(1.5), gain: 0.34, music: true });
-      }
-      if (has('cutout')) {
-        const up8 = [...tones, tones[1] + 12, tones[2], tones[1]];
-        for (let i = 0; i < 6; i++)
-          if (name === 'C' || i % 2 === b % 2 || run)
-            this.note('chime', up8[i % up8.length] + 12 + key, at(i / 2), (name === 'C' ? 0.24 : 0.15) * full, 0, 0.45);
-      }
-      if (has('slice') && st.second)
-        for (const n of st.second)
-          if (n.bar === b) this.note('ocarina', n.midi + key, at(n.beat) + 0.045, 0.2 * full, n.len * q * 0.9, -0.4);
-    }
-    if (++this.bar >= st.chords.length) {
-      this.bar = 0;
-      this.form++;
-    }
-    return 3 * q;
-  }
-  /** Inside: long breaths on the rim of a glass, a few notes of the waltz that have lost their way, drops. */
-  private slow(t: number): number {
-    const b = this.deep++,
-      ch = DEEP[b % DEEP.length],
-      bar = 3.6;
-    ch.forEach((m, i) => this.note('rim', m, t + i * 0.13, i ? 0.1 : 0.17, bar * 1.2, (i - 2) * 0.22));
-    const l: Note[] = DEEP_LEAD.filter((n) => n.bar === b % 8);
-    if (Math.floor(b / 8) % 2 === 0)
-      for (const n of l) this.note('ocarina', n.midi, t + n.beat * 1.15 + 0.4, 0.17, n.len * 1.1, 0.2);
-    for (let i = 0; i < 3; i++)
-      if (this.r() < 0.6)
-        this.play('drip', {
-          at: t + this.r() * bar,
-          gain: 0.14 + 0.2 * this.r(),
-          pan: this.r() * 1.4 - 0.7,
-          k: Math.floor(this.r() * 4),
-        });
-    return bar;
-  }
-  /** A memory: two bars of the lullaby on the music box, the next ones each time, and the whole of it when none is missing. Returns how long it takes. */
+  /** A phrase of the lullaby: see music.ts. */
   memory(nth: number, all = false, after = 0.5): number {
-    const q = 60 / 96,
-      bars = STRAINS.A.lead.map((n) => ({ ...n })).concat(STRAINS.B.lead.map((n) => ({ ...n, bar: n.bar + 16 }))),
-      from = all ? 0 : (nth % 16) * 2,
-      to = all ? 16 : from + 2,
-      t = this.ctx.currentTime + after,
-      ch = [...STRAINS.A.chords, ...STRAINS.B.chords];
-    for (const n of bars)
-      if (n.bar >= from && n.bar < to)
-        this.note(
-          'chime',
-          n.midi + 12,
-          t + ((n.bar - from) * 3 + n.beat) * q * (1 + 0.012 * (n.bar - from)) + this.jit(14),
-          0.62,
-          0,
-          0,
-          this.solo,
-        );
-    for (let b = from; b < to; b++) {
-      const [bass, tones] = CHORD[ch[b]];
-      this.note('cup', bass + 24, t + (b - from) * 3 * q, 0.3, 0, 0, this.solo);
-      this.note('chime', tones[1] + 12, t + ((b - from) * 3 + 1.5) * q, 0.16, 0, 0.3, this.solo);
+    return this.score.memory(nth, all, after);
+  }
+
+  /** Call often. Writes the music `ahead` seconds ahead of now. */
+  update(ahead = 0.45) {
+    if (!this.hasEchoes) this.hangEchoes();
+    this.score.update(ahead);
+  }
+  /** Once they are made. */
+  private hangEchoes() {
+    const room = this.kiln.get(this.ctx, 'room'),
+      well = this.kiln.get(this.ctx, 'well');
+    if (!room || !well) return;
+    this.roomEcho.buffer = this.inStereo(room);
+    this.wellEcho.buffer = this.inStereo(well);
+    this.hasEchoes = true;
+  }
+  /** Two takes as left and right. An echo must be made at the speakers' own rate. */
+  private inStereo(takes: AudioBuffer[]): AudioBuffer {
+    const rate = this.ctx.sampleRate,
+      n = Math.floor((takes[0].length * rate) / SR),
+      both = this.ctx.createBuffer(2, n, rate);
+    for (const side of [0, 1]) {
+      const from = takes[side].getChannelData(0),
+        to = both.getChannelData(side);
+      for (let i = 0; i < n; i++) {
+        const k = (i * SR) / rate,
+          j = k | 0;
+        to[i] = from[j] + ((from[j + 1] ?? 0) - from[j]) * (k - j);
+      }
     }
-    return (to - from) * 3 * q;
+    return both;
   }
 }

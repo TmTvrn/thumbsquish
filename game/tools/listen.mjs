@@ -14,7 +14,8 @@ await p.route('**/blank', (r) =>
 await p.goto(`${s.url}/blank`);
 for (const what of process.argv.slice(2)) {
   const r = await p.evaluate(async (what) => {
-    const { Band, Kiln } = await import('/src/audio/band.ts'),
+    const { Band } = await import('/src/audio/band.ts'),
+      { Kiln } = await import('/src/audio/kiln.ts'),
       t0 = performance.now(),
       kiln = new Kiln();
     while (!kiln.fire(500));
@@ -86,18 +87,12 @@ for (const what of process.argv.slice(2)) {
       const band = new Band(ctx, kiln);
       band.scene = kind === 'memory' || kind === 'loop' ? 'hush' : scene;
       band.known = Number(known);
-      if (kind !== 'scene') band.bloom(1, 0.01);
       if (kind === 'memory') band.memory(Number(scene), fr === 'all');
       if (kind === 'loop') band.hum(scene, 0.5);
       band.grow = Number(grow);
       ['crust', 'cutout', 'slice'].slice(0, Number(fr)).forEach((x) => band.players.add(x));
-      band.full.gain.value = scene === 'night' ? 0 : 1;
-      band.thin.gain.value = scene === 'night' ? 1 : 0;
-      if (scene === 'deep') {
-        band.wellM.gain.value = 0.6;
-        band.well.gain.value = 0.34;
-        band.room.gain.value = 0.04;
-      }
+      band.bloom(scene === 'night' ? 0 : 1, 0);
+      if (scene === 'deep') band.place(true, 0);
       band.update(0.6);
       for (let t = 0.25; t < dur; t += 0.25)
         ctx.suspend(t).then(() => {

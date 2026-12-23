@@ -143,8 +143,9 @@ export function filt(x: Snd, f: number | ((t: number) => number), q = 0.7, kind:
   }
   return o;
 }
-/** Add sounds together: [sound, loudness, start]. */
-export function mix(...parts: [Snd, number?, number?][]): Snd {
+/** One sound of a mixture: how loud, and when it starts (seconds). */
+export type Part = [sound: Snd, gain?: number, at?: number];
+export function mix(...parts: Part[]): Snd {
   let n = 0;
   for (const [s, , at = 0] of parts) n = Math.max(n, Math.round(at * SR) + s.length);
   const o = new Float32Array(n);
@@ -187,7 +188,7 @@ export function squelch(sec: number, lo: number, hi: number, seed: number, wet =
   const f = line(...pts),
     env = (t: number) =>
       Math.min(1, t / 0.008) * Math.max(0, 1 - t / sec) ** 1.4 * (0.55 + 0.45 * Math.sin(t * 190 + 6 * r()));
-  const parts: [Snd, number?, number?][] = [[hiss(sec, f, env, 5, 1, seed), 2.2]];
+  const parts: Part[] = [[hiss(sec, f, env, 5, 1, seed), 2.2]];
   for (let i = 0; i < 9 * wet; i++)
     parts.push([bubble(lo * (hi / lo) ** r(), 0.5 + r(), 0.008 + r() * 0.014), 0.25 + 0.35 * r(), sec * r() * 0.85]);
   return mix(...parts);

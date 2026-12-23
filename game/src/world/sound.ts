@@ -5,7 +5,8 @@
 import { bulkOf } from '../sim/tune';
 import { clamp, damp, type Frame, type World } from '../types';
 import { EVENTS } from '../audio/events';
-import { Band, Kiln, type Say } from '../audio/band';
+import { Band, type Say } from '../audio/band';
+import { Kiln } from '../audio/kiln';
 import air from './music/air.mp3?url';
 
 /** 38 bars of four at 92 a minute: after so long the next round begins, over the end of the last. */

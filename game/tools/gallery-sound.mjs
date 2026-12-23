@@ -93,9 +93,8 @@ p.on('pageerror', (e) => console.log('ERR', String(e)));
 await p.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
 await p.goto(`${s.url}/blank`);
 await p.evaluate(async () => {
-  const m = await import('/src/audio/band.ts');
-  window.Band = m.Band;
-  window.kiln = new m.Kiln();
+  window.Band = (await import('/src/audio/band.ts')).Band;
+  window.kiln = new (await import('/src/audio/kiln.ts')).Kiln();
   while (!window.kiln.fire(400)) await new Promise((r) => setTimeout(r));
 });
 for (const [id, how] of [...Object.entries(SOUND), ...Object.entries(MUSIC)]) {
@@ -109,14 +108,8 @@ for (const [id, how] of [...Object.entries(SOUND), ...Object.entries(MUSIC)]) {
     band.scene = mem ? 'hush' : scene;
     band.grow = grow;
     ['crust', 'cutout', 'slice'].slice(0, fr).forEach((x) => band.players.add(x));
-    const n = scene === 'night';
-    band.full.gain.value = n ? 0 : 1;
-    band.thin.gain.value = n ? 1 : 0;
-    if (scene === 'deep') {
-      band.wellM.gain.value = 0.6;
-      band.well.gain.value = 0.34;
-      band.room.gain.value = 0.04;
-    }
+    band.bloom(scene === 'night' ? 0 : 1, 0);
+    if (scene === 'deep') band.place(true, 0);
     if (list) how.forEach(([name, at, rate = 1, k = 0]) => band.play(name, { at, rate, k, gain: 0.8 }));
     if (mem) {
       band.known = 13;
