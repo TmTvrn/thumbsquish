@@ -1,6 +1,6 @@
 # Thumbsquish
 
-A platformer made of clay. Thumbsquish is a lumpy lime creature with three eyes on stalks, and everything he needs is himself: he throws pieces of his body to make steps and weights, gets smaller, and calls them back. The first level goes from a clay canyon through the inside of a rock to a glowing shore at night.
+A platformer made of clay. Thumbsquish is a lumpy lime creature with three eyes on stalks, and everything he needs is himself: he throws pieces of his body to make steps and weights, gets smaller, and calls them back. The first level goes from a clay canyon to a glowing shore at night, through six places. It is saved at every door.
 
 ![Thumbsquish](art/thumbsquish/reference/thumbsquish.jpg)
 
@@ -18,9 +18,10 @@ npm run dev
 |---|---|---|---|
 | Walk | arrows or A D | stick | left thumb |
 | Jump; hold it on anything bouncy to go higher | X or Space | A | right thumb |
-| Throw a chunk; hold to throw far | C | X | upper lump |
-| Call the chunks back, or eat from the one beside him | Z | Y | hold it |
+| Throw a chunk; hold to throw far | C | X | the lump with the arc |
+| Call the chunks back | Z | Y | the lump with the open mouth |
 | Press flat, slam | down or S | stick down | left thumb down |
+| Pause: volume, controls, start over | Esc or P | Start | the mark in the corner |
 
 `npm run build` puts the whole game into one file, `dist/thumbsquish.html`. It needs WebGL 2 and nothing from the network.
 

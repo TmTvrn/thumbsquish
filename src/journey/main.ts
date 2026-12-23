@@ -7,7 +7,7 @@ import { mindOf } from '../rules/mind';
 import { createGame, type Game, type Watcher } from './game';
 import { homeOf } from './level/cup';
 import { createMenu } from './menu';
-import { pinchesOf, readSave, writeSave, type Save } from './save';
+import { stampedOff, readSave, writeSave, type Save } from './save';
 import { createStage, type JourneyStage } from './stage';
 import { forgetPixels, loadStack } from './materials/textures';
 import { LOAD } from './places';
@@ -93,7 +93,7 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
       goOn();
     },
     startOver() {
-      keep({ place: null, pinches: null });
+      keep({ place: null, stamped: 0 });
       location.reload();
     },
     changed: () => keep({ settings }),
@@ -171,11 +171,11 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     meter?.(dt);
     if (w.hero.shell !== place) {
       place = w.hero.shell;
-      keep({ place, pinches: pinchesOf(w), settings });
+      keep({ place, stamped: stampedOff(w), settings });
     }
     if (!ended && homeOf(w) >= 1) {
       ended = true;
-      keep({ place: null, pinches: null }); // the next visit begins in the canyon again
+      keep({ place: null, stamped: 0 }); // the next visit begins in the canyon again
     }
     const held = game.held;
     $('busy')!.hidden = held !== 'slow';
@@ -257,7 +257,7 @@ function failed(e: unknown) {
     choices.push([
       'Start from the canyon',
       () => {
-        writeSave({ place: null, pinches: null });
+        writeSave({ place: null, stamped: 0 });
         location.reload();
       },
     ]);

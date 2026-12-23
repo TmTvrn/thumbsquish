@@ -30,7 +30,7 @@ The two games never use each other. `npm run check` fails when a file reaches th
 | `options.ts` | What the page's address can ask for (`?area=cave&at=3,0`) |
 | `game.ts` | The running game: world, places, who is drawn when |
 | `menu.ts` | The pause screen, and the few words when something has gone wrong. The only thing over the picture, and only while the game stands still |
-| `save.ts` | What is kept between visits: the place, his pinches, the settings (`core/settings.ts`) |
+| `save.ts` | What is kept between visits: the place, what was stamped off him, the settings (`core/settings.ts`) |
 | `level/` | The places joined into one level, without a picture in it. `stretch.ts` is what one stretch is, `cup.ts` how it ends |
 | `places/<name>/` | One folder per place: `level.ts` where he can walk, `index.ts` what it looks like, the rest is its own business |
 | `stage/` | `camera`, `lights`, `reflections`, `finish` (focus, glow, grain), `pace` (as fine as the machine can keep up with) |

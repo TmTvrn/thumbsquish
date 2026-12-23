@@ -1,8 +1,8 @@
-/** What is kept between visits: the place he last came into, the clay that is still his, and what the player has chosen. Storage may be missing or throw: then nothing is kept. */
+/** What is kept between visits: the place he last came into, the clay that was stamped off him, and what the player has chosen. Storage may be missing or throw: then nothing is kept. */
 import type { Settings } from '../core/settings';
 import type { World } from '../core/world';
 import { mindOf } from '../rules/mind';
-import { JOURNEY_PINCHES } from '../rules/tuning';
+import { JOURNEY_PINCHES, POT_PINCHES } from '../rules/tuning';
 import { ORDER } from './level';
 import type { Stretch } from './level/stretch';
 
@@ -11,7 +11,7 @@ const VERSION = 1;
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
 export interface Save {
   /** null: from the beginning. */ place: string | null;
-  pinches: number | null;
+  /** pinches that lie in the big ones' footprints */ stamped: number;
   settings: Partial<Settings>;
 }
 
@@ -25,14 +25,14 @@ const storage = (): Store | null => {
 
 /** Whatever is broken, old or out of range is left out. */
 export function readSave(store: Store | null = storage()): Save {
-  const out: Save = { place: null, pinches: null, settings: {} };
+  const out: Save = { place: null, stamped: 0, settings: {} };
   try {
     const d = JSON.parse(store?.getItem(KEY) ?? 'null');
     if (d?.v !== VERSION) return out;
     const s = d.settings ?? {},
-      n = d.pinches;
+      n = d.stamped;
     if ((ORDER as readonly unknown[]).includes(d.place)) out.place = d.place;
-    if (Number.isInteger(n) && n >= 1 && n <= JOURNEY_PINCHES) out.pinches = n;
+    if (Number.isInteger(n) && n >= 0 && n <= JOURNEY_PINCHES - POT_PINCHES) out.stamped = n;
     if (s.volume >= 0 && s.volume <= 1 && typeof s.volume === 'number') out.settings.volume = s.volume;
     if (s.shake >= 0 && s.shake <= 1 && typeof s.shake === 'number') out.settings.shake = s.shake;
     if (typeof s.muted === 'boolean') out.settings.muted = s.muted;
@@ -50,15 +50,11 @@ export function writeSave(more: Partial<Save>, store: Store | null = storage()) 
   }
 }
 
-/** The pinches that come with him: those in him, and those still on their way home. */
-export const pinchesOf = (w: World) =>
-  Math.min(
-    w.hero.max,
-    w.chunks.reduce((n, l) => n + (l.state === 'home' ? (l.n ?? 1) : 0), w.hero.size),
-  );
+/** The pinches that were stamped off him and that he has not gone back for. All the others are his, wherever they lie. */
+export const stampedOff = (w: World) => w.chunks.reduce((n, l) => n + (l.state === 'taken' ? (l.n ?? 1) : 0), 0);
 
-/** Puts a new world's hero where the save says: at the way into that place. */
-export function resume(w: World, places: Stretch[], { place, pinches }: Save) {
+/** Puts a new world's hero where the save says: at the way into that place. As when he comes back after a fall, he has everything but what was stamped off him. */
+export function resume(w: World, places: Stretch[], { place, stamped }: Save) {
   const k = places.findIndex((p) => p.id === place);
   if (k < 0) return;
   const p = places[k],
@@ -67,9 +63,8 @@ export function resume(w: World, places: Stretch[], { place, pinches }: Save) {
   Object.assign(h, { shell: p.id, u, y: y + 0.05, on: null });
   w.check = { shell: p.id, u, y: y + 0.05 };
   if (k > 0) mindOf(w).doorLock = `${places[k - 1].id}-${p.id}`; // or the hole he stands in would take him back
-  h.size = pinches ?? h.max;
-  if (h.size === h.max) return;
-  // what he came without lies under the big ones' feet, as clay that was stamped off him: a respawn does not give it back
+  if (!stamped) return;
+  h.size = h.max - stamped;
   const at = places.find((q) => q.id === 'feet') ?? p;
   w.chunks.push({
     id: -1,
@@ -82,6 +77,6 @@ export function resume(w: World, places: Stretch[], { place, pinches }: Save) {
     state: 'taken',
     t: 0,
     on: null,
-    n: h.max - h.size,
+    n: stamped,
   });
 }
