@@ -7,6 +7,7 @@ import { Color, DoubleSide, MeshStandardNodeMaterial, Vector4 } from 'three/webg
 import * as TSL from 'three/tsl';
 import { craters } from './shapes';
 import { LAYERS, MEAN, stack, type Layer } from '../tex';
+import { softNoise } from '../noise';
 const {
   Fn,
   abs,
@@ -24,7 +25,6 @@ const {
   max,
   min,
   mix,
-  mx_noise_float,
   normalView,
   normalWorld,
   normalize,
@@ -107,7 +107,7 @@ const pits = (p, f, r, many) => {
 
 /** Short strokes, as of a dry brush or a finger: -1..1. */
 const strokes = (p) =>
-  mx_noise_float(vec3(p.x.mul(14).add(p.y.mul(9)), p.y.mul(29).sub(p.x.mul(13)), p.z.mul(21).add(p.y.mul(5)))).toVar();
+  softNoise(vec3(p.x.mul(14).add(p.y.mul(9)), p.y.mul(29).sub(p.x.mul(13)), p.z.mul(21).add(p.y.mul(5)))).toVar();
 /** The view normal, tilted by a height in units that can be asked for anywhere: high(place). Looks a small step along the surface instead of at the next pixel, so it stays clean close up (the idea is CAVE's `bumpy`). `more`: a slow extra height, by the next pixel. */
 const tilt = (p, high, more) =>
   Fn(() => {
@@ -158,8 +158,8 @@ export function clays(list: Clay[], o: { pits?: number; seam?: number; far?: boo
     );
   }
   const pre = tri(p.div(2.3 * big), n, float(LAYERS.indexOf('ochre')), 2).toVar(),
-    dent = mx_noise_float(p.mul(3.1 / big)).toVar(),
-    fine = mx_noise_float(p.mul(vec3(8.3, 10.5, 8.3)).div(big)).toVar(),
+    dent = softNoise(p.mul(3.1 / big)).toVar(),
+    fine = softNoise(p.mul(vec3(8.3, 10.5, 8.3)).div(big)).toVar(),
     band = varying(attribute('band', 'float')),
     b = band
       .add(dent.mul(0.05 * big ** 0.6))
@@ -226,7 +226,7 @@ export function clays(list: Clay[], o: { pits?: number; seam?: number; far?: boo
       worn = smoothstep(
         0.0,
         0.42,
-        mx_noise_float(p.mul(vec3(0.7, 1, 2.1)))
+        softNoise(p.mul(vec3(0.7, 1, 2.1)))
           .add(fine.mul(0.25))
           .add(t.a.sub(0.5).mul(0.9)),
       );
@@ -266,7 +266,7 @@ export function clays(list: Clay[], o: { pits?: number; seam?: number; far?: boo
   if (o.far) {
     const g = new Color('#5f6f62'),
       at2 = (y, w) => exp(b.sub(y).div(w).pow(2).negate()),
-      where = mx_noise_float(vec3(p.x.mul(0.21), p.y.mul(0.3), p.z.mul(0.3))),
+      where = softNoise(vec3(p.x.mul(0.21), p.y.mul(0.3), p.z.mul(0.3))),
       k = max(
         at2(AT.hill + 0.22, 0.2).mul(smoothstep(0.02, 0.22, where)),
         at2(AT.hill + 1.1, 0.13).mul(smoothstep(0.02, 0.2, where.negate())),

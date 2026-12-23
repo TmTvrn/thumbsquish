@@ -8,6 +8,7 @@ import { Color, MeshPhysicalNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { MEAN, stack } from '../tex';
 import { NL, at, lampAt, lampIs, lift, rgb } from './kit';
+import { softNoise } from '../noise';
 const {
   Fn,
   Loop,
@@ -22,7 +23,6 @@ const {
   length,
   max,
   mix,
-  mx_noise_float,
   normalWorldGeometry,
   normalize,
   positionView,
@@ -65,9 +65,9 @@ export function wetStone(o: any = {}) {
   };
   /** Big soft dents, as if pressed by a hand: smooth noise, no picture. */
   const soft = (p) =>
-      mx_noise_float(p.mul(1.5))
+      softNoise(p.mul(1.5))
         .mul(0.62)
-        .add(mx_noise_float(p.mul(4.3).add(7)).mul(0.3)),
+        .add(softNoise(p.mul(4.3).add(7)).mul(0.3)),
     S0 = P.mul(vec3(1, 1, 0.4)),
     s0 = soft(S0).toVar(),
     se = 0.05,
@@ -130,15 +130,15 @@ export function wetStone(o: any = {}) {
     glitter = pow(bank(R2, 0.42, 0.9), 2).mul(smoothstep(0.55, 0.95, hM)),
     edge = aux.z.mul(aux.z.lessThan(1.5).select(float(1), float(0))).mul(smoothstep(0.3, 0.7, n.y));
   // the crown of anything high: moonlight that skims over it from behind
-  const glide = mx_noise_float(vec3(P.x.mul(0.95), P.y.mul(1.7), P.z.mul(1.5)))
+  const glide = softNoise(vec3(P.x.mul(0.95), P.y.mul(1.7), P.z.mul(1.5)))
     .mul(0.6)
-    .add(mx_noise_float(vec3(P.x.mul(2.6), P.y.mul(5), P.z.mul(4)).add(3)).mul(0.4))
+    .add(softNoise(vec3(P.x.mul(2.6), P.y.mul(5), P.z.mul(4)).add(3)).mul(0.4))
     .toVar(); // long smooth shapes: where the wet skin happens to face the sky
   const turn = P.y.sub(1.2).atan(P.x.add(8.6)),
     comb = P.x.lessThan(0).select(
-      mx_noise_float(vec3(turn.mul(2.6), P.z.mul(2.2), 1))
+      softNoise(vec3(turn.mul(2.6), P.z.mul(2.2), 1))
         .mul(0.5)
-        .add(mx_noise_float(vec3(turn.mul(9), P.z.mul(9), 5)).mul(0.5)),
+        .add(softNoise(vec3(turn.mul(9), P.z.mul(9), 5)).mul(0.5)),
       glide,
     ); // on the hood it runs round with the curve
   const crown = smoothstep(0.05, 0.5, n.y)

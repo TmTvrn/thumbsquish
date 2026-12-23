@@ -20,6 +20,7 @@ import {
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { dice, join, noise } from '../sculpt';
+import { softNoise } from '../noise';
 import { at } from './draw';
 import { floors, out } from './level';
 const {
@@ -34,7 +35,6 @@ const {
   length,
   max,
   mix,
-  mx_noise_float,
   normalize,
   positionGeometry,
   positionLocal,
@@ -170,7 +170,7 @@ export function shaft() {
   m.side = DoubleSide;
   const p = positionWorld,
     k = beam(p.add(vec3(0, p.z.mul(0.08), 0))),
-    smoke = mx_noise_float(vec3(p.x.mul(0.8).sub(U.t.mul(0.05)), p.y.mul(1.7).add(U.t.mul(0.03)), p.z.mul(2)))
+    smoke = softNoise(vec3(p.x.mul(0.8).sub(U.t.mul(0.05)), p.y.mul(1.7).add(U.t.mul(0.03)), p.z.mul(2)))
       .mul(0.3)
       .add(0.85),
     glow = exp(length(p.xy.sub(S.xy)).div(-0.45)).mul(0.5),
