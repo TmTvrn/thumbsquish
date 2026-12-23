@@ -38,4 +38,6 @@ npm run build && (cd dist && zip -qr ../game.zip .) && butler push game.zip stev
 
 The original Godot prototype is kept at the `godot-prototype` tag.
 
+This game is finished. Its last playable version is commit `9547ff1273b2f428c68503ee5e15e0cb81841d54` (22 December 2026): 411 tests pass and the build plays. To get it back: `git checkout 9547ff1`, `npm ci`, `npm run build`, then serve `dist/`. One unused ending picture is in commit `e029c2c` on the branch `codex/ending-art`. The new game, Thumbsquish, is in [`game/`](game/).
+
 Unofficial fan game. Not affiliated with or endorsed by Anthropic.
