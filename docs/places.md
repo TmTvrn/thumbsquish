@@ -1,19 +1,30 @@
 # The places: canyon → rope lift → the feet → inside the rock → the sleeper → shore
 
-One level in six places. Three are built after paintings the owner chose; three are playable in grey blocks and wait for theirs.
+One level in six places. Three are built after paintings the owner chose; three are playable in grey blocks, and their paintings wait for the owner's word.
 
 **The goal: the real-time picture looks like the painting.** Same shapes, colours, materials, light, softness and mood, and alive.
 
 | Place | Painting (`art/thumbsquish/look-1/`) | Folder in `src/journey/places/` |
 |---|---|---|
 | Canyon | `L1.png` | `canyon/` |
-| Rope lift | not yet | `rope/` |
-| Under the feet | not yet | `feet/` |
+| Rope lift | `L8.png`, waiting | `rope/` |
+| Under the feet | `L9b.png`, waiting | `feet/` |
 | Inside the rock | `L5.png` | `cave/` |
-| Up the sleeper | not yet | `climb/` |
+| Up the sleeper | `L10.png`, waiting | `climb/` |
 | Shore at night | `L7.png` | `shore/` |
 
 What lives there (creatures, plants, moss) is in `src/journey/life/`. The layouts the paintings were made over are drawn by `tools/pot/grey-scenes.ts`; its numbers are the layout. How a place is put together: [architecture.md](architecture.md).
+
+## What each place asks
+
+| Place | What he needs | Where he met it |
+|---|---|---|
+| Canyon | The amber cap: hold jump to get up. The stone before the hollow hangs on the same rope as the dish: clay in the dish, or he himself, lifts it for good | here, in safety |
+| Rope lift | Throw clay up ahead, be lighter, ride up, call it back. All of him cannot jump the cliff | canyon: throw, weight, call |
+| Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print; he can go back for them | new |
+| Inside the rock | Nothing yet: a rest | |
+| Up the sleeper | Three big bounces | canyon: the cap |
+| Shore | The cup. The stalks light and the chimes ring by how much of him he brought: 1 to 5 pinches one, 6 to 10 two, more all three | |
 
 ## Rules
 

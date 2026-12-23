@@ -29,6 +29,8 @@ The two games never use each other. `npm run check` fails when a file reaches th
 | `main.ts` | The page: load, build, loop |
 | `options.ts` | What the page's address can ask for (`?area=cave&at=3,0`) |
 | `game.ts` | The running game: world, places, who is drawn when |
+| `menu.ts` | The pause screen, and the few words when something has gone wrong. The only thing over the picture, and only while the game stands still |
+| `save.ts` | What is kept between visits: the place, his pinches, the settings (`core/settings.ts`) |
 | `level/` | The places joined into one level, without a picture in it. `stretch.ts` is what one stretch is, `cup.ts` how it ends |
 | `places/<name>/` | One folder per place: `level.ts` where he can walk, `index.ts` what it looks like, the rest is its own business |
 | `stage/` | `camera`, `lights`, `reflections`, `finish` (focus, glow, grain), `pace` (as fine as the machine can keep up with) |
@@ -45,6 +47,9 @@ The two games never use each other. `npm run check` fails when a file reaches th
 - **A place.** `places/<name>/level.ts` exports a `level: Stretch` (ledges, where he comes in and goes out, its own `rules`). `places/<name>/index.ts` exports a `Place`: the level, its light, its camera and `build()`. Add its name to `ORDER` in `level/index.ts` and to `LOAD` in `places/index.ts`. Start with grey blocks (`grey-blocks.ts`): the painting is made over a picture of them.
 - **Something he can do.** A file in `rules/hero/`, called from `rules/hero/index.ts`; its numbers in `tuning.ts`; its pose in `hero/acting/`.
 - **Something that happens.** Push an event into `world.events`. Sound, crumbs and the camera pick it up by its `type`; the rules never call them.
+- **A look at something.** A place's `rules` set `w.shot` and clear it again; the camera glides there and back (the sleeper does it when he arrives).
+- **The end of a place.** A block called `left`, `right` or `up`, or with `end: true`, cannot be climbed.
+- **Clay he loses.** `stampOff` leaves it as a `taken` chunk, which calling does not bring; `pickUp` gives it back when he touches it (`rules/clay/hand.ts`).
 - **A rule that only one of the games has.** `Level.rules` (`POT_RULES`, `JOURNEY_RULES`). No `if (journey)` anywhere.
 
 ## Words

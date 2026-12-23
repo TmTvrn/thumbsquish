@@ -32,7 +32,15 @@ How its creatures behaved, never what they looked like. Each would get a new bod
 - **Noises**, all our own, in `archive/bubble-trouble/public/assets/audio`: squish, splat, wriggle, boing, inflate and pant are closest to clay. The tunes there could play from something in the world, quiet and far away.
 - Its pictures stay behind: painted, underwater, full of Earth animals.
 
+## After the design review of 23 December
+
+Everything it found was worked on; what each place asks now is in [places.md](places.md). Still open:
+
+- **The cave asks nothing.** A low roof does not do it: he goes flat by himself. A step made of his own clay needs more height than painting `L5` has.
+- **Very small he can still spring up the rope cliff** without the lift. With all of him he cannot.
+- **Nobody has listened** to the new sounds: the creak before a foot falls, the chimes at the end, the tune stepping back.
+- **Somebody who has never seen it should play it**, without being told anything. Above all: do they see that the dish lifts the stone?
+
 ## Not known yet
 
-- How it runs on a real graphics card since the last changes. It has only been measured on a machine without one.
-- Whether the test suites pass after the restructuring of 23 December. They compile; they have not been run.
+- How it runs on a real graphics card and on real phones. It has only been measured on a machine without one.
