@@ -179,7 +179,7 @@ const slap = (x, y) => {
     }
   return s / (w + 1e-4);
 };
-export function face() {
+export async function face(rest) {
   const { O, X, H, F } = LINES(),
     hole = (x, y) => least(H, x, y),
     c = 0.054;
@@ -199,7 +199,10 @@ export function face() {
     ny = ys.length,
     D = new Float32Array(nx * ny),
     id = new Int32Array(nx * ny).fill(-1);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) D[j * nx + i] = hole(xs[i], ys[j]);
+  for (let j = 0; j < ny; j++) {
+    await rest();
+    for (let i = 0; i < nx; i++) D[j * nx + i] = hole(xs[i], ys[j]);
+  }
   const P = [],
     K = [],
     Q = [],
@@ -320,7 +323,8 @@ export function face() {
     if (rim) edge[v] = [g[0], g[1], up];
     return (id[n] = v);
   };
-  for (let j = 0; j < ny - 1; j++)
+  for (let j = 0; j < ny - 1; j++) {
+    await rest();
     for (let i = 0; i < nx - 1; i++) {
       const a = j * nx + i,
         d = [D[a], D[a + 1], D[a + nx + 1], D[a + nx]],
@@ -340,6 +344,7 @@ export function face() {
       else if ((i + j) & 1) I.push(C[0], C[1], C[2], C[0], C[2], C[3]);
       else I.push(C[0], C[1], C[3], C[1], C[2], C[3]);
     }
+  }
   // from every edge of a tunnel, back into the rock (a corner the first pass left short of the edge is pulled onto it)
   const settle = (v) => {
     if (edge[v]) return;
@@ -434,11 +439,13 @@ export function face() {
     };
   for (const e of seen.values())
     if (e) {
+      await rest();
       settle(e[0]);
       settle(e[1]);
     }
   for (const e of seen.values())
     if (e && edge[e[0]] && edge[e[1]]) {
+      await rest();
       const A = down(e[0]),
         C = down(e[1]);
       for (let r = 0; r < rows; r++) I.push(A[r], A[r + 1], C[r], C[r], A[r + 1], C[r + 1]);

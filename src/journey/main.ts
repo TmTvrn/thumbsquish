@@ -60,14 +60,11 @@ async function boot() {
   (window as any).__g = tools;
   game.show(0, true);
   if (still) {
+    await game.buildRest();
     stage.quality(0);
     strikePose(game);
   } else {
-    game.warm();
-    forgetPixels();
-    game.show(0, true);
-    stage.fresh();
-    stage.draw();
+    game.buildRest().then(forgetPixels, (e) => console.error(e));
     const meter = options.fps ? createMeter(stage) : null;
     let then = performance.now();
     requestAnimationFrame(function loop(now) {

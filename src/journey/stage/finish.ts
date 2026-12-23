@@ -58,6 +58,10 @@ export interface Finish {
   size(w: number, h: number, dpr: number): void;
   /** Which of STEPS to use. */ step(n: number): void;
   draw(scene: Scene, camera: PerspectiveCamera): void;
+  /** Makes the shaders for whatever is visible now, in the background. */ compile(
+    scene: Scene,
+    camera: PerspectiveCamera,
+  ): Promise<void>;
 }
 export function createFinish(renderer: WebGPURenderer): Finish {
   const rt = (o = {}) => new RenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false, ...o }),
@@ -229,6 +233,12 @@ export function createFinish(renderer: WebGPURenderer): Finish {
     step(n) {
       step = n;
       fit();
+    },
+    compile(scene, camera) {
+      renderer.setRenderTarget(film);
+      const done = renderer.compileAsync(scene, camera); // what is visible is written down before this returns
+      renderer.setRenderTarget(null);
+      return done;
     },
     draw(scene, camera) {
       const blurFar = softs[step];

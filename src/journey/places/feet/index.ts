@@ -22,7 +22,7 @@ export const feet: Place = {
     },
   },
   camera: { back: 18.5, up: 2.8, high: -0.9, fov: 28, stop: [-9.4, 18.2, 2.6, 6] },
-  build({ root }) {
+  async build({ root, rest }) {
     const K = kit(root),
       dents = level.FEET.map((F) => F.u);
     ground(K, [[-14, 0.05], ...ledgeLine(level, 'flat'), [26, 0.05]], -7); // where they always tread, the ground is worn into a print
@@ -63,6 +63,7 @@ export const feet: Place = {
         G.add(new TorusGeometry(1.18 * s, 0.14, 10, 44), MID, 0.08, y, z - 0.35, { r: [Math.PI / 2 + 0.1, 0, 0] });
       return g;
     });
+    await rest();
     // the rest of the herd, going the same way, up to the sky
     for (const [x, z, s, up] of [
       [-9.5, -9, 1.5, 0],
@@ -85,6 +86,7 @@ export const feet: Place = {
     giant(K, -22, -1, -52, 1.7, 0.42);
     giant(K, 8, -1, -64, 1.9, 0.44);
     giant(K, 40, -1, -58, 1.6, 0.42);
+    await rest();
     // the crack he is making for
     K.slab(
       MID,
@@ -119,6 +121,7 @@ export const feet: Place = {
       K.plant(x, y, z, h, MID, s);
     K.boulder(0.05, 0.2, -1.5, 6, [2.1, 1.3, 1], 5);
     K.plant(12.6, -0.9, 6.3, 1.7, 0.05, 2);
+    await rest();
     K.slab(
       0.4,
       [
@@ -134,7 +137,7 @@ export const feet: Place = {
       -40,
       -43,
     );
-    joinStill(root);
+    await joinStill(root, rest);
     return {
       update(w: World) {
         F.forEach((g, i) => {

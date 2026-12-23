@@ -10,7 +10,6 @@ import {
   BufferGeometry,
   CatmullRomCurve3,
   InstancedMesh,
-  MathUtils,
   Matrix4,
   Quaternion,
   SphereGeometry,
@@ -18,38 +17,43 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { rng } from '../core/noise';
 export const v3 = (x, y, z = 0) => new Vector3(x, y, z);
 /** The same dice every time. */
-export const dice = (seed = 1) => {
-  let a = (seed * 2654435761) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
-const H = (x, y, z) => {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647 ^ 0x5bd1e995);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 2147483648 - 1;
-};
-/** Smooth noise, -1..1, about one bump per unit. */
+export const dice = (seed = 1) => rng((seed * 2654435761) >>> 0);
+const X1 = 374761393,
+  Y1 = 668265263,
+  Z1 = 2147483647 ^ 0x5bd1e995,
+  /** a number for every corner of the grid, -1..1 */ corner = (h) => {
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 2147483648 - 1;
+  },
+  ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+/** Smooth noise, -1..1, about one bump per unit. Asked hundreds of thousands of times while a place is built: hence written out. */
 export function noise(x, y, z = 0) {
   const X = Math.floor(x),
     Y = Math.floor(y),
     Z = Math.floor(z),
-    f = (t) => t * t * t * (t * (t * 6 - 15) + 10),
-    u = f(x - X),
-    v = f(y - Y),
-    w = f(z - Z),
-    L = MathUtils.lerp,
-    c = (i, j, k) => H(X + i, Y + j, Z + k);
-  return L(
-    L(L(c(0, 0, 0), c(1, 0, 0), u), L(c(0, 1, 0), c(1, 1, 0), u), v),
-    L(L(c(0, 0, 1), c(1, 0, 1), u), L(c(0, 1, 1), c(1, 1, 1), u), v),
-    w,
+    u = ease(x - X),
+    v = ease(y - Y),
+    w = ease(z - Z),
+    p = 1 - u,
+    q = 1 - v,
+    x0 = Math.imul(X, X1),
+    x1 = Math.imul(X + 1, X1),
+    y0 = Math.imul(Y, Y1),
+    y1 = Math.imul(Y + 1, Y1),
+    z0 = Math.imul(Z, Z1),
+    near =
+      q * (p * corner(x0 ^ y0 ^ z0) + u * corner(x1 ^ y0 ^ z0)) +
+      v * (p * corner(x0 ^ y1 ^ z0) + u * corner(x1 ^ y1 ^ z0));
+  if (w === 0) return near;
+  const z1 = Math.imul(Z + 1, Z1);
+  return (
+    (1 - w) * near +
+    w *
+      (q * (p * corner(x0 ^ y0 ^ z1) + u * corner(x1 ^ y0 ^ z1)) +
+        v * (p * corner(x0 ^ y1 ^ z1) + u * corner(x1 ^ y1 ^ z1)))
   );
 }
 export const fbm = (x, y, z = 0, n = 3) => {

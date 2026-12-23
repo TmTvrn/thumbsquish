@@ -46,12 +46,15 @@ export const shore: Place = {
   camera: { back: 17, up: 2.2, high: 0.38, fov: 27, stop: [-6.4, 17.3, 2, 6] },
   async build(k) {
     const night = await sky(k.stage.renderer),
-      stone = rocks(),
-      sea = water(),
-      foam = froth(solids),
-      wash = splashes(),
+      stone = await rocks(k.rest);
+    await k.rest();
+    const sea = water(),
+      foam = froth(solids);
+    await k.rest();
+    const wash = splashes(),
       float = raft(),
       lit = glow();
+    await k.rest();
     k.root.add(night.root, stone.root, sea.root, foam.root, wash.mesh, float.root, lit.root);
     const big = wader(bigOne({ skin: 'jelly', seed: 3 })),
       at0 = [-3.1, -4.75, -24],
@@ -61,6 +64,7 @@ export const shore: Place = {
     let pace = 0;
     big.root.position.set(...at0);
     big.root.scale.setScalar(s);
+    await k.rest();
     const plants = sprouts(
       [
         { x: -1.8, y: 0, z: -1.9, h: 1.5, seed: 2 },
@@ -74,6 +78,7 @@ export const shore: Place = {
       ],
       'jelly',
     );
+    await k.rest();
     const flies = drifters(
       [
         { x: 8.7, y: 4.9, z: -2.4, s: 1 },

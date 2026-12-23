@@ -4,7 +4,7 @@
  */
 // @ts-nocheck
 import { Mesh } from 'three/webgpu';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { World } from '../../core/world';
 import { mindOf } from '../../rules/mind';
 import { WALK } from './grey-blocks';
@@ -40,22 +40,24 @@ export const layChunks = (w: World, shell, at) => {
 };
 
 /** Blocks of one grey that stand still together become one: a few dozen draws instead of two hundred. What moves by itself says so (`userData.moves`). */
-export function joinStill(group) {
+export async function joinStill(group, rest) {
   const alike = new Map();
   for (const m of [...group.children]) {
-    if (m.isGroup) joinStill(m);
+    if (m.isGroup) await joinStill(m, rest);
     if (!m.isMesh || m.userData.moves) continue;
     const kind = `${m.material.uuid} ${m.castShadow}`;
     alike.has(kind) ? alike.get(kind).push(m) : alike.set(kind, [m]);
   }
   for (const some of alike.values()) {
     if (some.length < 2) continue;
+    await rest();
     const parts = some.map((m) => {
         m.updateMatrix();
-        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-        return g.deleteAttribute('uv').applyMatrix4(m.matrix);
+        const g = m.geometry.clone().deleteAttribute('uv').applyMatrix4(m.matrix);
+        if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+        return g;
       }),
-      one = new Mesh(mergeVertices(mergeGeometries(parts)), some[0].material);
+      one = new Mesh(mergeGeometries(parts), some[0].material);
     one.castShadow = some[0].castShadow;
     one.receiveShadow = true;
     group.remove(...some);

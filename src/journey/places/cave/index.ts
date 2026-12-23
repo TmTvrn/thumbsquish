@@ -36,7 +36,7 @@ export const cave: Place = {
   look,
   painting: { file: 'L5', pos: [...EYE.pos], to: [...EYE.to], fov: EYE.fov, act: 'peek' },
   camera: { back: 14.5, up: 1.3, high: 0.2, fov: 28, stop: [-8.4, 8.6, 0.4, 3] },
-  build(k) {
+  async build(k) {
     const base = { power: look.key.power, color: new Color(look.key.color) };
     let lit = 0;
     const add = (g, m, o = {}) => {
@@ -44,12 +44,16 @@ export const cave: Place = {
       k.root.add(q);
       return q;
     };
-    add(face(), clay());
+    add(await face(k.rest), clay());
+    await k.rest();
     add(deep(), clay(true));
+    await k.rest();
     k.root.add(shaft(), dust());
+    await k.rest();
     const S = small(k.root),
       Q = new URLSearchParams(location.search),
       said = [];
+    await k.rest();
     let shake = 9,
       came = false;
     const E = eye(k.root, (p) => {

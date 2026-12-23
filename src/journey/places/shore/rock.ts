@@ -202,7 +202,7 @@ const smoothLine = (P) => {
 export const solids = { shelf, bank };
 export const cupGlow = uniform(1);
 
-export function rocks() {
+export async function rocks(rest) {
   const root = new Group(),
     none = () => 0,
     add = (g, m) => {
@@ -211,13 +211,17 @@ export function rocks() {
       root.add(q);
       return q;
     };
+  const piece = async (...solid) => {
+    await rest();
+    return nets(...solid);
+  };
   const G = {
-    shelf: nets(shelf, [-10.5, -1.7, -3.3, 2.9, 0.4, 2.4], 0.1, growth(shelfTop)),
-    bank: nets(bank, [5.6, -1.7, -3.3, 19.5, 1.7, 2.4], 0.1, growth(bankTop)),
-    hood: nets(hood, [-11, -0.3, -5.1, -1.6, 7.6, 1.4], 0.125, hoodGrow),
-    ramp: nets(ramp, [9.2, 0.2, -1.1, 11.0, 2.2, 1.1], 0.055, (x, y) => 0.4 * step3(0.5, 0, y - 0.6)),
-    hang: nets(hang, [4.4, 3.1, -1.5, 7.2, 4.35, 1.1], 0.05, (x, y) => 0.55 * step3(3.9, 3.4, y)),
-    cliff: nets(
+    shelf: await piece(shelf, [-10.5, -1.7, -3.3, 2.9, 0.4, 2.4], 0.1, growth(shelfTop)),
+    bank: await piece(bank, [5.6, -1.7, -3.3, 19.5, 1.7, 2.4], 0.1, growth(bankTop)),
+    hood: await piece(hood, [-11, -0.3, -5.1, -1.6, 7.6, 1.4], 0.125, hoodGrow),
+    ramp: await piece(ramp, [9.2, 0.2, -1.1, 11.0, 2.2, 1.1], 0.055, (x, y) => 0.4 * step3(0.5, 0, y - 0.6)),
+    hang: await piece(hang, [4.4, 3.1, -1.5, 7.2, 4.35, 1.1], 0.05, (x, y) => 0.55 * step3(3.9, 3.4, y)),
+    cliff: await piece(
       cliff,
       [14.6, 0.6, -5.5, 19.6, 10, 2.6],
       0.17,
@@ -233,23 +237,19 @@ export function rocks() {
       if (k > 0.5) A.setX(i, 0);
     }
   } // it gets dark in there
-  const all = add(
-    join([
-      G.shelf,
-      G.bank,
-      G.hood,
-      G.ramp,
-      G.hang,
-      G.cliff,
-      ...stones.map((s) =>
-        nets(
-          stone(s),
-          [s[0] - s[3] - 0.3, -1.6, s[2] - s[5] - 0.3, s[0] + s[3] + 0.3, s[1] + s[4] + 0.3, s[2] + s[5] + 0.3],
-          0.12,
-          (x, y) => 0.3 * step3(0.2, -0.8, y),
-        ),
+  const loose = [];
+  for (const s of stones)
+    loose.push(
+      await piece(
+        stone(s),
+        [s[0] - s[3] - 0.3, -1.6, s[2] - s[5] - 0.3, s[0] + s[3] + 0.3, s[1] + s[4] + 0.3, s[2] + s[5] + 0.3],
+        0.12,
+        (x, y) => 0.3 * step3(0.2, -0.8, y),
       ),
-    ]),
+    );
+  await rest();
+  const all = add(
+    join([G.shelf, G.bank, G.hood, G.ramp, G.hang, G.cliff, ...loose]),
     wetStone({
       more: ({ P, c: col }) => {
         const u = P.x.add(6.9).div(2.95),

@@ -13,8 +13,9 @@ export const climb: Place = {
   look: greyLight('#b4b4b4'),
   painting: { file: '', pos: [1.6, 0.8, 21], to: [2.7, 7.9, 0], fov: 46, act: 'wonder', at: [0.2, 0] },
   camera: { back: 17.5, up: 3.5, high: -2.9, fov: 28, stop: [-7, 12, 3.4, 13] },
-  build({ root }) {
+  async build({ root, rest }) {
     const K = kit(root);
+    await rest();
     K.slab(
       WALK,
       [
@@ -31,6 +32,7 @@ export const climb: Place = {
       [],
       { sharp: true },
     );
+    await rest();
     // the sleeper: one of his own shape, a hundred times over. The terraces are the folds of its belly
     const B = MID;
     K.boulder(B, 2.4, 1.4, -5.6, [10.2, 4.4, 4.2], 14, 0.05);
@@ -78,6 +80,7 @@ export const climb: Place = {
         { n: 30 },
       );
     }
+    await rest();
     // terraces and the road
     for (const [id, to] of [
       ['t1', 1.95],
@@ -120,6 +123,7 @@ export const climb: Place = {
         { bevel: 0.42 },
       );
     }
+    await rest();
     // the caps
     const caps = level.CAPS.map((c) => {
       K.add(new CylinderGeometry(0.2, 0.34, c.y - c.on + 0.1, 20), MID, c.u, (c.y + c.on) / 2 - 0.12, 0);
@@ -127,6 +131,7 @@ export const climb: Place = {
       m.userData.moves = true;
       return { m, c, sq: 0, v: 0 };
     });
+    await rest();
     // where he goes in: it yawns
     K.boulder(0.03, 5.2, 12.75, -2.0, [2.0, 1.95, 0.6], 3, 0.06, { cast: false });
     K.tube(
@@ -160,6 +165,7 @@ export const climb: Place = {
       K.plant(x, y, z, h, MID, s);
     K.boulder(0.05, 7.6, -0.6, 6, [1.7, 0.9, 0.9], 5);
     K.plant(-3.6, -0.4, 6.4, 1.5, 0.05, 6);
+    await rest();
     K.slab(
       0.38,
       [
@@ -178,7 +184,7 @@ export const climb: Place = {
     );
     K.boulder(0.5, -26, 20, -62, [8, 1.7, 2], 3);
     K.boulder(0.5, 34, 27, -64, [10, 2, 2], 6);
-    joinStill(root);
+    await joinStill(root, rest);
     return {
       update(w: World, f) {
         for (const e of f.events)

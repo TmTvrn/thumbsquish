@@ -1,5 +1,5 @@
 /** What a place is: a stretch of the level (../level/stretch.ts), its light, its camera, and how to build what is seen of it. */
-import type { Color, Group, Texture } from 'three/webgpu';
+import type { Color, Group } from 'three/webgpu';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
 import type { Stretch } from '../level/stretch';
@@ -57,7 +57,7 @@ export interface Workshop {
   stage: JourneyStage;
   w: World;
   /** put everything in here */ root: Group;
-  /** what shiny things see here */ env: Texture;
+  /** To be awaited between two pieces of work of more than a few ms: he may be playing while this is built. */ rest(): Promise<void>;
 }
 /** Called every frame while he is here. f.beat counts 12 a second: poses change on it ("on twos"), the camera and whatever he stands on move smoothly. */
 export interface PlaceView {

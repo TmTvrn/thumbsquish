@@ -29,10 +29,11 @@ export const rope: Place = {
     },
   },
   camera: { back: 18.5, up: 2.7, high: 0.4, fov: 27, stop: [-9.4, 13.4, 2.4, 7] },
-  build({ root }) {
+  async build({ root, rest }) {
     const K = kit(root);
     ground(K, [[-14, 0.1], ...ledgeLine(level, 'rim').slice(0, 2), [1.5, 0.0], [2.08, -0.1]], -7);
     ground(K, [[5.02, level.UP - 0.1], ...ledgeLine(level, 'top').slice(1), [18, 2.9]], -7);
+    await rest();
     K.slab(
       WALK,
       [
@@ -53,6 +54,7 @@ export const rope: Place = {
         ],
         0.055,
       );
+    await rest();
     K.slab(
       0.24,
       [
@@ -67,6 +69,7 @@ export const rope: Place = {
       { sharp: true },
     );
     K.spikes(2.1, 5.0, -3.7, 0, 9, 1.0);
+    await rest();
     // two horns of something very big carry the wheels
     K.tube(
       MID,
@@ -106,6 +109,7 @@ export const rope: Place = {
       ],
       0.09,
     );
+    await rest();
     // the dish and the stone: one goes up, the other comes down
     const lift = new Group(),
       stone = new Group();
@@ -158,6 +162,7 @@ export const rope: Place = {
         ],
         0.045,
       );
+    await rest();
     // the way on, plants, things behind
     K.slab(
       MID,
@@ -193,6 +198,7 @@ export const rope: Place = {
       K.plant(x, y, z, h, MID, s);
     K.boulder(0.05, -5.2, -1.3, 6, [2, 1.5, 1], 7);
     K.plant(8.6, 0.2, 6.2, 1.6, 0.05, 4);
+    await rest();
     K.slab(
       DARK,
       [
@@ -211,6 +217,7 @@ export const rope: Place = {
       -7,
       -9,
     );
+    await rest();
     K.slab(
       0.3,
       [
@@ -227,7 +234,7 @@ export const rope: Place = {
       -20,
     );
     giant(K, 19, -1, -34, 1.15, 0.32);
-    joinStill(root);
+    await joinStill(root, rest);
     return {
       update(w: World) {
         const d = w.groups.lift?.dy ?? 0;

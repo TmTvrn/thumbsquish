@@ -17,8 +17,8 @@ export const filmed =
   };
 
 /** He stands where the address says, or where he stands in the painting. */
-export function putHim({ w, built }: Game) {
-  const { painting } = built[0].place,
+export function putHim({ w, places }: Game) {
+  const { painting } = places[0],
     [u, y] = options.at ?? painting.at ?? [0, 0];
   Object.assign(w.hero, { u, y: y + 0.05, vx: 0, vy: 0, on: null, mode: 'air' });
   if (!options.at) painting.pose?.(w);
@@ -28,7 +28,7 @@ export function putHim({ w, built }: Game) {
 export function strikePose(game: Game) {
   const run = filmed(game),
     { hero } = game.w,
-    { act } = game.built[0].place.painting;
+    { act } = game.places[0].painting;
   if (!options.hold) return run(0.4);
   if (act !== 'run') {
     hero.act = act;
