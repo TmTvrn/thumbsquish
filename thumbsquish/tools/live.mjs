@@ -1,5 +1,5 @@
 // Runs the page as a visitor would and reports what happens: node tools/live.mjs out-prefix "query" [gpu] [WxH] [touch]
-import { chromium } from "/home/user/bubble-trouble/node_modules/playwright/index.mjs";
+import { chromium } from "../../node_modules/playwright/index.mjs";
 import { pathToFileURL } from "node:url";
 const [out, q = "", gpu, wh = "700x700", touch] = process.argv.slice(2), [width, height] = wh.split("x").map(Number);
 const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", ...(gpu === "gpu" ? ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--enable-features=Vulkan"] : [])];

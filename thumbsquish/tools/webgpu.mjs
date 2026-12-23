@@ -1,6 +1,6 @@
 // Runs the page's real WebGPU path where the browser cannot present a WebGPU canvas (headless software Vulkan): the canvas's
 // texture is swapped for an ordinary one, which is read back. node tools/webgpu.mjs out.png "query" size
-import { chromium } from "/home/user/bubble-trouble/node_modules/playwright/index.mjs";
+import { chromium } from "../../node_modules/playwright/index.mjs";
 import { writeFileSync } from "node:fs";
 const [out, q = "", size = "640"] = process.argv.slice(2), n = +size;
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-webgpu-adapter=swiftshader"] });

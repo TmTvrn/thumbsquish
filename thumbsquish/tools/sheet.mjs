@@ -1,5 +1,5 @@
 // A contact sheet from one page load: node tools/sheet.mjs out.png cols cell '[{"t":0,"label":"x"},...]' "query" [gpu]
-import { chromium } from "/home/user/bubble-trouble/node_modules/playwright/index.mjs";
+import { chromium } from "../../node_modules/playwright/index.mjs";
 import { pathToFileURL } from "node:url";
 import { writeFileSync, mkdtempSync } from "node:fs";
 import { execFileSync } from "node:child_process";

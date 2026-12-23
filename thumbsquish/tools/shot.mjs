@@ -1,5 +1,5 @@
 // node tools/shot.mjs out.png "query" [size] [gpu]
-import { chromium } from "/home/user/bubble-trouble/node_modules/playwright/index.mjs";
+import { chromium } from "../../node_modules/playwright/index.mjs";
 import { pathToFileURL } from "node:url";
 const [out, q = "", size = "640", gpu] = process.argv.slice(2), [w, h = w] = size.split("x").map(Number);
 const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", ...(gpu ? ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--enable-features=Vulkan"] : [])];
