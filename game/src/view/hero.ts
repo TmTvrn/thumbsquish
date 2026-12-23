@@ -21,6 +21,8 @@ import { MODEL, createActor } from '../hero/actor';
 import { createLumps } from '../hero/lumps';
 import { createBulk } from '../hero/bulk.js';
 
+/** From so many pixels to a unit of his model on, he wears his full skin. */
+const CLOSE = 45;
 export async function createHeroView(stage: Stage, w: World) {
   const [geo, prints] = await Promise.all([loadHero(), loadPrints()]),
     mesh = new Mesh(geo, clayMaterial(detail(), prints));
@@ -28,6 +30,11 @@ export async function createHeroView(stage: Stage, w: World) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.layers.enable(SEEN);
   stage.scene.add(mesh);
+  // his skin comes in three weights on the same points (bake/lighten.mjs): the full one close up, a lighter one when its triangles would be smaller than a pixel, and the lightest for his shadow
+  const [FULL, LIGHT_SKIN, SHADE] = geo.userData.looks;
+  let skin = FULL;
+  mesh.onBeforeShadow = () => geo.setDrawRange(SHADE.start, SHADE.count);
+  mesh.onAfterShadow = () => geo.setDrawRange(skin.start, skin.count);
   const actor = createActor(),
     bulk = createBulk(geo),
     lumps = createLumps(stage),
@@ -252,6 +259,8 @@ export async function createHeroView(stage: Stage, w: World) {
           unit = (H / (2 * Math.tan((c.fov * Math.PI) / 360) * far)) * MODEL * size;
         U.near.value = clamp((unit - 20) / 55, 0, 1);
         small = clamp((60 - unit) / 40, 0, 1);
+        skin = unit > (skin === FULL ? CLOSE * 0.9 : CLOSE) ? FULL : LIGHT_SKIN;
+        geo.setDrawRange(skin.start, skin.count);
       }
       const shown = mesh.visible && inPicture(),
         back = shown && !seen;

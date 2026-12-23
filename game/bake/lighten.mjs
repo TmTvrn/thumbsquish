@@ -25,12 +25,15 @@ const WANT = {
   tooth1: 460,
   tongue: 620,
 };
+/** Then the same goes on, for when he is small in the picture and for his shadow: these shares of the triangles, on the same points. */
+const LIGHTER = [0.36, 0.12];
 const P = S.position,
   sub = (a, b) => [P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]],
   cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const N = Float64Array.from(S.normal),
   tris = [],
+  lighter = LIGHTER.map(() => []),
   keep = [];
 
 for (const part of S.parts) {
@@ -148,53 +151,56 @@ for (const part of S.parts) {
     offer = (a, b) => push([cost(a, b), a, b, stamp[a - v0] + stamp[b - v0] * 65536]);
   for (let v = v0; v < v0 + nv; v++) for (const w of ring(v)) offer(v, w);
   const dead = new Uint8Array(nv);
-  while (left > WANT[part.name] && H.length) {
-    const [, a, b, st] = pop();
-    if (dead[a - v0] || dead[b - v0] || st !== stamp[a - v0] + stamp[b - v0] * 65536) continue;
-    const ra = ring(a),
-      rb = ring(b);
-    let common = 0;
-    for (const w of ra) if (rb.has(w)) common++;
-    if (common !== 2 || ra.size > 11) continue; // it must stay one closed skin
-    let bad = false;
-    for (const f of F[a - v0]) {
-      const t = T[f];
-      if (t.includes(b)) continue;
-      const u = t.map((v) => (v === a ? b : v)),
-        n0 = cross(sub(t[1], t[0]), sub(t[2], t[0])),
-        n1 = cross(sub(u[1], u[0]), sub(u[2], u[0])),
-        l1 = Math.hypot(...n1),
-        e = Math.max(
-          dot(sub(u[1], u[0]), sub(u[1], u[0])),
-          dot(sub(u[2], u[0]), sub(u[2], u[0])),
-          dot(sub(u[2], u[1]), sub(u[2], u[1])),
-        );
-      if (dot(n0, n1) < 0.35 * Math.hypot(...n0) * l1 || l1 < 0.14 * e) {
-        bad = true;
-        break;
+  const thinTo = (want) => {
+    while (left > want && H.length) {
+      const [, a, b, st] = pop();
+      if (dead[a - v0] || dead[b - v0] || st !== stamp[a - v0] + stamp[b - v0] * 65536) continue;
+      const ra = ring(a),
+        rb = ring(b);
+      let common = 0;
+      for (const w of ra) if (rb.has(w)) common++;
+      if (common !== 2 || ra.size > 11) continue; // it must stay one closed skin
+      let bad = false;
+      for (const f of F[a - v0]) {
+        const t = T[f];
+        if (t.includes(b)) continue;
+        const u = t.map((v) => (v === a ? b : v)),
+          n0 = cross(sub(t[1], t[0]), sub(t[2], t[0])),
+          n1 = cross(sub(u[1], u[0]), sub(u[2], u[0])),
+          l1 = Math.hypot(...n1),
+          e = Math.max(
+            dot(sub(u[1], u[0]), sub(u[1], u[0])),
+            dot(sub(u[2], u[0]), sub(u[2], u[0])),
+            dot(sub(u[2], u[1]), sub(u[2], u[1])),
+          );
+        if (dot(n0, n1) < 0.35 * Math.hypot(...n0) * l1 || l1 < 0.14 * e) {
+          bad = true;
+          break;
+        }
+      }
+      if (bad) continue;
+      for (const f of [...F[a - v0]]) {
+        const t = T[f];
+        if (t.includes(b)) {
+          alive[f] = 0;
+          left--;
+          for (const v of t) F[v - v0].delete(f);
+        } else {
+          t[t.indexOf(a)] = b;
+          F[b - v0].add(f);
+        }
+      }
+      for (let k = 0; k < 10; k++) Q[b - v0][k] += Q[a - v0][k];
+      dead[a - v0] = 1;
+      for (let k = 0; k < 3; k++) N[b * 3 + k] += 0.8 * N[a * 3 + k]; // it speaks for the skin it swallowed
+      stamp[b - v0]++;
+      for (const w of ring(b)) {
+        offer(b, w);
+        offer(w, b);
       }
     }
-    if (bad) continue;
-    for (const f of [...F[a - v0]]) {
-      const t = T[f];
-      if (t.includes(b)) {
-        alive[f] = 0;
-        left--;
-        for (const v of t) F[v - v0].delete(f);
-      } else {
-        t[t.indexOf(a)] = b;
-        F[b - v0].add(f);
-      }
-    }
-    for (let k = 0; k < 10; k++) Q[b - v0][k] += Q[a - v0][k];
-    dead[a - v0] = 1;
-    for (let k = 0; k < 3; k++) N[b * 3 + k] += 0.8 * N[a * 3 + k]; // it speaks for the skin it swallowed
-    stamp[b - v0]++;
-    for (const w of ring(b)) {
-      offer(b, w);
-      offer(w, b);
-    }
-  }
+  };
+  thinTo(WANT[part.name]);
   const map = new Map(),
     start = keep.length;
   T.forEach((t, f) => {
@@ -210,6 +216,12 @@ for (const part of S.parts) {
   part.start = start;
   part.count = keep.length - start;
   log(part.name, T.length, '->', left, 'triangles', part.count, 'points');
+  const spoken = N.slice(v0 * 3, (v0 + nv) * 3); // the points face as they do with all the triangles
+  LIGHTER.forEach((share, i) => {
+    thinTo(Math.max(60, WANT[part.name] * share));
+    T.forEach((t, f) => alive[f] && lighter[i].push(...t.map((v) => map.get(v))));
+  });
+  N.set(spoken, v0 * 3);
 }
 
 // ---------------------------------------------------------------- pack: byte planes, each point told as its difference from the last one
@@ -267,10 +279,36 @@ const m = tris.length,
     ix[m + i] = d >> 8;
   }
 }
-const z = deflateRawSync(Buffer.concat([...planes, ix]), { level: 9 });
+/** The lighter ones: sorted by their first corner, each corner told as its difference from the one before. */
+const lists = lighter.map((l) => {
+  const t = Array.from({ length: l.length / 3 }, (_, i) => {
+      const [a, b, c] = l.slice(i * 3, i * 3 + 3);
+      return a < b && a < c ? [a, b, c] : b < c ? [b, c, a] : [c, a, b];
+    }).sort((x, y) => x[0] - y[0] || x[1] - y[1]),
+    out = new Uint8Array(l.length * 2);
+  let p = 0;
+  t.flat().forEach((v, i) => {
+    const d = ((v - p) << 16) >> 16,
+      e = ((d << 1) ^ (d >> 31)) & 0xffff;
+    p = v;
+    out[i] = e & 255;
+    out[l.length + i] = e >> 8;
+  });
+  return out;
+});
+const z = deflateRawSync(Buffer.concat([...planes, ix, ...lists]), { level: 9 });
 writeFileSync(new URL('../src/hero/hero.bin', import.meta.url), z);
 writeFileSync(
   new URL('../src/hero/hero.json', import.meta.url),
-  JSON.stringify({ nv: n, nt: m / 3, lo: LO, sc: SC, planes: planes.length }),
+  JSON.stringify({
+    nv: n,
+    nt: m / 3,
+    lighter: lighter.map((l) => l.length / 3),
+    lo: LO,
+    sc: SC,
+    planes: planes.length,
+  }),
 );
-log(`${n} points, ${m / 3} triangles, ${(z.length / 1024).toFixed(0)} KB`);
+log(
+  `${n} points, ${m / 3} triangles (lighter: ${lighter.map((l) => l.length / 3)}), ${(z.length / 1024).toFixed(0)} KB`,
+);

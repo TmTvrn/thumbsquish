@@ -4,6 +4,8 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicNodeMaterial, Pl
 import * as TSL from 'three/tsl';
 import { join, lump } from '../sculpt';
 import { look } from '../matter';
+import { softFractal, softNoise } from '../noise';
+import { slowPicture } from '../slow';
 import { picture } from '../tex';
 import { NOW, hump, rgb } from './kit';
 import { MOON } from './water';
@@ -16,8 +18,6 @@ const {
   fract,
   length,
   mix,
-  mx_fractal_noise_float,
-  mx_noise_float,
   normalView,
   normalWorld,
   normalize,
@@ -26,6 +26,7 @@ const {
   positionWorld,
   pow,
   screenCoordinate,
+  screenUV,
   sin,
   smoothstep,
   texture,
@@ -36,25 +37,28 @@ const {
   vec4,
 } = TSL as any;
 export const NIGHT = '#1b263b';
-export async function sky() {
+/** The stretch of the night that can be seen: its left edge, its top, how wide and high, in units. */
+const SHEET = { x: -120, top: 60, w: 256, h: 68 };
+/** The clouds go by at less than a pixel a second: so often are they painted anew. */
+const SKY_OFTEN = 2;
+export async function sky(renderer) {
   const root = new Group(),
-    pic = await picture('sky-shore'),
     P = positionWorld,
+    pic = await picture('sky-shore'),
     g = new PlaneGeometry(420, 150, 1, 1);
   g.translate(4.7, 60, -152);
-  const m = new MeshBasicNodeMaterial();
-  m.fog = false;
-  m.depthWrite = false;
-  const v = clamp(P.y.add(8).div(92), 0.004, 0.996),
-    t = texture(pic, vec2(P.x.div(250).add(0.42).add(NOW.t.mul(0.00035)), v)).rgb,
+  // all of it is slow and far out of focus: painted into a small picture now and then, and only looked up on the screen
+  const there = screenUV.mul(vec2(SHEET.w, -SHEET.h)).add(vec2(SHEET.x, SHEET.top)),
+    v = clamp(there.y.add(8).div(92), 0.004, 0.996),
+    t = texture(pic, vec2(there.x.div(250).add(0.42).add(NOW.t.mul(0.00035)), v)).rgb,
     lum = dot(t, vec3(0.25, 0.5, 0.25)),
-    high = clamp(P.y.div(62), 0, 1),
+    high = clamp(there.y.div(62), 0, 1),
     base = mix(rgb('#1d2940'), rgb('#080e1c'), smoothstep(0, 0.95, high)),
     veil = lum
       .sub(mix(float(0.04), float(0.004), smoothstep(0.05, 0.7, high)))
       .max(0)
       .toVar();
-  const q = vec2(P.x.sub(MOON[0]), P.y.sub(MOON[1])),
+  const q = vec2(there.x.sub(MOON[0]), there.y.sub(MOON[1])),
     d = length(q).div(6),
     sea = hump('moss', q.div(17).add(0.31))
       .mul(0.5)
@@ -63,28 +67,30 @@ export async function sky() {
     halo = exp(d.mul(d).mul(-0.32))
       .mul(0.03)
       .add(exp(d.mul(-0.62)).mul(0.035)); // pale and dim: he is what shines here
-  const cl = mx_fractal_noise_float(vec3(P.x.div(19).add(NOW.t.mul(0.004)), P.y.div(6.5), 3.1), 5, 2.1, 0.55).toVar(),
+  const cl = softFractal(vec3(there.x.div(19).add(NOW.t.mul(0.004)), there.y.div(6.5), 3.1), 5, 2.1, 0.55).toVar(),
     near = exp(vec2(q.x.div(34), q.y.div(17)).length().pow(2).negate()),
     cloud = smoothstep(0.02, 0.38, cl).mul(near).toVar(); // ragged ones that the moon lights from behind
-  const grain = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5))
-    .sub(0.5)
-    .mul(0.0022);
-  m.colorNode = base
-    .add(vec3(0.6, 0.86, 1.35).mul(veil.mul(1.35)))
-    .add(
-      rgb('#8fa6d2').mul(
-        disc
-          .mul(smoothstep(1.3, -1.1, q.y.div(6)).mul(0.75).add(0.3))
-          .mul(smoothstep(0.3, 0.62, sea).mul(0.2).add(0.04))
-          .mul(float(1).sub(veil.mul(6)).max(0.4))
-          .mul(cloud.mul(0.35).oneMinus())
-          .add(halo)
-          .add(cloud.mul(exp(d.mul(-0.4)).mul(0.11).add(0.055))),
-      ),
-    )
-    .add(grain);
+  const night = base.add(vec3(0.6, 0.86, 1.35).mul(veil.mul(1.35))).add(
+    rgb('#8fa6d2').mul(
+      disc
+        .mul(smoothstep(1.3, -1.1, q.y.div(6)).mul(0.75).add(0.3))
+        .mul(smoothstep(0.3, 0.62, sea).mul(0.2).add(0.04))
+        .mul(float(1).sub(veil.mul(6)).max(0.4))
+        .mul(cloud.mul(0.35).oneMinus())
+        .add(halo)
+        .add(cloud.mul(exp(d.mul(-0.4)).mul(0.11).add(0.055))),
+    ),
+  );
+  const film = slowPicture(renderer, vec4(night, 1), 1024, 272, SKY_OFTEN),
+    m = new MeshBasicNodeMaterial(),
+    grain = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5))
+      .sub(0.5)
+      .mul(0.0022);
+  m.fog = false;
+  m.depthWrite = false;
+  m.colorNode = texture(film.texture, P.xy.sub(vec2(SHEET.x, SHEET.top)).div(vec2(SHEET.w, -SHEET.h))).rgb.add(grain);
   const s = new Mesh(g, m);
-  s.renderOrder = -5;
+  s.renderOrder = 50; // after everything solid: only what nothing else has covered is painted
   s.frustumCulled = false;
   root.add(s);
   // far hills: round backs out of the water, cold light along the top
@@ -148,7 +154,7 @@ export async function sky() {
   mm.depthWrite = false;
   const f = attribute('fade', 'vec2'),
     n = varying(
-      mx_noise_float(vec3(positionLocal.x.mul(0.11).add(NOW.t.mul(0.05)), positionLocal.y.mul(0.35), positionLocal.z))
+      softNoise(vec3(positionLocal.x.mul(0.11).add(NOW.t.mul(0.05)), positionLocal.y.mul(0.35), positionLocal.z))
         .mul(0.5)
         .add(0.55),
     ),
@@ -163,5 +169,6 @@ export async function sky() {
   mist.renderOrder = 2;
   mist.frustumCulled = false;
   root.add(mist);
-  return { root };
+  film.keep(0);
+  return { root, keep: film.keep };
 }

@@ -39,6 +39,8 @@ node tools/look.mjs canyon shots/canyon/a.png
 
 writes `a.png` (the painting's own camera) and `a-vs.jpg`: the painting above, ours below. Read its header: `--crop` shows both close up, `--at x,y --keys "r1 !"` plays with the game's own camera, `--cost` counts. About 20 s a picture; only two run at once on this machine, so a call may wait. Keep every command under two minutes. Put your pictures in `shots/<your place>/`.
 
+What a picture costs, in numbers that hold on any machine (draws, triangles, memory, shaders): `node tools/cost.mjs canyon --by`.
+
 Work in this order: big shapes and light first, then materials, then small things, then movement. Compare at full picture size *and* close up, every round. Judge it like a hard art director: what is the first thing that gives ours away? Fix that, look again. Don't stop at "close". Then play through your place with keys and look at pictures from both ends of it: the painting shows only part of it, and the rest must be as good.
 
 ## Report

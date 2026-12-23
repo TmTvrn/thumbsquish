@@ -35,6 +35,7 @@ import { place } from '../geom';
 import { loadPrints } from '../view/clay';
 import { LIGHT } from '../view/stage';
 import type { Area, Look } from './area';
+import { createPace } from './pace';
 const {
   Fn,
   If,
@@ -46,7 +47,6 @@ const {
   max,
   min,
   mix,
-  mx_noise_float,
   normalize,
   perspectiveDepthToViewZ,
   positionLocal,
@@ -67,6 +67,9 @@ export const STEPS = [
   { scale: 0.7, shadow: 1024, soft: 10 },
   { scale: 0.52, shadow: 768, soft: 0 },
 ];
+
+/** More pixels than this (2560 x 1440) nobody can tell from fewer in a picture this soft, but the card has to paint them all. */
+const MOST_PIXELS = 2560 * 1440;
 
 export async function createWorldStage(canvas: HTMLCanvasElement) {
   const Q = new URLSearchParams(location.search),
@@ -93,11 +96,13 @@ export async function createWorldStage(canvas: HTMLCanvasElement) {
   sun.shadow.radius = 3;
   // ---- finishing: far and near things go soft by how far they really are; bright things glow; darker corners, a little grain
   const rt = (o = {}) => new RenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false, ...o }),
-    film = rt({ samples: 4, depthBuffer: true }),
+    /** Three small floats in 32 bits, half the room of the usual four: this picture, four samples a pixel, is the biggest thing the card carries. Still called RGBA, or three leaves out the alpha that moss and rays are blended by. Some phones can only paint into the bigger kind. */
+    light3 = renderer.backend.gl.getExtension('EXT_color_buffer_float') ? { internalFormat: 'R11F_G11F_B10F' } : {},
+    film = rt({ samples: 4, depthBuffer: true, ...light3 }),
     half = rt(),
     soft = rt(),
-    b0 = rt(),
-    b1 = rt();
+    b0 = rt(light3),
+    b1 = rt(light3);
   film.depthTexture = new DepthTexture(4, 4, UnsignedIntType);
   const U = {
     near: uniform(new Vector2(0, 1)),
@@ -234,7 +239,7 @@ export async function createWorldStage(canvas: HTMLCanvasElement) {
     };
   const fit = () => {
     const s = STEPS[level],
-      k = dpr * s.scale;
+      k = Math.min(dpr, Math.sqrt(MOST_PIXELS / (W * Hh))) * s.scale;
     renderer.setPixelRatio(k);
     renderer.setSize(W, Hh, false);
     const w = Math.max(2, Math.floor(W * k)),
@@ -252,51 +257,23 @@ export async function createWorldStage(canvas: HTMLCanvasElement) {
       sun.shadow.map = null;
     }
   };
-  // the picture follows the machine: two slow stretches and it steps down, a long good run and it tries again
-  let last = 0,
-    acc = 0,
-    n = 0,
-    bad = 0,
-    good = 0,
-    rest = 4;
-  const govern = () => {
+  const pace = createPace(STEPS.length, (step) => {
+    level = step;
+    fit();
+  });
+  let then = 0;
+  /** Tells the pace how long the last picture took, if that says anything about the machine. */
+  const measure = () => {
     const now = performance.now(),
-      dt = last ? (now - last) / 1000 : 0;
-    last = now;
-    if (forced || Q.has('still') || document.hidden || dt <= 0 || dt > 0.4) {
-      acc = n = 0;
-      return;
-    }
-    if (rest > 0) {
-      rest -= dt;
-      return;
-    }
-    acc += dt;
-    n++;
-    if (acc < 2.5) return;
-    const mean = acc / n;
-    acc = n = 0;
-    if (mean > 1 / 46) {
-      good = 0;
-      if (++bad >= 2 && level < STEPS.length - 1) {
-        level++;
-        bad = 0;
-        rest = 1.5;
-        fit();
-      }
-    } else {
-      bad = 0;
-      if (mean < 1 / 57 && ++good > 8 && level > 0) {
-        level--;
-        good = 0;
-        rest = 1.5;
-        fit();
-      }
-    }
+      dt = then ? (now - then) / 1000 : 0;
+    then = now;
+    if (forced || Q.has('still')) return;
+    if (document.hidden || dt <= 0 || dt > 1.5) pace.skip();
+    else pace.took(dt);
   };
   renderer.render = (s, c) => {
     if (s !== scene || c !== camera) return raw(s, c);
-    govern();
+    measure();
     renderer.info.reset();
     U.cam.value.set(camera.near, camera.far);
     renderer.setRenderTarget(film);

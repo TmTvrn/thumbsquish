@@ -8,6 +8,7 @@ import * as TSL from 'three/tsl';
 import { dice, fbm, noise } from '../sculpt';
 import { MEAN, LAYERS } from '../tex';
 import { tri } from '../matter';
+import { softNoise } from '../noise';
 import { FACE, at, folds, holes, ochre, oxblood } from './draw';
 import { floors, out } from './level';
 import { U, beam, coolOn, glare, haze, hot, sunOn } from './light';
@@ -32,7 +33,6 @@ const {
   vec2,
   vec3,
   vec4,
-  mx_noise_float,
 } = TSL as any;
 const clamp1 = (o) => Math.min(0.1, Math.max(-0.06, o - 0.02)),
   mixn = (a, b, t) => a + (b - a) * t,
@@ -586,7 +586,7 @@ export function clay(inside = false) {
       ).negate(),
     )
       .mul(
-        smoothstep(-0.5, 0.3, mx_noise_float(p.mul(2.3)))
+        smoothstep(-0.5, 0.3, softNoise(p.mul(2.3)))
           .mul(0.7)
           .add(0.3),
       )
@@ -669,7 +669,7 @@ export function clay(inside = false) {
       .mul(smoothstep(0.45, 0.9, normalWorld.y))
       .mul(smoothstep(0.2, 0.55, fine.a).mul(0.8).add(0.35))
       .mul(isO.select(1, floor)),
-    film = smoothstep(-0.25, 0.3, mx_noise_float(vec3(p.x.mul(1.5), 0, p.z.mul(3.4))).add(fine.a.sub(0.5).mul(1.6))),
+    film = smoothstep(-0.25, 0.3, softNoise(vec3(p.x.mul(1.5), 0, p.z.mul(3.4))).add(fine.a.sub(0.5).mul(1.6))),
     ledge = glare(p)
       .mul(vec3(2.6, 5.6, 12))
       .mul(film)
