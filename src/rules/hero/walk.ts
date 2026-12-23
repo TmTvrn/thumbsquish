@@ -82,7 +82,7 @@ function across(w: World, m: Mind, du: number, { half, height, low, steer, dt }:
     }
     du = Math.abs(edge) <= Math.abs(du) + 0.02 / walkR(s, h.y) ? edge : 0;
     if (Math.sign(h.vx) === side) h.vx = 0;
-    if (steer === side && top > h.y + 0.4 && clayOf(w, hit.b) !== 'glazed') h.wall = side;
+    if (steer === side && top > h.y + 0.4 && clayOf(w, hit.b) !== 'glazed' && !hit.b.end) h.wall = side;
   }
   if (!blockAt(w, h.shell, h.u + du, h.y, half - 0.01, height)) h.u += du;
 }

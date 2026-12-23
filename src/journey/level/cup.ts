@@ -15,11 +15,12 @@ export function biggestChunk(
     if (l.shell === shell && (l.state === 'stuck' || l.state === 'fly') && (!b || (l.n ?? 1) > (b.n ?? 1))) b = l;
   return b && { x: b.u, y: b.y, r: 0.24 * (b.n ?? 1) ** 0.36, n: b.n ?? 1, on: b.on };
 }
-/** Into the cup from above, all of him that he has with him; what still lies about there comes after him. A jump, and he is out again: it stays lit. */
+/** Into the cup from above, all of him that he has with him; what still lies about comes after him (not what is 'taken'). Once he has sunk in, a jump or a fresh push to a side gets him out again: it stays lit. */
 export function settle(w: World, dt: number, cup: { shell: string; u: number; y: number; r: number; rim: number }) {
   const h = w.hero,
     m = mindOf(w),
-    d = h.u - cup.u;
+    d = h.u - cup.u,
+    push = Math.abs(m.prev.x) > 0.4 ? Math.sign(m.prev.x) : 0;
   if (h.shell !== cup.shell) return;
   if (h.act === 'home') {
     w.flags.home = Math.min(1, homeOf(w) + dt * 1.1);
@@ -37,7 +38,9 @@ export function settle(w: World, dt: number, cup: { shell: string; u: number; y:
         w.events.push({ type: 'absorb', shell: h.shell, u: h.u, y: h.y, n: h.size, id: String(l.id) });
       }
     w.chunks = w.chunks.filter((l) => l.n !== 0);
-    if (homeOf(w) >= 1 && m.prev.jump) {
+    const isFresh = push !== 0 && push !== w.flags.push; // not the way he was already holding
+    w.flags.push = push;
+    if (homeOf(w) >= 1 && (m.prev.jump || isFresh)) {
       h.act = null;
       setMode(h, 'air');
       h.y = cup.rim;
@@ -59,13 +62,14 @@ export function settle(w: World, dt: number, cup: { shell: string; u: number; y:
     h.mode !== 'held'
   ) {
     h.act = 'home';
+    w.flags.push = push;
     h.mode = 'held';
     h.modeT = 0;
     h.on = null;
     h.wind = 0;
     h.aim = null;
     w.flags.home = Math.max(0.01, homeOf(w));
-    if (w.chunks.length) {
+    if (w.chunks.some((l) => l.state === 'stuck' || l.state === 'fly')) {
       whistle(w, m);
       h.mode = 'held';
     }
