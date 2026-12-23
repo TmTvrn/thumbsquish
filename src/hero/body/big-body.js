@@ -18,7 +18,8 @@ const cl = (x, a, b) => Math.min(b, Math.max(a, x)),
     return t * t * (3 - 2 * t);
   },
   TAU = Math.PI * 2,
-  near = (a) => a - TAU * Math.round(a / TAU);
+  near = (a) => a - TAU * Math.round(a / TAU),
+  mix = (a, b, t) => a + (b - a) * t;
 const ROOTS = [ARMS[0].root, ARMS[1].root, TAIL.root, ...EYES.map((e) => e.root)];
 /** How far his old body reaches from its middle in each direction, seen from any side. */
 export function outline(geo) {
@@ -55,7 +56,10 @@ export function createBulk(geo) {
     goal = 0,
     amount = 0,
     thick = 1,
-    low = 1; // low: how flat he is pressed
+    low = 1, // low: how flat he is pressed
+    over = 0, // how much he is going over himself on the ground, and which way
+    way = 1,
+    pan = 0; // pressed so flat that he is one wide cake, face and all
   const mean = rest.reduce((a, c) => a + c, 0) / RN;
   /** Clay reaching for clay: towards `at()` till that is further than `far` from the skin, or for `hold` seconds; then it springs back. */
   const reach = (at, fat, far, hold) => {
@@ -82,6 +86,9 @@ export function createBulk(geo) {
       low += (q - low) * (1 - Math.exp(-26 * dt));
       b.size(R, low);
       amount = st(0, 0.2, how.k);
+      const rolls = !how.calm && how.on && how.k > 0.25 && Math.abs(how.vx) > 0.5;
+      over += ((rolls ? 1 : 0) - over) * (1 - Math.exp(-14 * dt));
+      if (rolls) way = Math.sign(how.vx);
       const now = { x: how.x, y: how.y, vx: how.vx, vy: how.vy, on: how.on },
         cut = !was || Math.hypot(was.x - now.x, was.y - now.y) > 1.2;
       if (!amount) {
@@ -95,13 +102,15 @@ export function createBulk(geo) {
         goal = b.angle;
       }
       const speed = Math.abs(how.vx),
-        roll = !how.calm && speed > 0.5,
+        roll = !how.calm && how.on && speed > 0.5,
         A = b.angle; // over himself he goes, in heaves: slow while he is heaped up, quick when he tips. Stopping, he settles the right way up: back if he has only leaned, on over if he is past the top
       if (roll) goal = null;
       else if (goal === null) goal = TAU * Math.round((A - cl(how.vx, -1, 1) * 0.35) / TAU);
       const turn = roll
         ? (-how.vx / (R * 1.12)) * (0.86 + 0.3 * Math.sin(A * 2 + 0.6))
-        : cl((goal - A) * 6.5, -7.5, 7.5);
+        : how.skid
+          ? cl((goal - A) * 18, -20, 20) // braking, he throws himself the right way up at once
+          : cl((goal - A) * 6.5, -7.5, 7.5);
       b.run(cut ? 0.12 : dt, was, now, {
         ...how.around,
         top: low < 0.97 ? how.y + 2 * R * low : undefined,
@@ -111,8 +120,9 @@ export function createBulk(geo) {
       if (cut) for (let i = 0; i < 8; i++) b.run(0.1, now, now, { ...how.around, worn: true, turn: 0 });
       was = now;
     },
-    /** Writes it all down for the shader. x, y: where the drawing stands; M: one of his units; ground: height of the floor below his feet, in his units, or -99. */
-    draw(dt, x, y, M, ground, slope) {
+    /** Writes it all down for the shader. x, y: where the drawing stands; M: one of his units; ground: height of the floor below his feet, in his units, or -99.
+     *  as: what the pose asks of the whole of him: { stretch: this much taller and as much thinner; tip: > 0 the top is the wide end; shear: the top goes this far to the right }. */
+    draw(dt, x, y, M, ground, slope, as) {
       if (!amount) {
         frame[7] = 0;
         return;
@@ -124,13 +134,19 @@ export function createBulk(geo) {
         xx = 0,
         yy = 0;
       const cx = (b.cx - x) / M,
-        cy = (b.cy - y) / M;
+        cy = (b.cy - y) / M,
+        sy = as?.stretch ?? 1,
+        tip = as?.tip ?? 0,
+        shear = as?.shear ?? 0,
+        half = R / M,
+        thin = 1 / Math.sqrt(sy);
       for (let i = 0; i < RN; i++) {
         const p = (i / RN) * TAU,
           u = Math.cos(p) * rest[i],
           v = Math.sin(p) * rest[i],
-          X = (b.X[i] - x) / M - cx,
-          Y = (b.Y[i] - y) / M - cy;
+          Y0 = (b.Y[i] - y) / M - cy,
+          Y = Y0 * sy,
+          X = ((b.X[i] - x) / M - cx) * thin * (1 + tip * cl(Y0 / half, -1, 1)) + shear * (Y0 + half);
         ring[i * 4] = X;
         ring[i * 4 + 1] = Y;
         a += X * u;
@@ -140,8 +156,23 @@ export function createBulk(geo) {
         xx += u * u;
         yy += v * v;
       }
-      thick = ((R / M / mean) * 1.02) / Math.sqrt(low);
-      frame.set([a / xx, bb / yy, c / xx, d / yy, cx, cy, thick, amount, ground, slope, 0, 0]);
+      const s = (half / mean) * 1.02,
+        tall = s * Math.max(low, 0.34) * 1.3,
+        wide = s * Math.sqrt(s / tall); // as much clay as ever
+      pan = st(0.75, 0.45, low);
+      thick = mix((s / Math.sqrt(low)) * thin, wide, pan);
+      const floor = ground > -90 ? ground : cy - half;
+      frame[0] = mix(a / xx, wide / 0.7, pan);
+      frame[1] = mix(bb / yy, 0, pan);
+      frame[2] = mix(c / xx, 0, pan);
+      frame[3] = mix(d / yy, tall / 0.7, pan);
+      frame[4] = cx;
+      frame[5] = mix(cy, floor + MID[1] * tall, pan);
+      frame[6] = thick;
+      frame[7] = amount;
+      frame[8] = ground;
+      frame[9] = slope;
+      frame[10] = pan;
       for (let k = 0; k < LIMBN; k++) {
         // where each of them comes out of him now, how it is turned, how much of it is out
         const p = onBody(ROOTS[k]).p,
@@ -152,18 +183,47 @@ export function createBulk(geo) {
           stalk = k > 2,
           lean = near(out - Math.atan2(v, u)),
           up = Math.sin(out);
-        const free = stalk ? st(-0.8, -0.15, up) : st(-1.0, -0.3, up),
-          size = stalk ? 0.25 + 0.75 * free : 1.22 * (0.4 + 0.6 * free),
-          turned = stalk ? lean - cl(lean, -1.15, 1.15) * 0.78 : lean * (1 - 0.25 * (1 - free)),
-          inn = 1 - 0.3 * (1 - free),
+        let free = stalk ? st(-0.8, -0.15, up) : st(-1.0, -0.3, up);
+        free = mix(free, 1, pan); // flat out, nothing is under him
+        let size = stalk ? 0.25 + 0.75 * free : 1.22 * (0.4 + 0.6 * free),
+          turned = (stalk ? lean - cl(lean, -1.15, 1.15) * 0.78 : lean * (1 - 0.25 * (1 - free))) * (1 - pan);
+        const inn = 1 - 0.3 * (1 - free),
           o = k * 8; // his eyes always try to look up; whatever goes under him is swallowed, and pops out again on the other side
+        let X = cx + (w[0] - cx) * inn,
+          Y = cy + (w[1] - cy) * inn,
+          Z = w[2] * (0.75 + 0.25 * free);
+        if (over > 0.01 && k !== 2) {
+          // going over: two eyes stay on top, leaning the way he goes, the third comes round and pops out from under him; one hand grabs the ground ahead, the other hangs behind
+          const eye = k - 3,
+            leading = stalk ? (way > 0 ? 2 : 0) : way > 0 ? 1 : 0,
+            front = stalk ? eye === leading : k === leading;
+          if (stalk && eye !== leading && eye !== 1) {
+            const under = st(0.2, -0.6, up);
+            size = mix(size, 1.05, over);
+            Z += over * (0.5 + 1.1 * under);
+            X += (w[0] - X) * over * under;
+            Y += (w[1] - Y) * over * under;
+          } else {
+            const at = stalk ? Math.PI / 2 - way * (front ? 1.05 : 0.25) : Math.PI / 2 - way * (front ? 2.05 : -1.85),
+              aim = stalk ? Math.PI / 2 - way * (front ? 0.8 : 0.2) : Math.atan2(v, u),
+              f = ((((at - b.angle) / TAU) % 1) + 1) % 1,
+              n = Math.floor(f * RN) % RN,
+              m = (n + 1) % RN,
+              t = f * RN - Math.floor(f * RN),
+              far = stalk ? 0.93 : 0.88;
+            size = mix(size, stalk ? 1 : 1.22, over);
+            turned += near(near(aim - Math.atan2(v, u)) - turned) * over;
+            X += (cx + mix(ring[n * 4], ring[m * 4], t) * far - X) * over;
+            Y += (cy + mix(ring[n * 4 + 1], ring[m * 4 + 1], t) * far - Y) * over;
+          }
+        }
         limbs[o] = p[0];
         limbs[o + 1] = p[1];
         limbs[o + 2] = p[2];
         limbs[o + 3] = size * Math.cos(turned);
-        limbs[o + 4] = cx + (w[0] - cx) * inn;
-        limbs[o + 5] = cy + (w[1] - cy) * inn;
-        limbs[o + 6] = w[2] * (0.75 + 0.25 * free);
+        limbs[o + 4] = X;
+        limbs[o + 5] = Y;
+        limbs[o + 6] = Z;
         limbs[o + 7] = size * Math.sin(turned);
       }
       lobeS.fill(0);
@@ -228,7 +288,7 @@ export function createBulk(geo) {
       s = d / mixd(2),
       g = Math.min(1, s),
       k = g * (0.7 + 0.3 * g * g),
-      e = st(0.2, 0.85, s);
+      e = st(0.2, 0.85, s) * (1 - pan);
     const X = mixd(0) * k,
       Y = mixd(1) * k;
     out[0] = frame[4] + (frame[0] * x + frame[1] * y) * 0.7 * (1 - e) + X * e;

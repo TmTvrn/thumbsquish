@@ -49,6 +49,10 @@ export const newState = () => ({
   bulk: 0,
   /** How flat the pose wants him; for hero/body/big-body.js, which does the squashing of a big one. */
   press: 1,
+  /** More that only a big one is asked: this much taller in the air; > 0 the top is the wide end; the top flung this far to the right. */
+  stretch: 1,
+  tip: 0,
+  shear: 0,
 
   // ---- what he is doing, and for how long
   mode: '',
