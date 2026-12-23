@@ -40,7 +40,7 @@ const CONTROLS: Record<Device, [string, string][]> = {
 };
 /** The way in for a finger: a small dark lump with two strokes pressed in, like the marks of input/touch.ts. */
 const MARK =
-  '<svg viewBox="-60 -60 120 120" width="100%" height="100%" aria-hidden="true"><path d="M-49-11C-45-34-25-51-3-50C22-51 44-42 50-19C56 1 51 25 35 39C17 53-9 52-28 46C-47 39-54 11-49-11Z" fill="#4a2e23" stroke="#c98d6c" stroke-opacity=".4" stroke-width="3"/><g stroke-linecap="round" stroke-width="12"><path d="M-12-18V18M17-18V18" stroke="#b77b5d" stroke-opacity=".6" transform="translate(1.5 2.5)"/><path d="M-12-18V18M17-18V18" stroke="#1c100e"/></g></svg>';
+  '<svg viewBox="-60 -60 120 120" width="100%" height="100%" aria-hidden="true"><path d="M-49-11C-45-34-25-51-3-50C22-51 44-42 50-19C56 1 51 25 35 39C17 53-9 52-28 46C-47 39-54 11-49-11Z" fill="#4a2e23" stroke="#f3dcc0" stroke-opacity=".8" stroke-width="3"/><g stroke-linecap="round" stroke-width="12"><path d="M-12-18V18M17-18V18" stroke="#1c100e" transform="translate(1.5 2.5)"/><path d="M-12-18V18M17-18V18" stroke="#f3dcc0"/></g></svg>';
 
 export interface PauseActions {
   device(): Device;

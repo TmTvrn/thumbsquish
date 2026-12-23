@@ -14,7 +14,7 @@
   /* the sign of life at a slow door moves by itself, even while the work holds everything else up */
   #busy { position: fixed; right: 26px; bottom: 26px; width: 26px; height: 24px; border-radius: 48% 52% 55% 45%; background: #a06b50; pointer-events: none; animation: breathe 1s steps(6) .25s infinite alternate both; }
   @keyframes breathe { from { transform: scale(.55) rotate(-30deg); opacity: 0; } to { transform: scale(1.15) rotate(50deg); opacity: 1; } }
-  #mark { position: fixed; z-index: 6; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px; padding: 0; border: 0; background: none; opacity: .75; touch-action: manipulation; }
+  #mark { position: fixed; z-index: 6; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px; padding: 0; border: 0; background: none; opacity: .8; touch-action: manipulation; }
   #veil { position: fixed; inset: 0; z-index: 10; display: flex; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 10px; background: #120b09a6; color: #fff3df; font: 16px/1.35 system-ui, sans-serif; }
   .panel { box-sizing: border-box; margin: auto; width: 100%; max-width: 21rem; padding: 14px 18px; background: #3a251d; border-radius: 26px 20px 28px 18px; box-shadow: 0 8px 30px #000a, inset 0 2px 0 #c98d6c33; }
   .panel h1, .panel h2 { margin: 0 0 8px; font-size: 20px; }

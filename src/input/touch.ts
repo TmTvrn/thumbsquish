@@ -1,7 +1,7 @@
 /**
  * Two thumbs. Left half: a stick that appears wherever the thumb comes down (down = press, up = aim up and enter holes, down and sideways = both).
  * Right half: jump anywhere; the throw chunk sits up and to the left of where the thumb rests (tap: throw, hold: wind up), and above it the open mouth (call it home, eat).
- * They look like soft chunks of dark clay with a mark pressed in. On a touch screen they are there from the start, faint until used.
+ * They look like soft chunks of dark clay with a pale rim and a mark in pale clay, so that they stand out from brown, grey and night alike. On a touch screen they are there from the start.
  */
 import { clamp } from '../core/math';
 
@@ -56,7 +56,7 @@ export const roleAt = (
 };
 
 const LUMP = (d: string, mark: string) =>
-  `<svg viewBox="-60 -60 120 120" width="100%" height="100%" style="display:block;overflow:visible"><defs><radialGradient id="g" cx=".34" cy=".26" r=".85"><stop offset="0" stop-color="#a06b50"/><stop offset=".3" stop-color="#6b4433"/><stop offset=".75" stop-color="#3f261e"/><stop offset="1" stop-color="#23130f"/></radialGradient><filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#080508" flood-opacity=".6"/></filter></defs><path d="${d}" fill="url(#g)" filter="url(#s)"/><path d="${d}" fill="none" stroke="#c98d6c" stroke-opacity=".22" stroke-width="2" transform="translate(-1 -1.5) scale(.95)"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#b77b5d" stroke-opacity=".45" stroke-width="8" transform="translate(1.2 2)">${mark}</g><g stroke="#1c100e" stroke-width="8">${mark}</g></g></svg>`;
+  `<svg viewBox="-60 -60 120 120" width="100%" height="100%" style="display:block;overflow:visible"><defs><radialGradient id="g" cx=".34" cy=".26" r=".85"><stop offset="0" stop-color="#a06b50"/><stop offset=".3" stop-color="#6b4433"/><stop offset=".75" stop-color="#3f261e"/><stop offset="1" stop-color="#23130f"/></radialGradient><filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#080508" flood-opacity=".6"/></filter></defs><path d="${d}" fill="url(#g)" style="fill-opacity:var(--full,1)" filter="url(#s)"/><path d="${d}" fill="none" stroke="#f3dcc0" stroke-opacity=".8" stroke-width="3"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#1c100e" stroke-width="9" transform="translate(1.2 2.5)">${mark}</g><g stroke="#f3dcc0" stroke-width="8">${mark}</g></g></svg>`;
 const BLOB = [
   'M-51 9C-58-12-47-38-24-48C-8-56 14-50 30-44C49-36 57-14 52 8C49 27 38 45 16 49C-2 54-20 53-35 41C-45 33-48 22-51 9Z',
   'M-52-2C-52-24-42-42-20-49C2-55 21-54 37-39C51-27 55-9 51 13C48 32 32 48 9 50C-14 53-33 49-44 32C-51 21-52 10-52-2Z',
@@ -111,18 +111,20 @@ export function createTouch(target: Window, used: () => void) {
       x = s ? cx : L.rest.x,
       y = s ? cy : L.rest.y;
     at(base, x, y, L.base);
-    base.style.opacity = s ? '.8' : '.34';
+    // at rest only rim and dots: he comes out of the holes right behind it
+    for (const e of [base, knob]) e.style.setProperty('--full', s ? '1' : '.12');
+    base.style.opacity = s ? '.8' : '.6';
     at(knob, x + (s ? tx - cx : 0), y + (s ? ty - cy : 0), L.knob, s && st.down ? 1.12 : 1, s && st.down ? 0.8 : 1);
-    knob.style.opacity = s ? '1' : '.5';
+    knob.style.opacity = s ? '1' : '.7';
     const j = held('jump'),
       t = held('throw');
     at(jump, L.jump.x, L.jump.y, L.jump.r, j ? 1.05 : 1, j ? 0.88 : 1);
-    jump.style.opacity = j ? '.95' : '.6';
+    jump.style.opacity = j ? '1' : '.8';
     at(thr, L.throw.x, L.throw.y, L.throw.r, t ? 1.06 : 1, t ? 0.86 : 1);
-    thr.style.opacity = t ? '.95' : '.6';
+    thr.style.opacity = t ? '1' : '.8';
     const c = held('call');
     at(eat, L.call.x, L.call.y, L.call.r, c ? 1.06 : 1, c ? 0.86 : 1);
-    eat.style.opacity = c ? '.95' : '.6';
+    eat.style.opacity = c ? '1' : '.8';
   };
   const fit = () => {
     const c = target.getComputedStyle(probe),
@@ -140,7 +142,7 @@ export function createTouch(target: Window, used: () => void) {
     const o = on ? '1' : '0';
     if (root.style.opacity !== o) root.style.opacity = o;
   };
-  if (target.matchMedia?.('(pointer: coarse)').matches) root.style.opacity = '0.75'; // there to be pressed
+  if (target.matchMedia?.('(pointer: coarse)').matches) root.style.opacity = '1'; // there to be pressed
   const ours = (e: Event) => {
     const t = e.target as HTMLElement | null;
     return !t || typeof t.closest !== 'function' || !t.closest('button, a, input, select, textarea, [data-ui]');
