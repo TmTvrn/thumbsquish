@@ -1,4 +1,4 @@
-// A pose as a flat list of 162 numbers, and back. Written out by a small script in the order pose.js's base() names them (show.js checks that it still holds),
+// A pose as a flat list of 162 numbers, and back. Written out by a small script in the order pose.js's base() names them (performance.js checks that it still holds),
 // because walking the names in a loop puts every number on the heap, twelve times a second.
 export const COUNT = 162;
 export function flat(P, a) {

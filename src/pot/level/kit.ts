@@ -3,7 +3,7 @@ import { TAU } from '../../core/math';
 import type { Clay, Ledge, Shell, ShellId, Spot } from '../../core/level';
 import { walkR } from '../../core/geometry';
 
-/** The four faces of the pot (GAME.md, "The map"). */
+/** The four faces of the pot (docs/pot.md, "The map"). */
 export const DOOR = 0,
   HANDLE = Math.PI / 2,
   DRY = Math.PI,

@@ -40,8 +40,8 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { detail } from './clay';
-import { ClayLight, PAL, lin } from '../hero/body/clay.js';
+import { detail } from '../../render/clay';
+import { ClayLight, PAL, lin } from '../body/clay.js';
 
 /** His own torn-off pieces: a fat pat of clay with a thumb's dent, sagging. shape: x how splatted, y how deep the dent, z its own number, w how far it has sagged; more: x where the dent is, up or down; y half of a shell: which side is there (0 all of it). */
 const patted = Fn(([p, s, k]) => {

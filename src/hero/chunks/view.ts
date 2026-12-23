@@ -2,7 +2,7 @@
 // @ts-nocheck
 import { InstancedMesh, Matrix4, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import { exp, length, uv, vec4 } from 'three/tsl';
-import { along, createPats } from '../../render/clay-pieces';
+import { along, createPats } from './pieces';
 import { createBlobs } from './metaballs';
 import { MODEL } from '../acting';
 import { delta } from '../../core/geometry';

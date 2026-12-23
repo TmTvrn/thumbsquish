@@ -1,4 +1,4 @@
-/** The rope lift as the rules see it (built in grey: src/journey/places/grey.ts). A dish on a rope, over two wheels, with a stone on the other end. All of him weighs 13, the stone lifts 10 all the way: so he throws pieces of himself up ahead, rides up, and picks himself up again. */
+/** The rope lift as the rules see it (built in grey: index.ts). A dish on a rope, over two wheels, with a stone on the other end. All of him weighs 13, the stone lifts 10 all the way: so he throws pieces of himself up ahead, rides up, and picks himself up again. */
 import { weightAt } from '../../../rules';
 import { clamp, damp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';

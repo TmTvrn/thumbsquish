@@ -5,7 +5,7 @@ import type { Input } from '../core/input';
 import type { Frame } from '../core/frame';
 import type { Ev, World } from '../core/world';
 import { createHeroView } from '../hero/view';
-import { createFx } from '../render/effects';
+import { createFx } from '../hero/effects';
 import { journey } from './level';
 import type { Look, Place, PlaceView } from './places/place';
 import { createSlices } from './slices';

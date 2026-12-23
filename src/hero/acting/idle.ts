@@ -164,7 +164,7 @@ export function createIdle(a: Actor, { look, overhead }: Looking, teapot: Teapot
     }
     if (S.fid) FIDGETS[S.fid[0]](S.fidFor, t, h);
   }
-  /** Little things he does when he is left alone: seconds into it, his clock, and he. The first four are pieces of his old performance (show.js). */
+  /** Little things he does when he is left alone: seconds into it, his clock, and he. The first four are pieces of his old performance (performance.js). */
   const FIDGETS: Record<string, (u: number, t: number, h: Hero) => void> = {
     fret: (u) => show(u),
     double: (u) => show(2.4 + u),

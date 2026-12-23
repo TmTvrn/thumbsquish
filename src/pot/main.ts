@@ -19,7 +19,7 @@ import { createStage } from './view/stage';
 import { createPotView } from './view/pot';
 import { createStudio } from './view/studio';
 import { createHeroView } from '../hero/view';
-import { createFx } from '../render/effects';
+import { createFx } from '../hero/effects';
 import { createCast } from './view/cast';
 import { createFriezes } from './view/frieze';
 import { createAudio } from './audio';

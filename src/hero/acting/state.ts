@@ -47,7 +47,7 @@ export const newState = () => ({
   snap: true,
   /** 0..1: how much of a big soft body he is (sim/tune's bulkOf). */
   bulk: 0,
-  /** How flat the pose wants him; for bulk.js, which does the squashing of a big one. */
+  /** How flat the pose wants him; for hero/body/big-body.js, which does the squashing of a big one. */
   press: 1,
 
   // ---- what he is doing, and for how long

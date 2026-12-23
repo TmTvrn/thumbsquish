@@ -38,11 +38,11 @@ import type { World } from '../core/world';
 import { delta, ledgeY, place, wallAngle, wallR, walkR, WALK } from '../core/geometry';
 import { groundAt } from '../rules';
 import { T as TUNE, scaleOf, throwSpeed } from '../rules/tuning';
-import { detail } from './clay';
+import { detail } from '../render/clay';
 import { rng } from '../core/noise';
-import type { Stage } from './stage';
-import { SIGNS } from '../hero/acting';
-import { LIME, along, createPieces } from './clay-pieces';
+import type { Stage } from '../render/stage';
+import { SIGNS } from './acting';
+import { LIME, along, createPieces } from './chunks/pieces';
 
 const EARTH: Record<Clay, number[]> = {
   wet: [0.15, 0.05, 0.026],

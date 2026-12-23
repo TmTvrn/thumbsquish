@@ -1,4 +1,4 @@
-/** Pieces of his old performance (show.js), played on the pose he is heading for. */
+/** Pieces of his old performance (performance.js), played on the pose he is heading for. */
 import { base, fill, flat, keyed } from './performance.js';
 import { AT, COUNT } from './springs';
 import type { Pose } from './words';

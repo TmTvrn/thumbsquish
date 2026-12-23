@@ -1,6 +1,6 @@
 # The owner's notes on the gallery
 
-Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner says go.** The name in brackets is the card's id (`tools/gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in `GAME.md`.
+Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner says go.** The name in brackets is the card's id (`tools/gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in [game.md](game.md).
 
 Status: **the whole gallery has been gone through.** Cards without a note were skipped on purpose: nothing special to say about them.
 

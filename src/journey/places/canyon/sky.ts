@@ -1,6 +1,6 @@
 /**
  * The sky and the sun's rays. No light falls on them and no fog. The colours are L1's own, on a coarse grid; the clouds are soft heaps of puffs, laid where L1 has them, drifting very slowly.
- * Clouds and rays are painted into small pictures now and then (../slow.ts).
+ * Clouds and rays are painted into small pictures now and then (../slow-picture.ts).
  */
 // @ts-nocheck
 import { AdditiveBlending, BufferAttribute, Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';

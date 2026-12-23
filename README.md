@@ -1,6 +1,8 @@
-# Thumbsquish: the pot
+# Thumbsquish
 
-A platformer about a worried lump of modelling clay on a very big potter's wheel. No words, no menus to speak of, about ten minutes from waking to morning. What it is and why: [GAME.md](GAME.md). How the parts meet: [CONTRACT.md](CONTRACT.md).
+A platformer made of clay. Thumbsquish is a lumpy lime creature with three eyes on stalks, and everything he needs is himself: he throws pieces of his body to make steps and weights, gets smaller, and calls them back. The first level goes from a clay canyon through the inside of a rock to a glowing shore at night.
+
+![Thumbsquish](art/thumbsquish/reference/thumbsquish.jpg)
 
 ## Play
 
@@ -12,32 +14,40 @@ npm install
 npm run dev
 ```
 
-`npm run build` puts the whole game in one file, `dist/thumbsquish.html`. It needs WebGL 2 and nothing from the network.
-
 | | Keys | Pad | Touch |
 |---|---|---|---|
-| Run | arrows or A D | stick | left thumb |
-| Jump | X or Space | A | right thumb |
+| Walk | arrows or A D | stick | left thumb |
+| Jump; hold it on anything bouncy to go higher | X or Space | A | right thumb |
+| Throw a chunk; hold to throw far | C | X | upper lump |
+| Call the chunks back, or eat from the one beside him | Z | Y | hold it |
 | Press flat, slam | down or S | stick down | left thumb down |
-| Tear off a lump and throw it (up: onto the wall) | C | X | upper lump |
-| Whistle the lumps home | Z | Y, or hold X | hold it |
-| Go through a hole | up or W | stick up | left thumb up |
-| Pause, sound | Esc, M | Start | the small lump on the right |
 
-Hold any button to skip a scene.
+`npm run build` puts the whole game into one file, `dist/thumbsquish.html`. It needs WebGL 2 and nothing from the network.
 
-## Tools
-
-Everything can be looked at without playing. All of them start their own page in a headless browser.
+## Find your way
 
 | | |
 |---|---|
-| `node tools/pot/shot.mjs shots/a.png "u=0.1&y=9.4" "r0.4 ! r+j0.2 !"` | puts him somewhere, plays the keys, takes a picture at every `!` |
-| `node tools/pot/film.mjs shots/film --from 0 --to 90 --every 3` | the bot plays the whole game; a sheet of pictures with what happened under each |
-| `node tools/pot/live.mjs shots/live.png "" "2 ! key:Enter 1 !"` | the page as a player gets it, in real time; can also say how loud it is |
-| `node tools/pot/hand.mjs open 4801` | keeps a game open that waits between commands |
-| `node tools/sound/listen.mjs scene:climb:3:0:16` | writes music and noises to `shots/`, with a picture of the sound |
-| `node tools/pot/movie.mjs shots/a.mp4 "0-14 22-31"` | films those seconds of the bot's game with their sound (after `npm run build`, with ffmpeg) |
-| `node tools/pot/map.mjs` | draws the level unrolled |
+| [`src/`](src) | The game. Start with [docs/architecture.md](docs/architecture.md) |
+| [`tools/`](tools) | Look at it, measure it, film it, listen to it, without playing |
+| [`tests/`](tests) | The rules, and somebody who walks through every place |
+| [`docs/`](docs) | [Where the game is going](docs/game.md), [the owner's notes](docs/owner-notes.md), [the places](docs/places.md), [the first build](docs/pot.md), and how things [move](docs/animation.md), [look](docs/clay.md) and [charm](docs/charm.md) |
+| [`art/thumbsquish/`](art/thumbsquish) | Paintings and references. ChatGPT paints here: [START-HERE](art/thumbsquish/START-HERE.md) |
+| [`archive/`](archive) | The old Bubble Trouble game, whole and playable, and the first test of the character |
 
-`npm test` runs the rules, hours of mashing, and a bot that finishes the level.
+## Tools
+
+Each starts its own page in a headless browser. The first lines of each file say what else it can do.
+
+| | |
+|---|---|
+| `npm run look -- canyon shots/a.png` | a place next to its painting; with `--at 0,1 --keys "r1 !"` as it is played |
+| `npm run cost -- canyon` | what a picture costs |
+| `node tools/load.mjs` | how long loading takes |
+| `node tools/play.mjs shots/a.png "" "1 down:ArrowRight 2 !"` | the page in real time, with real keys |
+| `node tools/life.mjs` | creatures and plants in a small yard of their own |
+| `node tools/sound/listen.mjs noises` | the sounds, as files and pictures |
+| `node tools/pot/…` | the same for the first build: pictures, films, its map, a bot that plays it |
+| `node tools/bake/…` | sculpts him and grows his thumbprints |
+
+`npm run check` checks types, names and who uses whom. `npm test` plays by the rules.

@@ -46,7 +46,7 @@ export function createMoving(a: Actor, look: Looking['look']) {
   const { G, S, ago, mouth, put, pin, fingers, lids, eyes, stalks, gaze, allGaze, shake, pancake } = a,
     { hauling, pouring, onString } = createCarried(a);
 
-  /** Over himself he goes, like a beanbag chair down a hill. What turns him is the big body's (bulk.js); here he holds on to his belly, tucks in his eyes, and gets dizzy. */
+  /** Over himself he goes, like a beanbag chair down a hill. What turns him is the big body's (hero/body/big-body.js); here he holds on to his belly, tucks in his eyes, and gets dizzy. */
   function rolling(w: World, dt: number, sp: number) {
     const h = w.hero,
       f = Math.sign(h.vx) || h.face,

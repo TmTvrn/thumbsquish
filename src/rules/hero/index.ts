@@ -1,4 +1,4 @@
-/** One step of moving him by himself: what the player wants, then pressing (press.ts), running (walk.ts), the pull, jumping and falling (air.ts), and his clay (clay.ts). */
+/** One step of moving him by himself: what the player wants, then pressing (press.ts), running (walk.ts), the pull, jumping and falling (air.ts), and his clay (../clay/hand.ts). */
 import { clamp, damp, mix } from '../../core/math';
 import { noInput, type Input } from '../../core/input';
 import type { World } from '../../core/world';

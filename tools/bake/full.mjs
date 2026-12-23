@@ -175,7 +175,7 @@ export async function loadSculpt() {
     }
   }
   const normal = normals(position, index, parts);
-  // his second shape: where each bit of the body goes when he is flat as a dish (see flat.js), and how it faces there
+  // his second shape: where each bit of the body goes when he is flat as a dish (see pancake.js), and how it faces there
   const body = parts[0],
     shape = position.slice(0, body.count * 3),
     fold = new Float32Array(body.count);

@@ -1,4 +1,4 @@
-"""ChatGPT's material library (art/thumbsquish/textures/tiles) -> the few files the game carries, src/world/tex.   python3 -I tools/textures.py
+"""ChatGPT's material library (art/thumbsquish/textures/tiles) -> the few files the game carries, src/journey/materials/textures.   python3 -I tools/textures.py
 Colours stay as they are (1024). Heights go to 768: finer than that nobody sees, and the game is one small file. water and foam have no colour: grey."""
 import os, shutil
 from PIL import Image

@@ -1,4 +1,4 @@
-/** Up the side of a sleeping big one, as the rules see it (built in grey: src/journey/places/grey.ts). Bouncy caps from terrace to terrace: hold jump. With his mass on him he needs every bit of it; without it he flies. */
+/** Up the side of a sleeping big one, as the rules see it (built in grey: index.ts). Bouncy caps from terrace to terrace: hold jump. With his mass on him he needs every bit of it; without it he flies. */
 import type { Shell, ThingDef } from '../../../core/level';
 import { check, land, wall, type Stretch } from '../../level/stretch';
 export const shell: Shell = land('climb', {

@@ -148,7 +148,7 @@ export interface Level {
   zones: Zone[];
   /** Story and quests: runs once per step, after the physics. */
   script?(w: World, dt: number): void;
-  /** Where the two builds play differently (sim/tune.ts: POT_RULES, the default, and JOURNEY_RULES). */
+  /** Where the two builds play differently (rules/tuning.ts: POT_RULES, the default, and JOURNEY_RULES). */
   rules?: Rules;
 }
 

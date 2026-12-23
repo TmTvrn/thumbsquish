@@ -1,5 +1,5 @@
 /**
- * Grey blocks: plain shapes for places that have no painting yet (grey.ts) and for the scenes that painters work from (tools/pot/grey-scenes.ts).
+ * Grey blocks: plain shapes for places that have no painting yet (grey-place.ts) and for the scenes that painters work from (tools/pot/grey-scenes.ts).
  * Light grey is where he can walk, middle grey is scenery, dark grey is far away or a wall behind.
  */
 // @ts-nocheck

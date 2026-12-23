@@ -1,36 +1,6 @@
-# Thumbsquish
+# The pot: the first build
 
-*Working title. A platformer about a worried lump of modelling clay on a very big potter's wheel.*
-
-## Where this is going now (the owner's notes on the first place, 22 December)
-
-**These notes come before everything below them.** What follows describes the game as built.
-
-- **The world is clay, and nobody made it.** No potter, no human room, no pottery, no tools, no child's thumb. It is not a thing on somebody's table: clay is simply what this place is made of, the way a woollen game world is wool. It should first of all be pretty. This replaces the pot, the wheel, the studio, the shelf and the ending.
-- **Stays:** tearing off, throwing and calling back; how thrown pieces look when they fly and splat; putting yourself into things to solve them; standing on a dish to lift something; the small damaged him and his "ow!"; the drawings on the walls that move; the music, and how it changes when you go inside; the moth; the tilt-shift look; the white glaze as the menace.
-- **Crust stays**, cuter and more feminine; the hole may move from the forehead to the back. **Slice goes.** **Cutout goes**: the design is not liked, the animation is, so the way it moves should live on in somebody else.
-- **The white one is not a chess piece.** The spreading white stays; what it comes from is open.
-- **New: he learns what his own body can do.** Doors that open because he has found a new use for himself, and never because he picked up an item. First idea: a lump of himself as a springboard. (Today only a flat press and the sponge throw him high.)
-- **Keys:** X jumps, Z calls the pieces back, C throws.
-- **Ideas to try:** growing bigger and heavier than whole, and clays of other colours that become part of him with qualities of their own (see `NOTES.md`).
-- **Everybody wants to squish him.** Tiny guy, big world, big creatures who want to squish and splat him.
-- **A level is a journey**, and winding up around something huge is one part of it, with a boss at the top.
-- **Level one is chosen:** the clay canyon by day (`L1`), hiding inside the rock (`L5`), then the glowing shore at night (`L4`). How it's built: `WORLD.md`.
-- **The owner's idea for the heart of the game, to be tried: he brings his mass home.** A big spotted lump of himself that he pushes through the whole stage, taking clay from it for puzzles and fights. The goal is to get it to the finish. How it is scored, and whether there is a least amount, is open. The rules' first version is in `src/world/mass.ts`.
-- **Open:** why he is made of clay, and whether everybody else is too or only he is.
-- **Rope, pulleys and levers**, and more materials with as much feel as rope.
-- **Going inside is also hiding** from something big, with the light and colours of the outside coming through.
-- **A helper of his own kind** turns up now and then, splats itself on the wall, and the moving drawing that teaches you plays inside its body.
-- **Nothing is laid on top of the world**: what the player must read is made of the world's own stuff.
-- **The title screen**: he jumps about, a big old animal squishes him, he pulls himself together, and the game begins.
-- **How a level teaches (fundamental):** one thing at a time, easy first; then harder; then combined; then everything together in a last stretch; then a boss who uses all of it.
-- **Every stage is its own biome**: near photoreal materials, its own colours, and he always stands out. The colours of the cutaway picture (W2) are the ones to aim for underground.
-- **Music:** the inside piece stays. **Chosen for the climb: "The long view"** (`air` in `tools/sound/tunes.ts`), the new tune slowed down, instead of the waltz. Big moments go folktronica, with pans and tins.
-- **Nothing from Earth:** creatures and plants belong to this world.
-- **The look comes first.** Before a level is built, its look is settled with pictures: grey block scenes (`tools/pot/grey-scenes.ts`) painted over by ChatGPT. The brief is `art/thumbsquish/START-HERE.md`.
-- The owner has been through the whole gallery. Every note is in `NOTES.md`.
-
-The owner's notes card by card are in `NOTES.md`.
+*A worried lump of modelling clay on a very big potter's wheel. Finished on 22 December, from waking to morning in about ten minutes. It stays playable (`pot.html`) and its rules, hero and sound are what the journey runs on. Where the game went after it: [game.md](game.md).*
 
 ## In one breath
 
@@ -164,3 +134,33 @@ It was played by AI helpers who had never seen it and were told nothing, only sh
 ## How it feels
 
 Funny with the sound off. Sincere about silly things. Never mean. When in doubt, hold the pose a beat longer.
+
+## How its parts talk to each other
+
+The rules (`src/rules`, `src/pot/level`) write `world`, the drawings (`src/pot/view`, `src/pot/cast`) read it. `world.shot` moves the camera, `world.front` is the wheel turning by itself, `world.grow` raises the pot, `world.dawn` brings the morning, `hero.act` asks for a piece of acting while he is `held`, `hero.glaze` is Finial's glaze creeping up him.
+
+| What | They meet in |
+|---|---|
+| Ledges, blocks, holes, `plate` `mover` `sponge` `needle` `wire` `slip` `water` `check` `prop` `pedal` | `thing.on` (0..1 pressed, open), `thing.data`, `world.groups`, `clayOf()`, `isGone()`, `strain()` |
+| Pulled ridges, the growing rim | `world.ridges`, `world.grow`, `wallTop()` |
+| Clay that changes state | `world.clay` |
+| `friend` | `thing.shell/u/y` is where they are now, `thing.data.mode` what they are doing, `thing.t` seconds in that mode: `need` (alone, sad) `see` (he is near) `gift` (the clay fills them, about 3 s) `glad` `leave` (hopping off down to the pan) `idle` (waiting by the wheel) `pedal` (standing on it, pushing) `cheer` |
+| `finial` | `data.seen` (in his sight), `data.near` 0..1, and only at the very end `data.wobble` 0..1 and `data.eyes` 0..1 (open). She **never** animates otherwise |
+| `print` | `thing.on`, event `print` |
+| `frieze` `hint` | `def.art`, `def.frames`, `def.span` (radians) |
+| `thumb` | `thing.on` 0 (away) .. 1 (pressed all the way down), `data.mode` `pass` `stop` `down` `up` |
+| Aiming, tearing, chunks, glaze on him | `hero.aim`, `world.chunks`, `hero.glaze`, events |
+| Story acting | `hero.mode = 'held'` and `hero.act`: `asleep` `wake` `peek` `wonder` `gift` `cheer` `sad` `effort` `pretend` (ornament!) `thumb` (looking up at it) `squished` |
+| The room's places that are not the pot | `Shell.flat` |
+
+## Numbers its map is built on
+
+Pot radius 3.6 to 5.6 below y = 25 (so its edges stay in the picture), camera shows 7.2 units top to bottom in landscape, about 12 in portrait. The map leaves a margin of 10 %.
+
+| Pinches | 5 | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|---|
+| Drawn size | 1 | 0.9 | 0.8 | 0.66 | 0.5 |
+| Jump height (units) | 2.35 | 2.5 | 2.65 | 2.85 | 3.1 |
+| Run (units a second) | 5.1 | 5.3 | 5.5 | 5.75 | 6.0 |
+
+A spring (jump out of a full press) goes 1.38 times higher. A chunk thrown up holds on the wall 1.15 ahead and 2.05 up. Thrown forward it lands about 4 away. Pressed flat he is 0.34 high.

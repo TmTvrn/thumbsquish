@@ -20,7 +20,7 @@ const at = (t: number[], size: number) => {
 /** How big he is drawn, and collides, by pinches of clay. His eyes stay the same size: the smaller he is, the more he is eyes. */
 export const scaleOf = (size: number) =>
   at([0.5, 0.66, 0.8, 0.9, 1, 1.04, 1.08, 1.12, 1.16, 1.19, 1.22, 1.25, 1.28], size);
-/** How big his face, arms and eyes are drawn: they grow only a little when his belly does (that is hero/bulk.js). */
+/** How big his face, arms and eyes are drawn: they grow only a little when his belly does (that is hero/body/big-body.js). */
 export const drawnOf = (size: number) => (size > POT_PINCHES ? 1 + 0.1 * bulkOf(size) : scaleOf(size));
 /** A chunk of n pinches: how high its top is, and how far it reaches to each side. */
 export const chunkTop = (n = 1) => T.chunkTop * n ** 0.42,

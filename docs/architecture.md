@@ -1,0 +1,77 @@
+# How the code is built
+
+One idea carries everything: **the rules know nothing about pictures.** They change a plain object, the *world*, 120 times a second. Everything that draws, sounds or shakes only reads it, once per picture.
+
+```
+keys, pad, touch ──► input ──► rules ──► world + events ──► hero, places, sound, camera
+                               120 a second               once per picture
+```
+
+## The folders
+
+| `src/` | What is in it | May use |
+|---|---|---|
+| `core/` | The shared words: what a level is, what a world is, what a picture (`Frame`) is. Small sums, noise | nothing |
+| `rules/` | How he plays. `hero/` one file per thing he can do, `clay/` what he throws, `level/` what the level does. `tuning.ts` has every number | core |
+| `audio/` | Clay instruments, noises, the score | core |
+| `input/` | Keys, pad and touch become one `Input` | core |
+| `render/` | What clay looks like: materials, thumbprints, the `Stage` everybody is given | core, rules |
+| `hero/` | Him, as seen. `acting/` decides the pose, `body/` is the mesh, `chunks/` the clay he has thrown | core, rules, render |
+| **`journey/`** | **The game**: from the canyon to the shore. `index.html` | all of these |
+| `pot/` | The first build. `pot.html` | all of these |
+
+The two games never use each other. `npm run check` fails when a file reaches the wrong way.
+
+## The journey
+
+| `src/journey/` | |
+|---|---|
+| `main.ts` | The page: load, build, loop |
+| `options.ts` | What the page's address can ask for (`?area=cave&at=3,0`) |
+| `game.ts` | The running game: world, places, who is drawn when |
+| `level/` | The places joined into one level, without a picture in it. `stretch.ts` is what one stretch is, `cup.ts` how it ends |
+| `places/<name>/` | One folder per place: `level.ts` where he can walk, `index.ts` what it looks like, the rest is its own business |
+| `stage/` | `camera`, `lights`, `reflections`, `finish` (focus, glow, grain), `pace` (as fine as the machine can keep up with) |
+| `materials/` | The painted textures, and clay made of them |
+| `life/` | Creatures, plants, moss: used by several places |
+| `sculpt.ts` | Shapes with thumbs in them |
+
+**Loading.** He can play as soon as his first place stands. The others are built while he plays, in slices of a few milliseconds: a place's `build()` awaits `rest()` between two pieces of work. Shaders are made in the background too. If he is at a door too early, the picture holds until there is something behind it.
+
+**On twos.** Whoever acts changes pose when `frame.beat` changes, 12 a second. The camera, and whatever he stands on, move smoothly.
+
+## Adding things
+
+- **A place.** `places/<name>/level.ts` exports a `level: Stretch` (ledges, where he comes in and goes out, its own `rules`). `places/<name>/index.ts` exports a `Place`: the level, its light, its camera and `build()`. Add its name to `ORDER` in `level/index.ts` and to `LOAD` in `places/index.ts`. Start with grey blocks (`grey-blocks.ts`): the painting is made over a picture of them.
+- **Something he can do.** A file in `rules/hero/`, called from `rules/hero/index.ts`; its numbers in `tuning.ts`; its pose in `hero/acting/`.
+- **Something that happens.** Push an event into `world.events`. Sound, crumbs and the camera pick it up by its `type`; the rules never call them.
+- **A rule that only one of the games has.** `Level.rules` (`POT_RULES`, `JOURNEY_RULES`). No `if (journey)` anywhere.
+
+## Words
+
+| | |
+|---|---|
+| **pinch** | The unit of his clay. All of him is 13 on the journey, 5 in the pot |
+| **chunk** | Clay he has thrown, of one or more pinches |
+| **shell** | A surface he can be on: a flat strip on the journey, the pot's outside or inside |
+| **u, y** | Where on a shell: `u` along it, `y` up. 1 unit is his height |
+| **stretch / place** | A piece of the level for the rules / the same piece with its light, camera and scenery |
+| **ledge, block, thing, door** | What he stands on, what stops him, what does something, a hole to go through |
+| **beat** | A twelfth of a second |
+| **stage** | Renderer, scene, camera |
+
+## What it costs, and how to see it
+
+```bash
+npm run cost -- canyon --by
+```
+
+counts draws, triangles, memory and shader work of a place, the same on any machine.
+
+```bash
+npm run build && node tools/load.mjs
+```
+
+says when each place was ready, and the longest stall while playing.
+
+One place, all in: under 600,000 triangles and 110 draws. Nothing allocated per picture that could be kept. Never swap a scene's fog, background or environment object: change what is inside it, or every shader is made again.

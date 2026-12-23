@@ -1,4 +1,4 @@
-/** What carries him from one drawing to the next. A pose is a flat list of numbers (show.js's CH names them); each is on a spring of its own kind. */
+/** What carries him from one drawing to the next. A pose is a flat list of numbers (performance.js's CH names them); each is on a spring of its own kind. */
 import { CH } from './performance.js';
 import { TAU, mix } from './words';
 

@@ -1,5 +1,5 @@
 // The clay: one vertex deformer (lip warp, poke, boil, then skinning) and one light model, in TSL, so the same source runs
-// on WebGPU and on WebGL2. From the acting test; the light now comes from the room (LIGHT in view/stage.ts), and glaze can creep up him.
+// on WebGPU and on WebGL2. From the acting test; the light now comes from the room (LIGHT in render/stage.ts), and glaze can creep up him.
 import { NodeMaterial, LightingModel, Vector3, Vector4 } from 'three/webgpu';
 import {
   Fn,
@@ -69,7 +69,7 @@ export const U = {
   ring: slot(RN),
   hang: slot(LIMBN * 2),
   lobe: slot(LOBES * 2),
-  bulk: slot(3), // the big body (bulk.js)
+  bulk: slot(3), // the big body (hero/body/big-body.js)
   limb: slot(11),
   eyeB: slot(3), // each limb's stretch along and across; how far each cup's rim is forced open
   eyeC: slot(3),
@@ -379,7 +379,7 @@ const deform = (full) =>
       wb = attribute('wB', 'vec4'),
       ia = attribute('boneA', 'uvec4'),
       ib = attribute('boneB', 'uvec4');
-    // S: the spine's share of him. As he goes flat, that much of the skin is carried to its place on the pancake (flat.js)
+    // S: the spine's share of him. As he goes flat, that much of the skin is carried to its place on the pancake (pancake.js)
     const S = [0, 1, 2].map(() => vec4(0).toVar()),
       own = float(0).toVar(),
       lies = attribute('pat', 'vec4'),

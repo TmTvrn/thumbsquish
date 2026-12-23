@@ -1,4 +1,4 @@
-/** Under the big ones' feet, as the rules see it (built in grey: src/journey/places/grey.ts). They march; they do not even know he is there. He gets across between two steps, or goes along on a sole for a bit. */
+/** Under the big ones' feet, as the rules see it (built in grey: index.ts). They march; they do not even know he is there. He gets across between two steps, or goes along on a sole for a bit. */
 import { clamp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';

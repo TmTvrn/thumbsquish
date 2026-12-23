@@ -1,5 +1,5 @@
 // The big body. With more clay in him than he used to have he isn't a bigger drawing, he is a beanbag chair: the skin of his belly, face and
-// all, is laid on the soft ring of bag.ts, which sags, leans, slops and rolls. Arms, stalks and tail are carried by it and keep their size.
+// all, is laid on the soft ring of beanbag.ts, which sags, leans, slops and rolls. Arms, stalks and tail are carried by it and keep their size.
 // It is one last bend of the finished pose, for every corner of him alike, so there is no edge anywhere between "him" and "the rest".
 import { bag } from './beanbag.ts';
 import { onBody } from './rig.js';

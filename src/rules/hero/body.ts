@@ -12,7 +12,7 @@ export const measuresOf = (size: number) => {
 /** How tall he is right now. */
 export const heightOf = (w: World) => mix(T.tall, T.low, w.hero.squash) * scaleOf(w.hero.size);
 
-/** One step of moving him (sim/hero.ts fills it in from top to bottom, and hands it to press, walk and air). */
+/** One step of moving him (index.ts fills it in from top to bottom, and hands it to press, walk and air). */
 export interface Move extends ReturnType<typeof measuresOf> {
   input: Input;
   dt: number;

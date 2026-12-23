@@ -1,6 +1,6 @@
 /**
  * What a big soft body does with itself: a loose skin round a fixed amount of heavy clay, like a beanbag chair. It sags, gives where it is leaned on, heaves over itself and slops on after it has stopped.
- * It is a slice through the middle: a ring of points held by the skin (cannot stretch, folds easily), the filling (cannot be pressed together, eats movement) and the ground (grips). It follows the rules and never changes them. hero/bulk.js lays his skin on it.
+ * It is a slice through the middle: a ring of points held by the skin (cannot stretch, folds easily), the filling (cannot be pressed together, eats movement) and the ground (grips). It follows the rules and never changes them. hero/body/big-body.js lays his skin on it.
  */
 // @ts-nocheck
 import { clamp } from '../../core/math';

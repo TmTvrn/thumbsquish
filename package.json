@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "node tools/build.mjs",
     "build:pot": "node tools/build.mjs pot",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && node tools/check.mjs",
     "format": "prettier --write \"src/**/*.{ts,js}\" \"tests/**/*.ts\" \"tools/**/*.{mjs,ts,js}\" vite.config.ts",
     "test": "vitest run",
     "look": "node tools/look.mjs",

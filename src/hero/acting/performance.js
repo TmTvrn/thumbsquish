@@ -24,7 +24,7 @@ export { flat, fill };
     a = CH.map((_, i) => i + 1);
   fill(P, a);
   const names = CH.every((c, i) => c.split('.').reduce((o, k) => o[k], P) === i + 1);
-  if (CH.length !== COUNT || !names) throw new Error('numbers.js is out of step with pose.js');
+  if (CH.length !== COUNT || !names) throw new Error('pose-numbers.js is out of step with pose.js');
 }
 
 // ---------------------------------------------------------------- keys
