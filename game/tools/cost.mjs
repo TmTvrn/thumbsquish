@@ -67,6 +67,13 @@ function onePicture() {
     B = g.stage.renderer.backend,
     draws = [],
     was = B.draw;
+  /** How many different points a draw uses. */
+  const points = (q) => {
+    const all = q.attributes.position?.count ?? 3,
+      { start, count } = q.drawRange;
+    if (!q.index || count >= q.index.count) return Math.min(all, count);
+    return new Set(q.index.array.slice(start, start + count)).size;
+  };
   B.draw = function (o, info) {
     const q = o.object,
       n = o.geometry.index ? o.geometry.index.count : (o.geometry.attributes.position?.count ?? 3),
@@ -83,7 +90,7 @@ function onePicture() {
       name: q.name || q.parent?.name || o.material.name || q.geometry.type,
       mat: o.material.id,
       tris: (Math.min(n, range) / 3) * inst,
-      verts: Math.min(o.geometry.attributes.position?.count ?? 3, range) * inst,
+      verts: points(o.geometry) * inst,
       looks: (frag.match(/\btexture(Lod|Bias|Grad)?\(/g) ?? []).length,
       glsl: frag.length,
       vglsl: (state.vertexShader ?? '').length,

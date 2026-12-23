@@ -3,7 +3,8 @@
  * Light grey is where he can walk, middle grey is scenery, dark grey is far away or a wall behind.
  */
 // @ts-nocheck
-import { BoxGeometry, Color, CylinderGeometry, Group, SphereGeometry, TorusGeometry } from 'three/webgpu';
+import { BoxGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry } from 'three/webgpu';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { giant, kit } from '../../tools/greybox';
 import { damp, type World } from '../types';
 import { mindOf } from '../sim/mind';
@@ -41,6 +42,31 @@ const lay = (w: World, shell, at) => {
     w.lumps.push({ id: m.nextId++, shell, u, y, r: 1, vx: 0, vy: 0, state: 'stuck', t: 1, on } as any);
   }
 };
+
+/** Blocks of one grey that stand still together become one: a few dozen draws instead of two hundred. What moves by itself says so (`userData.moves`). */
+function settle(group) {
+  const alike = new Map();
+  for (const m of [...group.children]) {
+    if (m.isGroup) settle(m);
+    if (!m.isMesh || m.userData.moves) continue;
+    const kind = `${m.material.uuid} ${m.castShadow}`;
+    alike.has(kind) ? alike.get(kind).push(m) : alike.set(kind, [m]);
+  }
+  for (const some of alike.values()) {
+    if (some.length < 2) continue;
+    const parts = some.map((m) => {
+        m.updateMatrix();
+        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        return g.deleteAttribute('uv').applyMatrix4(m.matrix);
+      }),
+      one = new Mesh(mergeVertices(mergeGeometries(parts)), some[0].material);
+    one.castShadow = some[0].castShadow;
+    one.receiveShadow = true;
+    group.remove(...some);
+    group.add(one);
+    for (const g of [...parts, ...some.map((m) => m.geometry)]) g.dispose();
+  }
+}
 
 export const ropeArea: Area = {
   id: 'rope',
@@ -267,6 +293,7 @@ export const ropeArea: Area = {
       -20,
     );
     giant(K, 19, -1, -34, 1.15, 0.32);
+    settle(root);
     return {
       update(w: World) {
         const d = w.groups.lift?.dy ?? 0;
@@ -411,6 +438,7 @@ export const feetArea: Area = {
       -40,
       -43,
     );
+    settle(root);
     return {
       update(w: World) {
         F.forEach((g, i) => {
@@ -547,6 +575,7 @@ export const climbArea: Area = {
     const caps = climb.CAPS.map((c) => {
       K.add(new CylinderGeometry(0.2, 0.34, c.y - c.on + 0.1, 20), MID, c.u, (c.y + c.on) / 2 - 0.12, 0);
       const m = K.add(new SphereGeometry(0.95, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), 0.8, c.u, c.y - 0.5, 0);
+      m.userData.moves = true;
       return { m, c, sq: 0, v: 0 };
     });
     // where he goes in: it yawns
@@ -600,6 +629,7 @@ export const climbArea: Area = {
     );
     K.lump(0.5, -26, 20, -62, [8, 1.7, 2], 3);
     K.lump(0.5, 34, 27, -64, [10, 2, 2], 6);
+    settle(root);
     return {
       update(w: World, f) {
         for (const e of f.events)
