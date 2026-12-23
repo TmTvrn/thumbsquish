@@ -264,9 +264,10 @@ export function arrive(m: Mind, h: Hero) {
   m.spring = m.lateJump = null;
   m.lyingFor = 0;
   m.fromAbove = { id: '', t: 0, near: false, past: null };
-  m.lastSpot.shell = h.shell;
-  m.lastSpot.u = h.u;
-  m.lastSpot.y = h.y;
+  rememberSpot(m, h);
+}
+export function rememberSpot(m: Mind, { shell, u, y }: Spot) {
+  m.lastSpot = { shell, u, y };
 }
 /** Was jump pressed while he could not answer, and is it still meant? */
 export const waiting = (m: Mind, i: Input) => m.jumpAge < T.jumpKept || (i.jump && m.jumpAge < 1.2);

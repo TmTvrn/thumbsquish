@@ -2,7 +2,7 @@
 import { clamp, clayOf, smooth, type Block, type Input, type Thing, type World } from '../types';
 import { delta } from '../geom';
 import { T, scaleOf } from './tune';
-import { emit, itemOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
+import { emit, groupOf, itemOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
 import { measuresOf, type Move } from './body';
 import { clearOf, fits, groundAt, headroom, isGone } from './space';
 
@@ -177,6 +177,7 @@ export function takeString(w: World, m: Mind, t: Thing): boolean {
   return true;
 }
 
+/** Lets go of him, in the air. */
 const drop = (w: World, m: Mind, vy = 0) => {
   const h = w.hero;
   m.way = null;
@@ -189,82 +190,89 @@ const drop = (w: World, m: Mind, vy = 0) => {
   m.jumping = m.fullRise = false;
   setMode(h, 'air');
 };
+type Haul = Extract<Way, { kind: 'haul' }>;
+type Pour = Extract<Way, { kind: 'pour' }>;
+type Climb = Extract<Way, { kind: 'string' }>;
+
 export function carry(w: World, m: Mind, i: Input, dt: number) {
-  const h = w.hero,
-    a = m.way!,
-    { half, tall, low } = measuresOf(h.size);
-  a.t += dt;
+  const way = m.way!;
+  way.t += dt;
   m.steerAge = 9;
-  if (a.kind === 'haul') {
-    const it = itemOf(w, a.id),
-      g = it?.item.group ? w.groups[it.item.group] : undefined;
-    if (!it?.block || isGone(w, a.id) || i.x * a.side < -0.4 || (i.squash && !m.prev.squash)) {
-      m.letGoOf = a.id;
-      return drop(w, m);
-    }
-    const top = (it.item as { y1: number }).y1 + (g?.dy ?? 0),
-      du = (g?.vu ?? 0) * dt,
-      lift = T.haulTime * (0.6 + 0.4 * (a.rise / T.haul)),
-      e = smooth(0, 1, a.t / lift),
-      over = smooth(0, 1, (a.t - lift) / T.haulOver);
-    a.u += du;
-    a.to += du;
-    const y = a.from + (top - a.top) + a.rise * e,
-      u = a.u + (a.to - a.u) * over;
-    h.squash = clamp(Math.max(((tall - a.room) / (tall - low)) * e, h.squash - T.pressRate * dt), 0, 1);
-    if (!fits(w, h.shell, u, y, half, tall + (low - tall) * h.squash)) {
-      m.letGoOf = a.id;
-      return drop(w, m);
-    }
-    h.vy = (y - h.y) / dt;
-    h.y = y;
-    h.u = u;
-    if (over < 1) return;
-    const on = groundAt(w, h.shell, h.u, half, top - 0.05, top + 0.05);
-    if (!on) return drop(w, m);
-    m.way = null;
-    Object.assign(h, {
-      y: on.y,
-      vy: 0,
-      vx: i.x * a.side > 0.4 ? a.side * T.haulOff : 0,
-      on: on.id,
-      onClay: on.clay,
-      slope: on.slope,
-      wall: 0,
-    });
-    m.highest = m.jumpedFrom = h.y;
-    m.letGoOf = null;
-    m.coyote = T.coyote;
-    if (waiting(m, i)) m.jumpBuffer = T.jumpBuffer;
-    setMode(h, 'ground');
-    emit(w, 'land', h, { power: 0.12, clay: on.clay, id: on.id });
-    return;
-  }
-  if (a.kind === 'pour') {
-    // first out over the lip, then down
-    const e = clamp((a.t - T.pour[0]) / (T.pour[1] * Math.sqrt(a.deep / 1.15)), 0, 1),
-      y = a.y - a.deep * e * e;
-    h.vy = (y - h.y) / dt;
-    h.y = y;
-    h.squash = a.t < T.pour[0] ? 1 : 1 - 0.8 * e;
-    if (e >= 1) {
-      drop(w, m, -4.6);
-      h.vx = 0;
-    }
-    return;
-  }
-  const e = smooth(T.string[0], T.string[1], a.t),
-    y1 = a.to.y + 0.03;
-  h.safe = Math.max(h.safe, 0.3);
-  const y = a.y + (y1 - a.y) * e;
+  if (way.kind === 'haul') haul(w, m, way, i, dt);
+  else if (way.kind === 'pour') pour(w, m, way, dt);
+  else upString(w, m, way, dt);
+}
+/** Up beside the edge, then across onto it. Steering away or pressing lets go. */
+function haul(w: World, m: Mind, way: Haul, i: Input, dt: number) {
+  const h = w.hero,
+    { half, tall, low } = measuresOf(h.size),
+    found = itemOf(w, way.id),
+    group = groupOf(w, way.id),
+    letGo = () => {
+      m.letGoOf = way.id;
+      drop(w, m);
+    };
+  if (!found?.block || isGone(w, way.id) || i.x * way.side < -0.4 || (i.squash && !m.prev.squash)) return letGo();
+  const top = (found.item as Block).y1 + (group?.dy ?? 0),
+    du = (group?.vu ?? 0) * dt,
+    upTime = T.haulTime * (0.6 + 0.4 * (way.rise / T.haul)),
+    up = smooth(0, 1, way.t / upTime),
+    over = smooth(0, 1, (way.t - upTime) / T.haulOver);
+  way.u += du;
+  way.to += du;
+  const y = way.from + (top - way.top) + way.rise * up,
+    u = way.u + (way.to - way.u) * over;
+  h.squash = clamp(Math.max(((tall - way.room) / (tall - low)) * up, h.squash - T.pressRate * dt), 0, 1);
+  if (!fits(w, h.shell, u, y, half, tall + (low - tall) * h.squash)) return letGo();
   h.vy = (y - h.y) / dt;
   h.y = y;
-  h.u = a.u + a.du * e;
+  h.u = u;
+  if (over < 1) return;
+  const on = groundAt(w, h.shell, h.u, half, top - 0.05, top + 0.05);
+  if (!on) return drop(w, m);
+  m.way = null;
+  Object.assign(h, {
+    y: on.y,
+    vy: 0,
+    vx: i.x * way.side > 0.4 ? way.side * T.haulOff : 0,
+    on: on.id,
+    onClay: on.clay,
+    slope: on.slope,
+    wall: 0,
+  });
+  m.highest = m.jumpedFrom = h.y;
+  m.letGoOf = null;
+  m.coyote = T.coyote;
+  if (waiting(m, i)) m.jumpBuffer = T.jumpBuffer;
+  setMode(h, 'ground');
+  emit(w, 'land', h, { power: 0.12, clay: on.clay, id: on.id });
+}
+/** First out over the lip, then down. */
+function pour(w: World, m: Mind, way: Pour, dt: number) {
+  const h = w.hero,
+    [out, down] = T.pour,
+    part = clamp((way.t - out) / (down * Math.sqrt(way.deep / 1.15)), 0, 1),
+    y = way.y - way.deep * part * part;
+  h.vy = (y - h.y) / dt;
+  h.y = y;
+  h.squash = way.t < out ? 1 : 1 - 0.8 * part;
+  if (part < 1) return;
+  drop(w, m, -4.6);
   h.vx = 0;
-  if (a.t >= T.string[1]) {
-    drop(w, m);
-    emit(w, 'stringOut', h, { id: a.to.def.id });
-  }
+}
+function upString(w: World, m: Mind, way: Climb, dt: number) {
+  const h = w.hero,
+    [start, end] = T.string,
+    part = smooth(start, end, way.t),
+    y = way.y + (way.to.y + 0.03 - way.y) * part;
+  h.safe = Math.max(h.safe, 0.3);
+  h.vy = (y - h.y) / dt;
+  h.y = y;
+  h.u = way.u + way.du * part;
+  h.vx = 0;
+  if (way.t < end) return;
+  drop(w, m);
+  emit(w, 'stringOut', h, { id: way.to.def.id });
 }
 /** How taut a tag's string is. */
 export const pullOf = (m: Mind, t: Thing): number => {

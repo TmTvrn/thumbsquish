@@ -10,6 +10,7 @@ import {
   type Clay,
   type Ledge,
   type Shell,
+  type Spot,
   type World,
 } from '../types';
 import { delta, within } from '../geom';
@@ -384,3 +385,8 @@ export function unstick(w: World, m: Mind, half: number, low: number): boolean {
   }
   return false;
 }
+
+const apart = (w: World, a: Spot, b: Spot) =>
+  Math.hypot(delta(shellOf(w, a.shell), a.u, b.u) * walkR(shellOf(w, a.shell), a.y), a.y - b.y);
+/** Are these two places closer than d (along the wall)? */
+export const near = (w: World, a: Spot, b: Spot, d: number) => a.shell === b.shell && apart(w, a, b) < d;

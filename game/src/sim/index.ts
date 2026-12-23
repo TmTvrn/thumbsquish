@@ -1,24 +1,29 @@
 /**
  * src/sim/index.ts: the rules. No DOM, no Math.random, fixed steps: the same level and the same inputs replay the same.
  *   createWorld(level) -> World;  step(world, input) moves it on by DT;  world.events fills up for whoever is watching.
- * tune: the numbers.  mind: what is remembered.  space: what is where.  hero: moving.  clay: lumps.  pull: ridges.  things: gadgets.
+ * tune: the numbers.  mind: what is remembered.  space: what is where.
+ * hero: one step of moving him, with press, walk, air, pull (ridges), spring; standout: his arc round shelves, for the picture.  ways: the rules carry him.
+ * clay: his hand on it, with throw, flight, lumps.  things: gadgets.  doors: holes.  trouble: knocks, glaze, coming back.
  */
 import { clamp, type Hero, type Input, type Level, type Thing, type World } from '../types';
 import { delta } from '../geom';
 import { DT, POT_RULES, T, speedOf } from './tune';
-import { arrive, groupOf, mindOf, newMind, type Mind, walkR } from './mind';
+import { arrive, groupOf, mindOf, newMind, rememberSpot, shellOf, walkR, type Mind } from './mind';
 import { moveHero } from './hero';
 import { standOut } from './standout';
 import { moveLumps } from './lumps';
 import { sinkRidges } from './pull';
 import { carry } from './ways';
-import { comeBack, frost, moveGroups, regrow, runThings, throughDoor } from './things';
+import { throughDoor } from './doors';
+import { moveGroups, runThings } from './things';
+import { comeBack, frost, regrow } from './trouble';
 
 export { DT } from './tune';
 export { shellOf } from './mind';
-export { groundAt, blockAt, isGone } from './space';
+export { groundAt, blockAt, isGone, near } from './space';
 export { springOn } from './spring';
-export { near, weightAt, hurt, frosted } from './things';
+export { weightAt } from './things';
+export { hurt, frosted } from './trouble';
 export { aimPath } from './throw';
 export { heightOf } from './body';
 
@@ -90,28 +95,13 @@ export function step(w: World, input: Input, dt = DT): void {
   if (h.mode === 'lost') {
     if (h.modeT > 0.9) comeBack(w, m);
   } else if (h.mode === 'door') throughDoor(w, m, input, dt);
-  else if (h.mode === 'held') {
-    const g = groupOf(w, h.on);
-    if (g) {
-      h.u += g.vu * dt;
-      h.y += g.vy * dt;
-    }
-    h.aim = null;
-    m.tearing = -1;
-    m.splatLeft = 0;
-    m.pulling = false;
-    m.ridge = null;
-    m.highest = h.y;
-    m.throwDone = true;
-  } // the story has him; the ground still carries him
+  else if (h.mode === 'held') holdStill(w, m, dt);
   else if (m.way) carry(w, m, input, dt);
   else moveHero(w, m, input, dt);
   moveLumps(w, m, dt);
   runThings(w, m, input, dt);
   frost(w, m, dt);
-  m.lastSpot.shell = h.shell;
-  m.lastSpot.u = h.u;
-  m.lastSpot.y = h.y;
+  rememberSpot(m, h);
   const held = h.mode === 'held';
   w.level.script?.(w, dt);
   if ((held || m.wasHeld) && (h.mode === 'ground' || h.mode === 'air')) {
@@ -126,24 +116,32 @@ export function step(w: World, input: Input, dt = DT): void {
   m.wasHeld = h.mode === 'held';
   noticeMove(w, m);
   standOut(w, m, dt);
-  m.prev.x = input.x;
-  m.prev.y = input.y;
-  m.prev.jump = input.jump;
-  m.prev.squash = input.squash;
-  m.prev.throw = input.throw;
-  m.prev.call = input.call;
+  Object.assign(m.prev, input);
+}
+/** The story has him; the ground still carries him. */
+function holdStill(w: World, m: Mind, dt: number) {
+  const h = w.hero;
+  const g = groupOf(w, h.on);
+  if (g) {
+    h.u += g.vu * dt;
+    h.y += g.vy * dt;
+  }
+  h.aim = null;
+  m.tearing = -1;
+  m.splatLeft = 0;
+  m.pulling = false;
+  m.ridge = null;
+  m.highest = h.y;
+  m.throwDone = true;
 }
 /** Somebody else (the story, a tool) has put him somewhere new: no arc, no long fall, just there. */
 function noticeMove(w: World, m: Mind) {
   const h = w.hero,
-    a = m.lastSpot;
-  if (
-    a.shell === h.shell &&
-    Math.abs(h.y - a.y) < 0.6 &&
-    Math.abs(delta(w.level.shells[h.shell], h.u, a.u)) * walkR(w.level.shells[h.shell], h.y) < 0.6
-  )
-    return;
-  arrive(m, h);
+    last = m.lastSpot,
+    s = shellOf(w, h.shell),
+    isNear =
+      last.shell === h.shell && Math.abs(h.y - last.y) < 0.6 && Math.abs(delta(s, h.u, last.u)) * walkR(s, h.y) < 0.6;
+  if (!isNear) arrive(m, h);
 }
 
 /** 0..1: how close a dry ledge or block is to giving way; for `lump<id>`, how close a step on the wall is to peeling off. */
