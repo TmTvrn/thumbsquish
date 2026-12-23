@@ -52,16 +52,28 @@ export function createMoving(a: Actor, look: Looking['look']) {
       f = Math.sign(h.vx) || h.face,
       e = clamp(sp * 1.5, 0, 1),
       c = (S.stride += dt * (0.7 + sp));
-    G.yaw = f * 0.12;
+    G.yaw = f * 0.42;
     G.sy = 1 + 0.05 * Math.sin(c * TAU);
-    put(0, L.hug);
-    put(1, R.hug);
-    fingers(0, SOFT, 0.1);
-    fingers(1, SOFT, 0.1);
+    // hands off his face: one claws at the ground ahead, the other trails behind (hero/body/big-body.js carries them there)
+    const lead = f > 0 ? 1 : 0,
+      grab = Math.sin(c * 2 * TAU);
+    put(
+      lead,
+      handAt(lead, f * 2.3, 0.55 + 0.5 * Math.max(0, grab), 1.3, [f * 0.8, -0.55, 0.2], [0, -1, 0], {
+        out: 0.7,
+        fat: 1.3,
+      }),
+    );
+    put(
+      1 - lead,
+      handAt(1 - lead, -f * 2.2, 1.9 - 0.4 * grab, 0.8, [-f * 0.9, 0.4, 0.2], [0, -1, 0], { out: 0.7, fat: 1.3 }),
+    );
+    fingers(lead, grab > 0 ? OPEN : FIST, 0.4);
+    fingers(1 - lead, OPEN, 0.5);
     stalks({
-      len: [0.9, 1, 0.88],
-      fz: [-0.45 * e, 0.12 * Math.sin(c * TAU), 0.5 * e].map((z) => z - f * 0.35 * e),
-      fx: 0.05,
+      len: [1.25, 1.4, 1.25],
+      fz: [-0.1, 0, 0.1].map((z, i) => z + f * 0.2 + 0.07 * Math.sin(c * TAU - i)),
+      fx: 0.12,
     });
     [0, 1, 2].forEach((i) =>
       gaze(i, 0.45 * e * Math.cos(c * 1.5 * TAU + i * 2.1) + f * 0.25, 0.4 * e * Math.sin(c * 1.5 * TAU + i * 2.1)),
@@ -149,6 +161,7 @@ export function createMoving(a: Actor, look: Looking['look']) {
       s = Math.sin(c),
       t = S.flatFor;
     pancake(0.4);
+    const cake = S.bulk > 0;
     G.str = 0.17 * s * sp;
     G.roll = 0.075 * Math.cos(c) * sp;
     G.y = 0.1 * Math.max(0, Math.cos(c)) * sp;
@@ -166,6 +179,21 @@ export function createMoving(a: Actor, look: Looking['look']) {
     look(w, dt, k, true);
     lids([58, 52, 58], [60, 58, 60], -0.1);
     eyes({ pupil: -0.1 });
+    if (cake) {
+      // a big one is a wide cake: eyes up on top, mouth open enough to read, a hand planted on each side of it
+      put(0, handAt(0, -2.0 + 0.2 * s * sp, 0.35, 2.0, [-0.45, -0.3, 0.85], [0, -1, 0]));
+      put(1, handAt(1, 2.1 + 0.2 * s * sp, 0.35, 2.0, [0.45, -0.3, 0.85], [0, -1, 0]));
+      fingers(0, OPEN, 0.55);
+      fingers(1, OPEN, 0.55);
+      stalks({
+        len: [1.25, 1.45, 1.25],
+        fx: 0.15,
+        fz: [-0.45, 0, 0.45].map((q, i) => q - f * sp * (0.2 + 0.1 * Math.sin(c - i))),
+      });
+      lids(84, 80);
+      eyes({ ball: 1.1 });
+      mouth(M.fret);
+    }
     if (!sp && t > 0.12) {
       const g = sstep(0.12, 1.1, t);
       shake(S.clock, 0.35 + g * 0.8);
@@ -174,6 +202,7 @@ export function createMoving(a: Actor, look: Looking['look']) {
       if (t < 0.34 || h.look) return;
       lids([26, mix(44, 12, g), 22], [30, 30, 26], -0.5);
       eyes({ s: 0.92 });
+      if (cake) lids([60, mix(72, 40, g), 56], [56, 56, 52], -0.5);
     } // wound up like a spring
   }
   function airborne(w: World, dt: number, k: number) {

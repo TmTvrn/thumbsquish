@@ -330,7 +330,7 @@ const laid = Fn(([p, k, w]) => {
       .toVar(),
     s = d.div(q.z).toVar(),
     g = s.min(1),
-    e = smoothstep(0.2, 0.85, s);
+    e = smoothstep(0.2, 0.85, s).mul(U.bulk.element(2).z.oneMinus()); // pressed flat he is one wide cake, face and all
   const flat = vec2(F0.x.mul(v.x).add(F0.y.mul(v.y)), F0.z.mul(v.x).add(F0.w.mul(v.y))).mul(0.7),
     r = q.xy.length().max(1e-3),
     rim = q.xy.mul(g.mul(g.mul(g).mul(0.3).add(0.7))).add(q.xy.div(r).mul(s.sub(1).max(0).mul(q.z)));

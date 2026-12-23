@@ -173,7 +173,8 @@ export async function createHeroView(stage: Stage, w: World) {
       vx: h.vx,
       vy: h.vy,
       on: h.on || home,
-      calm: !!h.aim || home || h.mode === 'held' || h.squash > 0.3,
+      calm: !!h.aim || home || h.mode === 'held' || h.squash > 0.3 || !!actor.S.shear,
+      skid: !!actor.S.shear,
       press: Math.min(actor.S.press ?? 1, 1 - 0.6 * h.squash),
       around: { ground, left, right, he: null },
     });
@@ -204,7 +205,7 @@ export async function createHeroView(stage: Stage, w: World) {
     {
       const m = mesh.position,
         M = mesh.scale.y;
-      bulk.draw(dt, m.x, m.y, M, h.on ? (h.y - m.y) / M : -99, h.on ? h.slope : 0);
+      bulk.draw(dt, m.x, m.y, M, h.on ? (h.y - m.y) / M : -99, h.on ? h.slope : 0, actor.S);
     }
     upload(
       eyeInfo,

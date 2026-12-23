@@ -299,7 +299,19 @@ export function createHands(a: Actor) {
     G.sy = G.sy * mix(1, 1.08, bl) + puff;
     G.chest += 0.16 * bl;
     G.side += f * 0.1;
-    if (h.on) {
+    if (h.on && S.bulk > 0) {
+      // a big one calls: one hand to his mouth, the other arm flung out, everything tall
+      const near = f > 0 ? 0 : 1,
+        far = 1 - near,
+        s = far ? 1 : -1;
+      G.yaw = f * 0.35;
+      put(near, handAt(near, -s * (f > 0 ? 0.2 : 0.8), 2.1, 2.3, [s * 0.6, 0.6, -0.3], [s * 0.3, 0, -1]));
+      put(far, handAt(far, s * 3.3, 3.5 + 0.3 * bl, 0.8, [s * 0.75, 0.65, 0.1], [0, 0, 1], { raise: 0.5, out: 0.8 }));
+      fingers(near, [0.3, 0.35, 0.4], 0.3);
+      fingers(far, OPEN, 0.6);
+      G.side += f * 0.12 * bl;
+      stalks({ len: 1 + 0.55 * bl });
+    } else if (h.on) {
       G.yaw = f * 0.2;
       put(0, handAt(0, -0.35, 2.02, 2.05, [0.55, 0.7, -0.3], [0.2, 0, -1]));
       put(1, handAt(1, 0.45, 2.0, 2.0, [-0.6, 0.65, -0.3], [-0.2, 0, -1]));

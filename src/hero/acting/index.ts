@@ -153,7 +153,8 @@ export function createActor() {
     if (h.on && h.mode === 'ground') {
       if (h.face !== S.face && Math.abs(S.lastVx) > 2.4) ago.turn = 0;
       else if (Math.abs(S.lastVx) < 0.6 && Math.abs(h.vx) > 1.4) ago.go = 0;
-      else if (Math.abs(S.fastVx) > 3 && Math.abs(h.vx) < 1) {
+      else if (Math.abs(S.fastVx) > 3 && Math.abs(h.vx) < (S.bulk > 0.25 && ago.turn > 0.4 ? 2.8 : 1)) {
+        // (a big one starts to brake at once: he has further to get himself the right way up)
         ago.stop = 0;
         S.ranTo = Math.sign(S.fastVx);
       }
@@ -247,9 +248,18 @@ export function createActor() {
     if (glaze > 0.55) P.eye[1].pupil = mix(P.eye[1].pupil, -0.45, glaze); // the last of him
   }
   /** A big soft body does its own squashing, leaning and hopping: what the pose asks for goes to it (S.press), and only a trace of it stays in the drawing. */
-  function leaveToBulk() {
+  function leaveToBulk(w: World) {
+    const h = w.hero;
     S.press = P.sy;
+    S.stretch = 1;
+    S.tip = 0;
     if (!S.bulk) return;
+    if (h.on === null && h.mode === 'air') {
+      // in the air the beanbag has nothing to squash against: long on the way up (point down), round at the top, long again falling (point up)
+      S.press = Math.max(P.sy, 1);
+      S.stretch = clamp(1 + Math.max(0, P.sy - 1) * (h.vy < 0 ? 1.9 : 1.15), 1, 1.55);
+      S.tip = h.vy > 0 ? 0.34 * clamp(h.vy / 8, 0, 1) : -0.34 * clamp(-h.vy / 8, 0, 1);
+    }
     const left = 1 - 0.88 * clamp(S.bulk * 5, 0, 1);
     P.sy = 1 + (P.sy - 1) * left;
     for (const name of BY_BULK) P[name] *= name === 'side' || name === 'lean' ? 0.3 + 0.7 * left : left;
@@ -273,7 +283,7 @@ export function createActor() {
     S.lastVy = h.vy;
     for (const name in ago) ago[name as keyof Ages] += dt;
     turnToBody(turn, slope, clamp(h.glaze, 0, 1));
-    leaveToBulk();
+    leaveToBulk(w);
     solve(P);
     if (held.on) {
       const hand = handInfo[S.hand];
@@ -293,6 +303,9 @@ export function createActor() {
     S.lastVy = h.vy;
     S.face = h.face;
     S.splat = null;
+    S.shear = 0;
+    S.stretch = 1;
+    S.tip = 0;
     S.gulps.length = 0;
     S.isNew = true;
   }

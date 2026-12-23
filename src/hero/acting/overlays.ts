@@ -228,6 +228,49 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
       s.fz += f * 0.5 * e * b;
     });
   }
+  /** A big one cannot turn on the spot: he squashes and skids, both hands dug in ahead of the slide, his top still going the old way; then it swings over. */
+  function bigTurn(w: World) {
+    const tn = ago.turn,
+      f = w.hero.face,
+      brake = tn < 0.17;
+    G.yaw = brake ? -f * 0.35 : f * 0.45;
+    G.sy = brake ? 0.74 : 1.12;
+    S.shear = brake ? -f * 0.42 : f * 0.26;
+    if (tn < 0.09) S.snap = true;
+    if (brake) {
+      pin(f > 0 ? 0 : 1, -f * 3.1, 0.27, 1.0, [-f * 0.9, -0.4, 0.2], [0, -1, 0]);
+      pin(f > 0 ? 1 : 0, -f * 1.9, 0.27, 2.0, [-f * 0.9, -0.4, 0.3], [0, -1, 0]);
+      fingers(0, OPEN, 0.6);
+      fingers(1, OPEN, 0.6);
+    }
+    stalks({ len: brake ? 1.3 : 1.15, fz: [-0.1, 0, 0.1].map((z) => z + (brake ? -f * 0.8 : f * 0.5)) });
+    allGaze(f * 0.85, 0);
+    gaze(f > 0 ? 0 : 2, -f * 0.8, -0.2);
+    lids(90, 86);
+    mouth(M.gasp);
+  }
+  /** Pulling up: he flattens, his top goes on without him and sloshes back, his arms flung out ahead. */
+  function bigStop() {
+    const st = ago.stop,
+      f = S.ranTo,
+      e = 1 - sstep(0.15, 0.5, st),
+      b = Math.cos(st * 14);
+    if (!e) return;
+    S.shear = f * 0.45 * e * b;
+    G.sy *= 1 - 0.24 * e * Math.max(0, b);
+    if (st < 0.09) S.snap = true;
+    G.yaw = f * 0.2;
+    G.arm[0].pin = G.arm[1].pin = 0;
+    for (const q of [0, 1])
+      put(q, handAt(q, (q ? 1 : -1) * 2.3 + f * 0.9, 2.0 + 0.8 * e * b, 1.1, [f * 0.9, 0.3, 0.3], [0, -1, 0]));
+    fingers(0, OPEN, 0.55);
+    fingers(1, OPEN, 0.55);
+    stalks({ len: 1 + 0.3 * e, fz: [-0.2, 0, 0.2].map((z) => z + f * 0.9 * e * b) });
+    allGaze(f * 0.6 * e, -0.1);
+    lids(92, 88);
+    eyes({ pupil: -0.35 * e });
+    mouth(M.oh);
+  }
   /** Which moving group each ledge and block rides on. */
   const rides = new Map<string | null, string | null>();
   /** The moving thing he stands on, if it moves. */
@@ -436,6 +479,11 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
     blinking(dt);
     if (['ground', 'air', 'pull', 'flat'].includes(h.mode)) waryOfWire(w);
     if (ago.bump < 0.26 && !h.on) bumped(ago.bump);
+    S.shear = 0;
+    if (S.bulk > 0.25 && h.mode === 'ground' && h.on) {
+      if (ago.turn < 0.3) bigTurn(w);
+      else if (ago.stop < 0.5 && Math.abs(h.vx) < 2.8) bigStop();
+    }
     if (S.bulk <= 0.25 && h.mode === 'ground') {
       if (ago.turn < 0.26 && h.on) turning(w);
       if (ago.go < 0.17) settingOff(w);
