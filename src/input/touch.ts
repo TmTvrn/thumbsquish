@@ -1,7 +1,7 @@
 /**
  * Two thumbs. Left half: a stick that appears wherever the thumb comes down (down = press, up = aim up and enter holes, down and sideways = both).
  * Right half: jump anywhere; the throw chunk sits up and to the left of where the thumb rests (tap: throw, hold: wind up), and above it the open mouth (call it home, eat).
- * They look like soft chunks of dark clay with a mark pressed in. Only there once a finger has touched the screen.
+ * They look like soft chunks of dark clay with a mark pressed in. On a touch screen they are there from the start, faint until used.
  */
 import { clamp } from '../core/math';
 
@@ -22,34 +22,38 @@ export function stick(dx: number, dy: number, was: StickState): StickState {
 export function layout(w: number, h: number, pad: { l: number; r: number; b: number }) {
   const u = clamp(Math.min(w, h) / 390, 0.85, 1.35),
     jump = 58 * u,
-    thr = 40 * u;
+    thr = 40 * u,
+    wide = w > h;
   return {
     reach: 54 * u,
     base: 62 * u,
     knob: 31 * u,
     jump: { x: w - pad.r - jump - 26 * u, y: h - pad.b - jump - 26 * u, r: jump },
-    throw:
-      w > h
-        ? { x: w - pad.r - jump * 2 - thr - 34 * u, y: h - pad.b - jump - 62 * u, r: thr }
-        : { x: w - pad.r - jump * 1.5 - 26 * u, y: h - pad.b - jump * 2 - thr - 42 * u, r: thr },
-    call: { x: w - pad.r - 26 * u - jump * 0.85, y: h - pad.b - jump * 2 - 34 * u - 30 * u, r: 30 * u },
+    // held upright, the two sit at the two sides of jump's top; lying down, throw has room beside it
+    throw: wide
+      ? { x: w - pad.r - jump * 2 - thr - 34 * u, y: h - pad.b - jump - 62 * u, r: thr }
+      : { x: w - pad.r - jump * 2 - 26 * u, y: h - pad.b - jump * 2 - thr - 20 * u, r: thr },
+    call: {
+      x: w - pad.r - (wide ? 26 * u + jump * 0.85 : 50 * u),
+      y: h - pad.b - jump * 2 - (wide ? 64 : 70) * u,
+      r: 30 * u,
+    },
     rest: { x: pad.l + 92 * u, y: h - pad.b - 96 * u },
   };
 }
-/** Which of the two a right thumb means. The throw chunk listens well beyond its edge, away from jump. */
+/** Which one a right thumb means. A drawn mark is always itself; around them call and throw listen a little further, and the rest is jump. */
 export const roleAt = (
   x: number,
   y: number,
   w: number,
   l: ReturnType<typeof layout>,
-): 'stick' | 'throw' | 'jump' | 'call' =>
-  x < w * 0.44
-    ? 'stick'
-    : Math.hypot(x - l.call.x, y - l.call.y) < l.call.r * 1.25
-      ? 'call'
-      : Math.hypot(x - l.throw.x, y - l.throw.y) < Math.min(l.throw.r * 1.75, Math.hypot(x - l.jump.x, y - l.jump.y))
-        ? 'throw'
-        : 'jump';
+): 'stick' | 'throw' | 'jump' | 'call' => {
+  if (x < w * 0.44) return 'stick';
+  const far = (b: { x: number; y: number }) => Math.hypot(x - b.x, y - b.y);
+  for (const role of ['jump', 'throw', 'call'] as const) if (far(l[role]) <= l[role].r) return role;
+  if (far(l.call) < l.call.r * 1.25) return 'call';
+  return far(l.throw) < Math.min(l.throw.r * 1.75, far(l.jump)) ? 'throw' : 'jump';
+};
 
 const LUMP = (d: string, mark: string) =>
   `<svg viewBox="-60 -60 120 120" width="100%" height="100%" style="display:block;overflow:visible"><defs><radialGradient id="g" cx=".34" cy=".26" r=".85"><stop offset="0" stop-color="#a06b50"/><stop offset=".3" stop-color="#6b4433"/><stop offset=".75" stop-color="#3f261e"/><stop offset="1" stop-color="#23130f"/></radialGradient><filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#080508" flood-opacity=".6"/></filter></defs><path d="${d}" fill="url(#g)" filter="url(#s)"/><path d="${d}" fill="none" stroke="#c98d6c" stroke-opacity=".22" stroke-width="2" transform="translate(-1 -1.5) scale(.95)"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#b77b5d" stroke-opacity=".45" stroke-width="8" transform="translate(1.2 2)">${mark}</g><g stroke="#1c100e" stroke-width="8">${mark}</g></g></svg>`;
@@ -93,8 +97,7 @@ export function createTouch(target: Window, used: () => void) {
     cx = 0,
     cy = 0,
     tx = 0,
-    ty = 0,
-    shown = false;
+    ty = 0;
   const at = (e: HTMLElement, x: number, y: number, r: number, press = 1, sy = press) => {
       e.style.width = e.style.height = `${r * 2}px`;
       e.style.transform = `translate(${x - r}px,${y - r}px) scale(${press},${sy})`;
@@ -134,11 +137,10 @@ export function createTouch(target: Window, used: () => void) {
   fit();
   target.addEventListener('resize', fit);
   const show = (on: boolean) => {
-    if (on !== shown) {
-      shown = on;
-      root.style.opacity = on ? '1' : '0';
-    }
+    const o = on ? '1' : '0';
+    if (root.style.opacity !== o) root.style.opacity = o;
   };
+  if (target.matchMedia?.('(pointer: coarse)').matches) root.style.opacity = '0.75'; // there to be pressed
   const ours = (e: Event) => {
     const t = e.target as HTMLElement | null;
     return !t || typeof t.closest !== 'function' || !t.closest('button, a, input, select, textarea, [data-ui]');
