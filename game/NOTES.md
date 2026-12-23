@@ -225,7 +225,7 @@ A face marked "expression only" is to be kept as an expression, on somebody made
 
 ## His mass is a beanbag chair (the owner, after seeing the first build)
 "It looks like a ball, but in the reference image it looks like a big lump of clay that has a saggy … it should have the physics of a beanbag chair. You're pushing this beanbag chair that kind of sloshes, not a soccer ball."
-Built so: `src/world/bag.ts` (a loose skin round a fixed amount of heavy clay), `mass.ts` (he sinks in before it moves, it goes in heaves, stops soon, takes him in and flings him up when he lands on it), `massview.ts`. Look at it with `node tools/lump.mjs shots/lump.png`.
+First built as a lump beside him, then on him; now it is him (below). `src/world/bag.ts` is the loose skin round a fixed amount of heavy clay.
 
 ## After playing the first level (the owner, 22 December)
 "It looks gorgeous. It's running great." The contrast of the character and "the photorealism" are liked, and so are the little plants that move when he walks by.
@@ -237,3 +237,12 @@ Built so: `src/world/bag.ts` (a loose skin round a fixed amount of heavy clay), 
 - **The level should be longer**, from blockouts that get painted first.
 
 Done: all of these. The level has six places now, three of them still grey (`src/world/grey.ts`), and each is about something else: the lift (be lighter), the feet (wait), the sleeper (big bounce).
+
+## One body (the owner, 23 December, after seeing the lump on him)
+"I can see the seams, and he's not really mixed. It should just be a bigger body, and he should roll around like the beanbag, but he doesn't throw off the whole giant piece of him. It's just throwing smaller chunks of himself off of him, which will coalesce like metaballs and merge again."
+
+Done:
+- **One size, 1 to 13 pinches** (`ALL` in `src/sim/tune.ts`). No separate lump, nothing to heave off. Every chunk is one pinch. Weight, jump, speed and bounce all follow from how much of him there is.
+- **The body** (`src/hero/bulk.js`, last step of `deform` in `clay.js`): his own mesh is laid on the ring of `bag.ts`. Arms, stalks and tail ride on it and keep their size; what goes under him is swallowed and pops out on the other side. He turns with the way he goes and settles upright when he stops.
+- **The chunks** (`together` in `src/sim/clay.ts`, `src/hero/blobs.ts`): those that lie close creep together into one that holds all their pinches (`n`); one smooth skin is laid round all that are near each other. Calling, or rolling over them, puts them back into him.
+- **The cup at the end** (`src/world/home.ts`): he sinks into it himself, and gets out again with a jump.
