@@ -8,7 +8,6 @@ import { giant, kit } from '../../tools/greybox';
 import { damp, type World } from '../types';
 import { mindOf } from '../sim/mind';
 import type { Area, Look } from './area';
-import { massOf } from './mass';
 import * as rope from './rope/level';
 import * as feet from './feet/level';
 import * as climb from './climb/level';
@@ -22,7 +21,7 @@ const lay = (w: World, shell, at) => { const m = mindOf(w); for (const [u, y, on
 
 export const ropeArea: Area = {
   id: 'rope', shell: rope.shell, things: rope.things, zones: [], doors: [], start: { u: -5, y: 0.1 }, look: grey('#bdbdbd'),
-  painting: { file: '', pos: [2.3, 3.7, 20.6], to: [2.3, 3.25, 0], fov: 28, act: 'effort', at: [2.95, 0], pose(w) { w.hero.size = 3; const m = massOf(w); m.x = 4.12; m.y = 0; w.flags.lift = 1; w.groups.lift.dy = rope.rises(11); w.hero.y = m.y = w.groups.lift.dy + 0.03; lay(w, 'rope', [[6.3, rope.UP + 0.05, 'top'], [7.6, rope.UP + 0.08, 'top']]); } },
+  painting: { file: '', pos: [2.3, 3.7, 20.6], to: [2.3, 3.25, 0], fov: 28, act: 'effort', at: [2.95, 0], pose(w) { w.hero.size = 9; w.flags.lift = 1; w.groups.lift.dy = rope.rises(9.6); w.hero.y = w.groups.lift.dy + 0.03; lay(w, 'rope', [[6.3, rope.UP + 0.05, 'top'], [7.6, rope.UP + 0.08, 'top']]); } },
   camera: { back: 18.5, up: 2.7, high: 0.4, fov: 27, stop: [-9.4, 13.4, 2.4, 7] },
   build({ root }) {
     const K = kit(root); under(K, [[-14, 0.1], ...path(rope, 'rim').slice(0, 2), [1.5, 0.0], [2.08, -0.1]], -7); under(K, [[5.02, rope.UP - 0.1], ...path(rope, 'top').slice(1), [18, 2.9]], -7); K.slab(WALK, [[-6.9, 4.1], [-4.3, 4.1], [-4.5, 3.75], [-5.6, 3.4], [-6.7, 3.75]], 0.9, -1.2); for (const x of [-6.4, -4.8]) K.rope([[x, 4.0, -0.9], [x + 0.1, 11, -1.5]], 0.055);
@@ -44,7 +43,7 @@ export const ropeArea: Area = {
 
 export const feetArea: Area = {
   id: 'feet', shell: feet.shell, things: feet.things, zones: [], doors: [], start: { u: -5, y: 0.1 }, look: grey('#c2c2c2'),
-  painting: { file: '', pos: [6.1, 2.6, 20.6], to: [6.1, 3.5, 0], fov: 29, act: 'run', at: [5.4, 0], pose(w) { massOf(w).x = 6.55; w.t = 3.75; } },
+  painting: { file: '', pos: [6.1, 2.6, 20.6], to: [6.1, 3.5, 0], fov: 29, act: 'run', at: [5.4, 0], pose(w) { w.t = 3.75; } },
   camera: { back: 18.5, up: 2.8, high: -0.9, fov: 28, stop: [-9.4, 18.2, 2.6, 6] },
   build({ root }) {
     const K = kit(root), dents = feet.FEET.map((F) => F.u); under(K, [[-14, 0.05], ...path(feet, 'flat'), [26, 0.05]], -7); // where they always tread, the ground is worn into a print
@@ -63,7 +62,7 @@ export const feetArea: Area = {
 
 export const climbArea: Area = {
   id: 'climb', shell: climb.shell, things: climb.things, zones: [], doors: [], start: { u: -4.5, y: 0.1 }, look: grey('#b4b4b4'),
-  painting: { file: '', pos: [1.6, 0.8, 21], to: [2.7, 7.9, 0], fov: 46, act: 'wonder', at: [0.2, 0], pose(w) { massOf(w).x = 1.5; } },
+  painting: { file: '', pos: [1.6, 0.8, 21], to: [2.7, 7.9, 0], fov: 46, act: 'wonder', at: [0.2, 0] },
   camera: { back: 17.5, up: 3.5, high: -2.9, fov: 28, stop: [-7, 12, 3.4, 13] },
   build({ root }) {
     const K = kit(root); K.slab(WALK, [[-30, 0], [-9, 0.02], [0, 0], [7.2, 0], [34, 0.1], [34, -5], [-30, -5]], 1.7, -16, [], { sharp: true });

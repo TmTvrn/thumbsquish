@@ -8,7 +8,7 @@ import { Fn, attribute, clamp as tclamp, dot, exp, float, fract, length, normali
 import { clamp, mix, wrap, type Clay, type Frame, type World } from '../types';
 import { delta, ledgeY, place, wallAngle, wallR, walkR, WALK } from '../geom';
 import { groundAt } from '../sim';
-import { T as TUNE, WHOLE, scaleOf, throwSpeed } from '../sim/tune';
+import { T as TUNE, scaleOf, throwSpeed } from '../sim/tune';
 import { detail } from './clay';
 import type { Stage } from './stage';
 import { SIGNS } from '../hero/actor';
@@ -65,7 +65,7 @@ export function createFx(stage: Stage, w0: World) {
         case 'splash': for (let i = 0; i < 11; i++) bit(at, 'drop', [0.05, 0.1, 0.13], 0.06, spread(2.2), 2.5 + 3 * rnd() * (0.5 + p), 0.8); break;
         case 'tear': lime({ ...at, up: 0.5 * k }, 3, 1.2); break;
         case 'throw': lime(at, 3, 0.8, h.face * 2); break;
-        case 'stick': lime({ ...at, up: 0.05 }, 5, 1.6); if (e.clay && e.clay !== 'glazed') burst(at, e.clay, 3, 0.8); break;
+        case 'stick': if (w.lumps.some((l) => l.state === 'stuck' && l.shell === e.shell && l.y < e.y - 0.1 && Math.abs(l.u - e.u) < 0.6 && w.level.own)) break; /* clay on clay: nothing flies about */ lime({ ...at, up: 0.05 }, 5, 1.6); if (e.clay && e.clay !== 'glazed') burst(at, e.clay, 3, 0.8); break;
         case 'slide': lime({ ...at, up: 0 }, 2, 0.5); break;
         case 'absorb': lime({ ...at, up: 0.6 * k }, 2, 1); break;
         case 'crack': break;
@@ -97,8 +97,8 @@ export function createFx(stage: Stage, w0: World) {
   }
   /** Where a throw will go, laid out in crumbs of himself. */
   function aim(w: World) {
-    const h = w.hero; if (!h.aim || h.mode === 'throw' || h.size <= 1 || h.mode === 'held') return; const s = sh(h.shell), k = scaleOf(h.size), R = walkR(s, h.y), up = h.aim.y > 0 && !(h.wind >= 0.08) && h.size !== WHOLE, f = h.face, t0 = 0.3; let vx, vy, x = f * 0.3 * k, y = h.y + 0.55 * k, z = 0; const big = h.size === WHOLE, g = big ? 26 : TUNE.lumpG;
-    if (up) { const [dx, dy] = TUNE.throwUp; vx = (f * dx) / t0; vy = (h.y + dy - y) / t0 + 0.5 * g * t0; } else { const q = h.wind ?? 0, v = big ? [3.4 + 7 * q, 3.6 + 3.4 * q] : throwSpeed(h.aim.y, q); vx = f * v[0] + h.vx * 0.35; vy = v[1] + Math.max(0, h.vy) * 0.2; }
+    const h = w.hero; if (!h.aim || h.mode === 'throw' || h.size <= 1 || h.mode === 'held') return; const s = sh(h.shell), k = scaleOf(h.size), R = walkR(s, h.y), up = h.aim.y > 0 && !(h.wind >= 0.08), f = h.face, t0 = 0.3; let vx, vy, x = f * 0.3 * k, y = h.y + 0.55 * k, z = 0; const g = TUNE.lumpG;
+    if (up) { const [dx, dy] = TUNE.throwUp; vx = (f * dx) / t0; vy = (h.y + dy - y) / t0 + 0.5 * g * t0; } else { const q = h.wind ?? 0, v = throwSpeed(h.aim.y, q); vx = f * v[0] + h.vx * 0.35; vy = v[1] + Math.max(0, h.vy) * 0.2; }
     if (!Number.isFinite(vx + vy)) return; const n = up ? 7 : Math.round(16 + 8 * (h.wind ?? 0)), T = up ? t0 : 0.75 + 0.5 * (h.wind ?? 0), W = (px, py, pz, r, sq = 0) => { const u = h.u + px / R, a = u * s.side, rr = (up ? mix(h.r, wallR(s, py) + s.side * 0.35, pz) : wallR(s, py) + s.side * WALK), q = place(s, u, py, rr); const X = [Math.cos(a), 0, -Math.sin(a)], Z = [Math.sin(a), 0, Math.cos(a)]; if (s.side < 0) for (const v of [X, Z]) { v[0] *= -1; v[2] *= -1; } bits.add(q, X.map((v) => v * r * (1 + sq)), [0, r * (1 - sq * 0.7), 0], Z.map((v) => v * r * (1 + sq)), LIME, 0, 0, 0, (px * 3.7) % 1); };
     for (let i = 1; i <= n; i++) { const t = (i / n) * T, px = x + vx * t, py = y + vy * t - 0.5 * g * t * t, wob = 0.012 * Math.sin(beat * 2.3 + i * 2); if (!up && vy - g * t < 0) { const l = groundAt(w, h.shell, h.u + px / R, 0.1, py - 0.12, py + 0.35); if (l) { for (let j = 0; j < 5; j++) { const q = j / 5 * 6.28 + beat * 0.35; W(px + 0.24 * Math.cos(q), l.y + 0.03, 0, 0.045, 0.3); } return; } } z = i / n; W(px, py + wob, z, 0.062 - 0.028 * z, 0); }
     if (up) for (let j = 0; j < 5; j++) { const q = j / 5 * 6.28 + beat * 0.35; W(x + vx * t0 + 0.24 * Math.cos(q), h.y + TUNE.throwUp[1] + 0.1 + 0.16 * Math.sin(q), 1, 0.045, 0.2); }

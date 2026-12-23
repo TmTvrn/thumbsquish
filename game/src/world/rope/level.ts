@@ -1,8 +1,7 @@
-/** The rope lift as the rules see it (built in grey: src/world/grey.ts). A dish on a rope, over two wheels, with a stone on the other end. He and all his clay weigh 13, the stone lifts 10 all the way: so he throws pieces of himself up ahead, rides up, and picks himself up again. */
+/** The rope lift as the rules see it (built in grey: src/world/grey.ts). A dish on a rope, over two wheels, with a stone on the other end. All of him weighs 13, the stone lifts 10 all the way: so he throws pieces of himself up ahead, rides up, and picks himself up again. */
 import { weightAt } from '../../sim';
 import { clamp, damp, type Shell, type ThingDef, type World } from '../../types';
 import { land } from '../area';
-import { massOf } from '../mass';
 export const UP = 2.75, LIFT: [number, number] = [2.12, 4.9];
 export const shell: Shell = land('rope', {
   floor: -4.4, ledges: [
@@ -14,7 +13,7 @@ export const shell: Shell = land('rope', {
 export const things: ThingDef[] = [{ id: 'check-rope', kind: 'check', shell: 'rope', u: -4, y: 0 }];
 export const from = { u: -7.2, y: 0.02 }, out = { u: 12.4, y: UP + 0.08 };
 /** What it bears, and how far up that lets it go. */
-export const loadOn = (w: World) => { const G = w.groups.lift, m = massOf(w), h = w.hero, n = weightAt(w, { shell: 'rope', u: (LIFT[0] + LIFT[1]) / 2, y: G.dy }, LIFT[1] - LIFT[0]) - (h.on === 'lift' ? h.size : 0); return n + (h.on === 'lift' ? Math.min(5, h.size) : 0) + (m && (m.on === 'lift' || (m.worn && h.on === 'lift')) ? m.clay : 0); };
+export const loadOn = (w: World) => weightAt(w, { shell: 'rope', u: (LIFT[0] + LIFT[1]) / 2, y: w.groups.lift.dy }, LIFT[1] - LIFT[0]);
 export const rises = (load: number) => UP * clamp((13 - load) / 3, 0, 1);
 /** The knot sits on its peg until something heavy lands in the dish; when he is back at the bottom, it is back on its peg. */
 export function rules(w: World, dt: number) {

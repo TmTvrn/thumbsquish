@@ -2,13 +2,13 @@
  * The hold may begin before he lands, while he is sinking in, or a moment after he has left it. */
 import { clamp, damp, type Input, type World } from '../types';
 import { blockAt } from './space';
-import { gravityFor, jumpOf, launch, scaleOf, T, WHOLE } from './tune';
+import { gravityFor, jumpOf, launch, scaleOf, T, bulkOf } from './tune';
 import { emit, setMode, shellOf, walkR, type Mind } from './mind';
 
 export interface Spring { id: string; t: number; /** where its top was, and where he is told it is now */ y0: number; deep: number; hard: number; slam: boolean; vx: number; /** how high it throws him: just landed, and with jump held */ low: number; high: number }
 /** He has come down on something springy. `deep`: how far he sinks in with jump held. */
 export function springOn(w: World, m: Mind, id: string, y: number, low: number, high: number, deep: number) {
-  const h = w.hero, small = h.size === WHOLE ? 0.62 : 1; m.spring = { id, t: 0, y0: y, deep, hard: 0, slam: h.mode === 'slam', vx: h.vx, low: low * small, high: high * small };
+  const h = w.hero, small = 1 - 0.38 * bulkOf(h.size); m.spring = { id, t: 0, y0: y, deep, hard: 0, slam: h.mode === 'slam', vx: h.vx, low: low * small, high: high * small };
   emit(w, 'dip', { shell: h.shell, u: h.u, y }, { id, power: clamp(-h.vy / T.maxFall, 0.3, 1) }); h.y = y; h.vy = 0; m.jumping = m.bounce = false; m.late = null; setMode(h, 'flat');
 }
 /** While he is down in it: sinks, waits an instant at the bottom, and off. */

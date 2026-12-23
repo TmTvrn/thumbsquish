@@ -1,7 +1,7 @@
 /** src/sim/hero.ts: how he moves. Running, jumping, pressing flat, slamming, clinging, floating, falling on his face. */
 import { clamp, clayOf, damp, mix, type Input, type Ledge, type World } from '../types';
 import { delta, WALK } from '../geom';
-import { T, gravityFor, WHOLE, jumpOf, launch, scaleOf, speedOf } from './tune';
+import { T, gravityFor, bulkOf, jumpOf, launch, scaleOf, speedOf } from './tune';
 import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, waiting, type Mind, walkR } from './mind';
 import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, shelvesNear, swing, topAt, unstick, type Ground } from './space';
 import { endPull, pullBand, raise } from './pull';
@@ -50,7 +50,7 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   const x = !free ? 0 : Math.abs(i.x) > 0.2 ? clamp(i.x, -1, 1) : 0, grounded = h.on !== null; if (x !== 0) { m.leanX = x > 0 ? 1 : -1; m.leanT = 0; } else m.leanT += dt; if (grounded) m.noHaul = null;
 
   // ---- pressing flat. With no room to stand he stays flat, whatever is pressed
-  const soft = h.size === WHOLE, room = Math.min(headroom(w, h.shell, h.u, h.y, half - 0.01), soft && grounded && x ? headroom(w, h.shell, h.u + (x * 0.3) / R, h.y, half - 0.01) : Infinity), noStand = room < tall && !soft, was = h.squash; // a mountain of soft clay gives way to a low roof by itself
+  const soft = !!w.level.own && bulkOf(h.size) > 0, heavy = w.level.own ? bulkOf(h.size) : 0, room = Math.min(headroom(w, h.shell, h.u, h.y, half - 0.01), soft && grounded && x ? headroom(w, h.shell, h.u + (x * 0.3) / R, h.y, half - 0.01) : Infinity), noStand = room < tall && !soft, was = h.squash; // a mountain of soft clay gives way to a low roof by itself
   if (h.mode === 'slam') h.squash = Math.min(0.6, h.squash + 8 * dt);
   else h.squash = clamp(h.squash + (grounded && ((i.squash && free) || noStand || down) ? T.press : m.peel > 0 ? -4 : -T.press) * dt, 0, 1);
   h.squash = Math.max(h.squash, clamp((tall - Math.min(room - (soft ? 0.03 : 0), under)) / (tall - low), 0, 1));
@@ -61,12 +61,12 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
 
   // ---- along the wall
   const ride = grounded ? groupOf(w, h.on) : undefined, slip = slipAt(w, h.shell, h.u, h.y + 0.3), band = pullBand(w, s), pulling = !!band && free && i.squash && grounded && !m.swimming && x !== 0;
-  let top = pulling ? T.pullSpeed : m.swimming ? T.swim : flat ? T.flatSpeed : speedOf(h.size); if (slip && !flat) top *= 0.55; top *= 1 - stiff;
+  let top = pulling ? T.pullSpeed : m.swimming ? T.swim : flat ? T.flatSpeed : speedOf(h.size); if (slip && !flat) top *= 0.55; top *= 1 - stiff; if (heavy && grounded) top *= 1 - clamp(h.slope * x, -0.5, 0.6) * 0.5 * heavy; // all that clay: slow to get going, slow to stop, quick downhill
   if (w.front !== null && !s.flat) { const behind = delta(s, w.front, h.u); if (Math.sign(behind) === Math.sign(x)) top *= 1 + T.catchUp * clamp((Math.abs(behind) - 0.25) / 0.6, 0, 1); }
   const want = x * top + (grounded ? 0 : m.carry), against = x !== 0 && Math.sign(x) !== Math.sign(h.vx) && Math.abs(h.vx) > 0.1, faster = !against && Math.abs(h.vx) > Math.abs(want) && Math.sign(want) === Math.sign(h.vx);
   const ice = h.onClay === 'glazed' && grounded && !flat && !pulling;
   let rate = !grounded ? (faster && x !== 0 ? T.overAir : T.air) : against ? T.turn : faster && x !== 0 ? T.over : x === 0 ? T.brake : T.accel;
-  if (pulling && !against) { rate = T.pullAccel; if (Math.abs(h.vx) < T.pullStart) rate = T.accel; } if (ice) rate = x === 0 ? 1.2 : 8; if (m.swimming) rate = 9; rate *= 1 - 0.75 * stiff;
+  if (pulling && !against) { rate = T.pullAccel; if (Math.abs(h.vx) < T.pullStart) rate = T.accel; } if (ice) rate = x === 0 ? 1.2 : 8; if (m.swimming) rate = 9; rate *= 1 - 0.75 * stiff; if (heavy && !flat) rate *= 1 - (grounded ? 0.72 : 0.4) * heavy;
   if (!hurt) h.vx += clamp(want - h.vx, -rate * dt, rate * dt);
   if (ice) h.vx -= clamp(h.slope, -1, 1) * 22 * dt; // glaze runs downhill; pressed flat he holds on
   if (!grounded) m.carry *= 1 - 0.6 * dt;

@@ -13,7 +13,7 @@ export const near = (w: World, a: Spot, b: Spot, d: number) => a.shell === b.she
 /** How much clay is pressing on a place this wide. */
 export function weightAt(w: World, at: Spot, width: number, him = true): number {
   const s = shellOf(w, at.shell), R = walkR(s, at.y), over = (o: Spot) => o.shell === at.shell && Math.abs(delta(s, o.u, at.u)) * R < width / 2 + 0.15 && o.y > at.y - 0.4 && o.y < at.y + 1;
-  let n = him && over(w.hero) && w.hero.on ? w.hero.size : 0; for (const l of w.lumps) if (l.state === 'stuck' && l.on !== 'wall' && over(l)) n++; for (const t of w.things) if (t.def.kind === 'friend' && t.on >= 1 && over(t)) n += 2; return n;
+  let n = him && over(w.hero) && w.hero.on ? w.hero.size : 0; for (const l of w.lumps) if (l.state === 'stuck' && l.on !== 'wall' && over(l)) n += l.n ?? 1; for (const t of w.things) if (t.def.kind === 'friend' && t.on >= 1 && over(t)) n += 2; return n;
 }
 
 /** How far a machine with this flag wants to go: all the way when it is on; with some of the clay its plate needs, some of the way. */

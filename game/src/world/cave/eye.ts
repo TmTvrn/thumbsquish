@@ -6,7 +6,7 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshPhysicalNodeMaterial, SphereGeometry, Vector3 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { clamp, damp } from '../../types';
-import { massOf } from '../mass';
+import { chunkOf } from '../home';
 import { dice, fbm, lump } from '../sculpt';
 import { LAYERS, MEAN } from '../tex';
 import { tri } from '../matter';
@@ -46,7 +46,7 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
   };
   const act = (w, dt) => {
     if (S.arr >= 0) return arrive(dt);
-    const h = w.hero, k = massOf(w), here = h.shell === 'cave', cover = !!k && k.shell === 'cave' && h.u > k.x && h.u - k.x < 1.35 && h.y < k.y + 0.7, flat = h.squash > 0.75, moves = Math.hypot(h.vx, h.vy) > 0.7, F = S.force; S.t += dt;
+    const h = w.hero, k = chunkOf(w, 'cave'), here = h.shell === 'cave', cover = !!k && k.n > 3 && h.size < 4 && h.u > k.x && h.u - k.x < 1.35 && h.y < k.y + 0.7, flat = h.squash > 0.75, moves = Math.hypot(h.vx, h.vy) > 0.7, F = S.force; S.t += dt;
     S.seen = here && !cover && !flat && moves ? S.seen + dt : Math.max(0, S.seen - dt * 0.7); S.gone = cover || flat || !here ? S.gone + dt : !moves ? S.gone + dt * 0.22 : 0; const to = (m) => { S.mode = m; S.t = 0; S.next = 0; };
     if (F) { if (S.mode !== F && F !== 'blink' && F !== 'cut') to(F); if (F === 'blink' && S.blinkT > 1.6) S.blinkT = 0; if (F === 'cut' && S.shoveT > 1.2) S.shoveT = 0.5; } else if (S.mode !== 'found' && S.seen > 0.3) to('found'); else if (S.mode === 'found' && S.gone > 1.1) { to('puzzled'); S.seen = 0; } else if (S.mode === 'puzzled' && S.t > 2.4) { to('search'); S.blinkT = 0; if (d() < 0.6) S.shove = 1.2; }
     if (S.mode === 'found') { look(h.u + h.vx * 0.12, h.y + 0.45); if (S.t < 0.25) { T.lid = -0.26; T.pupil = 0.62; } else { T.lid = S.t < 1.6 ? -0.2 : 0.02; T.pupil = S.t < 1.6 ? 1.42 : 1.26; } T.low = 0; }

@@ -5,7 +5,7 @@
  */
 import { clamp, type Hero, type Input, type Level, type Thing, type World } from '../types';
 import { delta } from '../geom';
-import { DT, FULL, T, speedOf } from './tune';
+import { DT, ALL, FULL, T, speedOf } from './tune';
 import { arrive, groupOf, mindOf, newMind, type Mind, walkR } from './mind';
 import { moveHero, standOut } from './hero';
 import { moveLumps } from './clay';
@@ -23,7 +23,7 @@ export { heightOf } from './hero';
 
 export function createWorld(level: Level): World {
   const s = level.start;
-  const hero: Hero = { ...s, r: walkR(level.shells[s.shell], s.y), vx: 0, vy: 0, face: 1, mode: 'air', modeT: 0, size: FULL, max: FULL, squash: 0, on: null, onClay: null, slope: 0, wall: 0, aim: null, wind: 0, rise: 0, safe: 0, look: null, glaze: 0, act: null };
+  const hero: Hero = { ...s, r: walkR(level.shells[s.shell], s.y), vx: 0, vy: 0, face: 1, mode: 'air', modeT: 0, size: level.own ? ALL : FULL, max: level.own ? ALL : FULL, squash: 0, on: null, onClay: null, slope: 0, wall: 0, aim: null, wind: 0, safe: 0, look: null, glaze: 0, act: null };
   const w: World = {
     t: 0, level, hero, lumps: [], ridges: [], groups: {}, flags: {}, clay: {}, grow: 0, spin: 0.15, front: null, shot: null, dawn: 0, check: { ...s }, prints: [], friends: [], events: [],
     things: level.things.map((def): Thing => ({ def, shell: def.shell, u: def.u, y: def.y, on: 0, t: 0, data: {} })),

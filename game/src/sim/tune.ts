@@ -3,17 +3,21 @@ import { clamp, mix } from '../types';
 
 export const DT = 1 / 120;
 export const FULL = 5;
-/** The size he is with his whole mass on him: a mountain. */
-export const WHOLE = 7;
+/** All of him, on the new journey: one big soft body. Every pinch he throws makes it smaller, down to 1. */
+export const ALL = 13;
+/** How far past his old full size he is: 0 at five pinches, 1 when he is all there. Then he is a beanbag chair, and rolls. */
+export const bulkOf = (size: number) => clamp((size - FULL) / (ALL - FULL), 0, 1);
 
 const at = (t: number[], size: number) => { const i = clamp(size, 1, t.length) - 1, a = Math.floor(i); return mix(t[a], t[Math.min(t.length - 1, a + 1)], i - a); };
 /** How big he is drawn, and collides, by pinches of clay. His eyes stay the same size: the smaller he is, the more he is eyes. */
-export const scaleOf = (size: number) => at([0.5, 0.66, 0.8, 0.9, 1, 1.09, 1.28], size);
-/** What is drawn of himself: with his mass on, that is drawn by its own view. */
-export const drawnOf = (size: number) => (size === WHOLE ? 1.08 : scaleOf(size));
+export const scaleOf = (size: number) => at([0.5, 0.66, 0.8, 0.9, 1, 1.04, 1.08, 1.12, 1.16, 1.19, 1.22, 1.25, 1.28], size);
+/** How big his face, arms and eyes are drawn: they grow only a little when his belly does (that is hero/bulk.js). */
+export const drawnOf = (size: number) => (size > FULL ? 1 + 0.1 * bulkOf(size) : scaleOf(size));
+/** A chunk of n pinches: how high its top is, and how far it reaches to each side. */
+export const lumpTop = (n = 1) => T.lumpTop * n ** 0.42, lumpHalf = (n = 1) => T.lumpHalf * n ** 0.3;
 /** Big is strong, small is nimble: jump height in units, and running speed. */
-export const jumpOf = (size: number) => at([3.1, 2.85, 2.65, 2.5, 2.35, 2.2, 1.7], size);
-export const speedOf = (size: number) => at([6.0, 5.75, 5.5, 5.3, 5.1, 4.9, 3.5], size);
+export const jumpOf = (size: number) => at([3.1, 2.85, 2.65, 2.5, 2.35, 2.27, 2.19, 2.11, 2.03, 1.95, 1.87, 1.79, 1.7], size);
+export const speedOf = (size: number) => at([6.0, 5.75, 5.5, 5.3, 5.1, 4.95, 4.8, 4.65, 4.5, 4.35, 4.2, 4.1, 4.0], size);
 
 export const T = {
   half: 0.4, tall: 0.95, low: 0.34, // half width, height standing, height pressed flat (at full size)

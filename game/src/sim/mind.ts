@@ -27,7 +27,7 @@ export interface Mind {
   /** How far he stands out from the wall, and how fast that changes. */
   o: number; ov: number; at: Spot; swimming: boolean;
   /** Something springy has him. late: jump may still come. */
-  spring: Spring | null; late: { t: number; v: number } | null; /** seconds until the next bite while call is held */ bite: number;
+  spring: Spring | null; late: { t: number; v: number } | null;
   lumps: Map<number, LumpMind>; index: Map<string, { item: Ledge | Block; shell: string; block: boolean }>; count: number;
 }
 const minds = new WeakMap<World, Mind>();
@@ -36,7 +36,7 @@ export function newMind(w: World): Mind {
   const m: Mind = {
     prev: noInput(), coyote: 0, buffer: 0, jumping: false, bounce: false, charge: 0, grace: 0, fromY: w.hero.y, peak: w.hero.y, rose: false, helped: false, carry: 0, splat: 0, splatT: 0, peel: 0, skid: false, climbing: false, pressN: 0,
     step: 0, groundY: w.hero.y, hold: 0, called: false, tear: -1, aimY: 0, upT: 0, aimUp: 0, standing: {}, cracked: {}, gone: {}, nextId: 1, ridge: null, ridgeDir: 1, ridgeShell: {}, slump: {}, pulling: false, over: { id: '', t: 0, near: false, past: null }, kept: 9, poke: false, cracks: false, way: null, leanX: 1, leanT: 9, noHaul: null, down: 0, dent: 0, held: false, wish: 0, upLock: false, shut: false, door: null, doorLock: null, upHeld: 0,
-    o: WALK, ov: 0, at: { shell: w.hero.shell, u: w.hero.u, y: w.hero.y }, swimming: false, spring: null, late: null, bite: 0, lumps: new Map(), index: new Map(), count: -1,
+    o: WALK, ov: 0, at: { shell: w.hero.shell, u: w.hero.u, y: w.hero.y }, swimming: false, spring: null, late: null, lumps: new Map(), index: new Map(), count: -1,
   };
   minds.set(w, m); return m;
 }

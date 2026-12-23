@@ -4,6 +4,7 @@ import { NodeMaterial, LightingModel, Vector3, Vector4 } from "three/webgpu";
 import { Fn, vec2, vec3, vec4, dFdx, dFdy, sign, floor, fract, float, int, attribute, uniform, uniformArray, texture, varyingProperty, positionWorld, cameraPosition, cameraViewMatrix, If, mix, smoothstep, clamp, max, min, dot, cross, normalize, length, sin, abs, exp, pow, fwidth, step, atan, reflect, select } from "three/tsl";
 const TILE = 2.6; // model units one repeat of the clay detail covers
 import { MR, MW, MX, EYES, ARMS, TAIL, TONGUE, SPINE } from "./rigdef.js";
+import { ring, limbs, lobeS, frame, RN, LIMBN, LOBES, MID } from "./bulk.js";
 import { bones, lips, spheres, limbS, LIPN, LIP0, LIP1, SPHERES } from "./rig.js";
 
 const vecs = (n) => Array.from({ length: n }, () => new Vector4());
@@ -13,6 +14,7 @@ const slot = (n, init) => { const o = BUF.n; BUF.n += n; PARTS.push([o, n, init]
 let ALL;
 export const U = {
 	bones: slot(bones.length / 4), lips: slot(LIPN * 2), spheres: slot(SPHERES),
+	ring: slot(RN), hang: slot(LIMBN * 2), lobe: slot(LOBES * 2), bulk: slot(3), // the big body (bulk.js)
 	limb: slot(11), eyeB: slot(3), // each limb's stretch along and across; how far each cup's rim is forced open
 	eyeC: slot(3), eyeF: slot(3), eyeU: slot(3), eyeL: slot(3), // centre and cos(opening), forward and pupil size, upper and lower lid normals
 	tail: uniform(new Vector4(0, 0, 1, 1)), wet: uniform(0), flat: uniform(0), fist: uniform(new Vector3(1, 1, 0)), // how tightly each hand is closed
@@ -27,7 +29,7 @@ export const U = {
 };
 export function upload(eyeInfo, cosOpen, pupil, ball) {
 	const put = (src, s) => { for (let i = 0; i < s.n; i++) s.at(i).fromArray(src, i * 4); };
-	put(bones, U.bones); put(lips, U.lips); put(spheres, U.spheres); put(limbS, U.limb); ball.forEach((b, i) => { U.eyeB.at(i).x = (b - 1) * 0.9; });
+	put(bones, U.bones); put(lips, U.lips); put(spheres, U.spheres); put(limbS, U.limb); put(ring, U.ring); put(limbs, U.hang); put(lobeS, U.lobe); put(frame, U.bulk); ball.forEach((b, i) => { U.eyeB.at(i).x = (b - 1) * 0.9; });
 	eyeInfo.forEach((e, i) => { U.eyeC.at(i).set(...e.c, cosOpen[i]); U.eyeF.at(i).set(...e.f, pupil[i]); U.eyeU.at(i).set(...e.u, 0); U.eyeL.at(i).set(...e.l, 0); });
 }
 
@@ -86,6 +88,17 @@ export const sphereAO = (p, n, group) => {
 	}
 	return exp(occ.mul(-1.05));
 };
+/** The big body: a finished point of him, laid on the soft ring. k: which limb it belongs to, w: how much. */
+const laid = Fn(([p, k, w]) => {
+	const F0 = U.bulk.element(0), F1 = U.bulk.element(1), v = p.xy.sub(vec2(MID[0], MID[1])).toVar(), d = v.length().max(1e-4), f = fract(atan(v.y, v.x).div(Math.PI * 2).add(1)).mul(RN), i = f.round(), t = f.sub(i), at = (o) => U.ring.element(i.add(RN + o).toInt().mod(int(RN)));
+	const q = at(-1).mul(float(0.5).sub(t).pow2().mul(0.5)).add(at(0).mul(float(0.75).sub(t.mul(t)))).add(at(1).mul(float(0.5).add(t).pow2().mul(0.5))).toVar(), s = d.div(q.z).toVar(), g = s.min(1), e = smoothstep(0.2, 0.85, s);
+	const flat = vec2(F0.x.mul(v.x).add(F0.y.mul(v.y)), F0.z.mul(v.x).add(F0.w.mul(v.y))).mul(0.7), r = q.xy.length().max(1e-3), rim = q.xy.mul(g.mul(g.mul(g).mul(0.3).add(0.7))).add(q.xy.div(r).mul(s.sub(1).max(0).mul(q.z)));
+	const b = vec3(F1.xy.add(mix(flat, rim, e)), p.z.mul(F1.z)).toVar(), o = b.sub(vec3(F1.xy, 0)), n = normalize(o.add(1e-4)), far = o.length(), reachS = smoothstep(0.35, 0.8, s.max(p.z.abs().div(1.5))).toVar();
+	for (let j = 0; j < LOBES; j++) { const L = U.lobe.element(j * 2), c = dot(n, L.xyz), near = exp(c.oneMinus().div(U.lobe.element(j * 2 + 1).x.max(0.02)).negate()).mul(L.w).mul(reachS); b.addAssign(L.xyz.mul(near).sub(n.sub(L.xyz.mul(c)).mul(near.abs().mul(0.25)))); }
+	const l = select(k.greaterThan(6), k.sub(4), k.sub(1)).clamp(0, LIMBN - 1).mul(2), A = U.hang.element(l), B = U.hang.element(l.add(1)), h = p.sub(A.xyz), size = vec2(A.w, B.w).length(), c = vec3(A.w.mul(h.x).sub(B.w.mul(h.y)), B.w.mul(h.x).add(A.w.mul(h.y)), size.mul(h.z)).add(B.xyz);
+	const m = select(k.equal(0).or(k.equal(10)), 0, smoothstep(0.05, 0.9, w)), z = mix(b, c, m).toVar(), G = U.bulk.element(2), low = z.y.sub(G.x).sub(z.x.mul(G.y)), lift = select(low.lessThan(0.5).and(m.greaterThan(0.01)), exp(low.sub(0.5).div(0.42)).mul(0.42).add(0.08).sub(low), 0); // what would go into the ground is pressed flat on it
+	z.y.addAssign(lift.mul(smoothstep(0, 0.4, m))); return mix(p, z, F1.w);
+});
 const deform = (full) => Fn(() => {
 	const face = select(aIds.y.equal(0).and(aPos.z.greaterThan(0)), float(aIds.z).div(255), float(0)).toVar();
 	const wa = attribute("wA", "vec4"), wb = attribute("wB", "vec4"), ia = attribute("boneA", "uvec4"), ib = attribute("boneB", "uvec4");
@@ -102,7 +115,8 @@ const deform = (full) => Fn(() => {
 		const e = aIds.w.toInt(), v = pos.sub(U.eyeC.element(e).xyz), d = normalize(v), hid = max(smoothstep(0.0, 0.12, dot(d, U.eyeU.element(e).xyz)), smoothstep(0.0, 0.12, dot(d, U.eyeL.element(e).xyz)));
 		pos.subAssign(v.mul(hid.mul(0.11)));
 	});
-	if (!full) return pos;
+	const lk = aLimb.x.toInt(), lw = float(aLimb.y).div(255), big = U.bulk.element(1).w.greaterThan(0.001);
+	if (!full) { If(big, () => { pos.assign(laid(pos, lk, lw)); }); return pos; }
 	const E = 0.012, lin = (v) => vec3(dot(R[0].xyz, v), dot(R[1].xyz, v), dot(R[2].xyz, v));
 	const jx = lin(warp(aPos.add(vec3(E, 0, 0)), face).sub(wr).div(E)).toVar(), jy = lin(warp(aPos.add(vec3(0, E, 0)), face).sub(wr).div(E)).toVar(), jz = lin(warp(aPos.add(vec3(0, 0, E)), face).sub(wr).div(E)).toVar();
 	If(k0.greaterThan(0), () => { jx.assign(mix(jx, lin(vec3(1, 0, 0)), k0)); jy.assign(mix(jy, lin(vec3(0, 1, 0)), k0)); jz.assign(mix(jz, lin(vec3(0, 0, 1)), k0)); });
@@ -113,7 +127,12 @@ const deform = (full) => Fn(() => {
 		const f = attribute("patN", "vec4").xyz.mul(2).sub(1), a = cross(S[1].xyz, S[2].xyz), b = cross(S[2].xyz, S[0].xyz), c = cross(S[0].xyz, S[1].xyz), g = normalize(vec3(dot(a, f), dot(b, f), dot(c, f)).add(1e-9));
 		n.assign(normalize(mix(n, g, k0))); turned.assign(vec3(dot(jx, n), dot(jy, n), dot(jz, n)));
 	});
-	const kind0 = aIds.x; V.rest.assign(layout(w0)); { const nn = turned.toVar(); If(kind0.equal(2), () => { const e = aIds.w.toInt(); nn.assign(normalize(mix(aNor, normalize(aPos.sub(REST_C.element(e).xyz)), clamp(abs(U.eyeF.element(e).w.sub(1)).mul(1.1), 0, 0.8)))); }); V.nor.assign(nn); } V.deep.assign(select(kind0.equal(0), vec2(aPos.x, aPos.z).length(), select(kind0.equal(5), aPos.z.add(0.1), 9))); V.c0.assign(c0); V.c1.assign(c1); V.c2.assign(c2); V.data.assign(aData);
+	const flatN = n.toVar(), flatP = pos.toVar();
+	If(big, () => { // and how the skin faces, once it lies there
+		const H = 0.02, o = laid(pos, lk, lw).toVar(), kx = laid(pos.add(vec3(H, 0, 0)), lk, lw).sub(o).div(H).toVar(), ky = laid(pos.add(vec3(0, H, 0)), lk, lw).sub(o).div(H).toVar(), kz = laid(pos.add(vec3(0, 0, H)), lk, lw).sub(o).div(H).toVar(), x1 = cross(ky, kz).toVar(), x2 = cross(kz, kx).toVar(), x3 = cross(kx, ky).toVar(), go = (v) => x1.mul(v.x).add(x2.mul(v.y)).add(x3.mul(v.z));
+		pos.assign(o); n.assign(normalize(go(n))); c0.assign(go(c0)); c1.assign(go(c1)); c2.assign(go(c2));
+	});
+	const kind0 = aIds.x; V.rest.assign(layout(w0).mul(mix(1, 1.5, U.bulk.element(1).w.mul(select(lk.equal(0), 1, float(1).sub(lw)))))); { const nn = turned.toVar(); If(kind0.equal(2), () => { const e = aIds.w.toInt(); nn.assign(normalize(mix(aNor, normalize(aPos.sub(REST_C.element(e).xyz)), clamp(abs(U.eyeF.element(e).w.sub(1)).mul(1.1), 0, 0.8)))); }); V.nor.assign(nn); } V.deep.assign(select(kind0.equal(0), vec2(aPos.x, aPos.z).length(), select(kind0.equal(5), aPos.z.add(0.1), 9))); V.c0.assign(c0); V.c1.assign(c1); V.c2.assign(c2); V.data.assign(aData);
 	// occlusion that follows the pose: limbs over the body, coils against coils, lids and rims over eyeballs
 	{ // where in a thumbprint this is; the small ones wander when he is handled, and ridges fade where the clay is drawn out
 		const mk = attribute("mark", "vec4"), c = mk.z.mul(65535 / 4096).round().toVar(), S0 = U.limb.element(int(0)), pull = clamp(abs(S0.x.div(S0.y).log()).sub(0.25).div(0.5), 0, 1), k = c.mul(2.4).add(U.redo.mul(3.7));
@@ -123,12 +142,12 @@ const deform = (full) => Fn(() => {
 	const kind = aIds.x, ramp = float(aIds.z).div(255), ao = select(aIds.x.equal(1), aData.z.mul(0.7).add(0.3), aData.z).toVar();
 	If(kind.equal(0).and(aIds.y.equal(4)), () => { ao.assign(ao.max(0.5)); }); // the end of a stalk, drawn out of its cup
 	If(k0.greaterThan(0), () => { ao.assign(mix(ao, float(1).sub(lies.w.mul(0.8)), k0)); });
-	const dyn = sphereAO(pos, n, aIds.y).toVar();
+	const dyn = sphereAO(flatP, flatN, aIds.y).toVar();
 	If(aIds.y.equal(1).or(aIds.y.equal(2)), () => { dyn.assign(mix(1, dyn, ramp.mul(0.85).add(0.15))); });
 	If(kind.equal(0).and(aIds.y.equal(1).or(aIds.y.equal(2))), () => { dyn.mulAssign(float(1).sub(float(aIds.w).div(255).mul(select(aIds.y.equal(1), U.fist.x, U.fist.y)).mul(0.62))); });
-	If(aIds.y.equal(3), () => { const f = abs(dot(n, U.tail.xyz)); dyn.assign(dyn.mul(mix(1, mix(0.42, 1, smoothstep(0.0, 0.75, f)), smoothstep(0.24, 0.45, ramp).mul(U.tail.w)))); });
+	If(aIds.y.equal(3), () => { const f = abs(dot(flatN, U.tail.xyz)); dyn.assign(dyn.mul(mix(1, mix(0.42, 1, smoothstep(0.0, 0.75, f)), smoothstep(0.24, 0.45, ramp).mul(U.tail.w)))); });
 	If(kind.equal(2), () => {
-		const e = aIds.w.toInt(), C = U.eyeC.element(e), d = normalize(pos.sub(C.xyz));
+		const e = aIds.w.toInt(), C = U.eyeC.element(e), d = normalize(flatP.sub(C.xyz));
 		dyn.assign(smoothstep(C.w.sub(0.1), C.w.add(0.2), dot(d, U.eyeF.element(e).xyz)).mul(0.62).add(0.38).mul(smoothstep(-0.06, 0.4, dot(d, U.eyeU.element(e).xyz).negate()).mul(0.5).add(0.5)).mul(smoothstep(-0.06, 0.3, dot(d, U.eyeL.element(e).xyz).negate()).mul(0.4).add(0.6)));
 	});
 	If(kind.equal(5), () => { dyn.assign(0.9); });

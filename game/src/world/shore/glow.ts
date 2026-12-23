@@ -6,7 +6,7 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, Vector4 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { clamp as lim, damp } from '../../types';
-import { massOf } from '../mass';
+import { homeOf } from '../home';
 import { dice, join, lump, noise, spots, strand } from '../sculpt';
 import { look, tri, relief } from '../matter';
 import { LAMPS, NAMES, NOW, at, balls, hump, hyp, lift, lampAt, lampIs, lampPower, rgb, step3 } from './kit';
@@ -59,7 +59,7 @@ export function glow() {
   // ---- how it all behaves
   const S = { near: 0, since: -1, sq: 0, sv: 0, side: 0, sideV: 0, pose: -1, lean: [0, 0, 0], lit: [1, 1, 1], calm: 0 }, far = NAMES.map((n) => hyp(LAMPS[n].x - LAMPS.cup.x, (LAMPS[n].z - LAMPS.cup.z) * 0.6)); let last = 0;
   return { root, S, update(w, f) {
-    const q = massOf(w), h = w.hero, dt = f.dt, home = q ? q.home > 0 : false; const close = home ? 1 : q ? step3(4.2, 0.9, hyp(q.x - LAMPS.cup.x, (q.y - 1.5) * 0.8)) : 0; S.near = damp(S.near, close, 2.5, dt);
+    const h = w.hero, dt = f.dt, home = homeOf(w) > 0, close = home ? 1 : h.shell === 'shore' ? step3(4.2, 0.9, hyp(h.u - LAMPS.cup.x, (h.y - 1.5) * 0.8)) : 0; S.near = damp(S.near, close, 2.5, dt);
     for (const e of f.events) { if (e.id === 'jelly' && (e.type === 'bounce' || e.type === 'land' || e.type === 'jump' || e.type === 'spring')) { S.sv += e.type === 'jump' ? -3 : 5 + 5 * (e.power ?? 0.5); S.sideV += (h.u - 8.05) * 1.6; } if (e.type === 'home') S.since = 0; }
     if (home && S.since < 0) S.since = 0; if (!home) S.since = -1; if (S.since >= 0) S.since += dt; const T = S.since;
     // the cap: a spring. It moves all the time, we see it twelve times a second

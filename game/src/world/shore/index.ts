@@ -3,7 +3,7 @@
 import { Color, Mesh } from 'three/webgpu';
 import type { Area, Look } from '../area';
 import { damp } from '../../types';
-import { massOf } from '../mass';
+import { chunkOf, homeOf } from '../home';
 import { bigOne, drifters, sprouts } from '../life';
 import { shell, things } from './level';
 import { NAMES, NOW, lampAt } from './kit';
@@ -31,14 +31,14 @@ export const area: Area = {
     return {
       update(w, f) {
         NOW.t.value = f.t; NOW.two.value = f.beat / 12; float.update(w, f); lit.update(w, f); sea.update(w);
-        const h = w.hero, m = massOf(w), inn = !!m && m.y < SEA - 0.05; if (inn && !wet) splash(m.x, 0.2, 1); wet = inn; const under = h.y < SEA ? 'in' : ''; if (under && !last) splash(h.u, 0.2, 0.8); last = under;
+        const h = w.hero, m = chunkOf(w, 'shore'), inn = !!m && m.y < SEA - 0.05; if (inn && !wet) splash(m!.x, 0.2, 0.5); wet = inn; const under = h.y < SEA ? 'in' : ''; if (under && !last) splash(h.u, 0.2, 0.8); last = under;
         wash0 += f.dt; wash.mesh.visible = wash0 < 1.2; wash.at0.value.w = Math.floor(wash0 * 12) / 12; sea.ring.value.z = wash0;
         // it wades along the shore after him, a few slow steps at a time, and never comes back the same way while he is here
         const goal = Math.min(7, h.u * 0.55 - 3.1), go = goal - at0[0] > (pace > 0.05 ? 0.3 : 1.6) ? 0.7 : 0; pace = damp(pace, go, 0.9, f.dt); big.walk = pace; at0[0] += (big.speed ?? 0.65) * pace * s * f.dt; if (h.u < 0.5 && at0[0] > 3) at0[0] = -3.1; big.root.position.x = at0[0]; sea.wader.value.set(at0[0], at0[2], pace, 0); lampAt.array[NAMES.indexOf('belly')].x = at0[0] - 0.4;
         // it is looking for him: it wanders, and now and then it finds him; when the light goes up it turns to that
-        const t = f.t % 17, see = (x, y, z) => [(x - at0[0]) / s, (y - at0[1]) / s, (z - at0[2]) / s]; big.look = m?.home > 0 ? see(11.7, 3, 0) : t > 9 && t < 14 ? see(h.u, h.y + 0.6, 0) : null; for (const q of alive) q.update(w, f);
+        const t = f.t % 17, see = (x, y, z) => [(x - at0[0]) / s, (y - at0[1]) / s, (z - at0[2]) / s]; big.look = homeOf(w) > 0 ? see(11.7, 3, 0) : t > 9 && t < 14 ? see(h.u, h.y + 0.6, 0) : null; for (const q of alive) q.update(w, f);
       },
-      live(w, l) { const d = k.stage.camera.position.z; l.focus.near = [d - 6.4, d - 2.5]; l.focus.far = [d + 5, d + 29]; /* sharp where he is, however far the camera stands */ const m = massOf(w), q = m && Math.hypot(m.x - 11.75, m.y - 1.5), near = Math.max(0, 1 - Math.hypot(w.hero.u - 11.2, w.hero.y - 1.6) / 3.2) * 0.4 + (m?.home > 0 ? 0.8 : 0); warm = damp(warm, near, 2, 1 / 60); l.sky.down = '#' + new Color('#5f5a66').lerp(new Color('#8a4a24'), Math.min(1, warm)).getHexString(); l.bloom.power = look.bloom.power + 0.12 * warm; },
+      live(w, l) { const d = k.stage.camera.position.z; l.focus.near = [d - 6.4, d - 2.5]; l.focus.far = [d + 5, d + 29]; /* sharp where he is, however far the camera stands */ const near = Math.max(0, 1 - Math.hypot(w.hero.u - 11.2, w.hero.y - 1.6) / 3.2) * 0.4 + 0.8 * homeOf(w); warm = damp(warm, near, 2, 1 / 60); l.sky.down = '#' + new Color('#5f5a66').lerp(new Color('#8a4a24'), Math.min(1, warm)).getHexString(); l.bloom.power = look.bloom.power + 0.12 * warm; },
     };
   },
 };

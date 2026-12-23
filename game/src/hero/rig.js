@@ -46,7 +46,7 @@ function spineAt(t) {
 	const x = clamp(t, 0, 1) * (SPINE.n - 1), i = Math.round(x), f = x - i; WN = 0;
 	for (let j = -1; j <= 1; j++) { const w = j < 0 ? 0.5 * (0.5 - f) ** 2 : j ? 0.5 * (0.5 + f) ** 2 : 0.75 - f * f; if (w > 1e-4) { WB[WN] = SPINE.first + clamp(i + j, 0, SPINE.n - 1); WK[WN++] = w; } }
 }
-function onBody(p, key = p) {
+export function onBody(p, key = p) {
 	const b = BODIES[bodyAt++ & 15], q = v3(0, 0, 0), X = b.X, Y = b.Y, Z = b.Z; let s = 0; for (let r = 0; r < 3; r++) X[r] = Y[r] = Z[r] = 0; spineAt(p[1] / SPINE.len);
 	if (FL > 0) { let f = FLAT.get(key); if (!f) { const g = sub(flatRest(key).p, key); FLAT.set(key, (f = [g[0], g[1], g[2]])); } p = add(p, mul(f, FL)); }
 	for (let k = 0; k < WN; k++) { const o = WB[k] * 12, w = WK[k]; s += w; for (let r = 0; r < 3; r++) { const k_ = o + r * 4; q[r] += w * (M[k_] * p[0] + M[k_ + 1] * p[1] + M[k_ + 2] * p[2] + M[k_ + 3]); X[r] += w * M[o + r * 4]; Y[r] += w * M[o + r * 4 + 1]; Z[r] += w * M[o + r * 4 + 2]; } }

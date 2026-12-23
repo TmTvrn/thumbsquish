@@ -2,7 +2,7 @@
 // @ts-nocheck
 import { CatmullRomCurve3, Group, Mesh, Vector3 } from 'three/webgpu';
 import { damp } from '../../types';
-import { massOf } from '../mass';
+import { chunkOf } from '../home';
 import { dice, join, lump, rope, strand } from '../sculpt';
 import { rgb, wet } from './kit';
 import { drops } from './water';
@@ -26,5 +26,5 @@ export function raft() {
   const tw = wet({ layer: 'rope', tint: '#96795f', by: 'uv', size: 0.55, wet: 0.62, bump: 0.5, warm: 1.2 }), wo = wet({ layer: 'wood', tint: '#735640', logs: true, by: 'uv', size: 1.1, wet: 0.66, bump: 0.28, warm: 0.4, dull: 0.2 });
   const mk = (g, m, to) => { const q = new Mesh(g, m); q.castShadow = q.receiveShadow = true; to.add(q); return q; }; mk(join(wood), wo, float); mk(join(twine), tw, float); mk(join(still), wo, root); mk(join(ropes), tw, root); float.add(drops(wet1)); root.add(drops(wet2));
   const hinge = new Group(); hinge.position.set(4.26, TOP, 0); float.position.set(-4.26, -TOP, 0); hinge.add(float); root.add(hinge); let tilt = 0, dip = 0;
-  return { root, update(w, f) { const h = w.hero, m = massOf(w); let to = 0; if (h.on === 'raft') to -= (h.u - 4.26) * 0.004; if (m?.on === 'raft') to -= (m.x - 4.26) * 0.007; tilt = damp(tilt, Math.max(-0.014, Math.min(0.014, to)), 2.4, f.dt); dip = Math.sin(f.t * 0.8) * 0.003; hinge.rotation.z = tilt + Math.sin(f.t * 0.63) * 0.0022; hinge.rotation.x = Math.sin(f.t * 0.51 + 1) * 0.006; hinge.position.y = TOP + (w.groups.raft?.dy ?? 0) + dip; } };
+  return { root, update(w, f) { const h = w.hero, m = chunkOf(w, 'shore'); let to = 0; if (h.on === 'raft') to -= (h.u - 4.26) * 0.0008 * h.size; if (m?.on === 'raft') to -= (m.x - 4.26) * 0.0008 * m.n; tilt = damp(tilt, Math.max(-0.014, Math.min(0.014, to)), 2.4, f.dt); dip = Math.sin(f.t * 0.8) * 0.003; hinge.rotation.z = tilt + Math.sin(f.t * 0.63) * 0.0022; hinge.rotation.x = Math.sin(f.t * 0.51 + 1) * 0.006; hinge.position.y = TOP + (w.groups.raft?.dy ?? 0) + dip; } };
 }

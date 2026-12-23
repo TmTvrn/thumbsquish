@@ -7,7 +7,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Mesh, MeshBas
 import * as TSL from 'three/tsl';
 import { dice, join, noise } from '../sculpt';
 import { look, tri } from '../matter';
-import { massOf } from '../mass';
+import { chunkOf } from '../home';
 import { LAMPS, NAMES, NL, NOW, at, balls, hump, hyp, lampAt, lampIs, rgb, sat } from './kit';
 import { SEA } from './rock';
 const { Fn, Loop, abs, attribute, cameraPosition, clamp, cross, dot, exp, float, fract, length, max, min, mix, normalView, normalWorld, normalize, positionLocal, positionView, positionWorld, pow, reflect, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } = TSL as any;
@@ -43,7 +43,7 @@ export function water() {
     const wr = length(q.sub(vec2(LAMPS.cup.x, LAMPS.cup.z))), wv = exp(wr.sub(WAVE.r).div(2.4).pow(2).negate()).mul(WAVE.k); col.addAssign(rgb('#ff9440').mul(wv.mul(smoothstep(0.3, 0.75, c).mul(0.7).add(0.06))));
     return col;
   })(); const sea = new Mesh(g, m); sea.frustumCulled = false; root.add(sea);
-  return { root, ring, wader, lump, update(w) { const q = massOf(w); if (q) lump.value.set(q.x, q.y + 0.55, 0, 1); else lump.value.w = 0; } };
+  return { root, ring, wader, lump, update(w) { const q = chunkOf(w, 'shore'); if (q) lump.value.set(q.x, q.y + q.r, 0, Math.min(1, q.r / 0.57)); else lump.value.w = 0; } };
 }
 
 /** Froth: many small bubbles heaped along the line where water meets rock. solids: distance functions. */

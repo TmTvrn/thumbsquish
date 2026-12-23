@@ -8,7 +8,7 @@ import * as TSL from 'three/tsl';
 import { damp } from '../../types';
 import type { Area, Look } from '../area';
 import { bigOne, drifters, moss, sprouts } from '../life';
-import { massOf } from '../mass';
+import { chunkOf } from '../home';
 import { matter } from '../matter';
 import { dice, join, noise, planted, rope, spots, v3 } from '../sculpt';
 import { AT, clays, THUD, WHO } from './clay';
@@ -93,9 +93,9 @@ export const area: Area = {
     const life = [beast, plants, seeds, ...greens]; for (const b of life) root.add(b.root); for (const g of greens) g.root.traverse((q) => { q.castShadow = false; }); // its own dark feet are shadow enough
     const air = await sky(); root.add(...air.root); let dip = 0, was = [0, 0];
     return { update(w, f) {
-      const h = w.hero, m = massOf(w), dt = f.dt; air.update(k.stage.camera.position, f.t); stroll(beast, w, dt); fall += (-thud * 190 - fall * 5) * dt; thud = Math.max(-0.014, Math.min(0.014, thud + fall * dt)); THUD.value = thud; dish.position.y = (w.groups.dish?.dy ?? 0) + thud; for (const b of life) b.update(w, f);
-      [[h.on === 'bridge', h.u], [m?.on === 'bridge' && m.shell === 'canyon', m?.x ?? 0]].forEach(([on, x], i) => { was[i] = damp(was[i], on ? (i ? 0.03 : 0.022) : 0, 9, dt); LOAD[i].value.set(x, was[i]); });
-      { const under = (x, y) => { let g = -99; for (const l of shell.ledges) { const p = l.path; if (x < p[0][0] || x > p[p.length - 1][0]) continue; for (let i = 0; i < p.length - 1; i++) if (x <= p[i + 1][0]) { const v = p[i][1] + ((x - p[i][0]) / (p[i + 1][0] - p[i][0])) * (p[i + 1][1] - p[i][1]) + (l.group ? dish.position.y : 0); if (v < y + 0.25) g = Math.max(g, v); break; } } return g; }, g0 = under(h.u, h.y), g1 = m ? under(m.x, m.y) : -99; WHO[0].set(h.u, g0, 0.5, Math.max(0, 1 - (h.y - g0) / 1.6)); WHO[1].set(m?.x ?? 0, g1, m?.r ?? 1, m?.shell === 'canyon' ? Math.max(0, 1 - (m.y - g1) / 1.6) : 0); }
+      const h = w.hero, m = chunkOf(w, 'canyon'), dt = f.dt; air.update(k.stage.camera.position, f.t); stroll(beast, w, dt); fall += (-thud * 190 - fall * 5) * dt; thud = Math.max(-0.014, Math.min(0.014, thud + fall * dt)); THUD.value = thud; dish.position.y = (w.groups.dish?.dy ?? 0) + thud; for (const b of life) b.update(w, f);
+      [[h.on === 'bridge', h.u], [m?.on === 'bridge', m?.x ?? 0]].forEach(([on, x], i) => { was[i] = damp(was[i], on ? (i ? 0.01 : 0.012 + 0.0022 * h.size) : 0, 9, dt); LOAD[i].value.set(x, was[i]); });
+      { const under = (x, y) => { let g = -99; for (const l of shell.ledges) { const p = l.path; if (x < p[0][0] || x > p[p.length - 1][0]) continue; for (let i = 0; i < p.length - 1; i++) if (x <= p[i + 1][0]) { const v = p[i][1] + ((x - p[i][0]) / (p[i + 1][0] - p[i][0])) * (p[i + 1][1] - p[i][1]) + (l.group ? dish.position.y : 0); if (v < y + 0.25) g = Math.max(g, v); break; } } return g; }, g0 = under(h.u, h.y), g1 = m ? under(m.x, m.y) : -99; WHO[0].set(h.u, g0, 0.5, Math.max(0, 1 - (h.y - g0) / 1.6)); WHO[1].set(m?.x ?? 0, g1, m?.r ?? 1, m ? Math.max(0, 1 - (m.y - g1) / 1.6) : 0); }
       const over = h.shell === 'canyon' && h.u > 2.2 && h.u < 7 && h.y < 1.3; dip = damp(dip, over ? 0.42 : 0, 4, dt); DIP.value = dip;
     } };
   },

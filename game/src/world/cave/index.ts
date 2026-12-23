@@ -8,7 +8,8 @@ import { face, deep, clay } from './rock';
 import { U, shaft, dust, beamAt } from './light';
 import { eye } from './eye';
 import { small } from './small';
-import { massOf } from '../mass';
+import { chunkOf } from '../home';
+import { bulkOf } from '../../sim/tune';
 const look: Look = {
   key: { dir: [-0.6, 0.55, 0.62], color: '#ffcf9c', power: 3.1 }, rim: { dir: [-0.93, 0.32, -0.12], color: '#ff9a48', power: 1.1 }, sky: { up: '#b08070', down: '#b05a2c', power: 1.5, hero: 0.45 },
   env: { up: '#4a2a2a', mid: '#3a1c1c', down: '#200c0c', power: 0.5, cards: [{ dir: [-0.9, 0.4, 0.4], size: [0.4, 0.7], color: '#ffc070', power: 12 }, { dir: [0.15, 0.55, 0.8], size: [0.5, 0.25], color: '#b8c4ff', power: 7 }] },
@@ -27,10 +28,10 @@ export const area: Area = {
       // he is lit by the shaft when he stands in it, and by next to nothing when he does not: his light is changed here, and the rock's lamp put back in update()
       live(w, L) {
         const z = k.stage.camera.position.z; L.focus.near = [z - 9.2, z - 4.7]; L.focus.far = [z + 2.6, z + 8.8]; S.near.visible = z < 19; S.near.position.y = z < 16 ? -0.4 : 0; // the softness goes with the camera, which stands further back on a phone held upright
-         const h = w.hero, m = massOf(w), y = h.y + 0.45 * (1 - 0.7 * h.squash), hid = m && m.shell === 'cave' && m.x < h.u && h.u - m.x < 1.5 && y < m.y + 1 ? 1 - Math.max(0, h.u - m.x - 1) * 2 : 0, to = Math.min(1, beamAt(h.u, y) * 2.6) * (1 - 0.75 * hid) * U.open.value; lit += (to - lit) * 0.25; L.key.power = 1.7 + 4 * lit; L.rim.power = 1.1 + 3.6 * lit; L.sky.hero = 0.42 + 0.15 * lit; },
+         const h = w.hero, m = chunkOf(w, 'cave'), y = h.y + 0.45 * (1 - 0.7 * h.squash), hid = m && m.n > 3 && h.size < 4 && m.x < h.u && h.u - m.x < 1.5 && y < m.y + 1 ? 1 - Math.max(0, h.u - m.x - 1) * 2 : 0, to = Math.min(1, beamAt(h.u, y) * 2.6) * (1 - 0.75 * hid) * U.open.value; lit += (to - lit) * 0.25; L.key.power = 1.7 + 4 * lit; L.rim.power = 1.1 + 3.6 * lit; L.sky.hero = 0.42 + 0.15 * lit; },
       update(w, f) { sun.intensity = base.power; rim.intensity = 0.25;
         if (!came && w.hero.shell === 'cave') { came = true; if (!Q.has('hold') && w.hero.u < -4) E.away(); } // the scare: only once, and only when he comes in by the crack
-        E.update(w, f); S.update(w, f); for (const power of said.splice(0)) w.events.push({ type: 'land', id: 'giant', shell: 'cave', u: -7, y: 0, power }); shake += f.dt; k.root.position.y = shake < 0.5 ? -0.02 * Math.exp(-shake * 9) * Math.cos(shake * 40) : 0; const h = w.hero, m = massOf(w); U.t.value = f.t; U.hero.value.set(h.u, h.y + 0.42, 0, 0.36); if (m && m.shell === 'cave') U.mass.value.set(m.x, m.y + m.r * 0.93, 0, m.r); else U.mass.value.x = 99; },
+        E.update(w, f); S.update(w, f); for (const power of said.splice(0)) w.events.push({ type: 'land', id: 'giant', shell: 'cave', u: -7, y: 0, power }); shake += f.dt; k.root.position.y = shake < 0.5 ? -0.02 * Math.exp(-shake * 9) * Math.cos(shake * 40) : 0; const h = w.hero, m = chunkOf(w, 'cave'); U.t.value = f.t; { const b = bulkOf(h.size); U.hero.value.set(h.u, h.y + 0.42 + 0.1 * b, 0, 0.36 + 0.26 * b); } if (m) U.mass.value.set(m.x, m.y + m.r * 0.93, 0, m.r); else U.mass.value.x = 99; },
     };
   },
 };
