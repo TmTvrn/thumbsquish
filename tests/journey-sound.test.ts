@@ -165,7 +165,11 @@ describe('the sound of the journey', () => {
     expect(fall(1)[0][1].gain!).toBeGreaterThan(2 * fall(14)[0][1].gain!);
     expect(fall(1, 'canyon')).toEqual([]);
     expect(fall(1, 'canyon', 'giant-warn')).toEqual([]);
+    const dip = vi.spyOn(Band.prototype, 'dip');
+    expect(fall(14, 'feet', 'giant-warn')).toHaveLength(3);
+    expect(dip).not.toHaveBeenCalled(); // or the tune would never come to rest
     expect(fall(1, 'feet', 'giant-warn').map((p) => p[0])).toEqual(['creak', 'creak', 'squash']);
+    expect(dip).toHaveBeenCalledTimes(1);
   });
 
   it('does not let a footfall swallow his own landing', () => {

@@ -11,6 +11,8 @@ import { EVENTS } from '../audio/events';
 import { Band, type Say } from '../audio/band';
 import { Kiln } from '../audio/kiln';
 import air from './music/air.mp3?url';
+/** So near a foot has to be that the tune steps back for its warning. */
+const CLOSE = 5;
 
 /** 38 bars of four at 92 a minute: after so long the next round begins, over the end of the last. */
 const ROUND = (38 * 4 * 60) / 92;
@@ -156,11 +158,13 @@ export function createSound() {
           if (e.id === 'giant') {
             b.play('slam', { ...big, gain: 0.55 * (e.power ?? 1) * near, rate: 0.5 });
             b.play('land', { ...big, gain: 0.7 * (e.power ?? 1) * near, rate: 0.45 });
+            b.play('knock', { ...big, gain: 1.3 * (e.power ?? 1) * near, rate: 0.42 }); // what a phone's small speaker can still say of it
           } else {
             // a foot is about to fall: old leather and clay under a great weight
-            b.play('creak', { ...big, gain: 1.1 * near, rate: 0.5, k: 0 });
-            b.play('creak', { ...big, gain: 0.85 * near, rate: 0.68, k: 1, at: t + 0.4 });
+            b.play('creak', { ...big, gain: 2.4 * near, rate: 0.5, k: 0 });
+            b.play('creak', { ...big, gain: 1.9 * near, rate: 0.68, k: 1, at: t + 0.4 });
             b.play('squash', { ...big, gain: 0.4 * near, rate: 0.38 });
+            if (Math.abs(e.u - h.u) < CLOSE) b.dip(0.5, 1.6); // the tune makes room until it is down, but not for every foot: there is always one falling somewhere
           }
         } else if (e.type === 'slosh') {
           const p = e.power ?? 0.5;

@@ -40,7 +40,7 @@ Everything it found was worked on; what each place asks now is in [places.md](pl
 - **Very small he can still spring up the rope cliff** without the lift. With all of him he cannot.
 - **The sleeper in grey is over budget**: about 693,000 triangles with shadows, most of it one joined body. Bring it under 600,000 when it is built after its painting.
 - **Rolling and jumping at once** can look tumbled for a drawing or two, and his rolling arms are long and thin.
-- **Nobody has listened** to the new sounds: the creak before a foot falls, the chimes at the end, the tune stepping back.
+- **Nobody has listened** to the new sounds: the creak and the stamp of the big feet (by measurement above the tune now when a foot is close), the chimes at the end, the tune stepping back.
 - **Somebody who has never seen it should play it**, without being told anything. Above all: do they see that the dish lifts the stone?
 
 ## Not known yet
