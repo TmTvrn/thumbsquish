@@ -9,7 +9,7 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 - **Good enough to win a game jam, then to sell on Steam.** First one stretch of 10 to 15 minutes that is incredible. Only then an hour or more. Tight before long.
 - **Something of its own.** The look, the camera and the idea must not remind you of an existing game. Nintendo's platformers are the measure for charm and for how a level teaches, never a source of characters.
 - **Near photoreal clay and materials, in real time**, and light enough for a phone.
-- The whole direction: [docs/game.md](docs/game.md). In the owner's own words, picture by picture: [docs/owner-notes.md](docs/owner-notes.md). What is next: [docs/next.md](docs/next.md).
+- The whole direction: [docs/game.md](docs/game.md). In the owner's own words, picture by picture: [docs/owner-notes.md](docs/owner-notes.md). What is next: [docs/next.md](docs/next.md). Easy to miss: [docs/misc-considerations.md](docs/misc-considerations.md).
 
 ## Never
 
