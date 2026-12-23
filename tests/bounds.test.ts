@@ -150,7 +150,7 @@ describe('the cup', () => {
 
 describe('stamped clay', () => {
   it('never leaves him less than five, and is his again when he touches it', () => {
-    const w = at('feet', -5, 0.1);
+    const w = at('canyon', -3, 0.1); // the feet pick up by themselves
     expect(stampOff(w, 20)).toBe(JOURNEY_PINCHES - 5);
     expect(stampOff(w, 1)).toBe(0);
     pickUp(w);

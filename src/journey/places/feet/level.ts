@@ -32,7 +32,7 @@ export const from = { u: -7.2, y: 0.02 },
 export const FEET = [
     { u: 2.2, half: 1.5, at: 0 },
     { u: 9.2, half: 1.5, at: 2.1 },
-    { u: 13.6, half: 1.35, at: 0.2 },
+    { u: 13.6, half: 1.35, at: 3.6 },
   ],
   MARCH = 4.2,
   HIGH = 5.6,
@@ -90,6 +90,7 @@ export function rules(w: World, dt: number) {
         h.vx = -5;
         h.vy = 1.5;
         h.on = null;
+        w.flags.flung = 1;
         w.events.push({ type: 'peel', shell: h.shell, u: h.u, y: h.y, power: 1 });
       }
     } else if (
@@ -109,6 +110,21 @@ export function rules(w: World, dt: number) {
       h.aim = null;
       w.events.push({ type: 'splat', shell: 'feet', u: h.u, y: 0, power: 1 });
     }
+  }
+  // a foot that stands there is in his way
+  if (isHere && !w.flags.sole && h.mode !== 'held' && h.mode !== 'door' && h.mode !== 'lost')
+    FEET.forEach((F, i) => {
+      const y = soleY(w, i),
+        d = h.u - F.u,
+        room = F.half + 0.45;
+      if (step(w, i) < 1.7 || y > 0.8 || Math.abs(d) >= room) return;
+      h.u = F.u + Math.sign(d || -1) * room;
+      if (h.vx * d < 0) h.vx = 0;
+    });
+  // flung clear of the print, whatever he steers: his clay in it has to be gone back for
+  if (w.flags.flung) {
+    if (isHere && h.mode === 'air' && !h.on) h.vx = -5;
+    else w.flags.flung = 0;
   }
   if (isHere && h.mode !== 'held' && h.mode !== 'lost' && h.mode !== 'door') pickUp(w);
 }
