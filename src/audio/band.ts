@@ -18,6 +18,8 @@ export interface Say {
   at?: number;
   /** Which take; if left out any but the last one. */
   k?: number;
+  /** Counted apart: such a one neither swallows the same noise nor is swallowed by it. */
+  tag?: string;
   /** Part of the music: exactly as asked, and through the radio. */
   music?: boolean;
 }
@@ -142,11 +144,12 @@ export class Band {
     if (!takes) return;
     const now = this.ctx.currentTime,
       at = Math.max(now, how.at ?? now),
-      last = this.last.get(name);
+      key = name + (how.tag ?? ''),
+      last = this.last.get(key);
     if (last && !how.music && at - last[0] < TOO_SOON && how.k === undefined) return;
     let take = how.k ?? Math.floor(this.random() * takes.length);
     if (how.k === undefined && last && takes.length > 1 && take === last[1]) take = (take + 1) % takes.length;
-    this.last.set(name, [at, take]);
+    this.last.set(key, [at, take]);
     this.start(
       takes[take % takes.length],
       at,
