@@ -55,7 +55,6 @@ export interface Mind {
   pressN: number;
   /** The picture's feet minus the real ones: small steps are eased. */
   step: number;
-  groundY: number;
   hold: number;
   called: boolean;
   tear: number;
@@ -126,7 +125,6 @@ export function newMind(w: World): Mind {
     climbing: false,
     pressN: 0,
     step: 0,
-    groundY: w.hero.y,
     hold: 0,
     called: false,
     tear: -1,
@@ -172,26 +170,23 @@ export function newMind(w: World): Mind {
   minds.set(w, m);
   return m;
 }
+export const newLumpMind = (): LumpMind => ({
+  grip: null,
+  bear: 0,
+  sink: 0,
+  g: 0,
+  end: 0,
+  mark: -1,
+  delay: 0,
+  slide: 0,
+  dry: 0,
+  o: WALK,
+  ov: 0,
+  seen: 0,
+});
 export const lumpMind = (m: Mind, l: Lump): LumpMind => {
   let a = m.lumps.get(l.id);
-  if (!a)
-    m.lumps.set(
-      l.id,
-      (a = {
-        grip: null,
-        bear: 0,
-        sink: 0,
-        g: 0,
-        end: 0,
-        mark: -1,
-        delay: 0,
-        slide: 0,
-        dry: 0,
-        o: WALK,
-        ov: 0,
-        seen: 0,
-      }),
-    );
+  if (!a) m.lumps.set(l.id, (a = newLumpMind()));
   return a;
 };
 

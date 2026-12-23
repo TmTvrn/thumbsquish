@@ -6,7 +6,7 @@
  */
 // @ts-nocheck
 import { delta, walkR } from '../geom';
-import { FULL, T as TUNE, bulkOf, drawnOf as scaleOf } from '../sim/tune';
+import { FULL, bulkOf, drawnOf as scaleOf, rulesOf } from '../sim/tune';
 import { ARMS, EYES, REF_YAW, VF, VR, VT, dot, lease, mul, release, sstep, sub, unit, v3 } from './rigdef.js';
 import { L, M, R, arm, base, CH, fill, flat, keyed } from './show.js';
 import { eyeInfo, handInfo, hangAt, qAxis, qFrame, qMul, solve } from './rig.js';
@@ -2060,7 +2060,7 @@ export function createActor() {
       }
     }
     const nil = since('empty');
-    if (nil < 1.45 && w.level.own && h.mode !== 'held') {
+    if (nil < 1.45 && rulesOf(w).windsUp && h.mode !== 'held') {
       // he throws, and there is nothing in his hand. Oh.
       const j = f > 0 ? 0 : 1;
       if (nil < 0.26) {
@@ -2107,7 +2107,7 @@ export function createActor() {
       }
       return;
     }
-    if (nil < 1.5 && !w.level.own && h.on && since('call') > 1.5) {
+    if (nil < 1.5 && !rulesOf(w).windsUp && h.on && since('call') > 1.5) {
       // nothing left to throw: he pats himself down for more, and shows his empty hands
       if (nil < 0.6) {
         const j = Math.floor(nil * 6.5) % 2;

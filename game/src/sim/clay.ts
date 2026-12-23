@@ -1,19 +1,31 @@
 /** src/sim/clay.ts: bits of himself. Tearing, aiming, throwing, whistling home, and what a lump does with itself out there. Clay is never lost. */
 import { clamp, clayOf, damp, mix, type Clay, type Hero, type Input, type Lump, type Spot, type World } from '../types';
 import { delta, ledgeY, wallTop, within, WALK } from '../geom';
-import { DT, T, lumpHalf, lumpTop, scaleOf, throwSpeed } from './tune';
-import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, type LumpMind, type Mind, walkR } from './mind';
-import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, shelvesNear, swing } from './space';
+import { DT, T, lumpHalf, lumpTop, rulesOf, scaleOf, throwSpeed } from './tune';
+import {
+  emit,
+  groupOf,
+  itemOf,
+  lumpMind,
+  newLumpMind,
+  setMode,
+  shellOf,
+  type LumpMind,
+  type Mind,
+  walkR,
+} from './mind';
+import { blockAt, clearOf, clearance, fits, groundAt, headroom, isGone, shelvesNear, slipAt, swing } from './space';
 
 /** The throw button: a tap throws where he aims, holding it whistles everything home. */
 export function handleClay(w: World, m: Mind, i: Input, free: boolean, dt: number) {
   const h = w.hero,
-    p = m.prev;
+    p = m.prev,
+    { windsUp } = rulesOf(w);
   m.upT = i.y > 0.4 ? 0.09 : Math.max(0, m.upT - dt); // letting go of up a moment too soon still aims up
   if (i.throw && !p.throw) {
     m.hold = 0;
     m.called = false;
-    if (w.level.own && h.size <= 1 && free) {
+    if (windsUp && h.size <= 1 && free) {
       m.called = true;
       emit(w, 'empty', h);
     }
@@ -27,7 +39,7 @@ export function handleClay(w: World, m: Mind, i: Input, free: boolean, dt: numbe
       h.aim.x = h.face;
       h.aim.y = y;
     }
-    if (w.level.own) {
+    if (windsUp) {
       const was = h.wind;
       h.wind = clamp((m.hold - T.windAfter) / T.windTime, 0, 1);
       if (was === 0 && h.wind > 0) emit(w, 'wind', h);
@@ -63,7 +75,7 @@ export function handleClay(w: World, m: Mind, i: Input, free: boolean, dt: numbe
     h.aim = null;
     setMode(h, h.on ? 'ground' : 'air');
   }
-  if (i.call && !p.call && w.level.own && !w.lumps.some(out)) {
+  if (i.call && !p.call && windsUp && !w.lumps.some(out)) {
     if (!w.lumps.length) emit(w, 'empty', h, { id: 'call' });
   } else if (i.call && !p.call) whistle(w, m);
   if (h.mode === 'call' && (h.modeT > 0.4 || !h.on)) setMode(h, h.on ? 'ground' : 'air');
@@ -152,7 +164,7 @@ function bend(w: World, h: Hero, l: Lump, at: Spot): boolean {
     if (vx * h.face > fast) continue;
     if (vx * h.face < slow * 0.5) break;
     const q: Lump = { ...l, vx, vy },
-      a = freshLump();
+      a = newLumpMind();
     let hit = false;
     for (let n = 0; n < 200 && !hit; n++) {
       const f = flight(w, q, a, DT, () => {});
@@ -169,21 +181,6 @@ function bend(w: World, h: Hero, l: Lump, at: Spot): boolean {
   l.vy = vy0;
   return false;
 }
-const freshLump = (): LumpMind => ({
-  grip: null,
-  bear: 0,
-  sink: 0,
-  g: 0,
-  end: 0,
-  mark: 0,
-  delay: 0,
-  slide: 0,
-  dry: 0,
-  o: WALK,
-  ov: 0,
-  seen: 0,
-});
-
 /** The heavy dish he stands on, and where on it. What he lays down there shall lie on it, wherever on it he happens to stand. */
 function dishAt(w: World, at: Spot): { x: number; half: number; y: number } | null {
   const s = shellOf(w, at.shell),
@@ -203,7 +200,7 @@ function launchLump(w: World, h: Hero, aimY: number, id: number): [Lump, LumpMin
     k = scaleOf(h.size),
     R = walkR(s, h.y),
     l: Lump = { id, shell: h.shell, u: h.u, y: h.y + 0.55 * k, r: h.r, vx: 0, vy: 0, state: 'fly', t: 0, on: null };
-  const a = freshLump();
+  const a = newLumpMind();
   if (h.squash > 0.5) l.y = h.y + 0.2 * k;
   const shut = (side: number) => !!blockAt(w, h.shell, h.u + (side * (0.25 * k + 0.55)) / R, h.y + 0.25, 0.25, 0.7),
     dish = aimY < 0 ? dishAt(w, h) : null,
@@ -211,8 +208,7 @@ function launchLump(w: World, h: Hero, aimY: number, id: number): [Lump, LumpMin
     face = aimY < 0 && bad(h.face) && !bad(-h.face) ? -h.face : h.face; // dropped where there is room: not against a wall, or into the door he means to crawl through, or beside the dish he stands on
   const hand = (face * 0.3 * k) / R;
   if (!blockAt(w, h.shell, l.u + hand, l.y, 0.2, 0.3)) l.u += hand;
-  const wind = w.level.own ? h.wind : 0;
-  if (aimY > 0 && wind < 0.08) {
+  if (aimY > 0 && h.wind < 0.08) {
     const [dx, dy] = T.throwUp,
       t = T.throwUpT,
       up = h.y + dy - l.y;
@@ -223,10 +219,10 @@ function launchLump(w: World, h: Hero, aimY: number, id: number): [Lump, LumpMin
     l.on = 'wall';
   } // rises to exactly there and takes hold
   else {
-    const v = throwSpeed(aimY, wind);
+    const v = throwSpeed(aimY, h.wind);
     l.vx = face * v[0] + h.vx * (aimY < 0 ? 0.15 : 0.35);
     l.vy = v[1] + (aimY < 0 ? Math.min(0, h.vy) : Math.max(0, h.vy) * 0.2);
-    if (aimY === 0 && wind < 0.2) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break;
+    if (aimY === 0 && h.wind < 0.2) for (const at of wanted(w, h)) if (bend(w, h, l, at)) break;
     if (dish) {
       const x = dish.x + delta(s, l.u, h.u) * R,
         fall = (l.vy + Math.sqrt(l.vy * l.vy + 2 * T.lumpG * Math.max(0.02, l.y - dish.y))) / T.lumpG,
@@ -350,7 +346,8 @@ function flight(w: World, l: Lump, a: LumpMind, dt: number, say: Say): Fate {
     land &&
     !(
       land.id.startsWith('lump') &&
-      Math.abs(delta(s, nu, w.lumps.find((o) => `lump${o.id}` === land.id)!.u)) * R > 0.34 * (w.level.own ? 2 : 1)
+      Math.abs(delta(s, nu, w.lumps.find((o) => `lump${o.id}` === land.id)!.u)) * R >
+        0.34 * (rulesOf(w).lumpsMerge ? 2 : 1)
     )
   ) {
     l.u = nu;
@@ -535,6 +532,7 @@ function grow(w: World, m: Mind): boolean {
 export function moveLumps(w: World, m: Mind, dt: number) {
   const h = w.hero,
     k = scaleOf(h.size),
+    { lumpsMerge } = rulesOf(w),
     say: Say = (type, l, more) =>
       emit(w, type, l, more ? { ...more, id: more.id ?? String(l.id), n: l.id } : { n: l.id });
   let gone = false;
@@ -569,7 +567,7 @@ export function moveLumps(w: World, m: Mind, dt: number) {
         dy = h.y + 0.4 * k - l.y,
         d = Math.hypot(dx, dy) || 1,
         v = T.homeSpeed * clamp(0.25 + l.t * 1.4, 0, 1.8);
-      if (d < (w.level.own ? 0.3 + 0.3 * k : 0.35) + v * dt || a.seen < 0) {
+      if (d < (lumpsMerge ? 0.3 + 0.3 * k : 0.35) + v * dt || a.seen < 0) {
         l.china = false;
         if (h.mode !== 'held' && (l.n ?? 1) > 1) {
           if (grow(w, m)) {
@@ -600,16 +598,8 @@ export function moveLumps(w: World, m: Mind, dt: number) {
       lumpOut(w, l, a, dt);
       continue;
     }
-    const slip = w.things.find(
-      (t) =>
-        t.def.kind === 'slip' &&
-        t.shell === l.shell &&
-        l.y < t.y &&
-        l.y > (t.def.y1 ?? 0) + t.y - t.def.y &&
-        Math.abs(delta(s, l.u, t.u)) * R < (t.def.w ?? 1) / 2,
-    );
     if (a.dry > 0) a.dry -= dt;
-    else if (slip) {
+    else if (slipAt(w, l.shell, l.u, l.y)) {
       l.vy = Math.min(l.vy, -4);
       l.vx *= 1 - 6 * dt;
       if (a.g) {
@@ -629,7 +619,7 @@ export function moveLumps(w: World, m: Mind, dt: number) {
       shove(w, m, l, a);
     } else if (fate === 'lost' || l.t > 6 || blockAt(w, l.shell, l.u, l.y + 0.03, 0.1, 0.2)) goHome(m, l, 0);
   }
-  if (w.level.own) together(w, m, dt);
+  if (lumpsMerge) together(w, m, dt);
   if (gone) {
     for (const l of w.lumps) if (l.state === 'home' && l.on === 'home') m.lumps.delete(l.id);
     w.lumps = w.lumps.filter((l) => !(l.state === 'home' && l.on === 'home'));
@@ -708,14 +698,7 @@ function keep(w: World, m: Mind, l: Lump, a: LumpMind, dt: number) {
     s = shellOf(w, l.shell),
     R = walkR(s, l.y),
     borne = h.on === `lump${l.id}`;
-  const slip = w.things.find(
-      (t) =>
-        t.def.kind === 'slip' &&
-        t.shell === l.shell &&
-        l.y < t.y &&
-        l.y > (t.def.y1 ?? 0) + t.y - t.def.y &&
-        Math.abs(delta(s, l.u, t.u)) * R < (t.def.w ?? 1) / 2,
-    ),
+  const slip = slipAt(w, l.shell, l.u, l.y),
     off = () => {
       const ground = l.on !== 'wall';
       l.state = 'fly';

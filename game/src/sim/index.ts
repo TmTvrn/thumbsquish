@@ -5,7 +5,7 @@
  */
 import { clamp, type Hero, type Input, type Level, type Thing, type World } from '../types';
 import { delta } from '../geom';
-import { DT, ALL, FULL, T, speedOf } from './tune';
+import { DT, POT_RULES, T, speedOf } from './tune';
 import { arrive, groupOf, mindOf, newMind, type Mind, walkR } from './mind';
 import { moveHero, standOut } from './hero';
 import { moveLumps } from './clay';
@@ -22,7 +22,8 @@ export { aimPath } from './clay';
 export { heightOf } from './hero';
 
 export function createWorld(level: Level): World {
-  const s = level.start;
+  const s = level.start,
+    { pinches } = level.rules ?? POT_RULES;
   const hero: Hero = {
     ...s,
     r: walkR(level.shells[s.shell], s.y),
@@ -31,8 +32,8 @@ export function createWorld(level: Level): World {
     face: 1,
     mode: 'air',
     modeT: 0,
-    size: level.own ? ALL : FULL,
-    max: level.own ? ALL : FULL,
+    size: pinches,
+    max: pinches,
     squash: 0,
     on: null,
     onClay: null,

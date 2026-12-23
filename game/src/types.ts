@@ -150,8 +150,19 @@ export interface Level {
   zones: Zone[];
   /** Story and quests: runs once per step, after the physics. */
   script?(w: World, dt: number): void;
-  /** He starts with all of himself, 13 pinches in one big soft body (sim/tune.ts, ALL): holding throw winds up for a long throw, chunks run together and into him, springs give more when jump is held. Without it the older rules hold. */
-  own?: boolean;
+  /** Where the two builds play differently (sim/tune.ts: POT_RULES, the default, and JOURNEY_RULES). */
+  rules?: Rules;
+}
+
+export interface Rules {
+  /** Pinches of clay he is made of when he is whole. Above five he is a big soft body: slow to start and stop, and a low roof presses him flat by itself. */
+  pinches: number;
+  /** Holding throw winds up for a longer throw. Otherwise holding it whistles his lumps home, like the call button. */
+  windsUp: boolean;
+  /** Lumps that lie close run together, one that lands on another sinks into it, and one he walks into goes back into him. */
+  lumpsMerge: boolean;
+  /** A springy thing holds him for a moment, and gives him everything back if jump is held. Otherwise it throws him at once. */
+  springsHold: boolean;
 }
 
 export type HeroMode =

@@ -1,7 +1,7 @@
 /** src/sim/hero.ts: how he moves. Running, jumping, pressing flat, slamming, clinging, floating, falling on his face. */
 import { clamp, clayOf, damp, mix, type Input, type Ledge, type World } from '../types';
 import { delta, WALK } from '../geom';
-import { T, gravityFor, bulkOf, jumpOf, launch, scaleOf, speedOf } from './tune';
+import { T, gravityFor, bulkOf, jumpOf, launch, rulesOf, scaleOf, speedOf } from './tune';
 import { emit, groupOf, itemOf, lumpMind, setMode, shellOf, waiting, type Mind, walkR } from './mind';
 import {
   blockAt,
@@ -12,6 +12,7 @@ import {
   headroom,
   isGone,
   shelvesNear,
+  slipAt,
   swing,
   topAt,
   unstick,
@@ -25,16 +26,7 @@ import { lateSpring, springOn, springing } from './spring';
 const STILL: Input = { x: 0, y: 0, jump: false, squash: false, throw: false, call: false };
 /** How tall he is right now. */
 export const heightOf = (w: World) => mix(T.tall, T.low, w.hero.squash) * scaleOf(w.hero.size);
-export const waterIn = (w: World, shell: string) => w.things.find((t) => t.def.kind === 'water' && t.shell === shell);
-export const slipAt = (w: World, shell: string, u: number, y: number) =>
-  w.things.find(
-    (t) =>
-      t.def.kind === 'slip' &&
-      t.shell === shell &&
-      y < t.y &&
-      y > (t.def.y1 ?? 0) + t.y - t.def.y &&
-      Math.abs(delta(shellOf(w, shell), u, t.u)) * walkR(shellOf(w, shell), y) < (t.def.w ?? 1) / 2,
-  );
+const waterIn = (w: World, shell: string) => w.things.find((t) => t.def.kind === 'water' && t.shell === shell);
 
 /** How glaze slows him. Up to 0.8 he can always walk out of it; the last fifth sets like stone. */
 const stiffness = (g: number) => (g < 0.8 ? 0.65 * clamp(g, 0, 0.8) : 0.52 + 0.48 * clamp((g - 0.8) / 0.18, 0, 1));
@@ -161,8 +153,8 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   if (grounded) m.noHaul = null;
 
   // ---- pressing flat. With no room to stand he stays flat, whatever is pressed
-  const soft = !!w.level.own && bulkOf(h.size) > 0,
-    heavy = w.level.own ? bulkOf(h.size) : 0,
+  const heavy = bulkOf(h.size),
+    soft = heavy > 0,
     room = Math.min(
       headroom(w, h.shell, h.u, h.y, half - 0.01),
       soft && grounded && x ? headroom(w, h.shell, h.u + (x * 0.3) / R, h.y, half - 0.01) : Infinity,
@@ -561,7 +553,7 @@ function touch(w: World, m: Mind, i: Input, land: Ground) {
     ride = land.group ? w.groups[land.group] : undefined;
   if (land.sponge) {
     const t = w.things.find((t) => t.def.id === land.id)!;
-    if (hit > 2.5 && w.level.own) {
+    if (hit > 2.5 && rulesOf(w).springsHold) {
       h.y = land.y;
       springOn(w, m, land.id, land.y, 2.5, 5.4, 0.42);
       return;

@@ -323,6 +323,16 @@ export function swing(
   o.o = next;
 }
 
+/** The slip (liquid clay running down the wall) that covers this place, if any. */
+export const slipAt = (w: World, shell: string, u: number, y: number) =>
+  w.things.find(
+    (t) =>
+      t.def.kind === 'slip' &&
+      t.shell === shell &&
+      y < t.y &&
+      y > (t.def.y1 ?? 0) + t.y - t.def.y &&
+      Math.abs(delta(shellOf(w, shell), u, t.u)) * walkR(shellOf(w, shell), y) < (t.def.w ?? 1) / 2,
+  );
 /** Free of blocks: a standing (or lying) body of this size fits here. */
 export const fits = (w: World, shell: string, u: number, y: number, half: number, tall: number) =>
   !blockAt(w, shell, u, y, half - 0.01, tall);

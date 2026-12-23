@@ -1,10 +1,13 @@
 /** src/sim/tune.ts: the numbers that make him feel like him. The level is built to these: change them only with the map in mind. */
-import { clamp, mix } from '../types';
+import { clamp, mix, type Rules } from '../types';
 
 export const DT = 1 / 120;
-export const FULL = 5;
-/** All of him, on the new journey: one big soft body. Every pinch he throws makes it smaller, down to 1. */
-export const ALL = 13;
+/** Pinches in his ordinary body, and in all of him, on the journey: one big soft body. Every pinch he throws makes it smaller, down to 1. */
+export const FULL = 5,
+  ALL = 13;
+export const POT_RULES: Rules = { pinches: FULL, windsUp: false, lumpsMerge: false, springsHold: false },
+  JOURNEY_RULES: Rules = { pinches: ALL, windsUp: true, lumpsMerge: true, springsHold: true };
+export const rulesOf = (w: { level: { rules?: Rules } }): Rules => w.level.rules ?? POT_RULES;
 /** How far past his old full size he is: 0 at five pinches, 1 when he is all there. Then he is a beanbag chair, and rolls. */
 export const bulkOf = (size: number) => clamp((size - FULL) / (ALL - FULL), 0, 1);
 

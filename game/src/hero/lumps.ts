@@ -6,6 +6,7 @@ import { along, createPats } from './pieces';
 import { createBlobs } from './blobs';
 import { MODEL } from './actor';
 import { delta } from '../geom';
+import { rulesOf } from '../sim/tune';
 import { wrap, type Frame, type World } from '../types';
 
 export function createLumps(stage) {
@@ -64,7 +65,7 @@ export function createLumps(stage) {
     F.begin();
     shades = 0;
     const h = w.hero,
-      own = w.level.own;
+      own = rulesOf(w).lumpsMerge;
     // one that has run into another: its rules are over, but its clay is still on the way in
     if (own)
       for (const [id, m] of mind)
