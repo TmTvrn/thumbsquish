@@ -326,10 +326,10 @@ const bone = (name) => {
   return BONES.length - 1;
 };
 export const SPINE = chain('spine', [0, 0, 0], [0, 1, 0], 3.1, 9);
-for (const e of EYES) {
+export const STALKS = EYES.map((e) => {
   const d = sub(e.c, e.root);
-  e.chain = chain('stalk-' + e.name, e.root, d, len(d), 7);
-}
+  return (e.chain = chain('stalk-' + e.name, e.root, d, len(d), 7));
+});
 for (const e of EYES) {
   e.bCup = bone('cup');
   e.bBall = bone('ball');

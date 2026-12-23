@@ -505,7 +505,14 @@ const ball = (i, p, r) => {
 };
 export const SPHERES = 19,
   spheres = new Float32Array(SPHERES * 4); // body 0-3, arm 4-9, arm 10-15, coil 16-18
-export const eyeInfo = [0, 1, 2].map(() => ({ c: [0, 0, 0], f: [0, 0, 1], u: [0, 1, 0], l: [0, -1, 0] }));
+/** Where each eye is after solve(): its cup's centre, which way it looks, its up, the side the light comes from, and the end of its stalk. */
+export const eyeInfo = [0, 1, 2].map(() => ({
+  c: [0, 0, 0],
+  f: [0, 0, 1],
+  u: [0, 1, 0],
+  l: [0, -1, 0],
+  tip: [0, 0, 0],
+}));
 
 /**
  * pose: { yaw, x, z, y, lean, side, twist, sy, belly, chest,
