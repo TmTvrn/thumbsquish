@@ -1,9 +1,0 @@
-node_modules
-dist
-dist-world
-.vite
-shots
-*.md
-*.html
-*.json
-package-lock.json

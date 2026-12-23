@@ -1,4 +1,4 @@
-# Build the game and publish dist/ to GitHub Pages.
+# Build the old Bubble Trouble game (archive/bubble-trouble) and publish it to GitHub Pages.
 # Runs on every push to main, or by hand from the Actions tab.
 # (Repo settings -> Pages -> Source must be "GitHub Actions".)
 name: Deploy to GitHub Pages
@@ -20,6 +20,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: archive/bubble-trouble
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +30,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: archive/bubble-trouble/package-lock.json
 
       - name: Install
         run: npm ci
@@ -48,7 +52,7 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: archive/bubble-trouble/dist
 
   deploy:
     needs: build

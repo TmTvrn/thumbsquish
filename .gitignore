@@ -1,10 +1,11 @@
-# Web
+# Made by tools
 node_modules/
 dist/
+.vite/
+shots/
 art/source/
 test-results/
 playwright-report/
-bubble-trouble-codebase.txt
 *.zip
 
 # Godot leftovers (the prototype lives at tag godot-prototype)
@@ -14,6 +15,6 @@ bubble-trouble-codebase.txt
 # OS
 .DS_Store
 
-# Gauntlet: full-size PNG captures stay local (rounds keep WebP copies)
-gauntlet/latest/
-gauntlet/**/*.png
+# The old game's full-size captures stay local (archive/bubble-trouble keeps WebP copies)
+archive/bubble-trouble/gauntlet/latest/
+archive/bubble-trouble/gauntlet/**/*.png

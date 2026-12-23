@@ -1,49 +1,35 @@
-/**
- * Vite config. `base: './'` keeps every asset URL relative, so the same
- * dist/ works under any subpath, e.g. https://<user>.github.io/bubble-trouble/.
- * It needs an HTTP server (GitHub Pages, `npm run preview`, any static
- * server): opening dist/index.html via file:// does NOT work, because
- * browsers block module scripts and fetch() over file:// (CORS).
- * No CDN, no network requests at runtime.
- */
 import { defineConfig, type Plugin } from 'vite';
-
-/**
- * Share cards (Open Graph / Twitter) need ABSOLUTE image URLs. index.html
- * writes them as `%SITE_URL%assets/...`; this fills in SITE_URL (the deployed
- * site root, e.g. https://user.github.io/bubble-trouble/, set by the Pages
- * workflow). Without SITE_URL the tags fall back to relative paths and the
- * og:url tag is dropped.
- */
-function siteUrl(): Plugin {
-  const raw = (process.env.SITE_URL ?? '').trim();
-  const url = raw ? raw.replace(/\/?$/, '/') : '';
-  return {
-    name: 'cdd-site-url',
-    // 'pre': before Vite's own %ENV% replacement, which would warn about an unknown variable.
-    transformIndexHtml: {
-      order: 'pre',
-      handler(html) {
-        if (!url) html = html.replace(/^\s*<meta property="og:url" content="%SITE_URL%" \/>\n/m, '');
-        return html.replaceAll('%SITE_URL%', url || './');
-      },
-    },
-  };
-}
-
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const three = fileURLToPath(new URL('./node_modules/three', import.meta.url)); // one three.js, whoever asks
+/** `import bytes from './x.bin'` gives a Uint8Array, packed into the script. */
+const bin = (): Plugin => ({
+  name: 'bin',
+  enforce: 'pre',
+  load(id) {
+    if (id.endsWith('.bin'))
+      return `const s=atob("${readFileSync(id).toString('base64')}"),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);export default a;`;
+  },
+});
+/** PAGE: which game to build (tools/build.mjs). Everything goes into one script, because the pages have to work from a single file. */
 export default defineConfig({
   base: './',
-  plugins: [siteUrl()],
+  resolve: {
+    alias: [
+      { find: /^three$/, replacement: three + '/build/three.webgpu.js' },
+      { find: 'three/webgpu', replacement: three + '/build/three.webgpu.js' },
+      { find: 'three/tsl', replacement: three + '/build/three.tsl.js' },
+    ],
+  },
+  plugins: [bin()],
+  cacheDir: '.vite',
   build: {
+    rolldownOptions: { input: process.env.PAGE ?? 'index.html', output: { codeSplitting: false } },
     target: 'es2022',
-    outDir: 'dist',
-    // Keep bundler output apart from the copied public/assets/ folder.
-    assetsDir: 'app',
-    assetsInlineLimit: 0,
-    chunkSizeWarningLimit: 2000,
-    sourcemap: false,
+    assetsInlineLimit: 1e8,
+    cssCodeSplit: false,
+    chunkSizeWarningLimit: 9000,
+    modulePreload: false,
   },
-  server: {
-    host: '127.0.0.1',
-  },
+  server: { host: '127.0.0.1' },
 });

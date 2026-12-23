@@ -1,0 +1,55 @@
+/** One stretch of the level as the rules know it. Every places/<name>/level.ts makes one; index.ts joins them. */
+import type { Block, Ledge, Shell, ThingDef } from '../../core/level';
+import type { World } from '../../core/world';
+
+export type Spot = { u: number; y: number };
+export interface Stretch {
+  id: string;
+  shell: Shell;
+  things: ThingDef[];
+  /** Where he stands when the game begins here. */ start: Spot;
+  /** Where he comes in from the stretch before, and where he leaves for the next. */ from?: Spot;
+  out?: Spot;
+  /** Ledge groups that hang or float: how far each sinks when he stands on it whole. */ sinks?: Record<string, number>;
+  /** What goes on here by itself, once a step. */ rules?(w: World, dt: number): void;
+}
+/** A flat strip of ground: x is u, in units, and he walks at z = 0. */
+export const land = (id: string, o: Partial<Shell>): Shell => ({
+  id,
+  side: 1,
+  clay: 'firm',
+  floor: -9,
+  profile: [
+    [-40, 1],
+    [40, 1],
+  ],
+  flat: { x: 0, z: -1 },
+  ledges: [],
+  blocks: [],
+  bands: [],
+  ...o,
+});
+export const ledge = (id: string, path: [number, number][], more: Partial<Ledge> = {}): Ledge => ({
+  id,
+  path,
+  depth: 2,
+  clay: 'firm',
+  ...more,
+});
+export const wall = (id: string, u0: number, u1: number, y0: number, y1: number): Block => ({
+  id,
+  u0,
+  u1,
+  y0,
+  y1,
+  depth: 2,
+  clay: 'firm',
+});
+/** A stamp he comes back to. */
+export const check = (shell: string, u: number, y = 0): ThingDef => ({
+  id: `check-${shell}`,
+  kind: 'check',
+  shell,
+  u,
+  y,
+});

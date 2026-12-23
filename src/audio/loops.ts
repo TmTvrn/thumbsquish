@@ -1,0 +1,240 @@
+/** Sounds that go on and on. */
+import { bubble, dice, done, filt, hiss, hz, loop, mix, ring, squelch, tone, type Part, type Snd } from './dsp';
+
+export const LOOPS: Record<string, () => Snd> = {
+  /** The cutting wire: taut steel drawn to and fro through clay. It sings before it bites. */
+  saw: () =>
+    loop(
+      done(
+        mix(
+          [
+            hiss(
+              2.4,
+              (t) => 4300 + 900 * Math.sin(t * 5.2),
+              (t) => 0.6 + 0.4 * Math.sin(t * 67),
+              2.2,
+              1,
+              435,
+            ),
+            0.9,
+          ],
+          [
+            tone(
+              2.4,
+              (t) => hz(86) * (1 + 0.004 * Math.sin(t * 31)),
+              (t) => 0.6 + 0.4 * Math.sin(t * 11),
+              [1, 0.5, 0.35, 0.2],
+            ),
+            0.16,
+          ],
+          [
+            hiss(
+              2.4,
+              () => 900,
+              (t) => 0.5 + 0.5 * Math.sin(t * 29),
+              3,
+              1,
+              436,
+            ),
+            0.4,
+          ],
+        ),
+        0.4,
+      ),
+      0.3,
+    ),
+  wheel: () => {
+    const r = dice(400),
+      p: Part[] = [
+        [
+          hiss(
+            4.4,
+            () => 130,
+            () => 1,
+            0.8,
+            0,
+            401,
+          ),
+          2.2,
+        ],
+        [
+          tone(
+            4.4,
+            () => 41,
+            (t) => 0.8 + 0.2 * Math.sin(t * 9),
+            [1, 0.4, 0.2],
+          ),
+          0.18,
+        ],
+      ];
+    for (let i = 0; i < 6; i++)
+      p.push([
+        filt(
+          ring(0.2, [
+            [240 + 200 * r(), 1, 0.12],
+            [610 + 90 * r(), 0.5, 0.08],
+          ]),
+          900,
+        ),
+        0.12,
+        4 * r(),
+      ]);
+    return loop(done(mix(...p), 0.6));
+  },
+  rain: () => {
+    const r = dice(410),
+      p: Part[] = [
+        [
+          hiss(
+            7.4,
+            () => 2600,
+            () => 1,
+            0.5,
+            1,
+            411,
+          ),
+          0.5,
+        ],
+        [
+          hiss(
+            7.4,
+            () => 420,
+            () => 1,
+            0.6,
+            0,
+            412,
+          ),
+          0.35,
+        ],
+      ];
+    for (let i = 0; i < 120; i++)
+      p.push([ring(0.03, [[1700 + 3300 * r(), 1, 0.012]]), 0.05 + 0.16 * r() ** 3, 7.3 * r()]);
+    return loop(done(mix(...p), 0.4));
+  },
+  rub: () =>
+    loop(
+      done(
+        mix(
+          [
+            hiss(
+              2.4,
+              (t) => 640 + 120 * Math.sin(t * 13),
+              (t) => 0.7 + 0.3 * Math.sin(t * 41),
+              7,
+              1,
+              420,
+            ),
+            1.6,
+          ],
+          [
+            tone(
+              2.4,
+              (t) => 318 * (1 + 0.01 * Math.sin(t * 31)),
+              (t) => 0.6 + 0.4 * Math.sin(t * 23),
+              [1, 0.4, 0.25],
+            ),
+            0.35,
+          ],
+          [squelch(2.4, 200, 900, 421, 5), 0.3],
+        ),
+        0.5,
+      ),
+      0.3,
+    ),
+  /** Glaze on the move: thin ice under a cold lamp, and one bowed glass that cannot decide. */
+  frost: () => {
+    const r = dice(425),
+      p: Part[] = [
+        [
+          tone(
+            5,
+            (t) => hz(91) * (1 + 0.003 * Math.sin(t * 2.5)),
+            (t) => 0.55 + 0.45 * Math.sin(t * 1.9 + 1),
+            [1, 0.1],
+          ),
+          0.1,
+        ],
+        [
+          tone(
+            5,
+            (t) => hz(92) * (1 + 0.002 * Math.sin(t * 3.1)),
+            (t) => 0.5 - 0.5 * Math.sin(t * 2.5),
+            [1],
+          ),
+          0.07,
+        ],
+      ];
+    for (let i = 0; i < 90; i++) {
+      const f = 2100 + 5200 * r() ** 1.4,
+        n = r() < 0.22 ? 4 : 1,
+        at = 4.8 * r();
+      for (let j = 0; j < n; j++)
+        p.push([
+          ring(0.05, [
+            [f * (1 + 0.07 * j), 1, 0.016 + 0.02 * r()],
+            [f * 1.63, 0.4, 0.01],
+          ]),
+          0.1 + 0.4 * r() ** 2,
+          at + j * 0.021,
+        ]);
+    }
+    return loop(done(mix(...p), 0.45));
+  },
+  slip: () => {
+    const r = dice(430),
+      p: Part[] = [
+        [
+          hiss(
+            3.4,
+            () => 380,
+            () => 1,
+            0.9,
+            0,
+            431,
+          ),
+          0.8,
+        ],
+      ];
+    for (let i = 0; i < 60; i++) p.push([bubble(180 + 420 * r(), 0.6 + r(), 0.014 + 0.03 * r()), 0.3 * r(), 3.2 * r()]);
+    return loop(done(mix(...p), 0.4));
+  },
+  /** Goes round once: a breath in, a breath out, a wait. */
+  snore: () =>
+    done(
+      mix([
+        hiss(
+          7,
+          (t) => (t < 2.2 ? 240 + 90 * t : 330),
+          (t) =>
+            t < 2.2
+              ? Math.sin((t / 2.2) * Math.PI) ** 1.3 * (0.6 + 0.4 * Math.sin(t * 150))
+              : t > 2.9 && t < 5
+                ? 0.6 * Math.sin(((t - 2.9) / 2.1) * Math.PI)
+                : 0,
+          2.4,
+          1,
+          440,
+        ),
+        1,
+      ]),
+      0.4,
+    ),
+  radio: () => {
+    const r = dice(450),
+      p: Part[] = [
+        [
+          hiss(
+            5.4,
+            () => 3400,
+            () => 1,
+            0.4,
+            1,
+            451,
+          ),
+          0.12,
+        ],
+      ];
+    for (let i = 0; i < 40; i++) p.push([ring(0.01, [[1500 + 2500 * r(), 1, 0.004]]), 0.2 * r() ** 2, 5.3 * r()]);
+    return loop(done(mix(...p), 0.16));
+  },
+};

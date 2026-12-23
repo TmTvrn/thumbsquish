@@ -1,43 +1,43 @@
-# Clawd's Deep Dive
+# Thumbsquish: the pot
 
-![Clawd's Deep Dive](marketing/itch/banner.png)
+A platformer about a worried lump of modelling clay on a very big potter's wheel. No words, no menus to speak of, about ten minutes from waking to morning. What it is and why: [GAME.md](GAME.md). How the parts meet: [CONTRACT.md](CONTRACT.md).
 
-A push-and-squish undersea arcade game for the browser. Push bubbles, squish fish, clear the board before the bonus runs out.
-
-- **Play on the web:** https://stevencasteel.github.io/bubble-trouble/
-- **itch.io:** https://stevencasteel.itch.io/clawds-deep-dive
-
-![Gameplay](marketing/itch/screenshot_2.jpg)
-
-## Controls
-
-| Key | Action |
-| --- | --- |
-| Arrows / WASD | Swim |
-| Space / Z / X | Push a bubble (push a blocked one to pop it) |
-| Esc / P | Pause |
-| M | Sound on/off |
-| F | Fullscreen |
-
-A gamepad and touchscreens work too.
-
-## Development
+## Play
 
 ```bash
 npm install
-npm run dev        # local server
-npm test           # sim, levels and bot tests
-npm run build      # production build in dist/
 ```
-
-Built with TypeScript, Vite and PixiJS. Pushing to `main` deploys to GitHub Pages. The itch.io build is uploaded with butler:
 
 ```bash
-npm run build && (cd dist && zip -qr ../game.zip .) && butler push game.zip stevencasteel/clawds-deep-dive:html5
+npm run dev
 ```
 
-The original Godot prototype is kept at the `godot-prototype` tag.
+`npm run build` puts the whole game in one file, `dist/thumbsquish.html`. It needs WebGL 2 and nothing from the network.
 
-This game is finished. Its last playable version is commit `9547ff1273b2f428c68503ee5e15e0cb81841d54` (22 December 2026): 411 tests pass and the build plays. To get it back: `git checkout 9547ff1`, `npm ci`, `npm run build`, then serve `dist/`. One unused ending picture is in commit `e029c2c` on the branch `codex/ending-art`. The new game, Thumbsquish, is in [`game/`](game/).
+| | Keys | Pad | Touch |
+|---|---|---|---|
+| Run | arrows or A D | stick | left thumb |
+| Jump | X or Space | A | right thumb |
+| Press flat, slam | down or S | stick down | left thumb down |
+| Tear off a lump and throw it (up: onto the wall) | C | X | upper lump |
+| Whistle the lumps home | Z | Y, or hold X | hold it |
+| Go through a hole | up or W | stick up | left thumb up |
+| Pause, sound | Esc, M | Start | the small lump on the right |
 
-Unofficial fan game. Not affiliated with or endorsed by Anthropic.
+Hold any button to skip a scene.
+
+## Tools
+
+Everything can be looked at without playing. All of them start their own page in a headless browser.
+
+| | |
+|---|---|
+| `node tools/pot/shot.mjs shots/a.png "u=0.1&y=9.4" "r0.4 ! r+j0.2 !"` | puts him somewhere, plays the keys, takes a picture at every `!` |
+| `node tools/pot/film.mjs shots/film --from 0 --to 90 --every 3` | the bot plays the whole game; a sheet of pictures with what happened under each |
+| `node tools/pot/live.mjs shots/live.png "" "2 ! key:Enter 1 !"` | the page as a player gets it, in real time; can also say how loud it is |
+| `node tools/pot/hand.mjs open 4801` | keeps a game open that waits between commands |
+| `node tools/sound/listen.mjs scene:climb:3:0:16` | writes music and noises to `shots/`, with a picture of the sound |
+| `node tools/pot/movie.mjs shots/a.mp4 "0-14 22-31"` | films those seconds of the bot's game with their sound (after `npm run build`, with ffmpeg) |
+| `node tools/pot/map.mjs` | draws the level unrolled |
+
+`npm test` runs the rules, hours of mashing, and a bot that finishes the level.

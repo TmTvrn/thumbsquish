@@ -2,9 +2,14 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "clawds-deep-dive",
+      "name": "thumbsquish",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "--bypass-lock", "--port", "5174", "--strictPort"],
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
       "port": 5174
     }
   ]

@@ -1,0 +1,48 @@
+/** The places joined into one level: the holes between them, and what sinks under weight. No drawing in here, so it can be tested. */
+import { weightAt } from '../../rules';
+import { damp } from '../../core/math';
+import type { Door, Level } from '../../core/level';
+import type { World } from '../../core/world';
+import { JOURNEY_RULES } from '../../rules/tuning';
+import type { Stretch } from './stretch';
+
+/** The order he comes through them. */
+export const ORDER = ['canyon', 'rope', 'feet', 'cave', 'climb', 'shore'] as const;
+
+/** A hole out of one stretch into the next. */
+const doorway = (a: Stretch, b: Stretch): Door[] =>
+  a.out && b.from
+    ? [{ id: `${a.id}-${b.id}`, a: { shell: a.id, ...a.out }, b: { shell: b.id, ...b.from }, r: 0.55, auto: true }]
+    : [];
+
+/** What hangs or floats goes down as far as he and his chunks on it are heavy. */
+function sink({ shell, sinks }: Stretch, w: World, dt: number) {
+  for (const group in sinks) {
+    const G = w.groups[group],
+      path = shell.ledges.find((l) => l.group === group)?.path;
+    if (!G || !path) continue;
+    const a = path[0],
+      b = path[path.length - 1],
+      n = weightAt(w, { shell: shell.id, u: (a[0] + b[0]) / 2, y: a[1] + G.dy }, b[0] - a[0]),
+      y = damp(G.dy, -sinks[group] * Math.min(1.6, n / 8), 3.2, dt);
+    G.vy = (y - G.dy) / dt;
+    G.dy = y;
+  }
+}
+
+export const journey = (stretches: Stretch[]): Level => ({
+  id: 'one',
+  name: 'Canyon to Shore',
+  start: { shell: stretches[0].id, ...stretches[0].start },
+  shells: Object.fromEntries(stretches.map((s) => [s.id, s.shell])),
+  things: stretches.flatMap((s) => s.things),
+  zones: [],
+  doors: stretches.slice(1).flatMap((b, i) => doorway(stretches[i], b)),
+  rules: JOURNEY_RULES,
+  script(w, dt) {
+    for (const s of stretches) {
+      sink(s, w, dt);
+      s.rules?.(w, dt);
+    }
+  },
+});
