@@ -18,7 +18,7 @@ const tmp = `${tmpdir()}/wheel-map-${process.pid}.mjs`;
 await build({
   stdin: {
     contents:
-      "export * from './src/pot/level/pot'; export * from './src/core/geometry'; export * from './src/types'; export * from './src/rules/tuning';",
+      "export * from './src/pot/level/pot'; export * from './src/core/geometry'; export * from './src/core/level'; export * from './src/core/world'; export * from './src/core/math'; export * from './src/rules/tuning';",
     resolveDir: process.cwd(),
     loader: 'ts',
   },

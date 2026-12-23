@@ -1,14 +1,13 @@
 // How long loading takes: when each place was ready, and what held the picture up. Painting itself is switched off, so that only the game's own work counts.
 //   npm run build && node tools/load.mjs ["area=canyon,cave"] [--page dist/thumbsquish.html]
 import { resolve } from 'node:path';
-import { browse, complaints, options, ready } from './browser.mjs';
+import { browse, complaints, options, ready, withoutPainting } from './browser.mjs';
 const [[query = ''], opt] = options(),
   b = await browse(),
   p = await b.newPage({ viewport: { width: 200, height: 112 } });
 complaints(p, (text) => console.log('ERROR', text));
+await withoutPainting(p);
 await p.addInitScript(() => {
-  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'])
-    WebGL2RenderingContext.prototype[n] = () => {};
   window.__long = [];
   new PerformanceObserver((l) => window.__long.push(...l.getEntries())).observe({ type: 'longtask', buffered: true });
 });

@@ -18,7 +18,7 @@ const tmp = `${tmpdir()}/wheel-reach-${process.pid}.mjs`;
 await build({
   stdin: {
     contents:
-      "export { pot } from './src/pot/level/pot'; export * from './src/pot/level/bot'; export * from './src/pot/level/nav'; export * from './src/rules'; export { noInput } from './src/types'; export { delta, walkR } from './src/core/geometry';",
+      "export { pot } from './src/pot/level/pot'; export * from './src/pot/level/bot'; export * from './src/pot/level/nav'; export * from './src/rules'; export { noInput } from './src/core/input'; export { delta, walkR } from './src/core/geometry';",
     resolveDir: resolve(dirname(fileURLToPath(import.meta.url)), '../..'),
     loader: 'ts',
   },

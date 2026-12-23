@@ -1,6 +1,6 @@
 /**
  * Thumbsquish on the stage. His place is smooth, every frame; his pose is a new drawing on every beat.
- * The acting is in acting/, the skeleton in rig.js, the clay in clay.js, the pieces he throws in chunks.ts. The body is baked: see tools/bake/lighten.mjs.
+ * The acting is in acting/, the skeleton in body/rig.js, the clay in body/clay.js, the pieces he throws in chunks/. The body is baked: see tools/bake/lighten.mjs.
  */
 // @ts-nocheck
 import { Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3 } from 'three/webgpu';

@@ -51,6 +51,12 @@ export function complaints(page, tell) {
       tell(m.text().slice(0, 400));
   });
 }
+/** Nothing is painted any more, everything else goes on: for whoever only counts, because painting without a graphics card is slow. */
+export const withoutPainting = (page) =>
+  page.addInitScript(() => {
+    for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'])
+      WebGL2RenderingContext.prototype[n] = () => {};
+  });
 /** Puts an analyser before the loudspeaker: window.__ear, once there is sound. */
 export const listenIn = (page) =>
   page.addInitScript(() => {

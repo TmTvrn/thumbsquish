@@ -1,17 +1,10 @@
 // What a picture costs, in numbers that hold on any machine.   node tools/cost.mjs [canyon,cave] [--at 0,0.5] [--keys "r1 j0.3"] [--by] [--root ../other/game]
 //   for every pass: draws, triangles, vertex-shader runs, pixels of its target; for the scene: texture looks per pixel of each shader, bytes sent to the card per frame,
 //   memory in textures and buffers, shaders made, milliseconds of our own code per frame.   --by lists every mesh.
-import { createServer } from 'vite';
-import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-const argv = process.argv.slice(2),
-  opt = {},
-  pos = [];
-for (let i = 0; i < argv.length; i++)
-  if (argv[i].startsWith('--'))
-    opt[argv[i].slice(2)] = argv[i + 1]?.startsWith('--') || argv[i + 1] === undefined ? true : argv[++i];
-  else pos.push(argv[i]);
+import { browse, keys, options, ready, serve, withoutPainting } from './browser.mjs';
+const [pos, opt] = options();
 const root = opt.root ? resolve(opt.root) : fileURLToPath(new URL('..', import.meta.url)),
   places = (pos[0] ?? 'canyon,rope,feet,cave,climb,shore').split(',');
 
@@ -101,58 +94,33 @@ function onePicture() {
   B.draw = was;
   return draws;
 }
-const s = await createServer({ root, server: { port: 0, hmr: false, ws: false, watch: null }, logLevel: 'error' });
-await s.listen();
-const b = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium',
-  args: [
-    '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader',
-    '--ignore-gpu-blocklist',
-    '--enable-precise-memory-info',
-  ],
-});
+const s = await serve({ root }),
+  b = await browse();
 const mb = (n) => (n / 1048576).toFixed(1),
   k = (n) => Math.round(n / 1000);
 for (const area of places) {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   p.on('pageerror', (e) => console.log('ERROR', String(e.stack).slice(0, 500)));
+  await withoutPainting(p);
   await p.addInitScript(watchGL);
   const t0 = Date.now();
-  await p.goto(
-    `http://127.0.0.1:${s.httpServer.address().port}/?still&dpr=1&area=${area}&at=${opt.at ?? '0,0.5'}${opt.size1 ? `&size=${opt.size1}` : ''}`,
-  );
-  await p.waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 100000 });
-  const ready = Date.now() - t0;
+  await p.goto(`${s.url}/?still&dpr=1&area=${area}&at=${opt.at ?? '0,0.5'}${opt.size1 ? `&size=${opt.size1}` : ''}`);
+  const err = await ready(p),
+    took = Date.now() - t0;
+  if (err) {
+    console.log(`${area}: ${err}`);
+    continue;
+  }
   await p.evaluate(
-    (keys) => {
-      const g = window.__g,
-        K = {
-          r: { x: 1 },
-          l: { x: -1 },
-          d: { squash: true, y: -1 },
-          j: { jump: true },
-          s: { squash: true },
-          t: { throw: true },
-          c: { call: true },
-        };
-      g.draw();
-      for (const q of keys.split(/\s+/).filter(Boolean)) {
-        const [, a, n] = q.match(/^([a-z+]*)([\d.]+)$/);
-        g.run(
-          Number(n),
-          Object.assign(
-            {},
-            ...a
-              .split('+')
-              .filter(Boolean)
-              .map((c) => K[c]),
-          ),
-        );
-      }
-      g.draw();
+    (held) => {
+      window.__g.draw();
+      for (const [input, seconds] of held) window.__g.run(seconds, input);
+      window.__g.draw();
     },
-    String(opt.keys ?? ''),
+    String(opt.keys ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(keys),
   );
   const D = await p.evaluate(onePicture),
     cpu = await p.evaluate(async () => {
@@ -191,7 +159,7 @@ for (const area of places) {
     pass.set(key, q);
   }
   console.log(
-    `\n${area}: ready ${ready} ms; ours ${cpu.run.toFixed(2)} ms/frame, three ${cpu.draw.toFixed(1)}; sent ${k(cpu.sent)} kB/frame; textures ${mb(cpu.tex)} MB, targets ${mb(cpu.rb)}, buffers ${mb(cpu.buf)}; ${cpu.programs} programs`,
+    `\n${area}: ready ${took} ms; ours ${cpu.run.toFixed(2)} ms/frame, three ${cpu.draw.toFixed(1)}; sent ${k(cpu.sent)} kB/frame; textures ${mb(cpu.tex)} MB, targets ${mb(cpu.rb)}, buffers ${mb(cpu.buf)}; ${cpu.programs} programs`,
   );
   for (const [n, q] of pass)
     console.log(
