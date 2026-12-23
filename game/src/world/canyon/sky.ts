@@ -1,10 +1,13 @@
 /**
  * src/world/canyon/sky.ts: the sky and the sun's rays. No light falls on them and no fog. The colours are L1's own, on a coarse grid; the clouds are soft heaps of puffs, laid where L1 has them, drifting very slowly.
+ * Clouds and rays are painted into small pictures now and then (../slow.ts).
  */
 // @ts-nocheck
 import { AdditiveBlending, BufferAttribute, Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { seen } from './trace';
+import { softNoise } from '../noise';
+import { slowPicture } from '../slow';
 const {
   attribute,
   cameraPosition,
@@ -14,16 +17,19 @@ const {
   float,
   fract,
   mix,
-  mx_noise_float,
   positionWorld,
-  pow,
+  screenUV,
   sin,
   smoothstep,
+  texture,
   uniform,
   varying,
   vec2,
   vec3,
+  vec4,
 } = TSL as any;
+/** Solid things are drawn in this order: him and the ground first, a sky after all of them. */
+const LAST = 50;
 const T = Math.tan((13.5 * Math.PI) / 180),
   X = [0, 0.05, 0.15, 0.3, 0.5, 0.75, 1],
   Y = [0, 1 / 12, 1 / 6, 1 / 4, 1 / 3, 0.42, 0.55, 1]; // where the grid's columns and rows are, in the picture
@@ -49,7 +55,12 @@ const where = () => {
     float(0.5).sub(d.y.div(d.z.negate()).add(0.0184).div(T).mul(0.5)),
   );
 };
-export async function sky() {
+/** The part of the picture that has clouds in it: from here, this much, across and down. */
+const CLOUDS = { x: -0.1, y: 0, w: 1.2, h: 0.46 };
+/** Clouds and rays move by a hundredth of a picture in a second: so many times a second they are painted anew. */
+const CLOUDS_OFTEN = 2,
+  RAYS_OFTEN = 6;
+export function sky(renderer) {
   const g = new PlaneGeometry(2, 2, 72, 48),
     n = g.attributes.position.count,
     c = new Float32Array(n * 3),
@@ -80,15 +91,11 @@ export async function sky() {
   m.fog = false;
   m.depthWrite = false;
   // clouds: soft heaps, each a few round puffs [x, y, half width, half height] on a sheet 1280 x 720, their edges pulled about by noise
-  let col = attribute('color', 'vec3'),
-    all = float(0),
-    lit = float(0);
-  const q = p.mul(vec2(1280, 720)),
-    n1 = mx_noise_float(vec3(q.x.div(42), q.y.div(30), time.mul(0.02))),
-    n2 = mx_noise_float(vec3(q.x.div(15), q.y.div(12), time.mul(0.03).add(7))),
-    pull = q.add(
-      vec2(n1.mul(8).add(n2.mul(6)), n2.mul(5).add(mx_noise_float(vec3(q.y.div(30), q.x.div(36), 4)).mul(5))),
-    );
+  let col = attribute('color', 'vec3');
+  const q = screenUV.mul(vec2(CLOUDS.w, CLOUDS.h)).add(vec2(CLOUDS.x, CLOUDS.y)).mul(vec2(1280, 720)),
+    n1 = softNoise(vec3(q.x.div(42), q.y.div(30), time.mul(0.02))),
+    n2 = softNoise(vec3(q.x.div(15), q.y.div(12), time.mul(0.03).add(7))),
+    pull = q.add(vec2(n1.mul(8).add(n2.mul(6)), n2.mul(5).add(softNoise(vec3(q.y.div(30), q.x.div(36), 4)).mul(5))));
   const PUFFS = [
     [590, 176, 19, 11, 0.8],
     [608, 164, 17, 13, 1],
@@ -141,17 +148,19 @@ export async function sky() {
     }
     return v.add(n2.mul(0.2));
   };
-  all = thick(pull).toVar();
-  lit = all
-    .sub(thick(pull.add(vec2(-5, -7))))
-    .mul(1.5)
-    .add(0.45)
-    .clamp(0, 1); // brighter where it thins out toward the sun
-  all = smoothstep(0.16, 0.85, all);
-  col = mix(col, mix(vec3(dusk.r, dusk.g, dusk.b), vec3(pink.r, pink.g, pink.b), lit), all.mul(0.8));
+  const all = thick(pull).toVar(),
+    lit = all
+      .sub(thick(pull.add(vec2(-5, -7))))
+      .mul(1.5)
+      .add(0.45)
+      .clamp(0, 1), // brighter where it thins out toward the sun
+    clouds = slowPicture(renderer, vec4(smoothstep(0.16, 0.85, all), lit, 0, 1), 768, 166, CLOUDS_OFTEN),
+    cloud = texture(clouds.texture, p.sub(vec2(CLOUDS.x, CLOUDS.y)).div(vec2(CLOUDS.w, CLOUDS.h)));
+  col = mix(col, mix(vec3(dusk.r, dusk.g, dusk.b), vec3(pink.r, pink.g, pink.b), cloud.y), cloud.x.mul(0.8));
   const grain = fract(sin(dot(p.mul(911), vec2(12.99, 78.23))).mul(43758.5)).sub(0.5);
+  const here = where();
   m.colorNode = col.mul(grain.mul(0.03).add(1)).mul(
-    mx_noise_float(vec3(p.x.mul(5), p.y.mul(9), 1))
+    varying(softNoise(vec3(here.x.mul(5), here.y.mul(9), 1)))
       .mul(0.03)
       .add(1),
   );
@@ -159,18 +168,29 @@ export async function sky() {
     Z = 200;
   mesh.scale.set(T * (16 / 9) * Z * 1.5, T * Z * 1.3, 1);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -5;
+  mesh.renderOrder = LAST; // it fills the picture: only what nothing else has covered is painted
   // the rays: light in the dusty air between the far things and the near ones
   const r = new MeshBasicNodeMaterial(),
     s = varying(where()),
     v = s.sub(vec2(-0.05, -0.12)).mul(vec2(16 / 9, 1)),
-    ang = v.x.atan(v.y),
     len = v.length(),
-    beam = mx_noise_float(vec3(ang.mul(9), time.mul(0.05), 2))
+    ang = screenUV.x.sub(0.5).mul(2 * Math.PI),
+    strength = softNoise(vec3(ang.mul(9), time.mul(0.05), 2))
       .mul(0.6)
-      .add(mx_noise_float(vec3(ang.mul(17), time.mul(0.04), 5)).mul(0.35))
+      .add(softNoise(vec3(ang.mul(17), time.mul(0.04), 5)).mul(0.35))
       .add(0.6)
       .clamp(0, 1.4),
+    beams = slowPicture(renderer, vec4(strength, 0, 0, 1), 1024, 1, RAYS_OFTEN), // one line of it, all the way round the sun
+    beam = texture(
+      beams.texture,
+      vec2(
+        v.x
+          .atan(v.y)
+          .div(2 * Math.PI)
+          .add(0.5),
+        0.5,
+      ),
+    ).x,
     warm = seen('#ffd4a8');
   r.fog = false;
   r.transparent = true;
@@ -185,10 +205,16 @@ export async function sky() {
   const rays = new Mesh(new PlaneGeometry(2, 4).translate(0, 1, 0), r);
   rays.frustumCulled = false;
   rays.renderOrder = 20;
+  const paint = (t) => {
+    time.value = t;
+    clouds.keep(t);
+    beams.keep(t);
+  };
+  paint(0);
   return {
     root: [mesh, rays],
     update(cam, t) {
-      time.value = t;
+      paint(t);
       mesh.position.set(cam.x, cam.y - 0.0184 * Z, cam.z - Z);
       const D = cam.z + 8;
       rays.position.set(cam.x, cam.y - 0.0184 * D, -8);

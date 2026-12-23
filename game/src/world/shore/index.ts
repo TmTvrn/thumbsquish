@@ -46,7 +46,7 @@ export const area: Area = {
   painting: { file: 'L7', pos: [4.7, 3.0, 21], to: [4.7, 2.62, 0], fov: 27, act: 'run' },
   camera: { back: 17, up: 2.2, high: 0.38, fov: 27, stop: [-6.4, 17.3, 2, 6] },
   async build(k) {
-    const night = await sky(),
+    const night = await sky(k.stage.renderer),
       stone = rocks(),
       sea = water(),
       foam = froth(solids),
@@ -98,6 +98,7 @@ export const area: Area = {
     return {
       update(w, f) {
         NOW.t.value = f.t;
+        night.keep(f.t);
         NOW.two.value = f.beat / 12;
         float.update(w, f);
         lit.update(w, f);

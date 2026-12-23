@@ -11,6 +11,7 @@ import { bigOne, drifters, moss, sprouts } from '../life';
 import { chunkOf } from '../home';
 import { matter } from '../matter';
 import { dice, join, noise, planted, rope, spots, v3 } from '../sculpt';
+import { softNoise } from '../noise';
 import { AT, clays, THUD, WHO } from './clay';
 import { bridge, DIP, LOAD, longRope, postMat, ropeMat, stiff, woodMat } from './bridge';
 import { sag, shell, things } from './level';
@@ -18,7 +19,7 @@ import { ground, hanging, hill, peak, plate, rock, seamLine, settle, STANDS, sto
 import { sky } from './sky';
 import { at, EYE } from './trace';
 
-const { attribute, mix, mx_noise_float, positionWorld, smoothstep, vec3 } = TSL as any;
+const { attribute, mix, positionWorld, smoothstep, vec3 } = TSL as any;
 const look: Look = {
   key: { dir: [-0.72, 0.6, 0.38], color: '#ffcd9c', power: 4.7 },
   rim: { dir: [0.75, 0.3, -0.5], color: '#7f9fc4', power: 0.8 },
@@ -133,7 +134,7 @@ const deep = () => {
   const m = matter({ layer: 'oxblood', tint: '#1c2028', size: 1.6, bump: 1.2, rough: 0.8, vertexColors: true }),
     v = attribute('color', 'vec3').x,
     x = smoothstep(9.9, 11.3, positionWorld.x),
-    s = mx_noise_float(
+    s = softNoise(
       vec3(positionWorld.x.mul(2), positionWorld.y.mul(7).add(positionWorld.z.mul(3)), positionWorld.z.mul(5)),
     )
       .mul(0.3)
@@ -651,7 +652,7 @@ export const area: Area = {
       g.root.traverse((q) => {
         q.castShadow = false;
       }); // its own dark feet are shadow enough
-    const air = await sky();
+    const air = sky(k.stage.renderer);
     root.add(...air.root);
     let dip = 0,
       was = [0, 0];
