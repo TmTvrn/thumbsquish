@@ -50,7 +50,7 @@ More: [architecture.md](architecture.md#traps-we-fell-into).
 
 ## Where things are
 
-- **The new game is on the branch `claude/wonderful-goldberg-lk5hsp`.** `main` still holds the old game, and the website is built from `main`, so it shows the old game too. Start new work from the branch until the owner has it moved to `main`.
-- ChatGPT's pictures are on `thumbsquish-art`.
+- **Everything is on `main`**, merged on 23 December: the game, ChatGPT's paintings in `art/thumbsquish`, the old game in `archive/bubble-trouble`. The owner wants no other branches.
+- The website is built from `archive/bubble-trouble`, so it still shows the old game.
 - The repository was `stevencasteel/bubble-trouble` until 23 December. Old links forward, as long as nobody creates a repository with that name again.
 - It is public: nothing private goes in, such as email addresses, accounts, plans or the owner's other projects.

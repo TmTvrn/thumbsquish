@@ -1,7 +1,7 @@
 # side by side with the reference, plus colour statistics per clay: python3 tools/cmp.py shot.png out.png [x0 y0 x1 y1]
 import sys, numpy as np, colorsys
 from PIL import Image
-ref=Image.open('/home/user/esper-elfy-save-sparky/assets/refs/thumbsquish.jpg').convert('RGB'); a=Image.open(sys.argv[1]).convert('RGB').resize((640,640),Image.LANCZOS) if len(sys.argv)<8 else None
+ref=Image.open('../../art/thumbsquish/reference/thumbsquish.jpg').convert('RGB'); a=Image.open(sys.argv[1]).convert('RGB').resize((640,640),Image.LANCZOS) if len(sys.argv)<8 else None
 full=Image.open(sys.argv[1]).convert('RGB'); k=full.width/640
 if len(sys.argv)>=7:
   b=[int(v) for v in sys.argv[3:7]]; s=760/(b[2]-b[0]); sz=(760,int((b[3]-b[1])*s))
