@@ -10,6 +10,7 @@ import {
   BufferGeometry,
   Color,
   IcosahedronGeometry,
+  OctahedronGeometry,
   MeshPhysicalNodeMaterial,
   Vector3,
   Vector4,
@@ -510,33 +511,42 @@ export function nets(d, box, cell, growth = () => 0) {
   g.setIndex(I);
   return g;
 }
+/** A ball smaller than this is two or three pixels: eight triangles do, a little bigger so that it covers as much. */
+const TINY = 0.022;
 /** Many small balls in one mesh. list: { p: [x, y, z], r, s?: [sx, sy, sz], k?: number }. mid: middle and size; own: a number of its own, and k. */
 export function balls(list, detail = 1) {
-  const b = mergeVertices(new IcosahedronGeometry(1, detail).deleteAttribute('uv').deleteAttribute('normal'), 1e-4),
-    Q = b.attributes.position,
-    n = Q.count,
-    J = b.index.array,
-    m = list.length,
-    P = new Float32Array(n * m * 3),
-    N = new Float32Array(n * m * 3),
-    M = new Float32Array(n * m * 4),
-    W = new Float32Array(n * m * 2),
-    I = new Uint32Array(J.length * m);
+  const solid = (g) => {
+      const b = mergeVertices(g.deleteAttribute('uv').deleteAttribute('normal'), 1e-4);
+      return { at: b.attributes.position, n: b.attributes.position.count, corners: b.index.array };
+    },
+    round = solid(new IcosahedronGeometry(1, detail)),
+    plain = solid(new OctahedronGeometry(1.2)),
+    shape = list.map((o) => (o.r < TINY ? plain : round)),
+    n = shape.reduce((s, b) => s + b.n, 0),
+    P = new Float32Array(n * 3),
+    N = new Float32Array(n * 3),
+    M = new Float32Array(n * 4),
+    W = new Float32Array(n * 2),
+    I = new Uint32Array(shape.reduce((s, b) => s + b.corners.length, 0));
+  let from = 0,
+    corner = 0;
   list.forEach((o, i) => {
     const s = o.s ?? [1, 1, 1],
-      own = (Math.sin(i * 78.233 + 1.7) * 43758.5453) % 1;
-    for (let v = 0; v < n; v++) {
-      const q = i * n + v,
-        x = Q.getX(v),
-        y = Q.getY(v),
-        z = Q.getZ(v);
+      own = (Math.sin(i * 78.233 + 1.7) * 43758.5453) % 1,
+      b = shape[i];
+    for (let v = 0; v < b.n; v++) {
+      const q = from + v,
+        x = b.at.getX(v),
+        y = b.at.getY(v),
+        z = b.at.getZ(v);
       P.set([o.p[0] + x * o.r * s[0], o.p[1] + y * o.r * s[1], o.p[2] + z * o.r * s[2]], q * 3);
       const l = hyp(x / s[0], y / s[1], z / s[2]);
       N.set([x / s[0] / l, y / s[1] / l, z / s[2] / l], q * 3);
       M.set([...o.p, o.r], q * 4);
       W.set([Math.abs(own), o.k ?? 0], q * 2);
     }
-    for (let v = 0; v < J.length; v++) I[i * J.length + v] = J[v] + i * n;
+    for (const c of b.corners) I[corner++] = c + from;
+    from += b.n;
   });
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(P, 3));
