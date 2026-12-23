@@ -29,6 +29,15 @@ const fresh = (size = JOURNEY_PINCHES, from = 0): World => {
   return w;
 };
 const toss = (w: World, hold = 0.05) => [...run(w, hold, { throw: true }), ...run(w, 1.1)];
+/** The canyon's way in: one wound-up throw into the dish pulls the plug, and he calls the pinch back. */
+const unplug = (w: World) => {
+  for (let k = 0; k < 8 * 120 && w.hero.u < 0.5; k++) run(w, 1 / 120, { x: 1 });
+  run(w, 0.5);
+  run(w, 0.6, { throw: true, y: 1 });
+  run(w, 2);
+  run(w, 0.05, { call: true });
+  run(w, 2.5);
+};
 describe('he is one big soft body', () => {
   it('rolls all the way home, and all of him goes into the cup', () => {
     const w = fresh();
@@ -36,6 +45,8 @@ describe('he is one big soft body', () => {
       last = 0,
       t = 0;
     const at: string[] = [];
+    unplug(w);
+    expect(w.flags.plug).toBe(1);
     while (homeOf(w) < 1 && t++ < 90 * 120) {
       const h = w.hero;
       if (at.at(-1) !== h.shell) at.push(h.shell);

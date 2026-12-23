@@ -17,6 +17,7 @@ import { bridge, DIP, LOAD, longRope, postMat, ropeMat, stiff, woodMat } from '.
 import { level, sag, shell } from './level';
 import { ground, hanging, hill, peak, plate, rock, seamLine, settle, STANDS, stone, tone, tunnel } from './shapes';
 import { sky } from './sky';
+import { way } from './way';
 import { at, EYE } from './trace';
 
 const { attribute, mix, positionWorld, smoothstep, vec3 } = TSL as any;
@@ -172,7 +173,7 @@ export const canyon: Place = {
       d = dice(11);
     const grow = [
       [8, 556, -1.6, 1.95, 2],
-      [222, 558, -1.9, 1.25, 3],
+      [222, 558, -1.9, 0.75, 3], // low: it stood behind his eyes
       [890, 372, -13, 1.6, 4],
       [70, 383, -0.55, 0.8, 5],
       [531, 266, -0.2, 0.72, 7],
@@ -214,7 +215,10 @@ export const canyon: Place = {
       big = rock(),
       h1 = hanging(-2.57, 2.39, 1.69, 1.0, 0.98, 1),
       h2 = hanging(1.27, 3.79, 1.38, 0.95, 0.96, 2);
-    put(join([left, right, big, h1, h2]), near());
+    const clay = near();
+    put(join([big, h1, h2]), clay);
+    put(join([left, right]), clay, false); // the ground has nothing under it to shade
+
     put(tunnel(), deep(), false);
     // ---- far away
     const hills = [
@@ -222,7 +226,8 @@ export const canyon: Place = {
         z: -11,
         seed: 1,
         size: 1.6,
-        cols: 170,
+        cols: 120,
+        rows: 24,
         crest: [
           [-900, 330],
           [-640, 372],
@@ -277,6 +282,8 @@ export const canyon: Place = {
       }),
       hill({
         z: -28,
+        cols: 80,
+        rows: 22,
         seed: 7,
         size: 2.0,
         crest: [
@@ -303,6 +310,8 @@ export const canyon: Place = {
       }),
       hill({
         z: -42,
+        cols: 70,
+        rows: 20,
         seed: 9,
         size: 3,
         crest: [
@@ -372,15 +381,6 @@ export const canyon: Place = {
       ),
       S = new Mesh(
         join([
-          longRope(
-            [
-              [4.68, y0 - 0.05, Z],
-              [4.67, 7, Z],
-              [4.62, 11, Z],
-              [4.62, 21, Z],
-            ],
-            0.085,
-          ),
           rope(
             [
               [4.68, y0 + 0.06, Z],
@@ -420,10 +420,13 @@ export const canyon: Place = {
       ),
       dew = new MeshStandardNodeMaterial({ color: '#d8b8a8', roughness: 0.08, metalness: 0.4 });
     dish.add(new Mesh(drops, dew));
+    const hollow = way();
+    root.add(hollow.root);
     // ---- stones: grey boulders, tan pebbles, a few sunk into the wall
     const rocks = [],
+      crumbs = [],
       lay = (r, p, seed) => {
-        const g = stone(r, seed, r > 0.12 ? 30 : r > 0.05 ? 12 : 7);
+        const g = stone(r, seed, p[2] < -5 ? 16 : r > 0.12 ? 24 : r > 0.05 ? 12 : 7);
         g.translate(...p);
         const c =
           r < 0.12
@@ -438,7 +441,7 @@ export const canyon: Place = {
                 [1.25, 0.92, 0.8],
                 [0.8, 0.85, 0.92],
               ][seed % 3];
-        rocks.push(
+        (r < 0.07 ? crumbs : rocks).push(
           tone(g, (x, y) => {
             const s = 0.55 + 0.45 * Math.min(1, Math.max(0, (y - p[1] + r * 0.6) / r));
             return c.map((v) => v * s);
@@ -473,18 +476,17 @@ export const canyon: Place = {
       [-13.1, 0.1, 0.42],
     ])
       lay(r, [x, y, y > 0 ? -1.9 : 1.6], Math.round(x * 7) + 100);
-    put(
-      join(rocks),
-      matter({
-        layer: 'shorestone',
-        tint: '#776058',
-        size: 1.2,
-        rough: 0.45,
-        contrast: 0.6,
-        bump: 0.5,
-        vertexColors: true,
-      }),
-    );
+    const pebble = matter({
+      layer: 'shorestone',
+      tint: '#776058',
+      size: 1.2,
+      rough: 0.45,
+      contrast: 0.6,
+      bump: 0.5,
+      vertexColors: true,
+    });
+    put(join(rocks), pebble);
+    put(join(crumbs), pebble, false); // too small to shade anything
     // ---- close to the lens: out of focus, below his feet
     const lens = [
       [-0.5, 1, 0.9],
@@ -524,13 +526,16 @@ export const canyon: Place = {
     beast.root.position.set(-8.4, 0.2, -21);
     beast.root.scale.setScalar(0.86);
     dusk(beast);
+    beast.root.traverse((q) => {
+      q.castShadow = false;
+    }); // too far off for the sun's picture
     let thud = 0,
       fall = 0;
     beast.onStep = () => {
       fall -= 0.16;
     };
     const stroll = amble(beast.root.position.x, beast.root.position.z);
-    const plants = sprouts(grow, 'berry');
+    const plants = sprouts(grow, 'berry', { detail: 18 });
     const seeds = drifters(
       [
         [960, 110, -4.5, 1.15],
@@ -543,6 +548,9 @@ export const canyon: Place = {
         .concat([
           { x: -6.6, y: 4.1, z: -1.4, s: 0.9 },
           { x: -10.4, y: 3.2, z: -1.2, s: 1 },
+          // one sits on each hanging ledge, and goes up when he does
+          { x: -1.75, y: 2.48, z: -0.5, s: 0.85, perch: true },
+          { x: 0.6, y: 3.88, z: -0.5, s: 0.85, perch: true },
         ]),
       'seed',
     );
@@ -603,12 +611,15 @@ export const canyon: Place = {
       ...seamLine(big, AT.rock + 4.18, 2.35, 2.75, 90, 6),
     ];
     const greens = [
-      moss(near1, { size: [0.12, 0.24], seed: 1 }),
+      moss(
+        near1.filter((_, i) => i % 9), // a ninth of it does not show
+        { size: [0.12, 0.24], seed: 1 },
+      ),
       moss(near2, { size: [0.11, 0.23], seed: 4 }),
       moss(
         some(
           hills[0],
-          900,
+          700,
           (s) => {
             const p = s.p,
               X = p.x;
@@ -628,7 +639,7 @@ export const canyon: Place = {
       moss(
         some(
           lensGeo,
-          420,
+          320,
           (s) =>
             s.n.y > -0.1 &&
             [
@@ -661,7 +672,7 @@ export const canyon: Place = {
         fall += (-thud * 190 - fall * 5) * dt;
         thud = Math.max(-0.014, Math.min(0.014, thud + fall * dt));
         THUD.value = thud;
-        dish.position.y = (w.groups.dish?.dy ?? 0) + thud;
+        dish.position.y = (w.groups.dish?.dy ?? 0) + thud + hollow.update(w, f);
         for (const b of life) b.update(w, f);
         [
           [h.on === 'bridge', h.u],

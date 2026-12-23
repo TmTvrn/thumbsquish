@@ -298,8 +298,8 @@ export function ground() {
 // ---- a ledge on ropes: a flat top, a thick rounded rim, a belly
 export function hanging(x: number, y: number, rx: number, rz: number, deep: number, seed: number) {
   const g = skin(
-    110,
-    44,
+    84,
+    38,
     (u, t) => {
       const a = u * 2 * PI,
         e = 2 / 2.7,
@@ -439,7 +439,7 @@ const CRATER = [
   [1064, 214, 0.07],
   [1098, 205, 0.06],
 ];
-const ROCKN = 200;
+const ROCKN = 170;
 export function rock() {
   const A0 = -PI / 2,
     A1 = 1.5 * PI; // the bottom is in the ground
@@ -590,6 +590,7 @@ export interface Hill {
   out?: number;
   seed: number;
   cols?: number;
+  rows?: number;
 }
 export function hill(h: Hill) {
   const pts = h.crest.map(([x, y]) => at(x, y, h.z)),
@@ -600,7 +601,7 @@ export function hill(h: Hill) {
     out = h.out ?? 2.4;
   const g = skin(
     h.cols ?? 110,
-    30,
+    h.rows ?? 30,
     (u, t) => {
       const x = mixf(x0, x1, u),
         c = y(x),
