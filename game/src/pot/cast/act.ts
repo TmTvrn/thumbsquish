@@ -43,7 +43,6 @@ export const beatOf = (t: number, at: number, len = 0.5) => {
   const x = (t - at) / len;
   return x <= 0 || x >= 1 ? 0 : x < 0.25 ? x * 4 : 1 - ((x - 0.25) / 0.75) ** 0.6;
 };
-export const wob = (t: number, k = 1) => Math.sin(t * 17 * k) * Math.exp(-t * 4.5);
 export const cl = clamp;
 export const rnd = (x: number) => {
   const s = Math.sin(x * 127.1) * 43758.5453;

@@ -5,7 +5,7 @@
  *   { until, max? }              wait for the player (a skip does not jump over this)
  * Skipping a scene runs the rest of it at once: every wait is over, every movement at its end. So a scene is written once.
  */
-import type { Hero, HeroMode, Input, Shot, Spot, Thing, World } from '../../types';
+import type { HeroMode, Input, Shot, Spot, World } from '../../types';
 import { mix, smooth } from '../../types';
 import { delta, walkR } from '../../geom';
 
@@ -115,9 +115,6 @@ export const face = (w: World, at: Spot) => {
   w.hero.look = { shell: at.shell, u: at.u, y: at.y };
 };
 
-export interface Actor extends Spot {
-  t: Thing | Hero;
-}
 /** An arc through the air from where it is to somewhere else on the same shell. */
 export function* hop(w: World, a: Spot, to: { u: number; y: number }, dur: number, high = 0.8): Scene {
   const u = a.u,

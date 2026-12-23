@@ -76,13 +76,13 @@ export function handleClay(w: World, m: Mind, i: Input, free: boolean, dt: numbe
         (Math.abs(delta(shellOf(w, h.shell), h.u, l.u)) * walkR(shellOf(w, h.shell), h.y) < 0.38 &&
           Math.abs(h.y - l.y) < 0.3)
       ) {
-        goHome(w, m, l, 0);
+        goHome(m, l, 0);
         if (h.on === `lump${l.id}`) lumpMind(m, l).seen = -1;
       }
     }
 }
 const out = (l: Lump) => l.state === 'stuck' || l.state === 'fly';
-function goHome(w: World, m: Mind, l: Lump, wait: number) {
+function goHome(m: Mind, l: Lump, wait: number) {
   const a = lumpMind(m, l);
   l.state = 'home';
   l.t = 0;
@@ -91,12 +91,11 @@ function goHome(w: World, m: Mind, l: Lump, wait: number) {
   a.delay = wait;
   a.grip = null;
   a.g = 0;
-  void w;
 }
 export function whistle(w: World, m: Mind) {
   const h = w.hero;
   let n = 0;
-  for (const l of w.lumps) if (out(l)) goHome(w, m, l, 0.06 * n++);
+  for (const l of w.lumps) if (out(l)) goHome(m, l, 0.06 * n++);
   emit(w, 'call', h, { n });
   if (h.on && h.mode !== 'pull') setMode(h, 'call');
 }
@@ -628,7 +627,7 @@ export function moveLumps(w: World, m: Mind, dt: number) {
       a.g = 0;
       a.mark = m.pressN;
       shove(w, m, l, a);
-    } else if (fate === 'lost' || l.t > 6 || blockAt(w, l.shell, l.u, l.y + 0.03, 0.1, 0.2)) goHome(w, m, l, 0);
+    } else if (fate === 'lost' || l.t > 6 || blockAt(w, l.shell, l.u, l.y + 0.03, 0.1, 0.2)) goHome(m, l, 0);
   }
   if (w.level.own) together(w, m, dt);
   if (gone) {
@@ -659,7 +658,7 @@ export function together(w: World, m: Mind, dt: number) {
       h.vx * d > 0.2 &&
       h.mode === 'ground'
     ) {
-      goHome(w, m, l, 0);
+      goHome(m, l, 0);
       continue;
     }
     for (const o of w.lumps) {
@@ -801,6 +800,6 @@ function shove(w: World, m: Mind, l: Lump, a: LumpMind) {
   if (hit) {
     const e = clearOf(s, hit, 0.2, l.y, delta(s, l.u, (hit.b.u0 + hit.b.u1) / 2 + hit.du) > 0 ? 1 : -1);
     if (Math.abs(e) * R < 0.3 && fits(w, l.shell, l.u + e, l.y + 0.03, 0.18, 0.2)) l.u += e;
-    else goHome(w, m, l, 0);
+    else goHome(m, l, 0);
   }
 }

@@ -1993,7 +1993,7 @@ export class Things {
               (Math.abs(wrap(t.u * s.side - cam.a)) < 1.8 ||
                 (s.side > 0 &&
                   !!s.top &&
-                  t.y > s.top[0] - 0.5)))) /* on the rim one sees across the hole to the far side */;
+                  t.y > s.top[0] - 0.5)))); /* on the rim one sees across the hole to the far side */
       q.o.visible = vis;
       if (!vis) continue;
       if (!q.o.userData.free) {
@@ -2161,10 +2161,6 @@ const tagShape = () => {
   return g;
 };
 const sponge = (w: number, h: number, d: number) => {
-  const g = new Kit();
-  void g;
-  const s = new PlaneGeometry(1, 1);
-  s.dispose();
   const b = new BufferGeometry(),
     N = 30,
     K = 18,

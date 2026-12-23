@@ -42,7 +42,6 @@ for (const what of process.argv.slice(2)) {
           q1 = q;
         }
         a = q1 * q1 + q2 * q2 - k * q1 * q2;
-        void c;
         if (a > best) {
           best = a;
           f0 = f;

@@ -40,7 +40,6 @@ export function gallop(f: number): Pose {
     e[1] - y,
   ];
 }
-const STAND: Pose = [0.62, 0, 0.8, -0.35, 0.33, -0.62, 0.41, -0.62, -0.36, -0.62, -0.28, -0.62];
 const GATHER: Pose = [0.47, 0.2, 0.95, 0.1, 0.42, -0.4, 0.5, -0.32, -0.13, -0.47, -0.02, -0.47];
 const LAUNCH: Pose = [0.78, 0.82, 1.2, 0.5, 0.46, 0.12, 0.54, -0.02, -0.5, -0.76, -0.42, -0.78];
 const APEX: Pose = [1.12, 0.62, 1.32, 0.72, 0.5, -0.02, 0.6, 0.1, -0.68, -0.52, -0.6, -0.6];
@@ -66,8 +65,6 @@ export function journey(q: number): { pose: Pose; leaf: number } {
   const t = (q - K[i - 1][0]) / (K[i][0] - K[i - 1][0]);
   return { pose: blend(K[i - 1][1], K[i][1], t * t * (3 - 2 * t)), leaf: q > 0.5 ? 1 : 0 };
 }
-export const standing = (graze = 0): Pose =>
-  blend(STAND, [0.6, -0.06, -0.55, -0.75, 0.36, -0.6, 0.46, -0.6, -0.36, -0.6, -0.26, -0.6], graze);
 
 const leg = (
   hx: number,
@@ -127,12 +124,7 @@ export function goat(P: Pose, o: GoatOpts = {}): Drawing {
       X = fx,
       Y = Math.max(0.0, y + fy),
       [kx, ky] = leg(ax, ay, X, Y, hind ? -1 : 1, hind ? 0.31 : 0.27, hind ? 0.38 : 0.36),
-      D = near ? 1 : 0.62,
-      ux = X - kx,
-      uy = Y - ky,
-      ul = Math.hypot(ux, uy) || 1,
-      px = -uy / ul,
-      py = ux / ul;
+      D = near ? 1 : 0.62;
     if (near) {
       const t = hind ? 0.12 : 0.075;
       d.push(
@@ -166,8 +158,7 @@ export function goat(P: Pose, o: GoatOpts = {}): Drawing {
         },
       );
     } else d.push({ p: curve([ax, ay - 0.05, (ax + kx) / 2, (ay + ky) / 2, kx, ky, X, Y + 0.03]), w: W * 1.1, d: D });
-    d.push({ p: [X - 0.028 + px * 0, Y + 0.004, X + 0.012, Y + 0.012, X + 0.05, Y + 0.002], w: W * 1.35, d: D, e: 1 });
-    void py;
+    d.push({ p: [X - 0.028, Y + 0.004, X + 0.012, Y + 0.012, X + 0.05, Y + 0.002], w: W * 1.35, d: D, e: 1 });
   };
   limb(0.27, -0.06, P[6], P[7], false, false);
   limb(-0.27, 0.0, P[10], P[11], true, false);

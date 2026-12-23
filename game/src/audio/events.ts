@@ -98,7 +98,6 @@ export const EVENTS: Record<string, Cook> = {
     b.dip(0.06, sec + 1.4);
     for (let i = 0; i < 7; i++) b.play('scratch', { at: b.ctx.currentTime + 0.7 + i * 0.23, gain: 0.5, k: i % 3 });
     b.play('hmm', { gain: 0.32, at: b.ctx.currentTime + 1.5, rate: 1.1 });
-    void e;
   },
   finial: (_e, b, o, w) => {
     const s = w.hero.shell === _e.shell ? 1 : 0.4;
@@ -142,8 +141,5 @@ export const EVENTS: Record<string, Cook> = {
     b.play('gulp', { ...o, gain: 0.45, at: b.ctx.currentTime + 0.28 });
     b.dip(0.4, 0.5);
   },
-  friend: (e, b, o) => {
-    b.play('stick', { ...o, rate: 0.9 });
-    void e;
-  },
+  friend: (_e, b, o) => b.play('stick', { ...o, rate: 0.9 }),
 };

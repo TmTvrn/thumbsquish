@@ -239,7 +239,7 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   const moved = delta(s, h.u, u0) * R;
 
   // ---- a ridge rises under him
-  if (pulling && Math.abs(h.vx) > 0.5) raise(w, m, band!, moved, half, low, dt);
+  if (pulling && Math.abs(h.vx) > 0.5) raise(w, m, band!, moved, half, low);
   else if (m.pulling) endPull(w, m);
 
   // ---- leaving the ground

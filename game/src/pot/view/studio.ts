@@ -266,7 +266,6 @@ export function createStudio(stage: Stage) {
         if (r() < 0.86) pot(far, x + w / 2, y, -1.5 + r() * 1.4, h);
         x += w + 0.4 + r() * 2.4;
       }
-      void k;
     }
   for (let i = 0; i < 9; i++) {
     const x = -34 + i * 4.3 + r(),
@@ -380,9 +379,7 @@ export function createStudio(stage: Stage) {
   const R = stage.renderer,
     blur = new NodeMaterial();
   blur.depthTest = blur.depthWrite = false;
-  const src = texture(null as any),
-    rad = uniform(new Vector2());
-  void src;
+  const rad = uniform(new Vector2());
   const layer = (
     s: Scene,
     x0: number,
@@ -523,7 +520,6 @@ export function createStudio(stage: Stage) {
     lq = hang(lampS, -7, 7, -4, 30, -8, 14, 0.42, -7);
   lq.position.x = -8.8;
   lq.position.y = LAMP.y;
-  void fract;
   // ---- morning air: soft shafts behind the shelf, and dust that drifts through them. Two draws, and none at all by night
   const slant = 0.33,
     veil = new MeshBasicNodeMaterial();

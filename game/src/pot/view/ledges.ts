@@ -702,7 +702,6 @@ function tool(b: Build, id: number, l: Ledge, map: WallMap | null): boolean {
           p.rough = top || j > 6 ? 0.12 : 0.9;
           if (top && Math.abs(o - D * 0.62) < 0.1) p.c = [0.75, 0.74, 0.68];
           p.occ = o < 0.1 ? 0.6 : 1;
-          void v;
         },
         0.4,
       );
@@ -1057,7 +1056,6 @@ class Cuts {
   private static MAX = 2600;
   constructor(
     private s: Shell,
-    map: WallMap,
     builds: Build[],
   ) {
     for (const b of builds)
@@ -1099,7 +1097,6 @@ class Cuts {
       N = T.mul(q.z),
       r = P.xz.length();
     m.side = DoubleSide;
-    void map;
     dress(m, {
       N,
       T: vec3(sin(q.x), 0, cos(q.x)),
@@ -1299,7 +1296,7 @@ export class Ledges {
       this.pours.length ? uniformArray(this.pours.map((p) => p.v) as any) : null,
       this.pours.length,
     );
-    if (s.side < 0 && map) this.cuts = new Cuts(s, map, [...chunks.values()]);
+    if (s.side < 0 && map) this.cuts = new Cuts(s, [...chunks.values()]);
     for (const [key, b] of chunks) {
       const mesh = new Mesh(b.geometry(), this.mat),
         sp = spans.get(key)!;

@@ -127,7 +127,6 @@ export class Band {
   private bar = 0;
   private deep = 0;
   private was: Scene = 'night';
-  private lively = 0;
   constructor(
     public ctx: BaseAudioContext,
     public kiln: Kiln,
@@ -423,7 +422,6 @@ export class Band {
       this.bar = 0;
       this.form++;
     }
-    this.lively = q;
     return 3 * q;
   }
   /** Inside: long breaths on the rim of a glass, a few notes of the waltz that have lost their way, drops. */
@@ -470,12 +468,5 @@ export class Band {
       this.note('chime', tones[1] + 12, t + ((b - from) * 3 + 1.5) * q, 0.16, 0, 0.3, this.solo);
     }
     return (to - from) * 3 * q;
-  }
-  /** Three eyes. */
-  motif(at = 0, gain = 0.5, who = 'chime') {
-    const t = this.ctx.currentTime + at;
-    [74, 79, 83].forEach((m, i) =>
-      this.note(who, m + (who === 'chime' ? 0 : 0), t + i * 0.16, gain, who === 'ocarina' ? (i === 2 ? 0.7 : 0.14) : 0),
-    );
   }
 }

@@ -191,7 +191,6 @@ const drop = (w: World, m: Mind, vy = 0) => {
 export function carry(w: World, m: Mind, i: Input, dt: number) {
   const h = w.hero,
     a = m.way!,
-    s = shellOf(w, h.shell),
     k = scaleOf(h.size),
     half = T.half * k,
     tall = T.tall * k,

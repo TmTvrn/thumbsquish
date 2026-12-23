@@ -24,7 +24,7 @@ import {
   type Texture,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { clamp, damp, mix, smooth, wrap, type CamState, type Shell, type World, type Zone } from '../../types';
+import { clamp, damp, mix, smooth, wrap, type CamState, type World, type Zone } from '../../types';
 import { SUN, loadPrints } from '../../view/clay';
 import { delta, place, walkR, wallAngle, wallR, wallTop, WALK } from '../../geom';
 import { scaleOf } from '../../sim/tune';

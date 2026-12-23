@@ -117,7 +117,6 @@ export const MOUTH = {
     0.06,
   ), // hopeful, not steady
 };
-export { hand as handAt };
 export const base = () => ({
   yaw: -REF_YAW,
   x: 0,

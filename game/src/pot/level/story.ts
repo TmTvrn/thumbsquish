@@ -156,7 +156,7 @@ function triggers(w: World, tale: Tale) {
     w.check = { shell: tag.shell, u: tag.u, y: tag.y };
     bump(w, 'check', tag, 1, 'check-neck2');
   } // through is through, however far he flew past it
-  if (h.shell === 'shelf' && h.on && h.u > 10.2 && once(tale, 'morning')) play(tale, morning(w, tale));
+  if (h.shell === 'shelf' && h.on && h.u > 10.2 && once(tale, 'morning')) play(tale, morning(w));
 }
 
 // ------------------------------------------------------------------ waking
@@ -511,7 +511,7 @@ function* stopping(w: World, tale: Tale): Scene {
 }
 
 // ------------------------------------------------------------------ the shelf
-function* morning(w: World, tale: Tale): Scene {
+function* morning(w: World): Scene {
   const h = w.hero,
     y = h.y,
     t = thing(w, 'thumb'),
@@ -524,7 +524,6 @@ function* morning(w: World, tale: Tale): Scene {
       t.on = on;
     };
   w.flags.morning = 1;
-  void tale;
   hold(w, 'wonder');
   face(w, { ...mirror, y: y + 0.8 });
   shot(w, { shell: 'shelf', u: 11.1, y: y + 0.95 }, 2.9, { rate: 1.8 });

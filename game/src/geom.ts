@@ -14,8 +14,7 @@ export function wallR(s: Shell, y: number): number {
   while (p[i][0] < y) i++;
   const [y0, r0] = p[i - 1],
     [y1, r1] = p[i],
-    h = y1 - y0,
-    d = (r1 - r0) / h;
+    h = y1 - y0;
   const slope = (k: number) => {
     if (k <= 0 || k >= n - 1)
       return k <= 0
@@ -30,7 +29,6 @@ export function wallR(s: Shell, y: number): number {
     t = (y - y0) / h,
     t2 = t * t,
     t3 = t2 * t;
-  void d;
   return (2 * t3 - 3 * t2 + 1) * r0 + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * r1 + (t3 - t2) * h * m1;
 }
 /** The radius he moves along at a height: turns units into radians (du = dx / walkR). Flat places: 1. */

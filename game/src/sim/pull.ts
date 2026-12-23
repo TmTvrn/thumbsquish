@@ -27,7 +27,7 @@ export function endPull(w: World, m: Mind) {
 /** The far end of a ridge in this direction, as an index into its path. */
 const endOf = (l: Ledge, dir: number) => (dir > 0 ? l.path.length - 1 : 0);
 
-export function raise(w: World, m: Mind, band: Band, moved: number, half: number, low: number, dt: number) {
+export function raise(w: World, m: Mind, band: Band, moved: number, half: number, low: number) {
   const h = w.hero,
     s = shellOf(w, h.shell),
     R = walkR(s, h.y),
@@ -152,7 +152,6 @@ export function raise(w: World, m: Mind, band: Band, moved: number, half: number
   h.y = y;
   h.on = m.ridge.id;
   h.onClay = 'wet';
-  void dt;
 }
 const ease = (m: Mind, from: number, to: number) => {
   if (Math.abs(to - from) > 0.035) m.step = clamp(m.step - (to - from), -T.step, T.step);

@@ -32,7 +32,7 @@ const SPLIT = [
   ],
   WIDE = [0.13, 0.085, 0.06, 0.045, 0.02],
   HOLE = { x: 0.03, y: 0.715, r: 0.13 };
-const cleft = (x: number, y: number, z: number, more = 0) => {
+const cleft = (x: number, y: number, more = 0) => {
   let d = 9;
   for (let i = 0; i < 4; i++) {
     const a = SPLIT[i],
@@ -49,7 +49,6 @@ const cleft = (x: number, y: number, z: number, more = 0) => {
         more,
     );
   }
-  void z;
   return d;
 };
 const lump = (x: number, y: number, z: number) => {
@@ -88,9 +87,9 @@ const front = out(lump),
   bowl = (x: number, y: number, z: number) =>
     smax(lump(x, y, z), 0.15 - Math.hypot(x - HOLE.x, y - HOLE.y - 0.03, z - HZ - 0.055), 0.012);
 const BODY = (x: number, y: number, z: number) =>
-  Math.max(smax(bowl(x, y, z), -cleft(x + 0.02 * noise3(x * 9, y * 9, 1), y, z), 0.012), -y);
+  Math.max(smax(bowl(x, y, z), -cleft(x + 0.02 * noise3(x * 9, y * 9, 1), y), 0.012), -y);
 const FILL = (x: number, y: number, z: number) =>
-  Math.max(smax(lump(x, y, z) - 0.022 - 0.012 * noise3(x * 8, y * 8, z * 8 + 3), cleft(x, y, z, 0.012), 0.05), 0.7 - y);
+  Math.max(smax(lump(x, y, z) - 0.022 - 0.012 * noise3(x * 8, y * 8, z * 8 + 3), cleft(x, y, 0.012), 0.05), 0.7 - y);
 
 let shape: { body: any; fill: any } | null = null;
 const crumbGeo = new IcosahedronGeometry(1, 0);

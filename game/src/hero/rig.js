@@ -24,7 +24,6 @@ const {
   TEETH,
   TONGUE,
   SPINE,
-  BONES,
   NB,
 } = D;
 
@@ -324,7 +323,6 @@ const COILTH = (() => {
     },
   };
 })();
-export const coilLength = COILTH.total;
 const SNUG = 0.9,
   PLUG = 0.95; // how tight a bend the tail takes before it thins (bend x radius), and how fat its tip stays in the coil
 const TUP = unit(sub([0, 1, 0], mul(TAIL.dir, TAIL.dir[1]))),

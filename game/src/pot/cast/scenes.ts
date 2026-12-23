@@ -297,10 +297,9 @@ export const SCENES: Record<string, Scene> = {
     how: 'stay',
     frames: 5,
     height: 1.75,
-    draw(q, { i, n, p }) {
+    draw(_q, { i, n, p }) {
       const s = Math.min(4, Math.floor((i / n) * 5 + 1e-6)),
         d: Drawing = [];
-      void q;
       if (s === 0) {
         const x = 0.16 * Math.sin(p * 12.566);
         d.push(...blob(x * 0.7, 0.27, 0.27), ...palm(x, 0.56), ...ticks(x * 0.7, 0.27, 2, 0.36, 0.45, 2.7, 3.6));
@@ -355,10 +354,9 @@ export const SCENES: Record<string, Scene> = {
     how: 'stay',
     frames: 5,
     height: 1.75,
-    draw(q, { i, n, p, t }) {
+    draw(_q, { i, n, p }) {
       const s = Math.min(4, Math.floor((i / n) * 5 + 1e-6)),
         d: Drawing = [];
-      void q;
       if (s === 0)
         d.push(
           ...child(0.42 + 0.4 * ease(0.3, 1, p), 0, 1.25, {
@@ -417,7 +415,6 @@ export const SCENES: Record<string, Scene> = {
           ...ticks(0.05, 1.0 - 0.1 * p, 8, 0.05, 0.1, 0.2, 5.8, W * 0.5),
         );
       }
-      void t;
       return d;
     },
     back: (b) => board(b.L),
@@ -458,14 +455,13 @@ export const SCENES: Record<string, Scene> = {
     how: 'stay',
     frames: 6,
     height: 1.8,
-    draw(q, { i, n, p, t }) {
+    draw(_q, { i, n, p, t }) {
       const g = (i + p) / n,
         H = mix(0.2, 1.35, ease(0.08, 0.95, g)),
         a = mix(0.42, 0.2, g),
         b = mix(0.36, 0.34, g),
         m = mix(0.2, 0.17, g),
         d: Drawing = [];
-      void q;
       for (const f of [-1, 1])
         d.push({
           p: curve([

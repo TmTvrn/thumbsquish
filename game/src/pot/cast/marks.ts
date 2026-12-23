@@ -6,7 +6,6 @@ const {
   Fn,
   If,
   Loop,
-  abs,
   cameraViewMatrix,
   clamp: tclamp,
   float,
@@ -16,7 +15,6 @@ const {
   modelWorldMatrix,
   normalize,
   smoothstep,
-  sqrt,
   texture,
   uniform,
   uniformArray,
@@ -148,6 +146,4 @@ export function cutInto(m: MeshStandardNodeMaterial, k: Marks, o: CutLook) {
     .mul(gl(0).add(gl(1)))
     .mul(inside)
     .mul(full.oneMinus());
-  void abs;
-  void sqrt;
 }
