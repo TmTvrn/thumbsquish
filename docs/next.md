@@ -38,6 +38,8 @@ Everything it found was worked on; what each place asks now is in [places.md](pl
 
 - **The cave asks nothing.** A low roof does not do it: he goes flat by himself. A step made of his own clay needs more height than painting `L5` has.
 - **Very small he can still spring up the rope cliff** without the lift. With all of him he cannot.
+- **The sleeper in grey is over budget**: about 693,000 triangles with shadows, most of it one joined body. Bring it under 600,000 when it is built after its painting.
+- **Rolling and jumping at once** can look tumbled for a drawing or two, and his rolling arms are long and thin.
 - **Nobody has listened** to the new sounds: the creak before a foot falls, the chimes at the end, the tune stepping back.
 - **Somebody who has never seen it should play it**, without being told anything. Above all: do they see that the dish lifts the stone?
 
