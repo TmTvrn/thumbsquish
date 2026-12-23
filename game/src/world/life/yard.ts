@@ -8,16 +8,113 @@ import { area as shore } from '../shore';
 import { lump, slab, spots, noise } from '../sculpt';
 import { matter } from '../matter';
 import { bigOne, drifters, moss, sprouts } from './index';
-const Y = (globalThis as any).__yard ?? {}, night = Y.light === 'shore', from = night ? shore : canyon, [x, y, z, X, Yy, Z, fov] = Y.view ?? [...from.painting.pos, ...from.painting.to, 27];
+const Y = (globalThis as any).__yard ?? {},
+  night = Y.light === 'shore',
+  from = night ? shore : canyon,
+  [x, y, z, X, Yy, Z, fov] = Y.view ?? [...from.painting.pos, ...from.painting.to, 27];
 export const area: Area = {
-  id: 'canyon', shell: land('canyon', { floor: -5, ledges: [{ id: 'ground', path: [[-14, 0], [14, 0]], depth: 2, clay: 'firm' }] }), things: [], zones: [], doors: [], start: { u: -4, y: 0.1 }, look: Y.view ? { ...from.look, focus: { near: [0, 0.1], far: [60, 400], size: 0.004 } } : from.look, painting: { file: night ? 'L4' : 'L1', pos: [x, y, z], to: [X, Yy, Z], fov, act: 'run' }, camera: canyon.camera,
+  id: 'canyon',
+  shell: land('canyon', {
+    floor: -5,
+    ledges: [
+      {
+        id: 'ground',
+        path: [
+          [-14, 0],
+          [14, 0],
+        ],
+        depth: 2,
+        clay: 'firm',
+      },
+    ],
+  }),
+  things: [],
+  zones: [],
+  doors: [],
+  start: { u: -4, y: 0.1 },
+  look: Y.view ? { ...from.look, focus: { near: [0, 0.1], far: [60, 400], size: 0.004 } } : from.look,
+  painting: { file: night ? 'L4' : 'L1', pos: [x, y, z], to: [X, Yy, Z], fov, act: 'run' },
+  camera: canyon.camera,
   async build(k) {
-    const floor = slab({ edge: [[-14, 0], [14, 0], [14, -6], [-14, -6]], sharp: true, front: 1.7, back: -4, dents: 0.02, heave: 0 }), rock = lump([2.4, 1.9, 1.5], { seed: 3, detail: 64 }).translate(3.2, 1, -2.2), all = [], add = (b) => { k.root.add(b.root); all.push(b); return b; };
-    for (const [g, m] of [[floor, matter(night ? { layer: 'shorestone', wet: 0.8 } : { layer: 'ochre' })], [rock, matter(night ? { layer: 'shorestone', wet: 0.8 } : { layer: 'brick' })]]) { const q = new Mesh(g, m); q.castShadow = q.receiveShadow = true; k.root.add(q); }
-    add(moss([...spots(floor, 350, (s) => s.n.y > 0.8 && s.p.z < -0.9 && s.p.x < 1 && s.p.x > -8 && noise(s.p.x * 0.8, s.p.z * 1.2, 3) > 0.05, 2), ...spots(rock, 260, (s) => s.n.z > -0.3 && Math.abs(s.p.y - 1.4 - 0.7 * (s.p.x - 3) - 0.3 * noise(s.p.x * 2, 4)) < 0.24 + 0.2 * noise(s.p.x * 1.5, 9), 3)]));
-    const skin = night ? 'jelly' : 'berry'; add(sprouts([{ x: -5.6, y: 0, z: -1.6, h: 1.9, seed: 2 }, { x: -2.6, y: 0, z: -1.9, h: 1.2, seed: 3 }, { x: 0.4, y: 0, z: -1.4, h: 0.7, seed: 5 }, { x: 3.4, y: 2.8, z: -2, h: 0.7, seed: 7 }, { x: 7.5, y: 0, z: -1.5, h: 1.5, seed: 4 }], skin));
-    add(drifters([{ x: 6.7, y: 5.4, z: -0.5, s: 1 }, { x: 7.3, y: 5.9, z: -0.5, s: 1 }, { x: 0.5, y: 2.4, z: -0.5, s: 1 }], night ? 'glow' : 'seed'));
-    const b = add(bigOne({ skin: night ? 'jelly' : 'clay' })), g = new Group(); b.root.position.set(-8.4, 0.2, -21); b.root.scale.setScalar(0.86); (globalThis as any).__big = b;
-    return { update(w, f) { if (b.walk && b.speed && !b.still) b.root.position.x += b.speed * b.walk * 0.86 * f.dt; for (const q of all) q.update(w, f); } };
+    const floor = slab({
+        edge: [
+          [-14, 0],
+          [14, 0],
+          [14, -6],
+          [-14, -6],
+        ],
+        sharp: true,
+        front: 1.7,
+        back: -4,
+        dents: 0.02,
+        heave: 0,
+      }),
+      rock = lump([2.4, 1.9, 1.5], { seed: 3, detail: 64 }).translate(3.2, 1, -2.2),
+      all = [],
+      add = (b) => {
+        k.root.add(b.root);
+        all.push(b);
+        return b;
+      };
+    for (const [g, m] of [
+      [floor, matter(night ? { layer: 'shorestone', wet: 0.8 } : { layer: 'ochre' })],
+      [rock, matter(night ? { layer: 'shorestone', wet: 0.8 } : { layer: 'brick' })],
+    ]) {
+      const q = new Mesh(g, m);
+      q.castShadow = q.receiveShadow = true;
+      k.root.add(q);
+    }
+    add(
+      moss([
+        ...spots(
+          floor,
+          350,
+          (s) => s.n.y > 0.8 && s.p.z < -0.9 && s.p.x < 1 && s.p.x > -8 && noise(s.p.x * 0.8, s.p.z * 1.2, 3) > 0.05,
+          2,
+        ),
+        ...spots(
+          rock,
+          260,
+          (s) =>
+            s.n.z > -0.3 &&
+            Math.abs(s.p.y - 1.4 - 0.7 * (s.p.x - 3) - 0.3 * noise(s.p.x * 2, 4)) < 0.24 + 0.2 * noise(s.p.x * 1.5, 9),
+          3,
+        ),
+      ]),
+    );
+    const skin = night ? 'jelly' : 'berry';
+    add(
+      sprouts(
+        [
+          { x: -5.6, y: 0, z: -1.6, h: 1.9, seed: 2 },
+          { x: -2.6, y: 0, z: -1.9, h: 1.2, seed: 3 },
+          { x: 0.4, y: 0, z: -1.4, h: 0.7, seed: 5 },
+          { x: 3.4, y: 2.8, z: -2, h: 0.7, seed: 7 },
+          { x: 7.5, y: 0, z: -1.5, h: 1.5, seed: 4 },
+        ],
+        skin,
+      ),
+    );
+    add(
+      drifters(
+        [
+          { x: 6.7, y: 5.4, z: -0.5, s: 1 },
+          { x: 7.3, y: 5.9, z: -0.5, s: 1 },
+          { x: 0.5, y: 2.4, z: -0.5, s: 1 },
+        ],
+        night ? 'glow' : 'seed',
+      ),
+    );
+    const b = add(bigOne({ skin: night ? 'jelly' : 'clay' })),
+      g = new Group();
+    b.root.position.set(-8.4, 0.2, -21);
+    b.root.scale.setScalar(0.86);
+    (globalThis as any).__big = b;
+    return {
+      update(w, f) {
+        if (b.walk && b.speed && !b.still) b.root.position.x += b.speed * b.walk * 0.86 * f.dt;
+        for (const q of all) q.update(w, f);
+      },
+    };
   },
 };

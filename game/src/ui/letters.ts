@@ -44,16 +44,67 @@ Z 0,0 .68,0;.68,0 0,1;0,1 .7,1
 ! .04,0 .04,.66;.04,.98 .05,.98
 ? 0,.2 .3,0 .58,.22 .3,.5 .28,.66;.28,.98 .29,.98
 / 0,1 .5,0`;
-type P = [number, number]; const FONT: Record<string, P[][]> = {}, WIDE: Record<string, number> = { ' ': 0.42 };
+type P = [number, number];
+const FONT: Record<string, P[][]> = {},
+  WIDE: Record<string, number> = { ' ': 0.42 };
 /** A soft line through the points. */
-const bend = (p: P[], n = 7): P[] => { if (p.length < 3) return p; const o: P[] = [], closed = p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1], at = (i: number): P => (i < 0 ? (closed ? p[p.length - 2] : p[0]) : i >= p.length ? (closed ? p[1] : p[p.length - 1]) : p[i]); for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < n; k++) { const t = k / n, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], f = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push([f(0), f(1)]); } o.push(p[p.length - 1]); return o; };
-for (const l of RAW.split('\n')) { const s = l.slice(2).split(';').map((q) => bend(q.split(' ').map((x) => x.split(',').map(Number) as P))); FONT[l[0]] = s; WIDE[l[0]] = Math.max(...s.flat().map((q) => q[0])); }
-const wob = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s) - 0.5; };
+const bend = (p: P[], n = 7): P[] => {
+  if (p.length < 3) return p;
+  const o: P[] = [],
+    closed = p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1],
+    at = (i: number): P =>
+      i < 0 ? (closed ? p[p.length - 2] : p[0]) : i >= p.length ? (closed ? p[1] : p[p.length - 1]) : p[i];
+  for (let i = 0; i < p.length - 1; i++)
+    for (let k = 0; k < n; k++) {
+      const t = k / n,
+        [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)],
+        f = (j: 0 | 1) =>
+          0.5 *
+          (2 * b[j] +
+            (c[j] - a[j]) * t +
+            (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t +
+            (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t);
+      o.push([f(0), f(1)]);
+    }
+  o.push(p[p.length - 1]);
+  return o;
+};
+for (const l of RAW.split('\n')) {
+  const s = l
+    .slice(2)
+    .split(';')
+    .map((q) => bend(q.split(' ').map((x) => x.split(',').map(Number) as P)));
+  FONT[l[0]] = s;
+  WIDE[l[0]] = Math.max(...s.flat().map((q) => q[0]));
+}
+const wob = (n: number) => {
+  const s = Math.sin(n * 127.1) * 43758.5453;
+  return s - Math.floor(s) - 0.5;
+};
 /** Every stroke of a word, letters 1 high, slightly unruly. */
-export function strokes(text: string, gap = 0.3, wild = 1): { lines: P[][]; width: number; at: Record<number, number> } {
-  let x = 0; const lines: P[][] = [], at: Record<number, number> = {}; [...text.toUpperCase()].forEach((c, i) => { at[i] = x; const tilt = wob(i + 3) * 0.16 * wild, up = wob(i + 11) * 0.13 * wild, big = 1 + wob(i + 23) * 0.16 * wild; for (const s of FONT[c] ?? []) lines.push(s.map(([a, b]) => [x + a * big + (0.5 - b) * tilt, (b - 0.5) * big + 0.5 + up])); x += (WIDE[c] ?? 0.4) * big + (c === ' ' ? 0 : gap); }); return { lines, width: x - gap, at };
+export function strokes(
+  text: string,
+  gap = 0.3,
+  wild = 1,
+): { lines: P[][]; width: number; at: Record<number, number> } {
+  let x = 0;
+  const lines: P[][] = [],
+    at: Record<number, number> = {};
+  [...text.toUpperCase()].forEach((c, i) => {
+    at[i] = x;
+    const tilt = wob(i + 3) * 0.16 * wild,
+      up = wob(i + 11) * 0.13 * wild,
+      big = 1 + wob(i + 23) * 0.16 * wild;
+    for (const s of FONT[c] ?? [])
+      lines.push(s.map(([a, b]) => [x + a * big + (0.5 - b) * tilt, (b - 0.5) * big + 0.5 + up]));
+    x += (WIDE[c] ?? 0.4) * big + (c === ' ' ? 0 : gap);
+  });
+  return { lines, width: x - gap, at };
 }
 /** As an SVG picture, scratched with a point. `h`: letter height in pixels. */
 export function scratched(text: string, h = 18, color = '#e9d9c2', weight = 0.11): string {
-  const { lines, width } = strokes(text, 0.3, 0.6), m = weight, r = (v: number) => (v * h).toFixed(1); return `<svg width="${r(width + 2 * m)}" height="${r(1.2 + 2 * m)}" viewBox="${r(-m)} ${r(-m - 0.06)} ${r(width + 2 * m)} ${r(1.2 + 2 * m)}" fill="none" stroke="${color}" stroke-width="${r(weight)}" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${text}">${lines.map((l) => `<path d="M${l.map((p, i) => `${r(p[0] + wob(i * 3.1 + p[1]) * 0.015)} ${r(p[1])}`).join('L')}"/>`).join('')}</svg>`;
+  const { lines, width } = strokes(text, 0.3, 0.6),
+    m = weight,
+    r = (v: number) => (v * h).toFixed(1);
+  return `<svg width="${r(width + 2 * m)}" height="${r(1.2 + 2 * m)}" viewBox="${r(-m)} ${r(-m - 0.06)} ${r(width + 2 * m)} ${r(1.2 + 2 * m)}" fill="none" stroke="${color}" stroke-width="${r(weight)}" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${text}">${lines.map((l) => `<path d="M${l.map((p, i) => `${r(p[0] + wob(i * 3.1 + p[1]) * 0.015)} ${r(p[1])}`).join('L')}"/>`).join('')}</svg>`;
 }

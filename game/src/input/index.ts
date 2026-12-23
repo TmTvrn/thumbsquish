@@ -13,20 +13,68 @@ let device: Device = typeof matchMedia === 'function' && matchMedia('(pointer: c
 export const lastInput = (): Device => device;
 
 /** What shakes, and how: strong, weak, milliseconds. */
-const RUMBLE: Record<string, [number, number, number]> = { splat: [0.9, 0.5, 260], hurt: [0.8, 0.8, 220], spring: [0.2, 0.6, 90], bounce: [0.3, 0.6, 110], throw: [0, 0.35, 50], absorb: [0, 0.45, 60], crumble: [0.5, 0.7, 180], print: [0.3, 0.6, 240], friend: [0.2, 0.5, 320], pull: [0.35, 0.3, 140], squash: [0, 0.25, 45], bump: [0.35, 0.1, 70], toss: [0.4, 0.5, 120], stick: [0, 0.2, 35] };
+const RUMBLE: Record<string, [number, number, number]> = {
+  splat: [0.9, 0.5, 260],
+  hurt: [0.8, 0.8, 220],
+  spring: [0.2, 0.6, 90],
+  bounce: [0.3, 0.6, 110],
+  throw: [0, 0.35, 50],
+  absorb: [0, 0.45, 60],
+  crumble: [0.5, 0.7, 180],
+  print: [0.3, 0.6, 240],
+  friend: [0.2, 0.5, 320],
+  pull: [0.35, 0.3, 140],
+  squash: [0, 0.25, 45],
+  bump: [0.35, 0.1, 70],
+  toss: [0.4, 0.5, 120],
+  stick: [0, 0.2, 35],
+};
 
 export function createInput(target: Window) {
-  const use = (d: Device) => () => { device = d; if (d !== 'touch') touch?.show(false); };
-  const keys = createKeys(target, use('keys')), pad = createPad(use('pad')), touch: ReturnType<typeof createTouch> = createTouch(target, use('touch'));
-  const shake = (a: number, b: number, ms: number) => { if (device === 'pad') pad.rumble(a, b, ms); else if (device === 'touch' && a >= 0.3) try { target.navigator.vibrate?.(Math.min(40, ms / 5)); } catch { /* not here */ } };
+  const use = (d: Device) => () => {
+    device = d;
+    if (d !== 'touch') touch?.show(false);
+  };
+  const keys = createKeys(target, use('keys')),
+    pad = createPad(use('pad')),
+    touch: ReturnType<typeof createTouch> = createTouch(target, use('touch'));
+  const shake = (a: number, b: number, ms: number) => {
+    if (device === 'pad') pad.rumble(a, b, ms);
+    else if (device === 'touch' && a >= 0.3)
+      try {
+        target.navigator.vibrate?.(Math.min(40, ms / 5));
+      } catch {
+        /* not here */
+      }
+  };
   return {
     read(): Input {
-      const i = noInput(), p = pad.read(), s = touch?.stick(), x = keys.x();
-      i.x = x || p.x || s?.x || 0; const up = keys.has('u') || p.y > 0 || !!s?.up, down = keys.has('d') || p.squash || !!s?.down; i.y = up ? 1 : down ? -1 : 0; i.squash = down;
-      i.jump = keys.has('jump') || p.jump || !!touch?.jump(); i.throw = keys.has('throw') || p.throw || !!touch?.throw(); i.call = keys.has('call') || p.call || !!touch?.call(); keys.seen(); touch?.seen(); return i;
+      const i = noInput(),
+        p = pad.read(),
+        s = touch?.stick(),
+        x = keys.x();
+      i.x = x || p.x || s?.x || 0;
+      const up = keys.has('u') || p.y > 0 || !!s?.up,
+        down = keys.has('d') || p.squash || !!s?.down;
+      i.y = up ? 1 : down ? -1 : 0;
+      i.squash = down;
+      i.jump = keys.has('jump') || p.jump || !!touch?.jump();
+      i.throw = keys.has('throw') || p.throw || !!touch?.throw();
+      i.call = keys.has('call') || p.call || !!touch?.call();
+      keys.seen();
+      touch?.seen();
+      return i;
     },
     /** What just happened, as a shake in the hand. */
-    feel(events: Ev[]) { for (const e of events) { if (e.type === 'slam' && e.power) shake(0.7 * e.power, 0.4, 130); else if (e.type === 'land' && (e.power ?? 0) > 0.6) shake(0.4, 0.2, 80); else if (RUMBLE[e.type]) shake(...RUMBLE[e.type]); } },
-    get last() { return device; },
+    feel(events: Ev[]) {
+      for (const e of events) {
+        if (e.type === 'slam' && e.power) shake(0.7 * e.power, 0.4, 130);
+        else if (e.type === 'land' && (e.power ?? 0) > 0.6) shake(0.4, 0.2, 80);
+        else if (RUMBLE[e.type]) shake(...RUMBLE[e.type]);
+      }
+    },
+    get last() {
+      return device;
+    },
   };
 }

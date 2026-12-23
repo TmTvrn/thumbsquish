@@ -7,7 +7,10 @@
  */
 import type { Object3D } from 'three/webgpu';
 import type { Frame, World } from '../../types';
-export interface Being { root: Object3D; update(w: World, f: Frame): void }
+export interface Being {
+  root: Object3D;
+  update(w: World, f: Frame): void;
+}
 /** Its feet stand at y = 0, it faces +x and is about 9.6 units tall and 10 long at size 1 (put it far away). clay: the canyon's. jelly: see-through, lit from inside, for the shore at night. */
 export { bigOne, type BigOne } from './big';
 /** They sway, and duck when he runs or lands close by. berry: coral red and waxy. jelly: amber, glowing. */

@@ -15,7 +15,11 @@
 export type Clay = 'wet' | 'firm' | 'dry' | 'fired' | 'glazed';
 export type ShellId = 'out' | 'in' | (string & {});
 
-export interface Spot { shell: ShellId; u: number; y: number }
+export interface Spot {
+  shell: ShellId;
+  u: number;
+  y: number;
+}
 
 export interface Shell {
   id: ShellId;
@@ -50,13 +54,38 @@ export interface Ledge {
 }
 
 /** Solid from every side. */
-export interface Block { id: string; u0: number; u1: number; y0: number; y1: number; depth: number; clay: Clay; group?: string; look?: string }
+export interface Block {
+  id: string;
+  u0: number;
+  u1: number;
+  y0: number;
+  y1: number;
+  depth: number;
+  clay: Clay;
+  group?: string;
+  look?: string;
+}
 
 /** A stretch of soft wet wall. Hold squash and run on it and a ridge rises under you. `grow`: it is the rim itself, and the whole pot rises (World.grow). */
-export interface Band { id: string; u0: number; u1: number; y0: number; y1: number; grow?: boolean }
+export interface Band {
+  id: string;
+  u0: number;
+  u1: number;
+  y0: number;
+  y1: number;
+  grow?: boolean;
+}
 
 /** A hole between two places. Walk into it and press up (or just fall in, if `auto`). */
-export interface Door { id: string; a: Spot; b: Spot; r: number; auto?: boolean; flag?: string; /** a label's name: once that carries his thumb, the door stays open whatever the flag says */ stay?: string }
+export interface Door {
+  id: string;
+  a: Spot;
+  b: Spot;
+  r: number;
+  auto?: boolean;
+  flag?: string;
+  /** a label's name: once that carries his thumb, the door stays open whatever the flag says */ stay?: string;
+}
 
 /** Anything placed in the level that is not ground. */
 export interface ThingDef extends Spot {
@@ -79,14 +108,37 @@ export interface ThingDef extends Spot {
     | 'thumb' // the child's thumb
     | 'prop' // decoration: `model`
     | (string & {});
-  need?: number; flag?: string; group?: string; du?: number; dy?: number; period?: number;
-  y1?: number; w?: number; who?: string; art?: string; frames?: number; span?: number; model?: string; s?: number; turn?: number;
+  need?: number;
+  flag?: string;
+  group?: string;
+  du?: number;
+  dy?: number;
+  period?: number;
+  y1?: number;
+  w?: number;
+  who?: string;
+  art?: string;
+  frames?: number;
+  span?: number;
+  model?: string;
+  s?: number;
+  turn?: number;
   /** hint 'where': the place this drawing speaks of (where the hole beside it comes out). */
   to?: Spot;
 }
 
 /** A stretch of the level that means something to the camera, the music or the story. */
-export interface Zone { id: string; shell: ShellId; u0: number; u1: number; y0: number; y1: number; zoom?: number; music?: string; mood?: number }
+export interface Zone {
+  id: string;
+  shell: ShellId;
+  u0: number;
+  u1: number;
+  y0: number;
+  y1: number;
+  zoom?: number;
+  music?: string;
+  mood?: number;
+}
 
 export interface Level {
   id: string;
@@ -103,30 +155,38 @@ export interface Level {
 }
 
 export type HeroMode =
-  | 'ground' | 'air'
+  | 'ground'
+  | 'air'
   | 'flat' // squashed on the ground: low, slow, sticky
   | 'slam' // squashing in mid-air, on the way down
   | 'cling' // stuck to the side of something
   | 'pull' // running and pressing on a wet wall: a ridge is rising under him
-  | 'throw' | 'call' // tearing off and throwing; whistling his lumps home
-  | 'hurt' | 'door' | 'held' // knocked; going through a hole; the story has him
+  | 'throw'
+  | 'call' // tearing off and throwing; whistling his lumps home
+  | 'hurt'
+  | 'door'
+  | 'held' // knocked; going through a hole; the story has him
   | 'lost'; // fell out of the world
 
 export interface Hero extends Spot {
   /** Distance from the wheel's axis, already smoothed for drawing. */
   r: number;
-  vx: number; vy: number;
+  vx: number;
+  vy: number;
   /** Which way he is going: 1 = screen-right. */
   face: 1 | -1;
   mode: HeroMode;
   /** Seconds in this mode. */
   modeT: number;
   /** Pinches of clay he is made of, 1..max. The last pinch is himself. */
-  size: number; max: number;
+  size: number;
+  max: number;
   /** 0 standing, 1 fully pressed flat. */
   squash: number;
   /** What he stands on (ledge or block id), its clay and its slope (dy/dx). */
-  on: string | null; onClay: Clay | null; slope: number;
+  on: string | null;
+  onClay: Clay | null;
+  slope: number;
   /** Which way a cling wall is. */
   wall: 1 | -1 | 0;
   /** Where he is aiming, while the throw button is down. */
@@ -145,7 +205,9 @@ export interface Hero extends Spot {
 
 export interface Lump extends Spot {
   id: number;
-  r: number; vx: number; vy: number;
+  r: number;
+  vx: number;
+  vy: number;
   /** stuck: holding on somewhere. home: hopping back to him. taken: somebody has it. given: part of a friend now. */
   state: 'fly' | 'stuck' | 'home' | 'taken' | 'given';
   t: number;
@@ -159,7 +221,15 @@ export interface Lump extends Spot {
   china?: boolean;
 }
 
-export interface Thing { def: ThingDef; shell: ShellId; u: number; y: number; /** 0..1: how pressed, open, awake or done. */ on: number; t: number; data: Record<string, unknown> }
+export interface Thing {
+  def: ThingDef;
+  shell: ShellId;
+  u: number;
+  y: number;
+  /** 0..1: how pressed, open, awake or done. */ on: number;
+  t: number;
+  data: Record<string, unknown>;
+}
 
 export interface World {
   /** Seconds since the start. */
@@ -194,32 +264,70 @@ export interface World {
 }
 
 /** cut: jump there instead of gliding. rate: how briskly it glides (default 2). */
-export interface Shot extends Spot { view: number; cut?: boolean; rate?: number }
+export interface Shot extends Spot {
+  view: number;
+  cut?: boolean;
+  rate?: number;
+}
 
 export interface Ev extends Spot {
   type:
-    | 'jump' | 'land' | 'step' | 'squash' | 'spring' | 'slam' | 'cling'
-    | 'tear' | 'throw' | 'stick' | 'slide' | 'call' | 'absorb'
-    | 'hurt' | 'lost' | 'back'
-    | 'plate' | 'door' | 'crumble' | 'splash' | 'bounce' | 'pull' | 'pullEnd'
-    | 'print' | 'check' | 'friend' | 'finial'
+    | 'jump'
+    | 'land'
+    | 'step'
+    | 'squash'
+    | 'spring'
+    | 'slam'
+    | 'cling'
+    | 'tear'
+    | 'throw'
+    | 'stick'
+    | 'slide'
+    | 'call'
+    | 'absorb'
+    | 'hurt'
+    | 'lost'
+    | 'back'
+    | 'plate'
+    | 'door'
+    | 'crumble'
+    | 'splash'
+    | 'bounce'
+    | 'pull'
+    | 'pullEnd'
+    | 'print'
+    | 'check'
+    | 'friend'
+    | 'finial'
     | 'say' // someone makes a noise: `who`, `mood`
     | 'cue' // the story asks for a camera or music moment: `id`
     | 'zone'
     | (string & {});
   /** How hard, how big, 0..1. */
   power?: number;
-  id?: string; who?: string; mood?: string; clay?: Clay; n?: number;
+  id?: string;
+  who?: string;
+  mood?: string;
+  clay?: Clay;
+  n?: number;
 }
 
 /** What the player is holding down right now. The sim finds the edges itself. */
-export interface Input { x: number; y: number; jump: boolean; squash: boolean; throw: boolean; call: boolean }
+export interface Input {
+  x: number;
+  y: number;
+  jump: boolean;
+  squash: boolean;
+  throw: boolean;
+  call: boolean;
+}
 export const noInput = (): Input => ({ x: 0, y: 0, jump: false, squash: false, throw: false, call: false });
 
 /** Handed to every view each frame. */
 export interface Frame {
   /** Real seconds since boot, and since the last frame. */
-  t: number; dt: number;
+  t: number;
+  dt: number;
   /** Counts up 12 times a second: poses, boil and drawings change on this ("on twos"). Places and the camera stay smooth. */
   beat: number;
   cam: CamState;
@@ -228,7 +336,9 @@ export interface Frame {
 export interface CamState {
   shell: ShellId;
   /** The wall angle that faces the camera, the height it looks at, and how much of the world it shows, in units, top to bottom. */
-  a: number; y: number; view: number;
+  a: number;
+  y: number;
+  view: number;
   /** 0: outside, whole pot. 1: inside, near wall cut away. */
   cut: number;
 }
@@ -241,6 +351,10 @@ export const TAU = Math.PI * 2;
 export const wrap = (d: number): number => d - TAU * Math.round(d / TAU);
 export const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-export const smooth = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const smooth = (a: number, b: number, x: number): number => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 /** Frame-rate independent easing toward a target. */
-export const damp = (cur: number, to: number, rate: number, dt: number): number => to + (cur - to) * Math.exp(-rate * dt);
+export const damp = (cur: number, to: number, rate: number, dt: number): number =>
+  to + (cur - to) * Math.exp(-rate * dt);
