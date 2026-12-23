@@ -16,6 +16,7 @@ import {
 import * as TSL from 'three/tsl';
 import { clamp as lim, damp } from '../../../core/math';
 import { homeOf } from '../../level/cup';
+import { stalksFor } from './level';
 import { dice, join, boulder, noise, spots, strand } from '../../sculpt';
 import { look, tri, relief } from '../../materials/matter';
 import { LAMPS, NAMES, NOW, at, balls, hump, hyp, lift, lampAt, lampIs, lampPower, rgb, step3 } from './kit';
@@ -336,7 +337,7 @@ export function glow() {
     return is(BEAD).select(bead, is(STEM).select(stem, is(STALK).select(stalk, ball)));
   })();
   const jelly = new Mesh(g, m);
-  jelly.castShadow = jelly.receiveShadow = true;
+  jelly.receiveShadow = true; // it glows: it casts no shadow
   jelly.frustumCulled = false;
   root.add(jelly);
 
@@ -413,6 +414,7 @@ export function glow() {
 
   // embers that rise out of the cup when he is home
   const rise = uniform(-1),
+    share = uniform(1),
     E = Array.from({ length: 70 }, () => {
       const a = d() * 6.283,
         r = 0.95 * Math.sqrt(d());
@@ -427,6 +429,7 @@ export function glow() {
     alive = life
       .greaterThan(0)
       .and(life.lessThan(1))
+      .and(own.x.lessThan(share))
       .select(sin(life.mul(3.1416)), float(0));
   em.fog = false;
   em.positionNode = positionLocal
@@ -449,7 +452,19 @@ export function glow() {
   root.add(embers);
 
   // ---- how it all behaves
-  const S = { near: 0, since: -1, sq: 0, sv: 0, side: 0, sideV: 0, pose: -1, lean: [0, 0, 0], lit: [1, 1, 1], calm: 0 },
+  const S = {
+      near: 0,
+      since: -1,
+      welcome: [0, 0, 0],
+      sq: 0,
+      sv: 0,
+      side: 0,
+      sideV: 0,
+      pose: -1,
+      lean: [0, 0, 0],
+      lit: [1, 1, 1],
+      calm: 0,
+    },
     far = NAMES.map((n) => hyp(LAMPS[n].x - LAMPS.cup.x, (LAMPS[n].z - LAMPS.cup.z) * 0.6));
   let last = 0;
   return {
@@ -482,12 +497,19 @@ export function glow() {
       S.sideV += (-120 * S.side - 5 * S.sideV) * dt;
       S.side = lim(S.side + S.sideV * dt, -0.4, 0.4);
       // one after another they bend down to look, and light up; then they settle, brighter than before
-      for (let i = 0; i < 3; i++) {
-        const o = [0, 1, 2][i],
-          a = T < 0 ? 0 : step3(0.35 + o * 0.42, 1.0 + o * 0.42, T),
-          flash = T < 0 ? 0 : Math.exp(-(((T - 1.05 - o * 0.42) / 0.55) ** 2));
-        S.lean[i] = damp(S.lean[i], S.near * 0.35 + a * 0.9 - flash * 0.12, 6, dt);
-        S.lit[i] = 1 + S.near * 0.35 + a * 0.75 + flash * 1.5;
+      // as many as he has brought of himself; the others still bend a little toward him
+      const stalks = stalksFor(w.flags.brought ?? 0);
+      share.value = [0.2, 0.45, 1][stalks - 1];
+      for (let o = 0; o < 3; o++) {
+        const i = o;
+        S.welcome[i] = T < 0 ? 0 : damp(S.welcome[i], i < stalks ? 1 : 0, 5, dt);
+        const rise = T < 0 ? 0 : step3(0.35 + o * 0.42, 1.0 + o * 0.42, T),
+          a = rise * S.welcome[i],
+          flash = T < 0 ? 0 : S.welcome[i] * Math.exp(-(((T - 1.05 - o * 0.42) / 0.55) ** 2));
+        S.lean[i] = damp(S.lean[i], S.near * 0.35 + rise * (0.25 + 0.65 * S.welcome[i]) - flash * 0.12, 6, dt);
+        // one that does not light for him stays a quiet ember; before he is home all three greet him
+        const quiet = T < 0 ? 0 : step3(0.3, 1.2, T) * (1 - S.welcome[i]);
+        S.lit[i] = (1 + S.near * 0.35 + a * 0.9 + flash * 1.5) * (1 - quiet) + 0.14 * quiet;
       }
       if (f.beat !== S.pose) {
         S.pose = f.beat;
@@ -504,14 +526,14 @@ export function glow() {
       const R = T < 0 ? -9 : (T - 1.3) * 5.2,
         pulse = (dist) => (T < 0 ? 0 : 1.7 * Math.exp(-(((R - dist) / 2.2) ** 2)) + 0.45 * step3(-1, 2, R - dist));
       WAVE.r.value = R;
-      WAVE.k.value = T < 1 ? 0 : 0.85 * Math.exp(-Math.max(0, T - 2) * 0.34);
+      WAVE.k.value = T < 1 ? 0 : (0.4 + 0.15 * stalks) * Math.exp(-Math.max(0, T - 2) * 0.34);
       const breath = (i) => 1 + 0.06 * Math.sin(f.t * 0.9 + i * 1.9);
       NAMES.forEach((n, i) => {
         const k = { one: 0, two: 1, three: 2 }[n];
         lampPower(
           n,
           k !== undefined
-            ? S.lit[k] * breath(i) + 0.3 * pulse(far[i])
+            ? S.lit[k] * breath(i) + 0.3 * pulse(far[i]) * S.welcome[k]
             : n === 'cup' || n === 'foot'
               ? (0.85 + 0.6 * S.near + (T < 0 ? 0 : 1.0 * Math.exp(-(((T - 0.35) / 0.4) ** 2)) + 0.3)) * breath(i)
               : n === 'tunnel' || n === 'mouth'
@@ -526,7 +548,7 @@ export function glow() {
           c[2] + B[i].z,
           LAMPS.one.reach,
         );
-        W[i].x = S.lit[i] * breath(i) + 0.25 * pulse(2);
+        W[i].x = S.lit[i] * breath(i) + 0.25 * pulse(2) * S.welcome[i];
       });
       W[CAP].x = 1 + pulse(far[NAMES.indexOf('cap')]) + Math.max(0, S.sq) * 1.6 + 0.06 * Math.sin(f.t * 1.2);
       W[4].x = 1 + pulse(8) * 0.6;

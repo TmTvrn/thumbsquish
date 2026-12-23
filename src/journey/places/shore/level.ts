@@ -54,6 +54,8 @@ export const things: ThingDef[] = [
 /** Where he comes out of the rock; the cup that wants his mass: the middle of its floor, how wide its mouth is, how high its rim. */
 export const from = { u: -3.9, y: 0.02 },
   cup = { u: 11.75, y: 1.45, r: 0.95, rim: 2.1 };
+/** How many of the three stalks light for him, by how many pinches he sank into the cup with. Never none. */
+export const stalksFor = (brought: number) => (brought > 10 ? 3 : brought > 5 ? 2 : 1);
 export const level: Stretch = {
   id: 'shore',
   shell,

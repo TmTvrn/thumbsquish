@@ -9,8 +9,37 @@
   html, body { margin: 0; height: 100%; background: #1a1210; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
   canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
   #how { position: fixed; left: 0; right: 0; bottom: 7vh; text-align: center; color: #fff3df; font: 600 17px/1.4 system-ui, sans-serif; text-shadow: 0 1px 8px #000a, 0 0 2px #000a; pointer-events: none; transition: opacity 1.2s; }
+  #how.top { top: 9vh; bottom: auto; padding: 0 64px; }
+  [hidden] { display: none !important; }
+  /* the sign of life at a slow door moves by itself, even while the work holds everything else up */
+  #busy { position: fixed; right: 26px; bottom: 26px; width: 26px; height: 24px; border-radius: 48% 52% 55% 45%; background: #a06b50; pointer-events: none; animation: breathe 1s steps(6) .25s infinite alternate both; }
+  @keyframes breathe { from { transform: scale(.55) rotate(-30deg); opacity: 0; } to { transform: scale(1.15) rotate(50deg); opacity: 1; } }
+  #mark { position: fixed; z-index: 6; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px; padding: 0; border: 0; background: none; opacity: .75; touch-action: manipulation; }
+  #veil { position: fixed; inset: 0; z-index: 10; display: flex; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 10px; background: #120b09a6; color: #fff3df; font: 16px/1.35 system-ui, sans-serif; }
+  .panel { box-sizing: border-box; margin: auto; width: 100%; max-width: 21rem; padding: 14px 18px; background: #3a251d; border-radius: 26px 20px 28px 18px; box-shadow: 0 8px 30px #000a, inset 0 2px 0 #c98d6c33; }
+  .panel h1, .panel h2 { margin: 0 0 8px; font-size: 20px; }
+  .panel h2 { font-size: 16px; margin-top: 8px; }
+  .panel p { margin: 4px 0 12px; }
+  .col { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .panel button { min-height: 44px; border: 0; border-radius: 16px 12px 18px 11px; background: #6b4433; color: inherit; font: 600 16px system-ui, sans-serif; touch-action: manipulation; }
+  .panel label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+  .panel input { accent-color: #d9a26a; }
+  .panel input[type=checkbox] { width: 22px; height: 22px; margin: 0 0 0 4px; }
+  .panel input[type=range] { flex: 1; min-width: 0; height: 44px; margin: 0; }
+  .panel :focus { outline: 3px solid #f2c08a; outline-offset: 2px; }
+  .panel dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 14px; }
+  .panel dt { color: #d9a26a; }
+  .panel dd { margin: 0; }
+  @media (min-width: 640px) {
+    .panel.wide { max-width: 44rem; display: grid; grid-template-columns: 1fr 1.25fr; gap: 0 22px; align-items: start; }
+  }
+  @media (max-height: 430px) {
+    .panel { padding: 8px 16px; }
+    .panel h1 { margin-bottom: 4px; font-size: 18px; }
+    .panel .col { gap: 4px; margin-bottom: 2px; }
+  }
   #wait { position: fixed; inset: 0; display: grid; place-items: center; color: #d9a26a; font: 16px system-ui, sans-serif; pointer-events: none; }
 </style>
 </head>
-<body><canvas id="c"></canvas><div id="wait">One moment…</div><div id="how" hidden>Arrows: walk. X: jump, and hold it on anything bouncy. C: throw clay, hold to throw far. Z: call it back, or eat from the lump.</div><script type="module" src="/src/journey/main.ts"></script></body>
+<body><canvas id="c"></canvas><div id="wait">One moment…</div><div id="how" hidden></div><div id="busy" role="status" aria-label="Building the next place" hidden></div><script type="module" src="/src/journey/main.ts"></script></body>
 </html>

@@ -89,12 +89,12 @@ export function pressFlat(w: World, m: Mind, q: Move, under: number) {
     { half, tall, low, dt, steer } = q,
     isDown = m.splatLeft > 0,
     isSoft = bulkOf(h.size) > 0,
-    room = Math.min(
-      headroom(w, h.shell, h.u, h.y, half - 0.01),
+    ahead =
       isSoft && q.wasGrounded && steer
         ? headroom(w, h.shell, h.u + (steer * 0.3) / q.radius, h.y, half - 0.01)
         : Infinity,
-    ),
+    // what he could not get under even flat is a wall, not a low roof
+    room = Math.min(headroom(w, h.shell, h.u, h.y, half - 0.01), ahead < low ? Infinity : ahead),
     cannotStand = room < tall && !isSoft,
     before = h.squash;
   if (h.mode === 'slam') h.squash = Math.min(0.6, h.squash + 8 * dt);

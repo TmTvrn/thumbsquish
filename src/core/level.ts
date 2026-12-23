@@ -62,6 +62,8 @@ export interface Block {
   clay: Clay;
   group?: string;
   look?: string;
+  /** It ends a place: nothing to cling to, jump off or haul himself over. */
+  end?: boolean;
 }
 
 /** A stretch of soft wet wall. Hold squash and run on it and a ridge rises under you. `grow`: it is the rim itself, and the whole pot rises (World.grow). */

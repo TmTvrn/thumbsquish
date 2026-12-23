@@ -203,7 +203,17 @@ describe('the whole level', () => {
         go(w, 4, { x: -1 }, () => h.u < -2.8);
         hop(2, 1, 't4');
         walk(id);
-      } else walk(id);
+      } else {
+        if (id === 'canyon') {
+          // the way in: one wound-up throw into the dish pulls the plug, and he calls the pinch back
+          to(0.5);
+          go(w, 0.6, { throw: true, y: 1 });
+          go(w, 2);
+          go(w, 0.05, { call: true });
+          go(w, 2.5);
+        }
+        walk(id);
+      }
     }
     console.log(been.join(' > '), 'home', w.t.toFixed(1));
     expect(homeOf(w)).toBe(1);

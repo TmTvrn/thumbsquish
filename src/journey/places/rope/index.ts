@@ -32,24 +32,17 @@ export const rope: Place = {
   async build({ root, rest }) {
     const K = kit(root);
     ground(K, [[-14, 0.1], ...ledgeLine(level, 'rim').slice(0, 2), [1.5, 0.0], [2.08, -0.1]], -7);
-    ground(K, [[5.02, level.UP - 0.1], ...ledgeLine(level, 'top').slice(1), [18, 2.9]], -7);
+    /** what stands up there goes up with the cliff */ const d = level.UP - 2.75;
+    ground(K, [[5.02, level.UP - 0.1], ...ledgeLine(level, 'top').slice(1), [18, 2.9 + d]], -7);
+    // the floor of the gap, under the dish
+    ground(K, [[2.04, level.PIT], ...ledgeLine(level, 'pit').slice(1)], -1.15);
     await rest();
-    K.slab(
-      WALK,
-      [
-        [-6.9, 4.1],
-        [-4.3, 4.1],
-        [-4.5, 3.75],
-        [-5.6, 3.4],
-        [-6.7, 3.75],
-      ],
-      0.9,
-      -1.2,
-    );
+    // a lump of something on two ropes, high up: nothing to stand on
+    K.boulder(MID, -5.6, 3.9, -1.0, [1.25, 0.55, 0.8], 11, 0.22);
     for (const x of [-6.4, -4.8])
       K.rope(
         [
-          [x, 4.0, -0.9],
+          [x, 4.1, -1.0],
           [x + 0.1, 11, -1.5],
         ],
         0.055,
@@ -167,33 +160,59 @@ export const rope: Place = {
     K.slab(
       MID,
       [
-        [10.6, 2.7],
-        [10.5, 5.0],
-        [11.6, 6.8],
-        [14.5, 7.2],
-        [18, 6],
-        [18, 2.4],
+        [10.6, 2.7 + d],
+        [10.5, 5.0 + d],
+        [11.6, 6.8 + d],
+        [14.5, 7.2 + d],
+        [18, 6 + d],
+        [18, 2.4 + d],
       ],
       1.2,
       -3.4,
       [
         [
-          [11.5, 2.86],
-          [11.4, 4.0],
-          [12.3, 4.9],
-          [13.3, 4.5],
-          [13.5, 3.5],
-          [13.3, 2.86],
+          [11.5, 2.86 + d],
+          [11.4, 4.0 + d],
+          [12.3, 4.9 + d],
+          [13.3, 4.5 + d],
+          [13.5, 3.5 + d],
+          [13.3, 2.86 + d],
         ],
       ],
       { bevel: 0.35 },
     );
-    K.add(new BoxGeometry(5, 5, 0.3), 0.04, 12.6, 4, -3.2);
+    K.add(new BoxGeometry(5, 5, 0.3), 0.04, 12.6, 4 + d, -3.2);
+    // where he comes in: the other end of the hole in the canyon
+    K.slab(
+      MID,
+      [
+        [-9.4, -0.3],
+        [-9.2, 1.9],
+        [-8.1, 3.0],
+        [-6.6, 2.9],
+        [-5.8, 1.7],
+        [-5.7, -0.3],
+      ],
+      -0.95,
+      -2.2,
+      [
+        [
+          [-8.3, 0.08],
+          [-8.3, 1.4],
+          [-7.5, 2.2],
+          [-6.7, 1.7],
+          [-6.5, 0.8],
+          [-6.6, 0.08],
+        ],
+      ],
+      { bevel: 0.3 },
+    );
+    K.add(new BoxGeometry(2.4, 2.5, 0.2), 0.04, -7.5, 1.2, -2.25);
     for (const [x, y, z, h, s] of [
-      [-7.6, 0, -1.6, 1.7, 2],
+      [-9.6, 0, -1.6, 1.7, 2],
       [-3.9, 0, -1.9, 1.2, 4],
-      [8.2, 2.8, -1.7, 1.2, 5],
-      [-5.2, 4.1, -0.7, 0.7, 6],
+      [8.2, 2.8 + d, -1.7, 1.2, 5],
+      [-5.2, 4.35, -1.0, 0.7, 6],
     ])
       K.plant(x, y, z, h, MID, s);
     K.boulder(0.05, -5.2, -1.3, 6, [2, 1.5, 1], 7);
@@ -234,6 +253,25 @@ export const rope: Place = {
       -20,
     );
     giant(K, 19, -1, -34, 1.15, 0.32);
+    // the mountain with three stalks, far off, as in the canyon
+    K.boulder(0.42, 9.2, 3.6, -15, [3.6, 2.6, 1.6], 6, 0.1);
+    for (const [dx, y] of [
+      [-1.3, 7.6],
+      [0.1, 8.5],
+      [1.4, 7.4],
+    ]) {
+      K.tube(
+        0.42,
+        [
+          [9.2 + dx * 0.4, 5.4, -15],
+          [9.2 + dx * 0.75, 6.4, -15],
+          [9.2 + dx, y, -15],
+        ],
+        0.24,
+        { n: 20 },
+      );
+      K.boulder(0.42, 9.2 + dx, y, -15, 0.52, 2 + dx, 0.08);
+    }
     await joinStill(root, rest);
     return {
       update(w: World) {

@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createInput } from '../src/input';
+import { noInput } from '../src/core/input';
+import { settings } from '../src/core/settings';
 import { layout, roleAt, stick } from '../src/input/touch';
 import { readPad } from '../src/input/pad';
 import { createKeys, KEYS } from '../src/input/keys';
@@ -82,5 +85,116 @@ describe('keys', () => {
     on.keyup(ev('KeyD'));
     k.seen();
     expect(k.x()).toBe(-1);
+  });
+});
+describe('the marks', () => {
+  it('no point inside a drawn mark means another; all on screen, within reach, clear of the safe areas', () => {
+    for (const [w, h] of [
+      [360, 640],
+      [390, 844],
+      [430, 932],
+      [640, 360],
+      [667, 375],
+      [844, 390],
+      [932, 430],
+    ])
+      for (const pad of [{ l: 0, r: 0, b: 0 }, w < h ? { l: 0, r: 0, b: 34 } : { l: 47, r: 47, b: 21 }]) {
+        const l = layout(w, h, pad),
+          marks = (['jump', 'throw', 'call'] as const).map((role) => [role, l[role]] as const);
+        for (const [role, b] of marks) {
+          expect(b.x + b.r).toBeLessThanOrEqual(w - pad.r);
+          expect(b.y + b.r).toBeLessThanOrEqual(h - pad.b);
+          expect(b.y - b.r).toBeGreaterThan(0);
+          expect(Math.hypot(w - pad.r - b.x, h - pad.b - b.y)).toBeLessThan(250);
+          expect(b.x - b.r).toBeGreaterThan(w * 0.44); // the left part is the stick's
+          for (const [other, o] of marks)
+            if (other !== role) expect(Math.hypot(o.x - b.x, o.y - b.y)).toBeGreaterThan(o.r + b.r);
+          for (let x = -b.r; x <= b.r; x += 2)
+            for (let y = -b.r; y <= b.r; y += 2)
+              if (Math.hypot(x, y) <= b.r) expect(roleAt(b.x + x, b.y + y, w, l)).toBe(role);
+        }
+      }
+  });
+});
+describe('pause and rumble', () => {
+  const page = () => {
+    const on: Record<string, ((e: unknown) => void)[]> = {},
+      buzz: number[] = [],
+      t = {
+        addEventListener: (n: string, f: (e: unknown) => void) => (on[n] ??= []).push(f),
+        navigator: { vibrate: (ms: number) => buzz.push(ms) },
+      } as unknown as Window,
+      key = (code: string, more: object = {}) => {
+        const e = { code, key: '', target: null, preventDefault() {}, ...more };
+        for (const f of on.keydown) f(e);
+        for (const f of on.keyup) f(e);
+      };
+    return { t, key, buzz };
+  };
+  it('Esc and P are told once, even tapped between two reads, and are nothing to the game', () => {
+    const { t, key } = page(),
+      input = createInput(t);
+    expect(input.menu()).toBe(false);
+    for (const code of ['Escape', 'KeyP']) {
+      key(code);
+      expect(input.read()).toEqual(noInput());
+      expect(input.menu()).toBe(true);
+      expect(input.menu()).toBe(false);
+    }
+    key('KeyP', { metaKey: true });
+    key('Escape', { repeat: true });
+    expect(input.menu()).toBe(false);
+  });
+  it('pad Start is told once per press', () => {
+    let held = true;
+    const gp = () => ({
+      connected: true,
+      index: 0,
+      axes: [0, 0],
+      buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: held && i === 9, value: +(held && i === 9) })),
+    });
+    vi.stubGlobal('navigator', { getGamepads: () => [gp()] });
+    const input = createInput(page().t);
+    expect(input.read()).toEqual(noInput());
+    held = false;
+    input.read();
+    expect(input.menu()).toBe(true);
+    expect(input.menu()).toBe(false);
+    held = true;
+    expect(input.menu()).toBe(true);
+    expect(input.menu()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+  it('a foot is felt only where he is, less from far; home is felt; nothing when switched off', () => {
+    const felt: number[] = [];
+    vi.stubGlobal('navigator', {
+      getGamepads: () => [
+        {
+          connected: true,
+          index: 0,
+          axes: [1, 0],
+          buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+          vibrationActuator: {
+            playEffect: async (_: string, p: { strongMagnitude: number }) => felt.push(p.strongMagnitude),
+          },
+        },
+      ],
+    });
+    const input = createInput(page().t),
+      thump = (u: number) => ({ type: 'thump', id: 'giant', shell: 'feet', u, y: 0 }) as const,
+      him = { shell: 'feet', u: 2, y: 0 };
+    input.read();
+    input.feel([thump(2)], { ...him, shell: 'canyon' });
+    input.feel([thump(2)]);
+    input.feel([thump(30)], him);
+    expect(felt).toEqual([]);
+    input.feel([thump(2), thump(8), { type: 'home', ...him }], him);
+    expect(felt.length).toBe(3);
+    expect(felt[1]).toBeLessThan(felt[0]);
+    settings.rumble = false;
+    input.feel([thump(2), { type: 'splat', ...him }], him);
+    expect(felt.length).toBe(3);
+    settings.rumble = true;
+    vi.unstubAllGlobals();
   });
 });

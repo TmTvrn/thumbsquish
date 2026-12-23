@@ -85,7 +85,7 @@ export const longRope = (pts, r = 0.088, turns = 2.7) => {
             .addScaledVector(F.binormals[i], Math.sin(a) * r * 0.52);
         }),
         r * 0.6,
-        { sides: 6, step: r * 1.35 },
+        { sides: 5, step: r * 1.35 },
       ),
     ),
   );
@@ -145,7 +145,7 @@ const shaded = (g, f) => {
 };
 /** A thick board, worn round, its grain across the bridge. */
 function plank(w, h, l, seed) {
-  const g = mergeVertices(new BoxGeometry(1, 1, 1, 9, 5, 26).deleteAttribute('uv').deleteAttribute('normal'), 1e-5),
+  const g = mergeVertices(new BoxGeometry(1, 1, 1, 7, 4, 20).deleteAttribute('uv').deleteAttribute('normal'), 1e-5),
     P = g.attributes.position,
     uv = new Float32Array(P.count * 2),
     q = 0.038;

@@ -5,7 +5,8 @@ import type { Place, Look } from '../place';
 import { damp } from '../../../core/math';
 import { biggestChunk, homeOf } from '../../level/cup';
 import { bigOne, drifters, sprouts } from '../../life';
-import { level } from './level';
+import { level, shell } from './level';
+import { stand } from '../../materials/contact';
 import { NAMES, NOW, lampAt } from './kit';
 import { NIGHT, sky } from './sky';
 import { rocks, solids, SEA } from './rock';
@@ -88,6 +89,7 @@ export const shore: Place = {
       ],
       'glow',
     );
+    plants.root.traverse((q) => (q.castShadow = false)); // they glow
     const alive = [big, plants, flies];
     k.root.add(...alive.map((q) => q.root));
     let warm = 0,
@@ -104,6 +106,7 @@ export const shore: Place = {
         NOW.t.value = f.t;
         night.keep(f.t);
         NOW.two.value = f.beat / 12;
+        stand(shell, w);
         float.update(w, f);
         lit.update(w, f);
         sea.update(w);

@@ -2,6 +2,7 @@
  * The keyboard. By the place of the key, not its letter, so it works on every layout.
  * Two hands: arrows to move, X (or space) to jump, C to throw, Z to call. Or WASD to move, space to jump, J to throw, K to call.
  * One hand: WASD, space, E to throw, Q to call; or arrows with Enter to jump, right Ctrl to throw, / to call.
+ * Esc or P pauses; they are not keys of the game.
  */
 export type Key = 'l' | 'r' | 'u' | 'd' | 'jump' | 'throw' | 'call';
 export const KEYS: Record<string, Key> = {
@@ -29,14 +30,30 @@ export const KEYS: Record<string, Key> = {
 export function createKeys(target: Window, used: () => void) {
   const down = new Map<string, Key>(),
     tapped = new Set<Key>();
-  let last: 'l' | 'r' = 'r';
+  let last: 'l' | 'r' = 'r',
+    menu = false;
   const typing = (e: Event) => {
     const t = e.target as HTMLElement | null;
     return (
       !!t && typeof t.closest === 'function' && !!t.closest('input, textarea, select, button, a, [contenteditable]')
     );
   };
+  /** Esc works from anywhere; P not while something is being written. A button or a slider of the pause screen may have the focus. */
+  const pause = (e: KeyboardEvent) => {
+    if (e.code !== 'Escape' && e.code !== 'KeyP') return false;
+    const t = e.target as HTMLElement | null,
+      writing = !!t?.closest?.('input:not([type=range]):not([type=checkbox]), textarea, [contenteditable]');
+    if (e.metaKey || e.altKey || (e.ctrlKey && !down.has('ControlRight')) || (e.code === 'KeyP' && writing))
+      return true;
+    e.preventDefault();
+    if (!e.repeat) {
+      menu = true;
+      used();
+    }
+    return true;
+  };
   target.addEventListener('keydown', (e) => {
+    if (pause(e)) return;
     const k = KEYS[e.code];
     if (
       !k ||
@@ -76,6 +93,12 @@ export function createKeys(target: Window, used: () => void) {
       return l && r ? (last === 'l' ? -1 : 1) : +r - +l;
     },
     has,
+    /** Esc or P went down since this was last asked. */
+    menu: () => {
+      const m = menu;
+      menu = false;
+      return m;
+    },
     /** Call once the state has been read: a tap shorter than a frame has now been seen. */
     seen: () => tapped.clear(),
   };

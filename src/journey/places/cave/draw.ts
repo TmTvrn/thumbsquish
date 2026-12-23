@@ -48,10 +48,12 @@ const wayRoof = w([
   [1400, 548],
   [1480, 538],
   [1560, 506],
-  [1618, 492],
-  [1655, 520],
-  [1668, 585],
-  [1658, 650],
+  [1640, 494],
+  [1712, 522],
+  [1810, 548],
+  [1930, 552],
+  [2040, 578],
+  [2085, 650],
 ]);
 const upRoof = w([
   [1012, 338],
@@ -86,7 +88,7 @@ const lowRoof = w([
 export const roofLine = curve(wayRoof.slice(1, -2), 0.1, false);
 const closeUp = (roof, f, a, b) => [...curve(roof, 0.09, false), ...floor(f, a, b)];
 export const holes = {
-  way: closeUp(wayRoof, floors.way, 6.5, -8.1),
+  way: closeUp(wayRoof, floors.way, 10.0, -8.1),
   up: closeUp(upRoof, floors.up, 10.1, 1.0),
   low: closeUp(lowRoof, floors.low, 1.9, -3.9),
 };

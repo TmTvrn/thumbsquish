@@ -4,6 +4,7 @@ import { createWorld, step, DT } from '../rules';
 import type { Input } from '../core/input';
 import type { Frame } from '../core/frame';
 import type { Ev, World } from '../core/world';
+import { resume, type Save } from './save';
 import { createHeroView } from '../hero/view';
 import { createFx } from '../hero/effects';
 import { journey } from './level';
@@ -19,14 +20,17 @@ interface Scenery {
   root: Group;
   /** its light, which the view may change */ look: Look;
   view: PlaceView | null;
+  /** it could not be built, twice over */ failed?: boolean;
 }
 const empty = (place: Place): Scenery => ({ place, root: new Group(), look: structuredClone(place.look), view: null });
 
-export async function createGame(stage: JourneyStage, places: Place[], watchers: Watcher[] = []) {
+export async function createGame(stage: JourneyStage, places: Place[], watchers: Watcher[] = [], save?: Save) {
   const w = createWorld(journey(places)),
     scenery = places.map(empty),
     slices = createSlices();
-  let here = scenery[0],
+  if (save) resume(w, places, save);
+  const of = (id: string) => scenery.find((s) => s.place.id === id);
+  let here = of(w.hero.shell) ?? scenery[0],
     events: Ev[] = [],
     t = 0,
     acc = 0,
@@ -40,11 +44,13 @@ export async function createGame(stage: JourneyStage, places: Place[], watchers:
   /** Lets go of the place he is in for a moment, to do something with another. */
   function meanwhileIn<T>(s: Scenery, job: () => T): T {
     only(s);
-    stage.light(s.look);
-    const done = job();
-    only(here);
-    stage.light(here.look);
-    return done;
+    try {
+      stage.light(s.look);
+      return job();
+    } finally {
+      only(here);
+      stage.light(here.look);
+    }
   }
   async function build(s: Scenery) {
     const view = await s.place.build({ stage, w, root: s.root, rest: slices.rest });
@@ -59,8 +65,24 @@ export async function createGame(stage: JourneyStage, places: Place[], watchers:
     s.view = view;
     performance.mark(`${s.place.id} ready`);
   }
+  /** A place that fails is tried once more, from nothing. */
+  async function attempt(s: Scenery) {
+    for (let k = 0; k < 2; k++)
+      try {
+        return await build(s);
+      } catch (e) {
+        console.error(e);
+        stage.scene.remove(s.root);
+        s.root = new Group();
+        s.look = structuredClone(s.place.look);
+        if (k) {
+          s.failed = true;
+          throw e;
+        }
+      }
+  }
   const actors = [await createHeroView(stage, w), createFx(stage, w)];
-  await build(here);
+  await attempt(here);
 
   return {
     w,
@@ -69,8 +91,19 @@ export async function createGame(stage: JourneyStage, places: Place[], watchers:
     async buildRest() {
       stage.busy = true;
       slices.hurry = false;
-      for (const s of scenery) if (!s.view) await build(s);
+      const left = (s?: Scenery) => !!s && !s.view && !s.failed;
+      for (;;) {
+        const wanted = of(w.hero.shell), // the one he stands at the door of comes first
+          s = left(wanted) ? wanted : scenery.find(left);
+        if (!s) break;
+        slices.hurry = waiting;
+        await attempt(s).catch(() => {}); // the others are still built
+      }
       stage.busy = false;
+    },
+    /** He is through a door with nothing behind it yet ('slow'), or for good ('failed'). */
+    get held(): 'slow' | 'failed' | null {
+      return !waiting ? null : of(w.hero.shell)?.failed ? 'failed' : 'slow';
     },
     /** Lets this much time pass, in steps of the rules' own size. */
     advance(dt: number, input: () => Input) {
@@ -87,7 +120,7 @@ export async function createGame(stage: JourneyStage, places: Place[], watchers:
     /** Everything seen goes to where it is dt later. snap: the camera is there at once. */
     show(dt: number, snap = false) {
       if (here.place.id !== w.hero.shell) {
-        const next = scenery.find((s) => s.place.id === w.hero.shell);
+        const next = of(w.hero.shell);
         waiting = !!next && !next.view;
         if (waiting) slices.hurry = true; // he is through the door already: the picture stands still until there is something behind it
         if (waiting || !next) return;

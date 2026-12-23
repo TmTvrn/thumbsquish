@@ -48,6 +48,7 @@ export function grab(w: World, m: Mind, { half, low, tall, height, gravity }: Mo
       rise <= 0.02 ||
       rise >= T.haul ||
       b.y0 + dy >= h.y + height ||
+      b.end ||
       b.id === m.letGoOf ||
       clayOf(w, b) === 'glazed' ||
       isGone(w, b.id)

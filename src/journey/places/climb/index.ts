@@ -44,15 +44,16 @@ export const climb: Place = {
         [
           [2.5 + k * 7.0, 9.6, -5.0],
           [2.5 + k * 10.2, 6.0, -4.0],
-          [2.5 + k * 9.2, 2.2, -2.8],
-          [2.5 + k * 7.4, 0.7, -1.9],
+          // the near one passes behind the mouth he comes out of
+          [2.5 + k * 9.2, 2.2, k < 0 ? -4.8 : -2.8],
+          [2.5 + k * 7.4, 0.7, k < 0 ? -3.9 : -1.9],
         ],
         1.35,
         { n: 60 },
       );
     for (const k of [-1, 1])
       for (const j of [0, 1, 2])
-        K.boulder(B, 2.5 + k * (6.4 + 0.95 * j), 0.5, -1.4 - 0.15 * j, [0.62, 0.55, 1.0], 3 + j, 0.05);
+        K.boulder(B, 2.5 + k * ((k < 0 ? 4 : 6.4) + 0.95 * j), 0.5, -1.4 - 0.15 * j, [0.62, 0.55, 1.0], 3 + j, 0.05);
     for (const [dx, y, r, tilt] of [
       [-4.9, 16.7, 1.5, -0.5],
       [0.1, 18.6, 1.85, 0],
@@ -81,6 +82,32 @@ export const climb: Place = {
       );
     }
     await rest();
+    // where he comes in: the other end of the cave, a mound with a dark mouth
+    K.slab(
+      0.24,
+      [
+        [-8.3, -0.3],
+        [-7.9, 1.7],
+        [-6.3, 2.8],
+        [-4.6, 2.4],
+        [-3.9, 1.1],
+        [-3.8, -0.3],
+      ],
+      -0.95,
+      -2.4,
+      [
+        [
+          [-6.6, 0.08],
+          [-6.6, 1.3],
+          [-5.7, 2.0],
+          [-4.8, 1.5],
+          [-4.6, 0.7],
+          [-4.7, 0.08],
+        ],
+      ],
+      { bevel: 0.3 },
+    );
+    K.add(new BoxGeometry(2.6, 2.3, 0.2), 0.03, -5.7, 1.1, -2.45);
     // terraces and the road
     for (const [id, to] of [
       ['t1', 1.95],
@@ -154,7 +181,7 @@ export const climb: Place = {
         0.07,
       );
     for (const [x, y, z, h, s] of [
-      [-6.4, 0, -1.8, 2.4, 2],
+      [-8.8, 0, -1.8, 2.4, 2],
       [-2.2, 0, -2.4, 1.2, 5],
       [8.6, 2.8, -1.6, 0.9, 4],
       [4.4, 5.65, -1.7, 0.8, 6],
@@ -163,8 +190,9 @@ export const climb: Place = {
       [-14, 0, -6, 3.6, 5],
     ])
       K.plant(x, y, z, h, MID, s);
-    K.boulder(0.05, 7.6, -0.6, 6, [1.7, 0.9, 0.9], 5);
-    K.plant(-3.6, -0.4, 6.4, 1.5, 0.05, 6);
+    // the camera is low here: what is in front stays under his feet
+    K.boulder(0.05, 7.6, -1.2, 6, [1.7, 0.9, 0.9], 5);
+    K.plant(-3.6, -1.8, 6.4, 1.3, 0.05, 6);
     await rest();
     K.slab(
       0.38,

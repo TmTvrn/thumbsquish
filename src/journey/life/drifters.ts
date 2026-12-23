@@ -115,7 +115,8 @@ function wing() {
   return g;
 }
 
-export function drifters(at: { x: number; y: number; z: number; s: number }[], skin: 'seed' | 'glow') {
+/** perch: it sits there instead of hanging in the air, goes up out of his way and comes back down to sit. */
+export function drifters(at: { x: number; y: number; z: number; s: number; perch?: boolean }[], skin: 'seed' | 'glow') {
   const root = new Group(),
     n = Math.max(1, at.length),
     clay = skin === 'seed',
@@ -325,14 +326,19 @@ export function drifters(at: { x: number; y: number; z: number; s: number }[], s
           dy = py - (H.y + 0.6),
           D = Math.hypot(dx, dy, s.p.z + s.z) || 1,
           k = Math.max(0, 1 - D / 2.4),
-          hx = 0.3 * Math.sin(t * 0.31 + s.f) + 0.08 * Math.sin(t * 0.9),
-          hy = 0.15 * Math.sin(t * 0.43 + s.f * 2) + 0.055 * Math.sin(t * 2.1);
+          loose = s.p.perch ? 0.05 : 1,
+          hx = loose * (0.3 * Math.sin(t * 0.31 + s.f) + 0.08 * Math.sin(t * 0.9)),
+          hy = loose * (0.15 * Math.sin(t * 0.43 + s.f * 2) + 0.055 * Math.sin(t * 2.1));
         s.fear += ((k > 0.05 ? Math.min(1, k * 2.5) : 0) - s.fear) * Math.min(1, dt * (k > 0.05 ? 7 : 0.9));
         s.vx += ((hx - s.x) * 1.3 - s.vx * 1.7 + (dx / D) * k * 13) * dt;
         s.vy += ((hy - s.y) * 1.6 - s.vy * 1.8 + Math.max(0.35, dy / D) * k * 11) * dt;
         s.x += s.vx * dt;
         s.y += s.vy * dt;
-        s.z = 0.16 * Math.sin(t * 0.37 + s.f * 3);
+        s.z = loose * 0.16 * Math.sin(t * 0.37 + s.f * 3);
+        if (s.p.perch && s.y < 0) {
+          s.y = 0;
+          s.vy = Math.max(0, s.vy);
+        }
         s.tilt +=
           (Math.max(-0.5, Math.min(0.5, -s.vx * 0.55)) + 0.05 * Math.sin(t * 1.3) - s.tilt) * Math.min(1, dt * 5);
         s.turn += dt * 0.5 * s.w;

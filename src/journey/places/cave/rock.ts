@@ -13,6 +13,7 @@ import { FACE, at, folds, holes, ochre, oxblood } from './draw';
 import { floors, out } from './level';
 import { U, beam, coolOn, glare, haze, hot, sunOn } from './light';
 import { bumpy } from '../../materials/fine-relief';
+import { grounded } from '../../materials/contact';
 const {
   abs,
   attribute,
@@ -404,11 +405,12 @@ export async function face(rest) {
           h = -in_ + crag,
           step = z < -1.6 && !way ? 0 : 0;
         const wash = 0.5 * fbm(x * 0.7 + 2, y, z * 1.1, 3),
-          lit = mixn(
-            0.2 + 0.8 * Math.exp(-deep / (0.55 + 0.3 * roofy)),
-            (way ? 1 : y < -1 ? 0.58 : 0.9) * (0.25 + 0.75 * ss(way ? -2.4 : -1.7, way ? 0.1 : 0.85, z + wash)),
-            up,
-          );
+          lit =
+            mixn(
+              0.2 + 0.8 * Math.exp(-deep / (0.55 + 0.3 * roofy)),
+              (way ? 1 : y < -1 ? 0.58 : 0.9) * (0.25 + 0.75 * ss(way ? -2.4 : -1.7, way ? 0.1 : 0.85, z + wash)),
+              up,
+            ) * (way ? 1 - 0.82 * ss(5.9, 8.2, x) : 1); // the throat goes dark
         l.push(
           push(
             x + gx * h * (1 - calm),
@@ -470,7 +472,8 @@ const torn = (y) =>
   0.09 * noise(y * 4.1 + 2 * noise(y, 5), 2) +
   0.06 * noise(y * 9.7 + 3 * noise(y * 1.3, 8), 4) +
   0.12 * (y - 1) * (y > 1 ? -1.4 : 0.6);
-const PIT = { x: out.u + 0.66, y: out.y + 0.6, r: 0.74 };
+/** The way on: a hole deep in the wall at the end of the throat, past where he goes. */
+const PIT = { x: out.u + 2.3, y: out.y + 0.6, r: 0.9 };
 /** The wall deep inside: craggy, nearly black, wet; a torn opening goes on from it, to the shore. */
 export function deep() {
   const P = [],
@@ -516,8 +519,8 @@ export function deep() {
           z -
           inn * (1.1 + 0.9 * ss(0.7, 0.1, r)) +
           0.12 * Math.exp(-(((r - 1.25) / 0.22) ** 2)) * (1 + 1.5 * noise(x * 2.5, y * 2.5, 3));
-        black *= 1 - 0.45 * inn;
-        cold = ss(1.1, 0.35, r);
+        black *= 1 - 0.75 * inn;
+        cold = Math.exp(-(((x - PIT.x - 0.55) / 0.55) ** 2) - ((y - PIT.y + 0.15) / 0.6) ** 2); // the night, far in and to one side
       }
       P.push(x, y, z);
       K.push(0.3, -0.5, 0.5 * black, -0.6);
@@ -616,7 +619,12 @@ export function clay(inside = false) {
     .mul(float(1).sub(under.mul(0.45)))
     .mul(float(1).sub(crack.mul(0.85)))
     .mul(k.z);
-  c = c.toVar();
+  // where he leaves: the clay behind and under him is darker and cooler, so that he stands out
+  const nook = smoothstep(2.5, 3.9, p.x)
+      .mul(smoothstep(0.75, 0.2, p.y))
+      .mul(smoothstep(-1.55, -1.2, p.y)),
+    cool = mix(vec3(1), vec3(0.34, 0.4, 0.68), nook).toVar();
+  c = c.mul(cool).toVar();
   m.colorNode = c;
   const N = bumpy(p.div(1.55), n, layer, inside ? 0.05 : 0.045).toVar();
   m.normalNode = N;
@@ -724,6 +732,17 @@ export function clay(inside = false) {
                 .mul(t.a.mul(0.5).add(0.7)),
             )
         : vec3(0),
+    )
+    .mul(cool);
+  if (!inside)
+    // the night lies on the floor, coming out of the throat toward him
+    m.emissiveNode = m.emissiveNode.add(
+      vec3(0.035, 0.13, 0.3)
+        .mul(exp(pow(p.x.sub(out.u + 1.6).div(1.2), 2).negate()))
+        .mul(smoothstep(0.45, 0.9, normalWorld.y))
+        .mul(smoothstep(-0.7, -0.9, p.y))
+        .mul(smoothstep(-1.3, -1.05, p.y))
+        .mul(fine.a.add(0.4)),
     );
-  return m;
+  return grounded(m);
 }
