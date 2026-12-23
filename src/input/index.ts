@@ -66,6 +66,8 @@ export function createInput(target: Window) {
       touch?.seen();
       return i;
     },
+    /** The pause key or button went down since this was last asked. */
+    menu: (): boolean => false,
     /** What just happened, as a shake in the hand. */
     feel(events: Ev[]) {
       for (const e of events) {

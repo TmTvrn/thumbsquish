@@ -260,3 +260,6 @@ Done:
 - **The body** (`src/hero/body/big-body.js`, last step of `deform` in `clay.js`): his own mesh is laid on the ring of `beanbag.ts`. Arms, stalks and tail ride on it and keep their size; what goes under him is swallowed and pops out on the other side. He turns with the way he goes and settles upright when he stops.
 - **The chunks** (`together` in `src/rules/clay/hand.ts`, `src/hero/chunks/metaballs.ts`): those that lie close creep together into one that holds all their pinches (`n`); one smooth skin is laid round all that are near each other. Calling, or rolling over them, puts them back into him.
 - **The cup at the end** (`src/journey/level/cup.ts`): he sinks into it himself, and gets out again with a jump.
+
+## After the design review (the owner, 23 December)
+The game was held against the owner's design-kit, discipline by discipline. The findings: the level asks almost nothing of the player, the lift can be skipped, his size hardly matters, the sleeper is never seen whole, and a list of bugs. The owner's answer: **"resolve everything you noted."**

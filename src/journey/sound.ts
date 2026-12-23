@@ -33,6 +33,8 @@ export function createSound() {
         .then((r) => r.arrayBuffer())
         .catch(() => null);
   return {
+    /** The game stands still (pause screen): the sound goes quiet, and comes back. */
+    pause(_on: boolean) {},
     unlock() {
       if (ctx) {
         if (ctx.state === 'suspended' && !document.hidden) void ctx.resume();
