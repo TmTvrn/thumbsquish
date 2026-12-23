@@ -5,6 +5,7 @@
   "description": "A lumpy clay alien who throws pieces of himself: a platformer in clay, from the canyon to the shore.",
   "type": "module",
   "scripts": {
+    "kit": "node tools/kit.mjs",
     "dev": "vite",
     "build": "node tools/build.mjs",
     "build:pot": "node tools/build.mjs pot",

@@ -34,3 +34,10 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 This repository is public. Nothing private goes in: no email addresses, no other projects of the owner, no accounts or plans.
 
 The owner also has three private pages on claude.ai, by these titles: "Thumbsquish: Canyon to Shore" (the playable build; update it when the game changes), the Thumbsquish gallery (made by `tools/gallery`) and "Old game leftovers" (what could be carried over; its ideas are in [docs/next.md](docs/next.md)).
+
+## The design kit
+
+Shared design guides, fetched into `kits/design-kit` and not kept in this repository.
+
+- At the start of a session one agent runs `npm run kit`, before anybody reads the kit. Keep that revision for the whole session. If it reports a problem, say so and go on with whatever does not need the kit.
+- For a design review read this file, [docs/game.md](docs/game.md) and [docs/owner-notes.md](docs/owner-notes.md) first, then `kits/design-kit/START.md`. What the owner has said here comes before what the kit says. A review ends with findings, unless the owner asked for changes.
