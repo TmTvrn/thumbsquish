@@ -9,7 +9,7 @@ import { DT, POT_RULES, T, speedOf } from './tune';
 import { arrive, groupOf, mindOf, newMind, type Mind, walkR } from './mind';
 import { moveHero } from './hero';
 import { standOut } from './standout';
-import { moveLumps } from './clay';
+import { moveLumps } from './lumps';
 import { sinkRidges } from './pull';
 import { carry } from './ways';
 import { comeBack, frost, moveGroups, regrow, runThings, throughDoor } from './things';
@@ -19,7 +19,7 @@ export { shellOf } from './mind';
 export { groundAt, blockAt, isGone } from './space';
 export { springOn } from './spring';
 export { near, weightAt, hurt, frosted } from './things';
-export { aimPath } from './clay';
+export { aimPath } from './throw';
 export { heightOf } from './body';
 
 export function createWorld(level: Level): World {
