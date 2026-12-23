@@ -9,6 +9,7 @@ import { U, shaft, dust, beamAt } from './light';
 import { eye } from './eye';
 import { small } from './small';
 import { biggestChunk } from '../../level/cup';
+import { stand } from '../../materials/contact';
 import { bulkOf } from '../../../rules/tuning';
 const look: Look = {
   key: { dir: [-0.6, 0.55, 0.62], color: '#ffcf9c', power: 3.1 },
@@ -106,6 +107,7 @@ export const cave: Place = {
         const h = w.hero,
           m = biggestChunk(w, 'cave');
         U.t.value = f.t;
+        stand(shell, w);
         {
           const b = bulkOf(h.size);
           U.hero.value.set(h.u, h.y + 0.42 + 0.1 * b, 0, 0.36 + 0.26 * b);

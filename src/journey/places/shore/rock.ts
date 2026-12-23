@@ -248,9 +248,7 @@ export async function rocks(rest) {
       ),
     );
   await rest();
-  const all = add(
-    join([G.shelf, G.bank, G.hood, G.ramp, G.hang, G.cliff, ...loose]),
-    wetStone({
+  const stoneSkin = wetStone({
       more: ({ P, c: col }) => {
         const u = P.x.add(6.9).div(2.95),
           v = P.y.sub(0.1).div(2.9),
@@ -272,7 +270,9 @@ export async function rocks(rest) {
           );
       },
     }),
-  );
+    all = add(join([G.hood, G.ramp, G.hang, G.cliff]), stoneSkin);
+  // the flat ground and the low stones are left out of the shadows: theirs fall where nobody sees, and they are half the triangles
+  add(join([G.shelf, G.bank, ...loose]), stoneSkin).castShadow = false;
   // the cup glows inside, most where its floor meets its wall
   const c = cupShape(),
     a = varying(attribute('aux', 'vec3'));

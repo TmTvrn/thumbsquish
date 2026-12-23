@@ -6,6 +6,7 @@ import { biggestChunk } from '../../level/cup';
 import { dice, join, boulder, rope, strand } from '../../sculpt';
 import { rgb, wet } from './kit';
 import { drops } from './water';
+import { grounded } from '../../materials/contact';
 const TOP = -0.28;
 /** Twine wound round something round: a few loose turns. */
 const coil = (x, y, z, r, axis, turns, r0, seed) => {
@@ -194,16 +195,18 @@ export function raft() {
       warm: 0.4,
       dull: 0.2,
     });
+  grounded(wo);
+  grounded(tw);
   const mk = (g, m, to) => {
     const q = new Mesh(g, m);
     q.castShadow = q.receiveShadow = true;
     to.add(q);
     return q;
   };
-  mk(join(wood), wo, float);
-  mk(join(twine), tw, float);
+  mk(join(wood), wo, float).castShadow = false; // over black water: nothing shows what the logs would throw
+  mk(join(twine), tw, float).castShadow = false; // thin cords: their shadows do not show
   mk(join(still), wo, root);
-  mk(join(ropes), tw, root);
+  mk(join(ropes), tw, root).castShadow = false;
   float.add(drops(wet1));
   root.add(drops(wet2));
   const hinge = new Group();

@@ -281,12 +281,13 @@ export function small(root: Group) {
     );
   }
   {
-    const g = boulder([0.56, 0.4, 0.44], { seed: 9, rough: 0.14, scale: 1.0, detail: 64 });
+    // the stone lies at the foot of the step down, out of the way on
+    const g = boulder([0.4, 0.29, 0.32], { seed: 9, rough: 0.14, scale: 1.0, detail: 64 });
     g.rotateZ(-0.16);
     add(g, damp1('brick', '#7f6a56', { size: 1.3, local: true, bump: 0.7, rough: 0.5, wet: 0.35 })).position.set(
-      4.95,
-      -0.98 + 0.33,
-      -1.28,
+      3.9,
+      floors.way(3.9) + 0.2,
+      -1.5,
     );
   }
   // ---- the torn left side of the crack, seen before the eye comes
