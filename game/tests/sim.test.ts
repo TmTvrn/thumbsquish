@@ -14,7 +14,7 @@ import {
   strain,
   swimming,
 } from '../src/sim';
-import { block, gym, ledge } from '../src/sim/gym';
+import { block, gym, ledge } from '../src/pot/level/gym';
 import { T, jumpOf, scaleOf, speedOf } from '../src/sim/tune';
 import { noInput, TAU, type Input, type Level, type Shell, type ThingDef, type World } from '../src/types';
 import { delta, walkR, WALK } from '../src/geom';

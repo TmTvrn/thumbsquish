@@ -1,13 +1,13 @@
-import { keep, restore, type Kept } from '../src/level/keep';
+import { keep, restore, type Kept } from '../src/pot/level/keep';
 import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { createWorld, step } from '../src/sim';
 import { noInput, type World } from '../src/types';
 import { delta, isOpen, walkR } from '../src/geom';
-import { pot } from '../src/level/pot';
-import { createBot, type BotOptions } from '../src/level/bot';
-import { Nav, here, keyOf, type Node } from '../src/level/nav';
-import { taleOf } from '../src/level/tale';
+import { pot } from '../src/pot/level/pot';
+import { createBot, type BotOptions } from '../src/pot/level/bot';
+import { Nav, here, keyOf, type Node } from '../src/pot/level/nav';
+import { taleOf } from '../src/pot/level/tale';
 
 /** Width and height of a hint, as src/cast/hints.ts draws them (it cannot be loaded without a browser). */
 const SIZE: Record<string, [number, number]> = {

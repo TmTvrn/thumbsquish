@@ -141,7 +141,7 @@ for (const c of mine) {
     w.hero.act = null;
     w.shot = null;
     w.lumps.length = 0;
-    g.taleOf = (await import('/src/level/tale.ts')).taleOf;
+    g.taleOf = (await import('/src/pot/level/tale.ts')).taleOf;
     if (c.level === 'cast') w.things.find((t) => t.def.id === 'fin').y = c.id === 'finial' ? 5 : -60;
     if (c.at) {
       const q = spot(c.at[0]);
