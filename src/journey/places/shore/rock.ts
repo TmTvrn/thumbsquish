@@ -97,10 +97,13 @@ const hoodGrow = (x, y, z) => {
 const cliff = (x, y, z) => {
   const lean = 0.12 * (y - 2) + 0.35 * noise(y * 0.45, z * 0.4, 6);
   let d = (hyp((x - 20.2 + lean) / 4.4, (y + 0.5) / 9.5, (z + 1.6) / 3.6) - 1) * 3.3;
-  return Math.abs(d) > 0.6
-    ? d
-    : d + 0.16 * noise(x * 0.55, y * 0.45, z * 0.55) + 0.05 * noise(x * 1.6, y * 1.2, z * 1.6);
+  if (Math.abs(d) <= 0.6) d += 0.16 * noise(x * 0.55, y * 0.45, z * 0.55) + 0.05 * noise(x * 1.6, y * 1.2, z * 1.6);
+  // a hole goes into it at the height of his path, open to us as the first one is, with a thick lip
+  const h = hole(x, y, z);
+  return either(both(d, -h, 0.2), hyp(h - 0.16, d + 0.05) - 0.2, 0.1);
 };
+/** (negative: inside) */
+const hole = (x, y, z) => (hyp((x - 17) / 1.3, (y - 1.85) / 1.45, (z - 0.3) / 2.4) - 1) * 1.3;
 /** Stones close to us, out of focus, at the picture's lower edge; and a few low ones in the water. */
 const stones = [
   [-3.3, -1.55, 6.4, 1.9, 0.95, 0.9],
@@ -200,7 +203,8 @@ const smoothLine = (P) => {
   return out;
 };
 export const solids = { shelf, bank };
-export const cupGlow = uniform(1);
+export const cupGlow = uniform(1),
+  /** 0: a dark hole. 1: the cup is lit, and it is warm in there. */ holeGlow = uniform(0);
 
 export async function rocks(rest) {
   const root = new Group(),
@@ -267,10 +271,33 @@ export async function rocks(rest) {
               .dot(vec3(1, 1, 1))
               .mul(5)
               .add(0.12),
+          )
+          .add(
+            rgb('#ff8a2a')
+              .mul(
+                smoothstep(
+                  0.06,
+                  -0.1,
+                  P.sub(vec3(17, 1.85, 0.3))
+                    .div(vec3(1.3, 1.45, 2.4))
+                    .length()
+                    .sub(1)
+                    .mul(1.3),
+                ),
+              )
+              .mul(smoothstep(15.6, 17.6, P.x).mul(0.9).add(0.1))
+              .mul(
+                col
+                  .dot(vec3(1, 1, 1))
+                  .mul(6)
+                  .add(0.14),
+              )
+              .mul(holeGlow),
           );
       },
     }),
-    all = add(join([G.hood, G.ramp, G.hang, G.cliff]), stoneSkin);
+    all = add(join([G.hood, G.ramp, G.cliff]), stoneSkin),
+    hung = add(G.hang, stoneSkin); // it moves: gear.ts takes it
   // the flat ground and the low stones are left out of the shadows: theirs fall where nobody sees, and they are half the triangles
   add(join([G.shelf, G.bank, ...loose]), stoneSkin).castShadow = false;
   // the cup glows inside, most where its floor meets its wall
@@ -307,5 +334,5 @@ export async function rocks(rest) {
   bw.position.set(0, 1.12, 0);
   c.translate(0, -1.12, 0);
   bw.rotation.x = 0.09; // tipped a little toward us, so that we see its light
-  return { root, all, shapes: G, cup: c };
+  return { root, all, hang: hung, shapes: G, cup: c };
 }

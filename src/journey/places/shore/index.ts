@@ -14,6 +14,7 @@ import { drops, froth, splashes, water } from './water';
 import { raft } from './raft';
 import { glow } from './glow';
 import { wader } from './wader';
+import { gear } from './gear';
 const look: Look = {
   key: { dir: [0.14, 0.7, -0.62], color: '#b4c9f4', power: 1.4 },
   rim: { dir: [-0.35, 0.75, 0.8], color: '#f1ecff', power: 1.9 },
@@ -70,7 +71,6 @@ export const shore: Place = {
       [
         { x: -1.8, y: 0, z: -1.9, h: 1.5, seed: 2 },
         { x: 9.75, y: 0.68, z: -2.1, h: 1.2, seed: 4 },
-        { x: 5.0, y: 4.1, z: -0.6, h: 0.72, seed: 5 },
         { x: 13.35, y: 1.18, z: -1.1, h: 1.6, seed: 6 },
         { x: 15.3, y: 1.2, z: -2, h: 1.2, seed: 8 },
         { x: 17.6, y: 3.6, z: -47, h: 3.6, seed: 9 },
@@ -79,6 +79,10 @@ export const shore: Place = {
       ],
       'jelly',
     );
+    // the one that grows on the hanging ledge goes down with it
+    const onHang = sprouts([{ x: 5.0, y: 4.1, z: -0.6, h: 0.72, seed: 5 }], 'jelly'),
+      works = gear(stone.hang, onHang.root);
+    k.root.add(works.root);
     await k.rest();
     const flies = drifters(
       [
@@ -89,9 +93,10 @@ export const shore: Place = {
       ],
       'glow',
     );
-    plants.root.traverse((q) => (q.castShadow = false)); // they glow
+    for (const q of [plants, onHang]) q.root.traverse((m) => (m.castShadow = false)); // they glow
     const alive = [big, plants, flies];
     k.root.add(...alive.map((q) => q.root));
+    alive.push(onHang); // (it is in the works already)
     let warm = 0,
       last = '',
       wash0 = 9,
@@ -108,6 +113,7 @@ export const shore: Place = {
         NOW.two.value = f.beat / 12;
         stand(shell, w);
         float.update(w, f);
+        works.update(w, f);
         lit.update(w, f);
         sea.update(w);
         const h = w.hero,

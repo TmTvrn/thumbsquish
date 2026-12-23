@@ -1,7 +1,13 @@
-/** The shore as the rules see it. The numbers are the grey scene's (tools/pot/grey-scenes.ts, `shore`): what you see must sit exactly on them. */
+/** The shore as the rules see it. The numbers are the grey scene's (tools/pot/grey-scenes.ts, `shore`): what you see must sit exactly on them.
+ * The last stretch is everything at once. A stone lid shuts the cup. It hangs on the same rope as the half moon, which is a dish: weigh it down and the lid goes up.
+ * A knot holds the dish until he comes down on it out of a big bounce off the jelly. Then a piece of him left lying in it (or, when he is one pinch, he himself) holds the lid up for good. */
 import type { Ledge, Shell, ThingDef } from '../../../core/level';
+import type { World } from '../../../core/world';
+import { clamp, damp } from '../../../core/math';
+import { weightAt } from '../../../rules';
+import { mindOf, setMode, emit } from '../../../rules/mind';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
-import { settle } from '../../level/cup';
+import { homeOf, settle } from '../../level/cup';
 const wet = (id: string, path: [number, number][], more: Partial<Ledge> = {}) =>
   ledge(id, path, { clay: 'wet', ...more });
 export const shell: Shell = land('shore', {
@@ -39,23 +45,86 @@ export const shell: Shell = land('shore', {
       [10.6, 1.98],
       [12.8, 1.98],
     ]),
-    wet('hang', [
-      [4.65, 4.12],
-      [6.95, 4.16],
-    ]),
+    wet(
+      'hang',
+      [
+        [4.65, 4.12],
+        [6.95, 4.16],
+      ],
+      { group: 'hang' },
+    ), // sinks under whatever it bears, once its knot is off
+    wet(
+      'lid',
+      [
+        [10.6, 2.26],
+        [12.9, 2.26],
+      ],
+      { group: 'lid' },
+    ), // rests on the rim of the cup
   ],
-  blocks: [wall('left', -9, -5.4, -2, 9), wall('right', 16.4, 19, -2, 14), wall('cup', 11.25, 12.82, 0.6, 1.98)],
+  blocks: [wall('left', -9, -5.4, -2, 9), wall('right', 16.9, 19, -2, 14), wall('cup', 11.25, 12.82, 0.6, 1.98)],
 });
 export const things: ThingDef[] = [
   check('shore', -2.6),
   { id: 'jelly', kind: 'sponge', shell: 'shore', u: 8.05, y: 0.78, w: 1.7 },
+  { id: 'scale', kind: 'plate', shell: 'shore', u: 5.8, y: 4.14, w: 2.3, need: 1, group: 'hang' },
 ];
+/** The half moon: its middle, top and width, and how far down it goes. The lid goes up as far as the dish goes down, times UP / DOWN. */
+export const HANG = { u: 5.8, y: 4.14, w: 2.3 },
+  DOWN = 0.6,
+  UP = 2.4;
+/** The hole in the end rock. Once the cup is lit it leads back to where it all begins. */
+export const HOLE = { u: 16.1, y: 1.24 };
 /** The cup is solid for him (block 'cup', ledge 'lip'): he walks over its mouth, he never drops out of sight inside it. Only his mass goes in. */
 /** Where he comes out of the rock; the cup that wants his mass: the middle of its floor, how wide its mouth is, how high its rim. */
 export const from = { u: -3.9, y: 0.02 },
   cup = { u: 11.75, y: 1.45, r: 0.95, rim: 2.1 };
 /** How many of the three stalks light for him, by how many pinches he sank into the cup with. Never none. */
 export const stalksFor = (brought: number) => (brought > 10 ? 3 : brought > 5 ? 2 : 1);
+/** The knot, the dish and the lid. flags: `sprung` he is in the air off a big bounce, `peg` the knot is off, `open` the lid is caught up there for good. */
+function lid(w: World, dt: number) {
+  const D = w.groups.hang,
+    L = w.groups.lid,
+    h = w.hero;
+  if (!D || !L) return;
+  const here = h.shell === 'shore';
+  let under = here ? h.on : null; // what bears him: a piece of himself lying in the dish is the dish
+  for (let k = 0; under?.startsWith('chunk') && k < 6; k++) under = w.chunks.find((l) => `chunk${l.id}` === under)?.on ?? null;
+  const inDish = under === 'hang';
+  if (here) {
+    if (w.events.some((e) => e.type === 'bounce' && e.shell === 'shore' && e.power === 1)) w.flags.sprung = 1;
+    else if (h.on && under !== 'jelly' && !inDish) w.flags.sprung = 0;
+    if (inDish && w.flags.sprung) w.flags.peg = 1;
+  }
+  const at = { shell: 'shore', u: HANG.u, y: HANG.y + D.dy },
+    n = weightAt(w, at, HANG.w),
+    left = weightAt(w, at, HANG.w, false);
+  if (w.flags.peg && (left >= 1 || (inDish && h.size === 1))) w.flags.open = 1;
+  // (the knot still on: it only gives a little, to say that it would)
+  const to = w.flags.open ? 1 : w.flags.peg ? clamp(n, 0, 1) : n > 0 ? 0.12 : 0,
+    dy = damp(D.dy, -DOWN * to, 4.5, dt),
+    up = -dy * (UP / DOWN);
+  D.vy = (dy - D.dy) / dt;
+  D.dy = dy;
+  L.vy = (up - L.dy) / dt;
+  L.dy = up;
+}
+/** Is there still a lid on the cup? */
+export const shut = (w: World) => !!w.groups.lid && !(w.flags.open && w.groups.lid.dy > UP / 2);
+/** The cup is lit and he walks into the hole in the end rock: through it, to where the level began. level/index.ts makes it all new when he is there. */
+function onward(w: World) {
+  const h = w.hero,
+    m = mindOf(w);
+  if (h.shell !== 'shore' || homeOf(w) < 1 || h.act === 'home' || h.mode === 'door' || h.mode === 'lost') return;
+  if (h.u < HOLE.u - 0.4 || Math.abs(h.y - HOLE.y) > 1) return;
+  m.door = { from: { shell: 'shore', ...HOLE }, to: { ...w.level.start }, id: 'again' };
+  setMode(h, 'door');
+  h.vx = h.vy = 0;
+  h.on = null;
+  h.aim = null;
+  w.flags.again = 1;
+  emit(w, 'door', h, { id: 'again' });
+}
 export const level: Stretch = {
   id: 'shore',
   shell,
@@ -63,5 +132,9 @@ export const level: Stretch = {
   start: { u: -3.9, y: 0.1 },
   from,
   sinks: { raft: 0.05 },
-  rules: (w, dt) => settle(w, dt, { shell: 'shore', ...cup }),
+  rules: (w, dt) => {
+    lid(w, dt);
+    settle(w, dt, { shell: 'shore', ...cup, shut: shut(w) });
+    onward(w);
+  },
 };

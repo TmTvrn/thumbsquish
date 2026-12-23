@@ -15,6 +15,7 @@ import * as feet from '../src/journey/places/feet/level';
 import * as cave from '../src/journey/places/cave/level';
 import * as climb from '../src/journey/places/climb/level';
 import * as shore from '../src/journey/places/shore/level';
+import { lidOff } from './shoreplayer';
 
 const L = { canyon, rope, feet, cave, climb, shore };
 type Id = keyof typeof L;
@@ -123,6 +124,7 @@ describe('the end walls of a place', () => {
 });
 
 const intoCup = (w: World, i: Partial<Input> = {}) => {
+  lidOff(w);
   Object.assign(w.hero, { u: 11.75, y: 3.2, vx: 0, vy: 0, on: null, mode: 'air' });
   go(w, 3, i);
 };

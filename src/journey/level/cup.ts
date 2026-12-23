@@ -15,8 +15,12 @@ export function biggestChunk(
     if (l.shell === shell && (l.state === 'stuck' || l.state === 'fly') && (!b || (l.n ?? 1) > (b.n ?? 1))) b = l;
   return b && { x: b.u, y: b.y, r: 0.24 * (b.n ?? 1) ** 0.36, n: b.n ?? 1, on: b.on };
 }
-/** Into the cup from above, all of him that he has with him; what still lies about comes after him (not what is 'taken'). Once he has sunk in, a jump or a fresh push to a side gets him out again: it stays lit. */
-export function settle(w: World, dt: number, cup: { shell: string; u: number; y: number; r: number; rim: number }) {
+/** Into the cup from above (not while it is `shut`), all of him that he has with him; what still lies about comes after him (not what is 'taken'). Once he has sunk in, a jump or a fresh push to a side gets him out again: it stays lit. */
+export function settle(
+  w: World,
+  dt: number,
+  cup: { shell: string; u: number; y: number; r: number; rim: number; shut?: boolean },
+) {
   const h = w.hero,
     m = mindOf(w),
     d = h.u - cup.u,
@@ -53,6 +57,7 @@ export function settle(w: World, dt: number, cup: { shell: string; u: number; y:
     if (Math.abs(d) > cup.r + 0.6) w.flags.out = 0;
     return;
   }
+  if (cup.shut) return;
   if (
     Math.abs(d) < cup.r * 0.6 &&
     h.y < cup.rim + 0.12 &&

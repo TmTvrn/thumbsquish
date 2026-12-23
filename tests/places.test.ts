@@ -8,6 +8,7 @@ import { JOURNEY_PINCHES } from '../src/rules/tuning';
 import * as rope from '../src/journey/places/rope/level';
 import * as feet from '../src/journey/places/feet/level';
 import * as climb from '../src/journey/places/climb/level';
+import { solveShore } from './shoreplayer';
 /** The three stretches that are still grey: they can be done, with all of him, and not without the thing they are about. */
 const L = { rope, feet, climb },
   start = (id: keyof typeof L, size = JOURNEY_PINCHES) => {
@@ -213,7 +214,8 @@ describe('the whole level', () => {
           go(w, 0.05, { call: true });
           go(w, 2.5);
         }
-        walk(id);
+        if (id === 'shore') expect(solveShore(w)).toBe(true);
+        else walk(id);
       }
     }
     console.log(been.join(' > '), 'home', w.t.toFixed(1));

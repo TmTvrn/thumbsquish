@@ -100,6 +100,7 @@ export const LAMPS = {
   foot: L(11.8, 1.2, 1.0, 0.3, 2.3, '#ff8c2c', 0),
   drift: L(4.5, 0.3, -5, 0.7, 1.1, '#ff8c3c', 0, 1),
   belly: L(-3.4, 1.6, -21, 3.4, 1.0, '#ff7a34', 0, 0.5),
+  hole: L(16.9, 1.8, -0.4, 0.8, 6, '#ff8a2c', 0),
 };
 export const NAMES = Object.keys(LAMPS),
   NL = NAMES.length;

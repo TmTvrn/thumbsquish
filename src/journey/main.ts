@@ -173,7 +173,8 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
       place = w.hero.shell;
       keep({ place, stamped: stampedOff(w), settings });
     }
-    if (!ended && homeOf(w) >= 1) {
+    if (homeOf(w) < 1) ended = false;
+    else if (!ended) {
       ended = true;
       keep({ place: null, stamped: 0 }); // the next visit begins in the canyon again
     }

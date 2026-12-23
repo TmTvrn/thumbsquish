@@ -1,4 +1,4 @@
-/** Thick stalks lashed together, afloat; the two posts and the wet rope between them; the ropes of the hanging ledge; the drops on all of it. */
+/** Thick stalks lashed together, afloat; the two posts and the wet rope between them; the drops on all of it. (The hanging ledge's ropes are in gear.ts.) */
 // @ts-nocheck
 import { CatmullRomCurve3, Group, Mesh, Vector3 } from 'three/webgpu';
 import { damp } from '../../../core/math';
@@ -163,25 +163,6 @@ export function raft() {
       const q = c.getPoint((i + 0.2 + 0.6 * d()) / 19);
       wet2.push({ p: [q.x, q.y - 0.072, q.z + 0.02], r: 0.018 + 0.017 * d() });
     }
-  }
-  for (const x of [5.1, 6.5]) {
-    ropes.push(
-      rope(
-        [
-          [x, 3.9, -0.62],
-          [x + 0.015, 6, -0.8],
-          [x + 0.06, 9.5, -1.1],
-          [x + 0.1, 15, -1.5],
-        ],
-        0.066,
-      ),
-    );
-    for (let i = 0; i < 6; i++) wet2.push({ p: [x + 0.05, 4.4 + 4 * d(), -0.62], r: 0.016 + 0.012 * d() });
-  }
-  for (let i = 0; i < 17; i++) {
-    const a = -0.1 - 2.95 * ((i + d()) / 17),
-      y = 4.1 + 0.84 * Math.sin(a);
-    if (y < 3.95) wet2.push({ p: [5.8 + 1.24 * Math.cos(a), y - 0.03, 0.72 - 0.25 * d()], r: 0.02 + 0.024 * d() });
   }
   const tw = wet({ layer: 'rope', tint: '#96795f', by: 'uv', size: 0.55, wet: 0.62, bump: 0.5, warm: 1.2 }),
     wo = wet({

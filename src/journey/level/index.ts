@@ -1,5 +1,6 @@
 /** The places joined into one level: the holes between them, and what sinks under weight. No drawing in here, so it can be tested. */
-import { weightAt } from '../../rules';
+import { createWorld, weightAt } from '../../rules';
+import { mindOf, newMind } from '../../rules/mind';
 import { damp } from '../../core/math';
 import type { Door, Level } from '../../core/level';
 import type { World } from '../../core/world';
@@ -30,6 +31,17 @@ function sink({ shell, sinks }: Stretch, w: World, dt: number) {
   }
 }
 
+/** A new round in the same world: him whole, nothing thrown, every knot, stone and light as at first. The world keeps its own objects, for whoever draws them holds on to them. */
+export function newRound(w: World) {
+  const fresh = createWorld(w.level);
+  Object.assign(w.hero, fresh.hero);
+  w.things.forEach((t, i) => Object.assign(t, fresh.things[i]));
+  for (const k in w.groups) Object.assign(w.groups[k], fresh.groups[k]);
+  for (const k in w.flags) delete w.flags[k];
+  Object.assign(w, { chunks: [], ridges: [], clay: {}, prints: [], friends: [], check: fresh.check, shot: null });
+  newMind(w);
+}
+
 export const journey = (stretches: Stretch[]): Level => ({
   id: 'one',
   name: 'Canyon to Shore',
@@ -44,5 +56,6 @@ export const journey = (stretches: Stretch[]): Level => ({
       sink(s, w, dt);
       s.rules?.(w, dt);
     }
+    if (w.flags.again && !mindOf(w).door) newRound(w); // he has come out at the other end
   },
 });

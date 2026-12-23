@@ -9,6 +9,7 @@ import { JOURNEY_PINCHES } from '../src/rules/tuning';
 import * as canyon from '../src/journey/places/canyon/level';
 import * as cave from '../src/journey/places/cave/level';
 import * as shore from '../src/journey/places/shore/level';
+import { lidOff, solveShore } from './shoreplayer';
 const start = (l: Stretch, u: number): Stretch => ({ ...l, start: { u, y: 0.1 } }),
   places = [start(canyon.level, -4), start(cave.level, -3.6), start(shore.level, -3.9)];
 const clay = (w: World) => w.hero.size + w.chunks.reduce((n, l) => n + (l.n ?? 1), 0);
@@ -47,7 +48,7 @@ describe('he is one big soft body', () => {
     const at: string[] = [];
     unplug(w);
     expect(w.flags.plug).toBe(1);
-    while (homeOf(w) < 1 && t++ < 90 * 120) {
+    while (w.hero.shell !== 'shore' && t++ < 90 * 120) {
       const h = w.hero;
       if (at.at(-1) !== h.shell) at.push(h.shell);
       const wait = cave.isWatched(w); // in the cave: not a move while the big one looks
@@ -57,13 +58,16 @@ describe('he is one big soft body', () => {
       if (stuck > 100) stuck = 0;
       w.events = [];
     }
-    console.log('home after', (t / 120).toFixed(1), at.join(' > '));
+    at.push(w.hero.shell);
+    expect(solveShore(w)).toBe(true);
+    console.log('home after', w.t.toFixed(1), at.join(' > '));
     expect(at).toEqual(['canyon', 'cave', 'shore']);
     expect(homeOf(w)).toBe(1);
     expect(w.flags.brought).toBe(JOURNEY_PINCHES);
   });
   it('gets out of the cup again, and what he left lying about there comes in after him', () => {
     const w = fresh(8, 2);
+    lidOff(w);
     w.chunks.push({ id: 900, shell: 'shore', u: 9.5, y: 0.6, r: 1, vx: 0, vy: 0, state: 'fly', t: 0, on: null, n: 5 });
     Object.assign(w.hero, { u: 11.75, y: 3.2, vx: 0, vy: 0, on: null, mode: 'air' });
     run(w, 4);

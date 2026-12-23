@@ -21,7 +21,7 @@ import { dice, join, boulder, noise, spots, strand } from '../../sculpt';
 import { look, tri, relief } from '../../materials/matter';
 import { LAMPS, NAMES, NOW, at, balls, hump, hyp, lift, lampAt, lampIs, lampPower, rgb, step3 } from './kit';
 import { WAVE } from './water';
-import { cupGlow } from './rock';
+import { cupGlow, holeGlow } from './rock';
 const {
   Fn,
   attribute,
@@ -557,6 +557,9 @@ export function glow() {
         0.55 * S.near +
         (T < 0 ? 0 : 1.6 * Math.exp(-(((T - 0.35) / 0.45) ** 2)) + 0.35) +
         0.05 * Math.sin(f.t * 1.4);
+      // the way on shows itself when the cup has done
+      holeGlow.value = damp(holeGlow.value, T > 1.6 ? 1 : 0, 2.2, dt);
+      lampPower('hole', holeGlow.value * breath(3));
       embers.visible = T > 0 && T < 14;
       rise.value = T;
     },

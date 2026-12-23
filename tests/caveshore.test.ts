@@ -7,6 +7,7 @@ import { homeOf } from '../src/journey/level/cup';
 import * as cave from '../src/journey/places/cave/level';
 import * as shore from '../src/journey/places/shore/level';
 import { groundUnder } from '../src/journey/materials/contact';
+import { solveShore } from './shoreplayer';
 
 /** Holds right (and jumps when he stands still) until `till`, for at most so long; lets go while the cave's big one looks. */
 const right = (w: World, secs: number, till: () => boolean) => {
@@ -29,7 +30,7 @@ describe('the cave and the shore', () => {
       w.hero.size = size;
       right(w, 20, () => w.hero.shell === 'shore');
       expect(w.hero.shell).toBe('shore');
-      right(w, 30, () => homeOf(w) >= 1);
+      expect(solveShore(w)).toBe(true);
       expect(homeOf(w)).toBe(1);
       expect(w.flags.brought).toBe(size);
     });
