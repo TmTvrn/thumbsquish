@@ -393,7 +393,8 @@ export function createStory(
       eyes({ pupil: -0.5, ball: 1.15 });
       if (S.bulk > 0) {
         // there is so much of him that only his eyes can get out: they squeeze out toward us
-        stalks({ len: [1.3, 1.6, 1.3], fz: [-0.55, 0.05, 0.55], fx: 0.45 });
+        // (a sole lies just over him: out to the sides and forward, not up)
+        stalks({ len: [1.4, 0.9, 1.4], fz: [-0.95, 0.05, 0.95], fx: [0.7, 1.2, 0.7] });
         for (const e of G.eye) e.pitch = 0.45;
         S.eyesWide = true;
         eyes({ ball: [1.45, 1.3, 1.5] });
