@@ -1,6 +1,6 @@
 /**
  * Gamepads with the standard layout, looked at once a frame.
- * Stick or d-pad to move, down to press, up to aim. A jumps, X or B throws, Y or a shoulder button calls, a trigger presses.
+ * Stick or d-pad to move, down to press, up to aim. A jumps, X or B throws, Y or a shoulder button calls, a trigger presses, Start pauses.
  */
 const pressed = (b?: GamepadButton) => !!b && (b.pressed || b.value > 0.4);
 export interface PadState {
@@ -46,17 +46,39 @@ export function readPad(gp: Pick<Gamepad, 'axes' | 'buttons'>, was: PadState | n
 export function createPad(used: () => void) {
   const was = new Map<number, PadState>(),
     out: PadState = { x: 0, y: 0, jump: false, squash: false, throw: false, call: false, any: false };
-  let active: Gamepad | null = null;
+  let active: Gamepad | null = null,
+    start = false;
+  const started = new Set<number>();
+  const pads = (): readonly (Gamepad | null)[] => {
+    try {
+      return navigator.getGamepads?.() ?? [];
+    } catch {
+      return [];
+    } // some pages may not ask
+  };
+  /** Start, kept from the moment it goes down until it is asked for. */
+  const watch = () => {
+    for (const gp of pads()) {
+      if (!gp || !gp.connected) continue;
+      if (!pressed(gp.buttons[9])) started.delete(gp.index);
+      else if (!started.has(gp.index)) {
+        started.add(gp.index);
+        start = true;
+        used();
+      }
+    }
+  };
   return {
+    menu(): boolean {
+      watch();
+      const m = start;
+      start = false;
+      return m;
+    },
     read(): PadState {
       Object.assign(out, { x: 0, y: 0, jump: false, squash: false, throw: false, call: false, any: false });
-      let list: readonly (Gamepad | null)[] = [];
-      try {
-        list = navigator.getGamepads?.() ?? [];
-      } catch {
-        return out;
-      } // some pages may not ask
-      for (const gp of list) {
+      watch();
+      for (const gp of pads()) {
         if (!gp || !gp.connected || gp.buttons.length < 4) continue;
         const s = readPad(gp, was.get(gp.index) ?? null);
         was.set(gp.index, s);

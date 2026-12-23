@@ -3,6 +3,9 @@
  *   const input = createInput(window);  step(world, input.read());  input.feel(events) lets a pad or a phone rumble along.
  */
 import { noInput, type Input } from '../core/input';
+import { settings } from '../core/settings';
+import { clamp } from '../core/math';
+import type { Spot } from '../core/level';
 import type { Ev } from '../core/world';
 import { createKeys } from './keys';
 import { createPad } from './pad';
@@ -29,6 +32,7 @@ const RUMBLE: Record<string, [number, number, number]> = {
   bump: [0.35, 0.1, 70],
   toss: [0.4, 0.5, 120],
   stick: [0, 0.2, 35],
+  home: [0.3, 0.45, 320],
 };
 
 export function createInput(target: Window) {
@@ -40,6 +44,7 @@ export function createInput(target: Window) {
     pad = createPad(use('pad')),
     touch: ReturnType<typeof createTouch> = createTouch(target, use('touch'));
   const shake = (a: number, b: number, ms: number) => {
+    if (!settings.rumble) return;
     if (device === 'pad') pad.rumble(a, b, ms);
     else if (device === 'touch' && a >= 0.3)
       try {
@@ -67,11 +72,19 @@ export function createInput(target: Window) {
       return i;
     },
     /** The pause key or button went down since this was last asked. */
-    menu: (): boolean => false,
-    /** What just happened, as a shake in the hand. */
-    feel(events: Ev[]) {
+    menu(): boolean {
+      const k = keys.menu(),
+        p = pad.menu();
+      return k || p;
+    },
+    /** What just happened, as a shake in the hand. him: where he is, for what shakes the ground (without it, that is not felt). */
+    feel(events: Ev[], him?: Spot) {
       for (const e of events) {
-        if (e.type === 'slam' && e.power) shake(0.7 * e.power, 0.4, 130);
+        if (e.type === 'thump') {
+          if (e.id !== 'giant' || e.shell !== him?.shell) continue;
+          const near = clamp(1 - Math.abs(e.u - him.u) / 12, 0, 1);
+          if (near > 0) shake(0.8 * near, 0.5 * near, 150);
+        } else if (e.type === 'slam' && e.power) shake(0.7 * e.power, 0.4, 130);
         else if (e.type === 'land' && (e.power ?? 0) > 0.6) shake(0.4, 0.2, 80);
         else if (RUMBLE[e.type]) shake(...RUMBLE[e.type]);
       }

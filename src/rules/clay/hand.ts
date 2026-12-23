@@ -3,8 +3,8 @@ import { clamp } from '../../core/math';
 import type { Input } from '../../core/input';
 import type { Chunk, World } from '../../core/world';
 import { delta } from '../../core/geometry';
-import { T, rulesOf } from '../tuning';
-import { emit, chunkMind, nameOf, setMode, shellOf, walkR, type Mind } from '../mind';
+import { POT_PINCHES, T, chunkHalf, rulesOf, scaleOf } from '../tuning';
+import { emit, chunkMind, mindOf, nameOf, setMode, shellOf, walkR, type Mind } from '../mind';
 import { goHome } from './chunks';
 import { throwChunk } from './throw';
 
@@ -50,7 +50,7 @@ export function handleClay(w: World, m: Mind, i: Input, isFree: boolean, dt: num
   }
   if (i.call && !m.prev.call) {
     if (!windsUp || w.chunks.some(isOut)) whistle(w, m);
-    else if (!w.chunks.length) emit(w, 'empty', h, { id: 'call' });
+    else if (!w.chunks.some((l) => l.state === 'home')) emit(w, 'empty', h, { id: 'call' });
   }
   if (h.mode === 'call' && (h.modeT > 0.4 || !h.on)) setMode(h, h.on ? 'ground' : 'air');
   if (i.squash && h.squash > 0.9 && h.on && !m.swimming) takeIn(w, m);
@@ -84,6 +84,53 @@ export function whistle(w: World, m: Mind) {
   for (const l of w.chunks) if (isOut(l)) goHome(m, l, 0.06 * n++);
   emit(w, 'call', h, { n });
   if (h.on && h.mode !== 'pull') setMode(h, 'call');
+}
+
+/** So long a stamped chunk lies before he can have it again. */
+const STAMPED = 0.5;
+
+/** Takes n pinches off him, never below five, and leaves them as one 'taken' chunk at his feet: calling does not bring it. Returns how many went. */
+export function stampOff(w: World, n: number): number {
+  const h = w.hero,
+    k = Math.min(n, h.size - POT_PINCHES);
+  if (k <= 0) return 0;
+  h.size -= k;
+  // (`t`: when it was stamped)
+  const l: Chunk = {
+    id: mindOf(w).nextId++,
+    shell: h.shell,
+    u: h.u,
+    y: h.y,
+    r: h.r,
+    vx: 0,
+    vy: 0,
+    state: 'taken',
+    t: w.t,
+    on: h.on,
+    n: k,
+  };
+  w.chunks.push(l);
+  return k;
+}
+
+/** A 'taken' chunk he touches is his again. */
+export function pickUp(w: World) {
+  const h = w.hero;
+  if (h.mode === 'held' || h.mode === 'lost' || h.mode === 'door') return;
+  const s = shellOf(w, h.shell),
+    reach = T.half * scaleOf(h.size),
+    l = w.chunks.find(
+      (l) =>
+        l.state === 'taken' &&
+        l.shell === h.shell &&
+        w.t - l.t >= STAMPED &&
+        Math.abs(delta(s, h.u, l.u)) * walkR(s, h.y) < reach + chunkHalf(l.n) * 0.6 &&
+        Math.abs(h.y - l.y) < 0.4,
+    );
+  if (!l) return;
+  h.size = Math.min(h.max, h.size + (l.n ?? 1));
+  w.chunks = w.chunks.filter((c) => c !== l);
+  emit(w, 'absorb', h, { n: h.size, id: String(l.id) });
 }
 
 /** A fresh press on top of a chunk takes it back in. */

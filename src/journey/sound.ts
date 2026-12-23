@@ -4,6 +4,7 @@
  */
 import { bulkOf } from '../rules/tuning';
 import { clamp, damp } from '../core/math';
+import { settings } from '../core/settings';
 import type { Frame } from '../core/frame';
 import type { World } from '../core/world';
 import { EVENTS } from '../audio/events';
@@ -13,18 +14,33 @@ import air from './music/air.mp3?url';
 
 /** 38 bars of four at 92 a minute: after so long the next round begins, over the end of the last. */
 const ROUND = (38 * 4 * 60) / 92;
+/** At home: a chime for every few pinches he brought, the last two only for all of him. When the first rings, and from one to the next. */
+const CHIMES = [67, 74, 79, 83, 86],
+  FIRST_CHIME = 0.9,
+  APART = 0.45;
+/** A browser may say no to a context; asking again later is all there is to do. */
+const quiet = (p: Promise<void>) => void p.catch(() => {});
 export function createSound() {
   const kiln = new Kiln();
   let ctx: AudioContext | null = null,
     band: Band | null = null,
     tune: AudioBuffer | null = null,
     out: GainNode,
+    /** The tune steps back here, for the chimes. */
+    lead: GainNode,
     far: BiquadFilterNode,
     next = 0,
     stride = 0,
     seen = '',
     roll = 0,
-    home = false;
+    paused = false,
+    rest: ReturnType<typeof setTimeout> | undefined,
+    master = -1,
+    homeAt = 0,
+    nextChime = 0,
+    /** Chimes rung so far; -1 when there is no phrase going. */
+    rung = -1,
+    away = false;
   const file: Promise<ArrayBuffer | null> = air.startsWith('data:')
     ? Promise.resolve().then(
         () => Uint8Array.from(atob(air.slice(air.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer as ArrayBuffer,
@@ -32,38 +48,70 @@ export function createSound() {
     : fetch(air)
         .then((r) => r.arrayBuffer())
         .catch(() => null);
+  /** How loud it all is now, by what the player has chosen. */
+  const level = () => (paused || settings.muted ? 0 : 0.9 * clamp(settings.volume, 0, 1));
+  /** Slides there, so that nothing clicks. */
+  function follow() {
+    const v = level();
+    if (!band || !ctx || v === master) return;
+    band.out.gain.setTargetAtTime((master = v), ctx.currentTime, 0.04);
+  }
+  function wake() {
+    if (ctx && !paused && !document.hidden && ctx.state !== 'closed') quiet(ctx.resume());
+  }
+  function sleep() {
+    if (ctx && ctx.state !== 'closed') quiet(ctx.suspend());
+  }
+  function start() {
+    const c = new AudioContext({ latencyHint: 'interactive' }),
+      b = new Band(c, kiln);
+    b.scene = 'hush';
+    b.bloom(1, 0.01);
+    b.out.gain.value = master = level();
+    out = c.createGain();
+    out.gain.value = 0;
+    lead = c.createGain();
+    far = c.createBiquadFilter();
+    far.type = 'lowpass';
+    far.frequency.value = 14000;
+    far.connect(out).connect(lead).connect(b.music); // with the music, so that it steps back when something else must be heard
+    ctx = c;
+    band = b;
+    void file
+      .then((f) => f && c.decodeAudioData(f))
+      .then((d) => {
+        tune = d ?? null;
+      })
+      .catch(() => {}); // no tune, but the noises still
+    document.addEventListener('visibilitychange', () => (document.hidden ? sleep() : wake()));
+  }
   return {
-    /** The game stands still (pause screen): the sound goes quiet, and comes back. */
-    pause(_on: boolean) {},
+    /** The game stands still (pause screen): everything fades out and rests, and comes back where it was. */
+    pause(on: boolean) {
+      if (on === paused) return;
+      paused = on;
+      clearTimeout(rest);
+      follow();
+      if (on) rest = setTimeout(sleep, 250);
+      else wake();
+    },
+    /** Call on every touch, key and button: whatever the browser refused before, it may allow now. */
     unlock() {
-      if (ctx) {
-        if (ctx.state === 'suspended' && !document.hidden) void ctx.resume();
-        return;
+      if (!ctx) {
+        try {
+          start();
+        } catch {
+          return;
+        }
+        if (paused) sleep();
       }
-      ctx = new AudioContext({ latencyHint: 'interactive' });
-      band = new Band(ctx, kiln);
-      band.scene = 'hush';
-      band.bloom(1, 0.01);
-      out = ctx.createGain();
-      out.gain.value = 0;
-      far = ctx.createBiquadFilter();
-      far.type = 'lowpass';
-      far.frequency.value = 14000;
-      far.connect(out).connect(band.out);
-      void file
-        .then((f) => f && ctx!.decodeAudioData(f))
-        .then((b) => {
-          tune = b ?? null;
-        });
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) void ctx!.suspend();
-        else void ctx!.resume();
-      });
+      wake();
     },
     update(w: World, f: Frame) {
       kiln.fire(band ? 6 : 4);
       const b = band;
-      if (!b || !ctx) return;
+      if (!b || !ctx || paused) return;
+      follow();
       const h = w.hero,
         t = ctx.currentTime,
         rate = 1.32 - 0.075 * Math.min(5, h.size) - 0.035 * Math.max(0, h.size - 5);
@@ -80,7 +128,11 @@ export function createSound() {
         const cave = seen === 'cave';
         b.scene = cave ? 'deep' : 'hush';
         b.place(cave, 0.8);
-        out.gain.setTargetAtTime(cave ? 0 : seen === 'shore' ? 0.5 : 0.62, t, cave ? 0.5 : 1.4);
+        out.gain.setTargetAtTime(
+          cave ? 0 : seen === 'shore' ? 1 : 1.24,
+          /* the music's own level is half */ t,
+          cave ? 0.5 : 1.4,
+        );
         far.frequency.setTargetAtTime(seen === 'shore' ? 5200 : 14000, t, 0.8);
       }
       for (const e of f.events) {
@@ -92,23 +144,37 @@ export function createSound() {
         if (e.type === 'home') {
           b.play('stick', { gain: 0.9, rate: 0.7 });
           b.play('low', { gain: 0.7, k: 0 });
-          [67, 74, 79].forEach((n, i) => {
-            b.note('chime', n + 12, t + 0.9 + i * 0.55, 0.4);
-            b.note('rim', n, t + 0.9 + i * 0.55, 0.2, 4);
-          });
-          b.play('yay', { gain: 0.5, at: t + 2.4 });
-          home = true;
-        } // one for each stalk
-        else if (e.id === 'giant') {
-          b.play('slam', { ...o, gain: 0.55 * (e.power ?? 1), rate: 0.5 });
-          b.play('land', { ...o, gain: 0.7 * (e.power ?? 1), rate: 0.45 });
+          lead.gain.setTargetAtTime(0.2, t, 0.25);
+          away = true;
+          homeAt = t;
+          nextChime = t + FIRST_CHIME;
+          rung = 0;
+        } else if (e.id === 'giant' || e.id === 'giant-warn') {
+          if (e.shell !== h.shell) continue; // they march all the time: only the ones where he is
+          const near = 1 / (1 + (Math.hypot(e.u - h.u, e.y - h.y) / 12) ** 2), // far bigger than him: it carries further
+            big: Say = { pan: o.pan, tag: 'giant' }; // never instead of his own landing
+          if (e.id === 'giant') {
+            b.play('slam', { ...big, gain: 0.55 * (e.power ?? 1) * near, rate: 0.5 });
+            b.play('land', { ...big, gain: 0.7 * (e.power ?? 1) * near, rate: 0.45 });
+          } else {
+            // a foot is about to fall: old leather and clay under a great weight
+            b.play('creak', { ...big, gain: 1.1 * near, rate: 0.5, k: 0 });
+            b.play('creak', { ...big, gain: 0.85 * near, rate: 0.68, k: 1, at: t + 0.4 });
+            b.play('squash', { ...big, gain: 0.4 * near, rate: 0.38 });
+          }
         } else if (e.type === 'slosh') {
           const p = e.power ?? 0.5;
           b.play('squash', { ...o, gain: 0.5 * p, rate: 0.5 });
           b.play('low', { ...o, gain: 0.26 * p, rate: 0.8 });
           b.play('rattle', { ...o, gain: 0.16 * p, rate: 0.55 });
         } // a heavy skin full of clay going over itself
-        else if (e.type === 'empty')
+        else if (e.type === 'pull') {
+          b.play('squash', { ...o, gain: 0.45, rate: 0.65 }); // wet wall giving way under him
+          b.play('creak', { ...o, gain: 0.2, rate: 1.4 });
+        } else if (e.type === 'doorOut') {
+          b.play('pop', { ...o, gain: 0.4, rate: 0.8, k: 0 });
+          b.play('hole', { ...o, gain: 0.35, rate: 1.35 });
+        } else if (e.type === 'empty')
           b.play('oof', { ...o, gain: 0.6, at: e.id === 'call' ? undefined : t + 0.22 }); // no whistle, no clay: the air goes out of him
         else if (e.type === 'wind') b.play('effort', { ...o, gain: 0.3, rate: rate * 1.1 });
         else if (e.type === 'wound') {
@@ -125,14 +191,31 @@ export function createSound() {
             b.play('fling', { ...o, gain: 0.5, rate: 1.1 });
             b.play('wow', { ...o, gain: 0.3, at: t + 0.1 });
           }
-        } else if (e.type === 'land' && bulkOf(h.size) > 0.3 && e.id !== 'giant' && Math.abs(e.u - h.u) < 0.1) {
+        } else if (e.type === 'land' && bulkOf(h.size) > 0.3 && Math.abs(e.u - h.u) < 0.1) {
           b.play('squash', { ...o, gain: 0.35 + 0.4 * (e.power ?? 0), rate: 0.55 });
           b.play('low', { ...o, gain: 0.35 * (e.power ?? 0.5), rate: 0.9 });
         } else EVENTS[e.type]?.(e, b, o, w);
       }
+      if (rung >= 0) {
+        const all = Math.max(w.flags.brought ?? 0, h.size), // grows while he sinks
+          full = all >= h.max,
+          count = full ? CHIMES.length : clamp(Math.floor(all / 3), 1, CHIMES.length - 1);
+        if (rung < count && t >= nextChime) {
+          const n = CHIMES[rung++];
+          b.note('chime', n + 12, t, 0.4);
+          b.note('rim', n, t, 0.2, 4);
+          nextChime = t + APART;
+        } else if (t >= Math.max(nextChime, homeAt + FIRST_CHIME + CHIMES.length * APART)) {
+          if (full) b.play('yay', { gain: 0.5 });
+          rung = -1;
+        }
+      } else if (away && h.act !== 'home') {
+        away = false;
+        lead.gain.setTargetAtTime(1, t, 1.6); // he is out again: the tune comes back, gently
+      }
       {
         const k = bulkOf(h.size),
-          on = h.on && h.mode === 'ground' && !home;
+          on = h.on && h.mode === 'ground';
         roll = damp(roll, on ? k * clamp(Math.abs(h.vx) / 3, 0, 1) : 0, 9, f.dt);
         b.hum('rub', 0.16 * roll, 0.42 + 0.25 * roll);
       } // a heavy skin full of clay going over itself

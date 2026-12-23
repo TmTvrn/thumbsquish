@@ -63,7 +63,7 @@ export function comeBack(w: World, m: Mind) {
     y: c.y + 0.05,
     vx: 0,
     vy: 0,
-    size: Math.max(1, h.max - w.chunks.filter((l) => l.state === 'taken').length),
+    size: Math.max(1, h.max - w.chunks.reduce((n, l) => n + (l.state === 'taken' ? (l.n ?? 1) : 0), 0)),
     on: null,
     onClay: null,
     squash: 0,

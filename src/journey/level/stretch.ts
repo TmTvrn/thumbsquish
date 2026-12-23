@@ -36,6 +36,7 @@ export const ledge = (id: string, path: [number, number][], more: Partial<Ledge>
   clay: 'firm',
   ...more,
 });
+/** A block. The ones called left, right and up (the cave's upper end) close off a place: they cannot be climbed. */
 export const wall = (id: string, u0: number, u1: number, y0: number, y1: number): Block => ({
   id,
   u0,
@@ -44,6 +45,7 @@ export const wall = (id: string, u0: number, u1: number, y0: number, y1: number)
   y1,
   depth: 2,
   clay: 'firm',
+  end: id === 'left' || id === 'right' || id === 'up',
 });
 /** A stamp he comes back to. */
 export const check = (shell: string, u: number, y = 0): ThingDef => ({
