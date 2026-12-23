@@ -40,19 +40,21 @@ function createMeter(stage: JourneyStage) {
   };
 }
 const HOW: Record<Device, string> = {
-  keys: 'Arrows: walk. X: jump. Down: press flat. C: throw clay. Z: call it back.',
-  pad: 'Stick: walk. A: jump. Down: press flat. X: throw clay. Y: call it back.',
-  touch: 'Left thumb: walk, pull down to press flat. Right thumb: jump. Small lumps: throw clay, call it back.',
+  keys: 'Arrows: walk. X: jump. Down: press flat. C: throw clay, hold it to throw far. Z: call it back.',
+  pad: 'Stick: walk. A: jump. Down: press flat. X: throw clay, hold it to throw far. Y: call it back.',
+  touch:
+    'Left thumb: walk, pull down to press flat. Right thumb: jump. Small lumps: throw clay (hold: far), call it back.',
 };
-/** The first words over the picture, until he has both walked and jumped. */
+/** The first words over the picture, until he has walked, jumped and thrown: the way out of the canyon needs all three. */
 function firstWords(input: ReturnType<typeof createInput>): Watcher {
   const how = $('how')!;
   let shown: Device | null = null,
     walked = false,
-    jumped = false;
+    jumped = false,
+    thrown = false;
   how.hidden = false;
   return (w, f) => {
-    if (walked && jumped) return;
+    if (walked && jumped && thrown) return;
     if (shown !== input.last) {
       shown = input.last;
       how.textContent = HOW[shown];
@@ -60,7 +62,8 @@ function firstWords(input: ReturnType<typeof createInput>): Watcher {
     }
     walked ||= w.hero.mode === 'ground' && Math.abs(w.hero.vx) > 0.5;
     jumped ||= f.events.some((e) => e.type === 'jump' || e.type === 'spring');
-    if (walked && jumped) how.style.opacity = '0';
+    thrown ||= f.events.some((e) => e.type === 'throw');
+    if (walked && jumped && thrown) how.style.opacity = '0';
   };
 }
 

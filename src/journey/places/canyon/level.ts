@@ -46,7 +46,7 @@ export const shell: Shell = land('canyon', {
   blocks: [
     wall('left', -16, -13.6, -2, 14),
     wall('right', 14.4, 17, -2, 14),
-    { ...wall('plug', 9.85, 14.4, 0.5, 14), group: 'plug' }, // the stone before the hollow
+    { ...wall('plug', 9.85, 14.4, 0.5, 14), group: 'plug', end: true }, // the stone before the hollow
   ],
 });
 /** The first bouncy thing: under the first hanging ledge, its top low enough to walk up on. A plain bounce does not reach the ledge; with jump held it does. */

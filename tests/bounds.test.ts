@@ -34,6 +34,12 @@ const at = (id: Id, u: number, y: number, size = JOURNEY_PINCHES) => {
   const l: Stretch = { ...L[id].level, start: { u, y } },
     w = createWorld(journey([l]));
   w.hero.size = size;
+  if (id === 'canyon') {
+    // the stone before the hollow is up already: he is set down behind it
+    w.flags.plug = 1;
+    w.groups.dish.dy = -canyon.DOWN;
+    w.groups.plug.dy = canyon.UP;
+  }
   go(w, 0.6);
   return w;
 };
