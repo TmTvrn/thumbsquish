@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createWorld, step } from '../src/rules';
 import { noInput } from '../src/core/input';
 import { journey } from '../src/journey/level';
+import { comeBack } from '../src/rules/hero/trouble';
+import { mindOf } from '../src/rules/mind';
 import { KEY, pinchesOf, readSave, resume, writeSave, type Store } from '../src/journey/save';
 import * as canyon from '../src/journey/places/canyon/level';
 import * as cave from '../src/journey/places/cave/level';
@@ -54,7 +56,21 @@ describe('going on where he was', () => {
     expect(w.hero.u).toBeCloseTo(cave.level.from!.u, 1);
     expect(w.check.shell).toBe('cave');
     expect(w.hero.size).toBe(9);
-    expect(pinchesOf(w)).toBe(9); // what was left behind stays left behind
+    expect(pinchesOf(w)).toBe(9);
+    comeBack(w, mindOf(w)); // a respawn does not give the missing ones back
+    expect(w.hero.size).toBe(9);
+  });
+  it('counts what is still on its way home, not what lies about or was stamped off', () => {
+    const w = createWorld(journey(places)),
+      chunk = { shell: 'canyon', u: 0, y: 0, r: 0.2, vx: 0, vy: 0, t: 0, on: null };
+    w.hero.size = 6;
+    w.chunks.push(
+      { ...chunk, id: 1, state: 'home', n: 3 },
+      { ...chunk, id: 2, state: 'home' },
+      { ...chunk, id: 3, state: 'stuck', n: 2 },
+      { ...chunk, id: 4, state: 'taken' },
+    );
+    expect(pinchesOf(w)).toBe(10);
   });
   it('leaves him in the canyon when there is nothing to go on from', () => {
     const w = createWorld(journey(places));

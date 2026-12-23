@@ -33,6 +33,11 @@
   @media (min-width: 640px) {
     .panel.wide { max-width: 44rem; display: grid; grid-template-columns: 1fr 1.25fr; gap: 0 22px; align-items: start; }
   }
+  @media (max-height: 430px) {
+    .panel { padding: 8px 16px; }
+    .panel h1 { margin-bottom: 4px; font-size: 18px; }
+    .panel .col { gap: 4px; margin-bottom: 2px; }
+  }
   #wait { position: fixed; inset: 0; display: grid; place-items: center; color: #d9a26a; font: 16px system-ui, sans-serif; pointer-events: none; }
 </style>
 </head>

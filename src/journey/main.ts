@@ -144,9 +144,13 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     requestAnimationFrame(loop);
     const dt = Math.max(0, Math.min(0.1, (now - then) / 1000)); // the first time stamp can be older than ours
     then = now;
-    if (lost) return menu.pad(input.read());
+    if (lost) {
+      input.menu();
+      return menu.pad(input.read());
+    }
     if (menu.kind) {
       const i = input.read();
+      if (input.last === 'pad' && i.jump) sound.unlock();
       if (input.menu() && menu.kind === 'pause') goOn();
       else menu.pad(i);
       // building draws other places on this canvas, so ours has to be painted over them again
@@ -203,7 +207,7 @@ async function boot() {
       loadStack(options.textures ?? (still ? 1024 : undefined)),
     ]),
     input = createInput(window),
-    watchers: Watcher[] = [(_, f) => input.feel(f.events)],
+    watchers: Watcher[] = [(w, f) => input.feel(f.events, w.hero)],
     sound = still ? null : soundFor(window);
   if (sound) watchers.push((w, f) => sound.update(w, f));
   fitToWindow(stage);
