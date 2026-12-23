@@ -1,21 +1,13 @@
 // Films each piece of the game for the gallery page: a short silent loop and a still for every entry in tools/gallery.list.mjs.
 //   node tools/gallery.mjs <folder> [--only id,id] [--jobs 2] [--sheet shots/sheet.png]     clips that are already there are kept, unless named in --only
 // A clip: { id, level?, at: [thing id | {shell,u,y}, dx, dy], size?, face?, cam: ['me'|thing id|{shell,u,y}, dx, dy, view], still?: true (camera does not go with him), js?, pre?, do, bot?: [from, to] }
-import { createServer } from 'vite';
-import { chromium } from 'playwright';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CLIPS } from './gallery.list.mjs';
-const argv = process.argv.slice(2),
-  opt = {};
-for (let i = 0; i < argv.length;)
-  if (argv[i].startsWith('--')) {
-    opt[argv[i].slice(2)] = argv[i + 1];
-    argv.splice(i, 2);
-  } else i++;
-const [dir = 'shots/gallery'] = argv,
+import { browse, keys, options, ready, serve } from './shared.mjs';
+const [[dir = 'shots/gallery'], opt] = options(),
   S = 480,
   jobs = Number(opt.jobs ?? 2),
   FPS = 24;
@@ -47,7 +39,7 @@ if (opt.worker === undefined) {
   );
   if (opt.sheet) {
     const have = todo.filter((c) => existsSync(join(dir, `${c.id}.mp4`))),
-      b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }),
+      b = await browse(),
       p = await b.newPage({ viewport: { width: 1500, height: 400 } }),
       fs = await import('node:fs'),
       pic = (f) => `data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}`;
@@ -73,30 +65,15 @@ if (opt.worker === undefined) {
   }
   process.exit(0);
 }
-const s = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
-await s.listen();
-const port = s.httpServer.address().port;
-const b = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium',
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
-const KEY = {
-  r: { x: 1 },
-  l: { x: -1 },
-  u: { y: 1 },
-  s: { squash: true },
-  j: { jump: true },
-  t: { throw: true },
-  c: { call: true },
-  w: {},
-};
+const s = await serve(),
+  b = await browse();
 const steps = (t = '') =>
   t
     .split(/\s+/)
     .filter(Boolean)
     .map((a) => {
-      const m = a.match(/^([a-z+]+)([\d.]+)$/);
-      return [Object.assign({}, ...m[1].split('+').map((k) => KEY[k])), Math.max(1, Math.round(+m[2] * FPS))];
+      const [held, sec] = keys(a);
+      return [held, Math.max(1, Math.round(sec * FPS))];
     });
 let bot = null,
   gym = null; // the bot's game goes on from clip to clip, so those are filmed in order, by one worker
@@ -114,10 +91,8 @@ for (const c of mine) {
   if (!p) {
     p = await b.newPage({ viewport: { width: S, height: S } });
     p.on('pageerror', (e) => console.log(c.id, 'ERR', String(e.stack).slice(0, 300)));
-    await p.goto(
-      `http://127.0.0.1:${port}/?still&dpr=1&${c.bot ? 'bot&greet&wait=0' : `level=${c.level ?? 'pot'}&go&wait=0.5`}`,
-    );
-    await p.waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 120000 });
+    await p.goto(`${s.url}/?still&dpr=1&${c.bot ? 'bot&greet&wait=0' : `level=${c.level ?? 'pot'}&go&wait=0.5`}`);
+    await ready(p, 120000);
     if (c.bot) bot = p;
     if (c.level) gym = p;
   }
@@ -141,7 +116,7 @@ for (const c of mine) {
     w.hero.act = null;
     w.shot = null;
     w.lumps.length = 0;
-    g.taleOf = (await import('/src/level/tale.ts')).taleOf;
+    g.taleOf = (await import('/src/pot/level/tale.ts')).taleOf;
     if (c.level === 'cast') w.things.find((t) => t.def.id === 'fin').y = c.id === 'finial' ? 5 : -60;
     if (c.at) {
       const q = spot(c.at[0]);

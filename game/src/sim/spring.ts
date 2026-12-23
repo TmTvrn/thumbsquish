@@ -34,8 +34,8 @@ export function springOn(w: World, m: Mind, id: string, y: number, low: number, 
   emit(w, 'dip', { shell: h.shell, u: h.u, y }, { id, power: clamp(-h.vy / T.maxFall, 0.3, 1) });
   h.y = y;
   h.vy = 0;
-  m.jumping = m.bounce = false;
-  m.late = null;
+  m.jumping = m.fullRise = false;
+  m.lateJump = null;
   setMode(h, 'flat');
 }
 /** While he is down in it: sinks, waits an instant at the bottom, and off. */
@@ -57,7 +57,7 @@ export function springing(w: World, m: Mind, i: Input, dt: number) {
   h.vx = x * 0.9;
   h.vy = 0;
   h.on = null;
-  m.peak = h.y;
+  m.highest = h.y;
   if (q.t < T1) return;
   const g = gravityFor(jumpOf(h.size)),
     high = held ? q.high * (q.slam ? 1.12 : 1) : q.slam ? (q.low + q.high) / 2 : q.low,
@@ -65,14 +65,14 @@ export function springing(w: World, m: Mind, i: Input, dt: number) {
   h.vy = launch(g, high + up);
   h.vx = x ? x * Math.max(Math.abs(q.vx), 3.6) : q.vx * 0.5;
   m.spring = null;
-  m.bounce = true;
+  m.fullRise = true;
   m.jumping = held;
-  m.buffer = m.coyote = 0;
-  m.kept = 9;
-  m.fromY = m.peak = h.y;
-  m.rose = true;
-  m.helped = false;
-  m.late = held ? null : { t: S.late, v: launch(g, q.high * 0.92) };
+  m.jumpBuffer = m.coyote = 0;
+  m.jumpAge = 9;
+  m.jumpedFrom = m.highest = h.y;
+  m.wentUp = true;
+  m.lipHelped = false;
+  m.lateJump = held ? null : { t: S.late, v: launch(g, q.high * 0.92) };
   h.squash = 0.35;
   setMode(h, 'air');
   for (const t of w.things)
@@ -84,17 +84,17 @@ export function springing(w: World, m: Mind, i: Input, dt: number) {
 }
 /** Pressed a hair too late: it still counts. */
 export function lateSpring(w: World, m: Mind, i: Input, dt: number) {
-  if (!m.late) return;
-  m.late.t -= dt;
-  if (m.late.t <= 0 || w.hero.on || w.hero.vy <= 0) {
-    m.late = null;
+  if (!m.lateJump) return;
+  m.lateJump.t -= dt;
+  if (m.lateJump.t <= 0 || w.hero.on || w.hero.vy <= 0) {
+    m.lateJump = null;
     return;
   }
   if (i.jump && !m.prev.jump) {
-    w.hero.vy = m.late.v;
-    m.jumping = m.bounce = true;
-    m.buffer = 0;
-    m.late = null;
+    w.hero.vy = m.lateJump.v;
+    m.jumping = m.fullRise = true;
+    m.jumpBuffer = 0;
+    m.lateJump = null;
     emit(w, 'bounce', w.hero, { id: 'late', power: 1 });
   }
 }

@@ -1,6 +1,7 @@
 /** src/world/journey.ts: the places joined into one level: the holes between them, what sinks under weight, the cup. No drawing in here, so it can be tested. (Director's.) */
 import { weightAt } from '../sim';
 import { damp, type Door, type Level, type Shell, type ThingDef, type World, type Zone } from '../types';
+import { JOURNEY_RULES } from '../sim/tune';
 import { settle } from './home';
 import { hollow } from './canyon/level';
 import * as cave from './cave/level';
@@ -50,7 +51,7 @@ export function journey(areas: Stretch[]): Level {
           : [];
       }),
     ],
-    own: true,
+    rules: JOURNEY_RULES,
     script(w: World, dt: number) {
       for (const g in SINK) {
         const G = w.groups[g];

@@ -17,7 +17,6 @@ export function dice(seed: number) {
   };
 }
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-export const db = (x: number) => 10 ** (x / 20);
 const cl = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 /** Piecewise straight line through [time, value] points. */
 export const line =

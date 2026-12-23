@@ -1,18 +1,13 @@
 // Play it by hand, slowly: the game waits between commands. Keeps one page open.
 //   node tools/hand.mjs open 4801 [--size 960x540] [--file dist/thumbsquish.html] [--query "u=0"]     (leave running in the background)
 //   node tools/hand.mjs 4801 "r1 r+j0.35 r0.3 w0.5"        does that and prints where the picture is: small frames of what happened, then how it looks now
-//   r l u(up) s(down) j(jump) t(throw) c(whistle) w(wait), joined with +, then seconds
+//   r l u(up) d(down) s(squash) j(jump) t(throw) c(whistle) w(wait), joined with +, then seconds
 //   node tools/hand.mjs 4801 quit
 import http from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-const argv = process.argv.slice(2),
-  opt = {};
-for (let i = 0; i < argv.length;)
-  if (argv[i].startsWith('--')) {
-    opt[argv[i].slice(2)] = argv[i + 1];
-    argv.splice(i, 2);
-  } else i++;
+import { browse, keys, options, ready, sizeOf } from './shared.mjs';
+const [argv, opt] = options();
 if (argv[0] !== 'open') {
   const r = await new Promise((ok, no) => {
     const q = http.request({ port: Number(argv[0]), method: 'POST' }, (s) => {
@@ -26,9 +21,8 @@ if (argv[0] !== 'open') {
   console.log(r);
   process.exit(0);
 }
-const { chromium } = await import('playwright'),
-  port = Number(argv[1]),
-  [W, H] = (opt.size ?? '960x540').split('x').map(Number),
+const port = Number(argv[1]),
+  [W, H] = sizeOf(opt.size ?? '960x540'),
   html = readFileSync(opt.file ?? 'dist/thumbsquish.html'),
   dir = resolve(opt.out ?? `shots/hand-${port}`);
 mkdirSync(dir, { recursive: true });
@@ -37,27 +31,18 @@ const page = http.createServer((_q, r) => {
   r.end(html);
 });
 await new Promise((r) => page.listen(0, '127.0.0.1', r));
-const b = await chromium.launch({
-    executablePath: '/opt/pw-browsers/chromium',
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-  }),
+const b = await browse(),
   p = await b.newPage({ viewport: { width: W, height: H } }),
   q = await b.newPage({ viewport: { width: 1200, height: 400 } }),
   log = [];
 p.on('pageerror', (e) => log.push(String(e.stack).slice(0, 400)));
 await p.goto(`http://127.0.0.1:${page.address().port}/?still&wait=0&dpr=1&${opt.query ?? ''}`);
-await p.waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 120000 });
+const err = await ready(p, 120000);
+if (err) {
+  console.log(err);
+  process.exit(1);
+}
 await p.evaluate(() => window.__g.draw(0, true));
-const KEY = {
-  r: { x: 1 },
-  l: { x: -1 },
-  u: { y: 1 },
-  s: { squash: true, y: -1 },
-  j: { jump: true },
-  t: { throw: true },
-  c: { call: true },
-  w: {},
-};
 let turn = 0,
   clock = 0,
   busy = Promise.resolve();
@@ -66,9 +51,9 @@ async function act(cmd) {
       .split(/\s+/)
       .filter(Boolean)
       .map((a) => {
-        const m = a.match(/^([rlusjtcw+]+)([\d.]+)$/);
-        if (!m) throw new Error(`cannot read "${a}"`);
-        return [Object.assign({}, ...m[1].split('+').map((k) => KEY[k] ?? {})), Math.min(20, Number(m[2])), a];
+        const step = keys(a);
+        if (!step) throw new Error(`cannot read "${a}"`);
+        return [step[0], Math.min(20, step[1]), a];
       }),
     total = steps.reduce((s, x) => s + x[1], 0),
     want = Math.min(8, Math.max(1, Math.ceil(total / 0.45))),
@@ -77,11 +62,11 @@ async function act(cmd) {
     next = total / want;
   const snap = async (label) =>
     pics.push([(await p.screenshot({ type: 'jpeg', quality: 86 })).toString('base64'), label]);
-  for (const [keys, sec, name] of steps) {
+  for (const [held, sec, name] of steps) {
     let left = sec;
     while (left > 1e-6) {
       const d = Math.min(left, Math.max(0.02, next - done));
-      await p.evaluate(([s, k]) => window.__g.run(s, k), [d, keys]);
+      await p.evaluate(([s, k]) => window.__g.run(s, k), [d, held]);
       left -= d;
       done += d;
       clock += d;

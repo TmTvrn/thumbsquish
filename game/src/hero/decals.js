@@ -1,5 +1,5 @@
 /** Where fingers pressed him: [near this point of the rest pose, facing, half width, half height, turn, cell]. The last ones are small, and get reworked between poses. */
-import { ARMS, EYES, TAIL, TEETH, add, mul, I, VF, VR, unit, DEG } from './rigdef.js';
+import { ARMS, EYES, TAIL, TEETH, add, mul, VF, unit, DEG } from './rigdef.js';
 const pol = (az, y, r = 1.7) => [Math.sin(az * DEG) * r, y, Math.cos(az * DEG) * r],
   out = (az, up = 0.1) => unit([Math.sin(az * DEG), up, Math.cos(az * DEG)]);
 const onCup = (i, a, tilt) => {

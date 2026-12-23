@@ -1,5 +1,5 @@
 // The acting test's own performance, kept as a library: arms, mouths and eighteen seconds of worrying, keyed by hand. The game plays pieces of it
-// when he is left alone (see actor.ts, which also runs the springs that used to be here).
+// when he is left alone (see actor/film.ts).
 import { base, hand, MOUTH } from './pose.js';
 import { qAxis, qMul, qNorm } from './rig.js';
 import { COUNT, flat, fill } from './numbers.js';

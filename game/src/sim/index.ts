@@ -1,28 +1,35 @@
 /**
  * src/sim/index.ts: the rules. No DOM, no Math.random, fixed steps: the same level and the same inputs replay the same.
  *   createWorld(level) -> World;  step(world, input) moves it on by DT;  world.events fills up for whoever is watching.
- * tune: the numbers.  mind: what is remembered.  space: what is where.  hero: moving.  clay: lumps.  pull: ridges.  things: gadgets.
+ * tune: the numbers.  mind: what is remembered.  space: what is where.
+ * hero: one step of moving him, with press, walk, air, pull (ridges), spring; standout: his arc round shelves, for the picture.  ways: the rules carry him.
+ * clay: his hand on it, with throw, flight, lumps.  things: gadgets.  doors: holes.  trouble: knocks, glaze, coming back.
  */
 import { clamp, type Hero, type Input, type Level, type Thing, type World } from '../types';
 import { delta } from '../geom';
-import { DT, ALL, FULL, T, speedOf } from './tune';
-import { arrive, groupOf, mindOf, newMind, type Mind, walkR } from './mind';
-import { moveHero, standOut } from './hero';
-import { moveLumps } from './clay';
+import { DT, POT_RULES, T, speedOf } from './tune';
+import { arrive, groupOf, mindOf, newMind, rememberSpot, shellOf, walkR, type Mind } from './mind';
+import { moveHero } from './hero';
+import { standOut } from './standout';
+import { moveLumps } from './lumps';
 import { sinkRidges } from './pull';
 import { carry } from './ways';
-import { comeBack, frost, moveGroups, regrow, runThings, throughDoor } from './things';
+import { throughDoor } from './doors';
+import { moveGroups, runThings } from './things';
+import { comeBack, frost, regrow } from './trouble';
 
 export { DT } from './tune';
 export { shellOf } from './mind';
-export { groundAt, blockAt, isGone } from './space';
+export { groundAt, blockAt, isGone, near } from './space';
 export { springOn } from './spring';
-export { near, weightAt, hurt, frosted } from './things';
-export { aimPath } from './clay';
-export { heightOf } from './hero';
+export { weightAt } from './things';
+export { hurt, frosted } from './trouble';
+export { aimPath } from './throw';
+export { heightOf } from './body';
 
 export function createWorld(level: Level): World {
-  const s = level.start;
+  const s = level.start,
+    { pinches } = level.rules ?? POT_RULES;
   const hero: Hero = {
     ...s,
     r: walkR(level.shells[s.shell], s.y),
@@ -31,8 +38,8 @@ export function createWorld(level: Level): World {
     face: 1,
     mode: 'air',
     modeT: 0,
-    size: level.own ? ALL : FULL,
-    max: level.own ? ALL : FULL,
+    size: pinches,
+    max: pinches,
     squash: 0,
     on: null,
     onClay: null,
@@ -78,9 +85,9 @@ export function step(w: World, input: Input, dt = DT): void {
   w.t += dt;
   h.modeT += dt;
   h.safe = Math.max(0, h.safe - dt);
-  m.buffer = Math.max(0, m.buffer - dt);
+  m.jumpBuffer = Math.max(0, m.jumpBuffer - dt);
   m.coyote = Math.max(0, m.coyote - dt);
-  m.kept = input.jump && !m.prev.jump ? 0 : m.kept + dt;
+  m.jumpAge = input.jump && !m.prev.jump ? 0 : m.jumpAge + dt;
   regrow(w, m, dt);
   moveGroups(w, dt);
   sinkRidges(w, m, dt);
@@ -88,71 +95,64 @@ export function step(w: World, input: Input, dt = DT): void {
   if (h.mode === 'lost') {
     if (h.modeT > 0.9) comeBack(w, m);
   } else if (h.mode === 'door') throughDoor(w, m, input, dt);
-  else if (h.mode === 'held') {
-    const g = groupOf(w, h.on);
-    if (g) {
-      h.u += g.vu * dt;
-      h.y += g.vy * dt;
-    }
-    h.aim = null;
-    m.tear = -1;
-    m.splat = 0;
-    m.pulling = false;
-    m.ridge = null;
-    m.peak = h.y;
-    m.called = true;
-  } // the story has him; the ground still carries him
+  else if (h.mode === 'held') holdStill(w, m, dt);
   else if (m.way) carry(w, m, input, dt);
   else moveHero(w, m, input, dt);
   moveLumps(w, m, dt);
   runThings(w, m, input, dt);
   frost(w, m, dt);
-  m.at.shell = h.shell;
-  m.at.u = h.u;
-  m.at.y = h.y;
+  rememberSpot(m, h);
   const held = h.mode === 'held';
   w.level.script?.(w, dt);
-  if ((held || m.held) && (h.mode === 'ground' || h.mode === 'air')) {
+  if ((held || m.wasHeld) && (h.mode === 'ground' || h.mode === 'air')) {
     // a scene has let go of him: what the player is doing counts at once
     if (h.on && Math.abs(h.vx) < 0.01 && Math.abs(input.x) > 0.2) {
       h.vx = clamp(input.x, -1, 1) * speedOf(h.size) * (input.squash ? 0.3 : 1);
       h.face = input.x > 0 ? 1 : -1;
     }
-    if (m.kept < T.freed) m.buffer = T.buffer;
-    m.called = true;
+    if (m.jumpAge < T.freed) m.jumpBuffer = T.jumpBuffer;
+    m.throwDone = true;
   }
-  m.held = h.mode === 'held';
+  m.wasHeld = h.mode === 'held';
   noticeMove(w, m);
   standOut(w, m, dt);
-  m.prev.x = input.x;
-  m.prev.y = input.y;
-  m.prev.jump = input.jump;
-  m.prev.squash = input.squash;
-  m.prev.throw = input.throw;
-  m.prev.call = input.call;
+  Object.assign(m.prev, input);
+}
+/** The story has him; the ground still carries him. */
+function holdStill(w: World, m: Mind, dt: number) {
+  const h = w.hero;
+  const g = groupOf(w, h.on);
+  if (g) {
+    h.u += g.vu * dt;
+    h.y += g.vy * dt;
+  }
+  h.aim = null;
+  m.tearing = -1;
+  m.splatLeft = 0;
+  m.pulling = false;
+  m.ridge = null;
+  m.highest = h.y;
+  m.throwDone = true;
 }
 /** Somebody else (the story, a tool) has put him somewhere new: no arc, no long fall, just there. */
 function noticeMove(w: World, m: Mind) {
   const h = w.hero,
-    a = m.at;
-  if (
-    a.shell === h.shell &&
-    Math.abs(h.y - a.y) < 0.6 &&
-    Math.abs(delta(w.level.shells[h.shell], h.u, a.u)) * walkR(w.level.shells[h.shell], h.y) < 0.6
-  )
-    return;
-  arrive(m, h);
+    last = m.lastSpot,
+    s = shellOf(w, h.shell),
+    isNear =
+      last.shell === h.shell && Math.abs(h.y - last.y) < 0.6 && Math.abs(delta(s, h.u, last.u)) * walkR(s, h.y) < 0.6;
+  if (!isNear) arrive(m, h);
 }
 
 /** 0..1: how close a dry ledge or block is to giving way; for `lump<id>`, how close a step on the wall is to peeling off. */
 export const strain = (w: World, id: string): number => {
   const m = mindOf(w);
-  if (id.startsWith('lump')) return clamp((m.lumps.get(Number(id.slice(4)))?.bear ?? 0) / T.hold.firm, 0, 1);
-  return clamp((m.standing[id] ?? 0) / T.crumble, 0, 1);
+  if (id.startsWith('lump')) return clamp((m.lumps.get(Number(id.slice(4)))?.borneFor ?? 0) / T.wallHold.firm, 0, 1);
+  return clamp((m.worn[id] ?? 0) / T.crumbleTime, 0, 1);
 };
 /** 0..1: he lies there after a long fall. 1 just landed, 0 up again. Pressing anything ends it early. */
-export const splatOf = (w: World): number => clamp(mindOf(w).splat / T.splat, 0, 1);
+export const splatOf = (w: World): number => clamp(mindOf(w).splatLeft / T.splatTime, 0, 1);
 /** Is he floating, with only his eyes above the water? */
 export const swimming = (w: World): boolean => mindOf(w).swimming;
 /** 0..1: how ready he is to spring: pressed flat and wound up. */
-export const wound = (w: World): number => clamp(mindOf(w).charge / T.charge, 0, 1);
+export const wound = (w: World): number => clamp(mindOf(w).pressedFor / T.chargeTime, 0, 1);

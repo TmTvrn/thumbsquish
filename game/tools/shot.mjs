@@ -4,89 +4,26 @@
 //   steps: r l u (up) s (squash) j t (throw) c (call) w (wait), joined with +, then seconds.  @u,y[,size[,shell]] puts him somewhere.
 //          strip 8*0.083  takes 8 pictures 0.083 s apart, keeping the last keys held.   js:<code> runs code in the page (no spaces)
 //   options: --size 960x540  --cols 3  --dpr 1  --crop x,y,w,h
-import { createServer } from 'vite';
-import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-const argv = process.argv.slice(2),
-  opt = {};
-for (let i = 0; i < argv.length;)
-  if (argv[i].startsWith('--')) {
-    opt[argv[i].slice(2)] = argv[i + 1];
-    argv.splice(i, 2);
-  } else i++;
-const [out = 'shots/shot.png', query = '', script = '!'] = argv,
-  [W, H] = (opt.size ?? '960x540').split('x').map(Number),
-  dpr = Number(opt.dpr ?? 1);
+import { browse, complaints, keys, options, ready, seat, serve, sizeOf } from './shared.mjs';
+const [[out = 'shots/shot.png', query = '', script = '!'], opt] = options(),
+  [W, H] = sizeOf(opt.size ?? '960x540');
 mkdirSync(dirname(out), { recursive: true });
-// three browsers at most on this machine, whoever starts them: wait for a free seat
-{
-  const { openSync, readFileSync, rmSync, writeSync } = await import('node:fs'),
-    { tmpdir } = await import('node:os'),
-    t0 = Date.now();
-  let seat = '';
-  const alive = (f) => {
-    try {
-      process.kill(Number(readFileSync(f, 'utf8')), 0);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  while (!seat) {
-    for (let i = 0; i < 3 && !seat; i++) {
-      const f = `${tmpdir()}/wheel-seat-${i}`;
-      try {
-        const h = openSync(f, 'wx');
-        writeSync(h, String(process.pid));
-        seat = f;
-      } catch {
-        if (!alive(f)) rmSync(f, { force: true });
-      }
-    }
-    if (!seat) {
-      if (Date.now() - t0 > 240000) throw new Error('no free seat in 4 minutes');
-      await new Promise((r) => setTimeout(r, 700));
-    }
-  }
-  process.on('exit', () => rmSync(seat, { force: true }));
-  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
-}
-const s = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
-await s.listen();
-const port = s.httpServer.address().port;
-const b = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium',
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
-const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dpr }),
-  log = [];
-p.on('console', (m) => {
-  if (['error', 'warning'].includes(m.type()) && !/ReadPixels|favicon|404/.test(m.text()))
-    log.push(m.text().slice(0, 400));
-});
-p.on('pageerror', (e) => log.push(String(e.stack).slice(0, 600)));
-await p.goto(`http://127.0.0.1:${port}/?still&${query}`);
-await p
-  .waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 100000 })
-  .catch((e) => log.push(e.message));
-const err = await p.evaluate(() => window.__g?.error),
+await seat('wheel', 3);
+const s = await serve(),
+  b = await browse(),
+  p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: Number(opt.dpr ?? 1) }),
+  log = [],
   pics = [];
+complaints(p, (text) => log.push(text));
+await p.goto(`${s.url}/?still&${query}`);
+const err = await ready(p);
 if (err) log.push(err);
 const clip = opt.crop
     ? (([x, y, width, height]) => ({ x, y, width, height }))(opt.crop.split(',').map(Number))
     : undefined,
   snap = async (label) => pics.push([(await p.screenshot({ clip })).toString('base64'), label]);
-const KEY = {
-  r: { x: 1 },
-  l: { x: -1 },
-  u: { y: 1 },
-  s: { squash: true },
-  j: { jump: true },
-  t: { throw: true },
-  c: { call: true },
-  w: {},
-};
 let held = {},
   time = 0;
 if (!err)
@@ -111,18 +48,17 @@ if (!err)
         ...(shell ? { shell } : {}),
       });
     } else {
-      const m = a[0] === '~' ? [0, '', a.slice(1)] : a.match(/^([a-z+]+)([\d.]+)$/);
-      if (!m) {
+      const step = a[0] === '~' ? [held, Number(a.slice(1))] : keys(a);
+      if (!step) {
         log.push('what is ' + a);
         continue;
       }
-      if (a[0] !== '~') held = Object.assign({}, ...m[1].split('+').map((k) => KEY[k]));
-      await p.evaluate(([d, i]) => window.__g.run(d, i), [+m[2], held]);
-      time += +m[2];
+      held = step[0];
+      await p.evaluate(([i, d]) => window.__g.run(d, i), step);
+      time += step[1];
     }
   }
 if (pics.length === 1) {
-  const { writeFileSync } = await import('node:fs');
   writeFileSync(out, Buffer.from(pics[0][0], 'base64'));
 } else if (pics.length) {
   const cols = Number(opt.cols ?? Math.min(4, Math.ceil(Math.sqrt(pics.length)))),

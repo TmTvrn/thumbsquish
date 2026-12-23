@@ -1,20 +1,17 @@
 // Hear with your eyes: renders the sound offline and draws it. node tools/listen.mjs noises|scene:<name>[:friends][:grow][:seconds][:memories] | memory:<nth>[:all::5] | loop:<name>:0:0:<seconds> ...
 // Writes shots/sound-<what>.png (spectrogram, 0..8 kHz, plus level) and .wav, and prints loudness and pitch checks.
-import { createServer } from 'vite';
-import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { browse, serve } from './shared.mjs';
 mkdirSync('shots', { recursive: true });
-const s = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
-await s.listen();
-const port = s.httpServer.address().port;
-const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }),
+const s = await serve(),
+  b = await browse(),
   p = await b.newPage({ viewport: { width: 1600, height: 420 } });
 p.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 400)));
 p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && console.log(m.text().slice(0, 300)));
 await p.route('**/blank', (r) =>
   r.fulfill({ contentType: 'text/html', body: '<canvas id=c width=1600 height=420></canvas>' }),
 );
-await p.goto(`http://127.0.0.1:${port}/blank`);
+await p.goto(`${s.url}/blank`);
 for (const what of process.argv.slice(2)) {
   const r = await p.evaluate(async (what) => {
     const { Band, Kiln } = await import('/src/audio/band.ts'),
@@ -42,7 +39,6 @@ for (const what of process.argv.slice(2)) {
           q1 = q;
         }
         a = q1 * q1 + q2 * q2 - k * q1 * q2;
-        void c;
         if (a > best) {
           best = a;
           f0 = f;

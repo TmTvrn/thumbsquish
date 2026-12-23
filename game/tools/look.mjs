@@ -4,55 +4,34 @@
 //   node tools/look.mjs cave shots/b.png --at 3,0 --keys "r0.6 ! r+j0.3 ! l1 !"     the playing camera: puts him there, plays keys (r l u d j s t c, joined by +, seconds), a picture at every ! (b-0.png, b-1.png ...)
 //   --size 1280x720   --wait 2 (let it live for so long first)   --cost (triangles, draw calls)   --eval "js, sees g"   --size1 5 (how many pinches he has)
 // At most two of these run at once on this machine: others wait their turn.
-import { createServer } from 'vite';
-import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-const argv = process.argv.slice(2),
-  opt = {},
-  pos = [];
-for (let i = 0; i < argv.length; i++)
-  if (argv[i].startsWith('--'))
-    opt[argv[i].slice(2)] = argv[i + 1]?.startsWith('--') || argv[i + 1] === undefined ? true : argv[++i];
-  else pos.push(argv[i]);
-const [area = 'canyon', out = 'shots/look.png'] = pos,
+import { browse, keys, options, ready, seat, serve, sizeOf } from './shared.mjs';
+const [[area = 'canyon', out = 'shots/look.png'], opt] = options(),
   root = fileURLToPath(new URL('..', import.meta.url)),
   crop = opt.crop?.split(',').map(Number),
-  [W, H] = (opt.size ?? '1280x720').split('x').map(Number),
+  [W, H] = sizeOf(opt.size ?? '1280x720'),
   hold = !opt.at && !opt.keys;
 mkdirSync(dirname(resolve(out)), { recursive: true });
-let slot = '';
-const free = () => {
-  if (slot) rmSync(slot, { recursive: true, force: true });
-  slot = '';
+/** --yard: src/world/life/yard.ts stands where the canyon is, and is told its light and view. */
+const yard = opt.yard && {
+  name: 'yard',
+  enforce: 'pre',
+  resolveId: (id, from) =>
+    id === './canyon' && from?.endsWith('world/main.ts') ? `${root}src/world/life/yard.ts` : undefined,
+  transformIndexHtml: (html) =>
+    html.replace(
+      '<body>',
+      `<body><script>window.__yard = ${JSON.stringify({ light: opt.yard, view: opt.view?.split(',').map(Number) })}</script>`,
+    ),
 };
-process.on('exit', free);
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
-while (!slot) {
-  for (const n of [0, 1]) {
-    const d = `/tmp/look-slot-${n}`;
-    try {
-      mkdirSync(d);
-      slot = d;
-      break;
-    } catch {
-      try {
-        if (Date.now() - statSync(d).mtimeMs > 150000) rmSync(d, { recursive: true, force: true });
-      } catch {}
-    }
-  }
-  if (!slot) await new Promise((r) => setTimeout(r, 400));
-}
-const s = await createServer({ root, server: { port: 0, hmr: false, ws: false, watch: null }, logLevel: 'error' });
-await s.listen();
-const b = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium',
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+await seat('look', 2);
+const s = await serve({ root, plugins: yard ? [yard] : [] }),
+  b = await browse(),
+  p = await b.newPage({ viewport: { width: W, height: H } });
 let bad = 0;
-const p = await b.newPage({ viewport: { width: W, height: H } });
 p.on('pageerror', (e) => {
   bad++;
   console.log('ERROR', String(e.stack).slice(0, 700));
@@ -67,10 +46,9 @@ p.on('console', (m) => {
     console.log(m.type() === 'log' ? '' : m.type().toUpperCase(), m.text().slice(0, 600));
 });
 await p.goto(
-  `http://127.0.0.1:${s.httpServer.address().port}/world.html?still&dpr=1&area=${area}${hold ? '&hold' : ''}${opt.at ? `&at=${opt.at}` : ''}${opt.size1 ? `&size=${opt.size1}` : ''}${opt.pose ? `&pose=${opt.pose}` : ''}`,
+  `${s.url}/world.html?still&dpr=1&area=${area}${hold ? '&hold' : ''}${opt.at ? `&at=${opt.at}` : ''}${opt.size1 ? `&size=${opt.size1}` : ''}${opt.pose ? `&pose=${opt.pose}` : ''}`,
 );
-await p.waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 100000 });
-const err = await p.evaluate(() => window.__g.error);
+const err = await ready(p);
 if (err) {
   console.log(err);
   process.exit(1);
@@ -96,46 +74,21 @@ if (opt.wait) await p.evaluate((n) => window.__g.run(n), Number(opt.wait));
 if (opt.eval) console.log(await p.evaluate((js) => new Function('g', js)(window.__g), opt.eval));
 if (opt.keys) {
   let n = 0;
-  const K = {
-    r: { x: 1 },
-    l: { x: -1 },
-    u: { y: 1 },
-    d: { squash: true, y: -1 },
-    j: { jump: true },
-    s: { squash: true },
-    t: { throw: true },
-    c: { call: true },
-  };
-  for (const q of String(opt.keys).split(/\s+/))
-    if (q === '!') await snap(out.replace(/\.png$/, `-${n++}.png`));
+  for (const word of String(opt.keys).split(/\s+/))
+    if (word === '!') await snap(out.replace(/\.png$/, `-${n++}.png`));
     else {
-      const m = q.match(/^([a-z+]*)([\d.]+)$/);
-      await p
-        .evaluate(
-          ([i, t]) => {
-            window.__g.run(t, i);
-            const h = window.__g.w.hero;
-            return [h.shell, h.u, h.y];
-          },
-          [
-            Object.assign(
-              {},
-              ...(m[1] || '')
-                .split('+')
-                .filter(Boolean)
-                .map((c) => K[c]),
-            ),
-            Number(m[2]),
-          ],
-        )
-        .then((h) => console.log(q, h[0], h[1].toFixed(2), h[2].toFixed(2)));
+      const [shell, u, y] = await p.evaluate(([i, sec]) => {
+        window.__g.run(sec, i);
+        const h = window.__g.w.hero;
+        return [h.shell, h.u, h.y];
+      }, keys(word));
+      console.log(word, shell, u.toFixed(2), y.toFixed(2));
     }
 } else await snap(out);
 if (opt.cost) console.log(await p.evaluate(() => JSON.stringify(window.__g.stage.cost)));
 const file = await p.evaluate(() => window.__g.areas[0].painting.file);
 await b.close();
 await s.close();
-free();
 const paint = ['L7', file]
   .map((f) => resolve(root, `../art/thumbsquish/look-1/${f}.png`))
   .find((f, i) => existsSync(f) && (i || area === 'shore'));

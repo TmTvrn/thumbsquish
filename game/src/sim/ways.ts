@@ -2,7 +2,8 @@
 import { clamp, clayOf, smooth, type Block, type Input, type Thing, type World } from '../types';
 import { delta } from '../geom';
 import { T, scaleOf } from './tune';
-import { emit, itemOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
+import { emit, groupOf, itemOf, setMode, shellOf, waiting, type Mind, walkR } from './mind';
+import { measuresOf, type Move } from './body';
 import { clearOf, fits, groundAt, headroom, isGone } from './space';
 
 export type Way =
@@ -28,12 +29,12 @@ export type Way =
   | { kind: 'string'; t: number; from: Thing; to: Thing; u: number; y: number; du: number };
 
 /** An edge just above his feet, beside him, that he is (or was a moment ago) leaning to: he takes hold of it. */
-export function grab(w: World, m: Mind, half: number, low: number, tall: number, H: number, g: number): boolean {
+export function grab(w: World, m: Mind, { half, low, tall, height, gravity }: Move): boolean {
   const h = w.hero,
     s = shellOf(w, h.shell),
     R = walkR(s, h.y);
-  if (h.on || h.mode === 'slam' || h.mode === 'hurt' || m.tear >= 0 || m.leanT > T.haulLate) return false;
-  const side = m.leanX;
+  if (h.on || h.mode === 'slam' || h.mode === 'hurt' || m.tearing >= 0 || m.steerAge > T.haulLate) return false;
+  const side = m.steerSide;
   for (const b of s.blocks) {
     const gr = b.group ? w.groups[b.group] : undefined,
       dy = gr?.dy ?? 0,
@@ -43,8 +44,8 @@ export function grab(w: World, m: Mind, half: number, low: number, tall: number,
     if (
       rise <= 0.02 ||
       rise >= T.haul ||
-      b.y0 + dy >= h.y + H ||
-      b.id === m.noHaul ||
+      b.y0 + dy >= h.y + height ||
+      b.id === m.letGoOf ||
       clayOf(w, b) === 'glazed' ||
       isGone(w, b.id)
     )
@@ -54,7 +55,7 @@ export function grab(w: World, m: Mind, half: number, low: number, tall: number,
       hit = { b, du, v },
       gap = clearOf(s, hit, half, h.y, -side as 1 | -1) * R * side;
     if (gap < -0.03 || gap > 0.1) continue; // beside it, not over or under it
-    const up = m.jumping || m.bounce ? g : g * T.cut;
+    const up = m.jumping || m.fullRise ? gravity : gravity * T.gravityLetGo;
     if (h.vy > 0 && (h.vy * h.vy) / (2 * up) > rise - 0.04) continue; // this jump takes him over by itself
     if (!fits(w, h.shell, h.u, h.y, half, rise + low)) continue;
     const wide = (b.u1 - b.u0) * R;
@@ -80,10 +81,10 @@ export function grab(w: World, m: Mind, half: number, low: number, tall: number,
       h.vx = h.vy = 0;
       h.face = side;
       h.wall = side;
-      m.jumping = m.bounce = false;
-      m.carry = 0;
+      m.jumping = m.fullRise = false;
+      m.borrowedSpeed = 0;
       m.coyote = 0;
-      m.splat = 0;
+      m.splatLeft = 0;
       setMode(h, 'cling');
       emit(w, 'haul', h, { id: b.id, power: clamp(rise / T.haul, 0, 1) });
       return true;
@@ -111,15 +112,15 @@ export function pourOver(w: World, m: Mind, i: Input, dt: number) {
       !w.flags.ask,
     ring = still && h.on !== 'rim' ? ringOf(w, h.on) : null;
   if (!still || (h.on !== 'rim' && !ring)) {
-    m.down = 0;
+    m.lyingFor = 0;
     return;
   }
   const k = scaleOf(h.size),
     s = shellOf(w, h.shell),
     tall = (T.tall + (T.low - T.tall) * 0.2) * k /* as he hangs there */,
     deep = ring ? ring.y1 - ring.y0 + tall + 0.1 : 1.15;
-  m.down += dt;
-  if (m.down < (ring ? T.pourRing : T.pourAfter)) return;
+  m.lyingFor += dt;
+  if (m.lyingFor < (ring ? T.pourRing : T.pourAfter)) return;
   // not when he only keeps his head down under something sharp, and not into something that is in the way below
   if (
     ring &&
@@ -133,14 +134,14 @@ export function pourOver(w: World, m: Mind, i: Input, dt: number) {
       ))
   )
     return;
-  m.down = 0;
+  m.lyingFor = 0;
   m.way = { kind: 'pour', t: 0, y: h.y, deep, out: ring ? ring.depth + T.half * k + 0.08 : 1.45 };
   emit(w, 'pour', h, { id: h.on!, power: k });
   h.on = null;
   h.onClay = null;
   h.slope = 0;
   h.vx = 0;
-  m.charge = 0;
+  m.pressedFor = 0;
   setMode(h, 'air');
 }
 /** Up at the tag on the wheel: to the highest one outside that carries his thumb. */
@@ -165,109 +166,113 @@ export function takeString(w: World, m: Mind, t: Thing): boolean {
   h.aim = null;
   h.face = m.way.du < 0 ? -1 : 1;
   h.wall = h.face;
-  m.tear = -1;
-  m.splat = 0;
+  m.tearing = -1;
+  m.splatLeft = 0;
   m.pulling = false;
   m.ridge = null;
-  m.step = 0;
+  m.stepLeft = 0;
   m.upLock = true;
   setMode(h, 'cling');
   emit(w, 'string', h, { id: t.def.id });
   return true;
 }
 
+/** Lets go of him, in the air. */
 const drop = (w: World, m: Mind, vy = 0) => {
   const h = w.hero;
   m.way = null;
   h.vy = vy;
   h.on = null;
   h.wall = 0;
-  m.fromY = m.peak = h.y;
-  m.rose = false;
-  m.helped = true;
-  m.jumping = m.bounce = false;
+  m.jumpedFrom = m.highest = h.y;
+  m.wentUp = false;
+  m.lipHelped = true;
+  m.jumping = m.fullRise = false;
   setMode(h, 'air');
 };
+type Haul = Extract<Way, { kind: 'haul' }>;
+type Pour = Extract<Way, { kind: 'pour' }>;
+type Climb = Extract<Way, { kind: 'string' }>;
+
 export function carry(w: World, m: Mind, i: Input, dt: number) {
+  const way = m.way!;
+  way.t += dt;
+  m.steerAge = 9;
+  if (way.kind === 'haul') haul(w, m, way, i, dt);
+  else if (way.kind === 'pour') pour(w, m, way, dt);
+  else upString(w, m, way, dt);
+}
+/** Up beside the edge, then across onto it. Steering away or pressing lets go. */
+function haul(w: World, m: Mind, way: Haul, i: Input, dt: number) {
   const h = w.hero,
-    a = m.way!,
-    s = shellOf(w, h.shell),
-    k = scaleOf(h.size),
-    half = T.half * k,
-    tall = T.tall * k,
-    low = T.low * k;
-  a.t += dt;
-  m.leanT = 9;
-  if (a.kind === 'haul') {
-    const it = itemOf(w, a.id),
-      g = it?.item.group ? w.groups[it.item.group] : undefined;
-    if (!it?.block || isGone(w, a.id) || i.x * a.side < -0.4 || (i.squash && !m.prev.squash)) {
-      m.noHaul = a.id;
-      return drop(w, m);
-    }
-    const top = (it.item as { y1: number }).y1 + (g?.dy ?? 0),
-      du = (g?.vu ?? 0) * dt,
-      lift = T.haulTime * (0.6 + 0.4 * (a.rise / T.haul)),
-      e = smooth(0, 1, a.t / lift),
-      over = smooth(0, 1, (a.t - lift) / T.haulOver);
-    a.u += du;
-    a.to += du;
-    const y = a.from + (top - a.top) + a.rise * e,
-      u = a.u + (a.to - a.u) * over;
-    h.squash = clamp(Math.max(((tall - a.room) / (tall - low)) * e, h.squash - T.press * dt), 0, 1);
-    if (!fits(w, h.shell, u, y, half, tall + (low - tall) * h.squash)) {
-      m.noHaul = a.id;
-      return drop(w, m);
-    }
-    h.vy = (y - h.y) / dt;
-    h.y = y;
-    h.u = u;
-    if (over < 1) return;
-    const on = groundAt(w, h.shell, h.u, half, top - 0.05, top + 0.05);
-    if (!on) return drop(w, m);
-    m.way = null;
-    Object.assign(h, {
-      y: on.y,
-      vy: 0,
-      vx: i.x * a.side > 0.4 ? a.side * T.haulOff : 0,
-      on: on.id,
-      onClay: on.clay,
-      slope: on.slope,
-      wall: 0,
-    });
-    m.peak = m.fromY = h.y;
-    m.noHaul = null;
-    m.coyote = T.coyote;
-    if (waiting(m, i)) m.buffer = T.buffer;
-    setMode(h, 'ground');
-    emit(w, 'land', h, { power: 0.12, clay: on.clay, id: on.id });
-    return;
-  }
-  if (a.kind === 'pour') {
-    // first out over the lip, then down
-    const e = clamp((a.t - T.pour[0]) / (T.pour[1] * Math.sqrt(a.deep / 1.15)), 0, 1),
-      y = a.y - a.deep * e * e;
-    h.vy = (y - h.y) / dt;
-    h.y = y;
-    h.squash = a.t < T.pour[0] ? 1 : 1 - 0.8 * e;
-    if (e >= 1) {
-      drop(w, m, -4.6);
-      h.vx = 0;
-    }
-    return;
-  }
-  const e = smooth(T.string[0], T.string[1], a.t),
-    y1 = a.to.y + 0.03;
-  h.safe = Math.max(h.safe, 0.3);
-  const y = a.y + (y1 - a.y) * e;
+    { half, tall, low } = measuresOf(h.size),
+    found = itemOf(w, way.id),
+    group = groupOf(w, way.id),
+    letGo = () => {
+      m.letGoOf = way.id;
+      drop(w, m);
+    };
+  if (!found?.block || isGone(w, way.id) || i.x * way.side < -0.4 || (i.squash && !m.prev.squash)) return letGo();
+  const top = (found.item as Block).y1 + (group?.dy ?? 0),
+    du = (group?.vu ?? 0) * dt,
+    upTime = T.haulTime * (0.6 + 0.4 * (way.rise / T.haul)),
+    up = smooth(0, 1, way.t / upTime),
+    over = smooth(0, 1, (way.t - upTime) / T.haulOver);
+  way.u += du;
+  way.to += du;
+  const y = way.from + (top - way.top) + way.rise * up,
+    u = way.u + (way.to - way.u) * over;
+  h.squash = clamp(Math.max(((tall - way.room) / (tall - low)) * up, h.squash - T.pressRate * dt), 0, 1);
+  if (!fits(w, h.shell, u, y, half, tall + (low - tall) * h.squash)) return letGo();
   h.vy = (y - h.y) / dt;
   h.y = y;
-  h.u = a.u + a.du * e;
+  h.u = u;
+  if (over < 1) return;
+  const on = groundAt(w, h.shell, h.u, half, top - 0.05, top + 0.05);
+  if (!on) return drop(w, m);
+  m.way = null;
+  Object.assign(h, {
+    y: on.y,
+    vy: 0,
+    vx: i.x * way.side > 0.4 ? way.side * T.haulOff : 0,
+    on: on.id,
+    onClay: on.clay,
+    slope: on.slope,
+    wall: 0,
+  });
+  m.highest = m.jumpedFrom = h.y;
+  m.letGoOf = null;
+  m.coyote = T.coyote;
+  if (waiting(m, i)) m.jumpBuffer = T.jumpBuffer;
+  setMode(h, 'ground');
+  emit(w, 'land', h, { power: 0.12, clay: on.clay, id: on.id });
+}
+/** First out over the lip, then down. */
+function pour(w: World, m: Mind, way: Pour, dt: number) {
+  const h = w.hero,
+    [out, down] = T.pour,
+    part = clamp((way.t - out) / (down * Math.sqrt(way.deep / 1.15)), 0, 1),
+    y = way.y - way.deep * part * part;
+  h.vy = (y - h.y) / dt;
+  h.y = y;
+  h.squash = way.t < out ? 1 : 1 - 0.8 * part;
+  if (part < 1) return;
+  drop(w, m, -4.6);
   h.vx = 0;
-  if (a.t >= T.string[1]) {
-    drop(w, m);
-    emit(w, 'stringOut', h, { id: a.to.def.id });
-  }
+}
+function upString(w: World, m: Mind, way: Climb, dt: number) {
+  const h = w.hero,
+    [start, end] = T.string,
+    part = smooth(start, end, way.t),
+    y = way.y + (way.to.y + 0.03 - way.y) * part;
+  h.safe = Math.max(h.safe, 0.3);
+  h.vy = (y - h.y) / dt;
+  h.y = y;
+  h.u = way.u + way.du * part;
+  h.vx = 0;
+  if (way.t < end) return;
+  drop(w, m);
+  emit(w, 'stringOut', h, { id: way.to.def.id });
 }
 /** How taut a tag's string is. */
 export const pullOf = (m: Mind, t: Thing): number => {
