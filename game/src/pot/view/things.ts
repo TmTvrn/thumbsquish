@@ -26,7 +26,8 @@ import { scaleOf } from '../../sim/tune';
 import { nearer } from '../cast/scratch';
 import { MIRROR } from '../../view/mirror';
 import { WELL, dress, weave } from '../../view/clay';
-import { ENV, type Stage } from '../../view/stage';
+import { ENV } from './stage';
+import type { Stage } from '../../view/stage';
 import { potShape } from './studio';
 import { holesOf, relief } from './map';
 import { Kit, thingMat, type Look } from './shapes';
@@ -1992,7 +1993,7 @@ export class Things {
               (Math.abs(wrap(t.u * s.side - cam.a)) < 1.8 ||
                 (s.side > 0 &&
                   !!s.top &&
-                  t.y > s.top[0] - 0.5)) /* on the rim one sees across the hole to the far side */));
+                  t.y > s.top[0] - 0.5))) /* on the rim one sees across the hole to the far side */);
       q.o.visible = vis;
       if (!vis) continue;
       if (!q.o.userData.free) {

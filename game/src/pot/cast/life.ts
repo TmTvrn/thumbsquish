@@ -19,7 +19,8 @@ import { clamp, damp, mix, smooth, wrap, type Frame, type Shell, type World } fr
 import { delta, ledgeY, wallR } from '../../geom';
 import { clay } from '../../view/clay';
 import { WAY_IN } from '../level/kit';
-import { LAMP, type Stage } from '../../view/stage';
+import { LAMP } from '../view/stage';
+import type { Stage } from '../../view/stage';
 import { relief } from '../view/map';
 import { nearer, noise } from './scratch';
 

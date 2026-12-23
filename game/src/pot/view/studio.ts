@@ -37,7 +37,8 @@ import {
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import type { Frame, World } from '../../types';
-import { LAMP, type Stage } from '../../view/stage';
+import { LAMP } from './stage';
+import type { Stage } from '../../view/stage';
 import { film } from './map';
 import { rng } from '../../view/pot/util';
 const {

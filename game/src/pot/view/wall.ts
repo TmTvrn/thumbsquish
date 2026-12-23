@@ -15,7 +15,7 @@ import * as TSL from 'three/tsl';
 import { TAU, clamp, wrap, type CamState, type Shell } from '../../types';
 import { wallR, wallTop } from '../../geom';
 import { dress, weave } from '../../view/clay';
-import { ENV } from '../../view/stage';
+import { ENV } from './stage';
 import { NA, STEP, clayAt, film, type WallMap } from './map';
 const {
   Fn,

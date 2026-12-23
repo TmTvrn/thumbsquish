@@ -13,7 +13,7 @@ import { castGym } from './cast/gym';
 import { createBot } from './level/bot';
 import { keep, restore, saved } from './level/keep';
 import { createInput } from '../input';
-import { createStage } from '../view/stage';
+import { createStage } from './view/stage';
 import { createPotView } from './view/pot';
 import { createStudio } from './view/studio';
 import { createHeroView } from '../view/hero';

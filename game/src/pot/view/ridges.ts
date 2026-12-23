@@ -14,7 +14,7 @@ import * as TSL from 'three/tsl';
 import { mix, smooth, wrap, type Frame, type Ledge, type Shell, type World } from '../../types';
 import { wallR } from '../../geom';
 import { dress } from '../../view/clay';
-import { ENV } from '../../view/stage';
+import { ENV } from './stage';
 import { holesOf, reliefOf, type WallMap } from './map';
 import { noise } from '../../view/pot/util';
 import { REF, wallSkin } from './wall';
