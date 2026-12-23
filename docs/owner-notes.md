@@ -1,6 +1,6 @@
 # The owner's notes on the gallery
 
-Dictated while walking through the gallery, from 22 December. **Only notes: nothing here is built yet, and nothing gets built until the owner says go.** The name in brackets is the card's id (`tools/gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in [game.md](game.md).
+Dictated while walking through the gallery, from 22 December. **Notes, not orders:** what is built of them and what is still open is in [next.md](next.md). The name in brackets is the card's id (`tools/gallery/items.js`). Words in quotes are the owner's. The direction for the whole game is in [game.md](game.md).
 
 Status: **the whole gallery has been gone through.** Cards without a note were skipped on purpose: nothing special to say about them.
 
@@ -21,6 +21,20 @@ Status: **the whole gallery has been gone through.** Cards without a note were s
 - **Mending others with his own clay** stays as an idea, whoever the characters turn out to be.
 - **Contrast between places.** The cool blue inside against the warm outside: "a cool idea". Keep doing that.
 - **Small life everywhere**: birds, insects, mammals, flowers, "weird little things". None of them from Earth, all in the style of the world.
+
+## After playing the first build (22 December)
+
+- Loved: "the combo of Yoshi's Island egg throwing and Pikmin call back of your pieces"; the white, "very ominous and executed well"; "little Mario", the small damaged him, and his "ow!"; the moving drawings, "very polished"; the music changing inside, "very cool and very vibey"; "the new music makes me feel something too"; putting himself into things to solve them; the tilt-shift.
+- **"Maybe we can have metroidvania aspects where our character learns to use their anatomy in a new way naturally."** It came from bouncing high by accident and liking it.
+- Not the human world, not the pottery. "Everything is clay but the world isn't from a human clay worker." It is "just really pretty and what their world is made of".
+
+## About his acting (22 December, after the first moving test)
+
+- **On twos: "a really good idea. It feels really good."** So are "all the little subtle things".
+- Afraid: eyes bigger, pupils smaller. "Lean into a little bit of Looney Tunes logic."
+- The principles every great animation studio teaches (squash and stretch, exaggeration, appeal, silhouette, colour) are **the core of this game**, as much as the twos are. They are written out in [animation.md](animation.md).
+- The inside of his mouth looked "a bit weird" then. Watch it.
+- For new characters: his own prompt as the base, plain grey background, the creature filling the picture; expressive poses, strong silhouette, charm.
 
 ## The world, the story and the shape of a level
 
@@ -172,9 +186,9 @@ The other story scenes were skipped.
 | Climbing, the waltz (`music-climb`, `music-climb-friends`) | The happiness | Not a waltz. **Improve the melody now, something catchier.** Transform it towards folk, Celtic and New Age, and "really play with the melodies more" |
 | The pot rises (`music-rise`) | The layers: "that's a good design idea" | More folktronica, the way LittleBigPlanet feels: banging on pans and tins, all the extra layers |
 
-**Three sketches made** (`tools/sound/tunes.ts`; first section of the gallery): one new tune that grows out of the waltz's first three notes, as a Celtic jig, as a slow New Age piece, and as folktronica with buckets and tins. Not in the game yet.
+**Three sketches made** (`tools/sound/tunes.ts`; first section of the gallery): one new tune that grows out of the waltz's first three notes, as a Celtic jig, as a slow New Age piece, and as folktronica with buckets and tins.
 
-**The owner's choice: the slow one, "The long view"** (`tune-air`): "I like the jig slowed down for the long view. That's a good vibe", with its instruments. "Better than the basic jig one. It's got a lot more character." The jig is liked too, but less. Nothing said about the kitchen.
+**The owner's choice: the slow one, "The long view"** (`tune-air`): "I like the jig slowed down for the long view. That's a good vibe", with its instruments. "Better than the basic jig one. It's got a lot more character." The jig is liked too, but less. Nothing said about the kitchen. (It is the music of the journey now.)
 
 The owner has music of their own that can be worked with later. The other pieces: no note.
 
@@ -236,13 +250,13 @@ First built as a lump beside him, then on him; now it is him (below). `src/hero/
 - **Out of clay, the throw button never whistles.** A disappointed "oof".
 - **The level should be longer**, from blockouts that get painted first.
 
-Done: all of these. The level has six places now, three of them still grey (`src/journey/places/grey.ts`), and each is about something else: the lift (be lighter), the feet (wait), the sleeper (big bounce).
+Done: all of these. The level has six places now, three of them still grey (`src/journey/places/grey-place.ts`), and each is about something else: the lift (be lighter), the feet (wait), the sleeper (big bounce).
 
 ## One body (the owner, 23 December, after seeing the lump on him)
 "I can see the seams, and he's not really mixed. It should just be a bigger body, and he should roll around like the beanbag, but he doesn't throw off the whole giant piece of him. It's just throwing smaller chunks of himself off of him, which will coalesce like metaballs and merge again."
 
 Done:
-- **One size, 1 to 13 pinches** (`ALL` in `src/rules/tuning.ts`). No separate lump, nothing to heave off. Every chunk is one pinch. Weight, jump, speed and bounce all follow from how much of him there is.
-- **The body** (`src/hero/body/big-body.js`, last step of `deform` in `clay.js`): his own mesh is laid on the ring of `bag.ts`. Arms, stalks and tail ride on it and keep their size; what goes under him is swallowed and pops out on the other side. He turns with the way he goes and settles upright when he stops.
+- **One size, 1 to 13 pinches** (`JOURNEY_PINCHES` in `src/rules/tuning.ts`). No separate lump, nothing to heave off. Every chunk is one pinch. Weight, jump, speed and bounce all follow from how much of him there is.
+- **The body** (`src/hero/body/big-body.js`, last step of `deform` in `clay.js`): his own mesh is laid on the ring of `beanbag.ts`. Arms, stalks and tail ride on it and keep their size; what goes under him is swallowed and pops out on the other side. He turns with the way he goes and settles upright when he stops.
 - **The chunks** (`together` in `src/rules/clay/hand.ts`, `src/hero/chunks/metaballs.ts`): those that lie close creep together into one that holds all their pinches (`n`); one smooth skin is laid round all that are near each other. Calling, or rolling over them, puts them back into him.
 - **The cup at the end** (`src/journey/level/cup.ts`): he sinks into it himself, and gets out again with a jump.

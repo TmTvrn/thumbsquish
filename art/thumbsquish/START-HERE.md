@@ -2,7 +2,7 @@
 
 You make the images, Claude writes direction and builds the 3D, the owner decides. This page is all you need. It replaces everything older, the shoeboxes included. Rewrite any prompt you can beat, and disagree out loud.
 
-**The job now: three new places that make the first level longer.** Go to [Next](#next-three-new-places-for-level-one).
+**Last job: three new places that make the first level longer** ([Next](#next-three-new-places-for-level-one)). All delivered; see [Where we are](#where-we-are).
 
 ## The game in six lines
 
@@ -48,6 +48,8 @@ Pictures of ours the owner loves, for materials and colour only, all in `batch-1
 ## Where we are
 
 `L1`, `L5` and `L7` are built in real-time 3D and playable, as canyon, inside the rock and shore. The owner says it looks gorgeous and wants the level longer.
+
+**Delivered on 23 December and waiting for the owner:** `L8`, `L9b` and `L10`, the pose sheet `whole.png`, `sky-canyon-loop` and `shorestone-wet`. There is nothing to paint until the owner has answered.
 
 ## Next: three new places for level one
 

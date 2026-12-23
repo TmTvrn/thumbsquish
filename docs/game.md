@@ -2,11 +2,13 @@
 
 The owner's direction, from 22 December on. The notes it comes from, card by card: [owner-notes.md](owner-notes.md). The first build, before this direction: [pot.md](pot.md).
 
+- **What it is for:** a game that could win a jam and then sell on Steam. First 10 to 15 minutes that are incredible, then an hour or more.
+- **A twist of its own** was asked for from the start. What we have so far: he is his own ammunition, steps and weights. Throwing pieces and calling them back is what the owner loved most in the first build.
 - **The world is clay, and nobody made it.** No potter, no human room, no pottery, no tools, no child's thumb. It is not a thing on somebody's table: clay is simply what this place is made of, the way a woollen game world is wool. It should first of all be pretty. This replaces the pot, the wheel, the studio, the shelf and the ending.
 - **Stays:** tearing off, throwing and calling back; how thrown pieces look when they fly and splat; putting yourself into things to solve them; standing on a dish to lift something; the small damaged him and his "ow!"; the drawings on the walls that move; the music, and how it changes when you go inside; the moth; the tilt-shift look; the white glaze as the menace.
 - **Crust stays**, cuter and more feminine; the hole may move from the forehead to the back. **Slice goes.** **Cutout goes**: the design is not liked, the animation is, so the way it moves should live on in somebody else.
 - **The white one is not a chess piece.** The spreading white stays; what it comes from is open.
-- **New: he learns what his own body can do.** Doors that open because he has found a new use for himself, and never because he picked up an item. First idea: a lump of himself as a springboard. (Today only a flat press and the sponge throw him high.)
+- **New: he learns what his own body can do.** Doors that open because he has found a new use for himself, and never because he picked up an item: a metroidvania of his own anatomy. First idea: a lump of himself as a springboard. (Today only a flat press and the sponge throw him high.)
 - **Keys:** X jumps, Z calls the pieces back, C throws.
 - **Ideas to try:** growing bigger and heavier than whole, and clays of other colours that become part of him with qualities of their own (see [owner-notes.md](owner-notes.md)).
 - **Everybody wants to squish him.** Tiny guy, big world, big creatures who want to squish and splat him.

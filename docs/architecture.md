@@ -60,6 +60,13 @@ The two games never use each other. `npm run check` fails when a file reaches th
 | **beat** | A twelfth of a second |
 | **stage** | Renderer, scene, camera |
 
+## Traps we fell into
+
+- **A machine without a graphics card lies about speed.** It paints in software and stalls for seconds. Count (`tools/cost.mjs`), or measure with painting off (`tools/load.mjs`); never judge by its frame rate.
+- **Textures come in two sizes**, 1024 and, for small screens, 512. Whatever measures in texture pixels breaks on phones: use `reliefSpan()`. Try `?tex=512` as well.
+- **Most drawing code opts out of types** (`// @ts-nocheck`). `npm run check` finds names that do not exist there, but not wrong arguments. Open the page.
+- **The built page is one file that may load nothing.** Pictures, sound and meshes are inside it, so play `dist/thumbsquish.html` before calling it done, not only the dev server.
+
 ## What it costs, and how to see it
 
 ```bash
