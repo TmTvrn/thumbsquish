@@ -1,6 +1,6 @@
 # Thumbsquish world studies
 
-[Grey scenes and direction](https://github.com/stevencasteel/bubble-trouble/tree/950d83c/art/thumbsquish) · GPT Image
+[Grey scenes and direction](https://github.com/TmTvrn/thumbsquish/tree/950d83c/art/thumbsquish) · GPT Image
 
 | Clay canyon · L1 | Copper and driftwood · L2 |
 |---|---|
@@ -132,7 +132,7 @@ Preserve the tiny RUNNING legless hero facing right, base at 30% across and 80% 
 
 ## [L7 · Bring it home](L7.png)
 
-References in order — [shore.png](https://github.com/stevencasteel/bubble-trouble/blob/4e6eefd/art/thumbsquish/greybox/shore.png), L4.png, thumbsquish.jpg
+References in order — [shore.png](https://github.com/TmTvrn/thumbsquish/blob/4e6eefd/art/thumbsquish/greybox/shore.png), L4.png, thumbsquish.jpg
 
 ```text
 Paint over the FIRST attached image, the exact grayscale frame, as a finished widescreen 16:9 game render. Image 2 is the lighting and tactile material reference L4 ONLY, ignore its layout. Image 3 gives the hero design. Preserve every silhouette, camera, scale and all playable objects of image 1 exactly. Side view, tilt-shift near-photoreal macro photography, gently blurred foreground and distance, sharp playable strip. Deep midnight indigo sky, soft clouds, much dimmer veiled moon, cool moonlit contours, beads of water on smooth dark blue basalt, faint warm translucent peach jelly and subtle amber reflections in calm dark water, little white foam at the rocks. The brightest clearest things are the small worried three-stalk lime clay hero and his separate round lime lump with purple spots of equal height to his right. Both stand at lower left just outside a cropped dark cave, running right, same position and size as image 1. Behind them in deep haze a giant round soft half-translucent wader with a single searching eye, lit faintly from within. In center a small horizontal floating raft of tightly lashed worn brown stalks at water level. A single sagging rope between posts above raft. No bridge. Keep the one suspended half disc on two vertical ropes above it. A long clean pale-edged slope rises at right with a translucent coral bounce cap. Far right: a shallow empty cup hollowed out of black wet basalt glowing gently amber inside, the goal for his lump. Exactly three tall graceful alien stalks bend above the cup with translucent orange softly illuminated jelly bulbs. Clean readable shapes, charming and slightly perilous. No text or numbers, no interface, no human objects, no additional platforms.

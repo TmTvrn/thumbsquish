@@ -4,7 +4,7 @@
 
 A push-and-squish undersea arcade game for the browser. Push bubbles, squish fish, clear the board before the bonus runs out.
 
-- **Play on the web:** https://stevencasteel.github.io/bubble-trouble/
+- **Play on the web:** https://tmtvrn.github.io/thumbsquish/
 - **itch.io:** https://stevencasteel.itch.io/clawds-deep-dive
 
 ![Gameplay](marketing/itch/screenshot_2.jpg)

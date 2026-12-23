@@ -24,16 +24,16 @@ You make the images, Claude writes direction and builds the 3D, the owner decide
 
 ## Attach these
 
-- **Him, always:** [`reference/thumbsquish.jpg`](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/reference/thumbsquish.jpg)
+- **Him, always:** [`reference/thumbsquish.jpg`](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/reference/thumbsquish.jpg)
 - **The grey scene** for the picture you're making (clean one). The numbered one is for you to read, not to attach.
 
 | Scene | Attach | Read |
 |---|---|---|
-| `open` | [open.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/open.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/open-numbered.jpg) |
-| `hide` | [hide.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/hide.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/hide-numbered.jpg) |
-| `rope` | [rope.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope-numbered.jpg) |
-| `feet` | [feet.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet-numbered.jpg) |
-| `climb` | [climb.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb.png) | [numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb-numbered.jpg) |
+| `open` | [open.png](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/open.png) | [numbered](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/open-numbered.jpg) |
+| `hide` | [hide.png](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/hide.png) | [numbered](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/hide-numbered.jpg) |
+| `rope` | [rope.png](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope.png) | [numbered](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope-numbered.jpg) |
+| `feet` | [feet.png](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet.png) | [numbered](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet-numbered.jpg) |
+| `climb` | [climb.png](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb.png) | [numbered](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb-numbered.jpg) |
 
 Pictures of ours the owner loves, for materials and colour only, all in `batch-1/` on branch `thumbsquish-art`: **`W2`** (the colours: "excellent"), `W6` (the door, the arch, the ground), `W7` (only the platform on the far left and the spikes), `W8` (copper and wood). Ignore the workshops around them.
 
@@ -68,7 +68,7 @@ These grey pictures come straight out of the playable game, so sizes and gaps ar
 
 ### `rope` → `look-1/L8.png`
 
-Attach [rope.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope.png), the hero reference and `L1.png`. [Numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope-numbered.jpg).
+Attach [rope.png](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope.png), the hero reference and `L1.png`. [Numbered](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/rope-numbered.jpg).
 
 1 him, already smaller. 2 chunks he has thrown up ahead of him, so that he weighs less. 3 a hanging dish that carries him up. 4 the big stone that pulls it up: when he's light enough, it wins. 5 and 6 two wheels, held by the tips of two huge curved horns or roots that grow out of the ground. 7 the low ground. 8 the high ground, a sheer cliff. 9 the way on, into a hollow. 10 a hanging ledge. 11 more canyon behind, in haze.
 
@@ -76,7 +76,7 @@ Attach [rope.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/won
 
 ### `feet` → `look-1/L9.png`
 
-Attach [feet.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet.png), the hero reference and `L1.png`. [Numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet-numbered.jpg).
+Attach [feet.png](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet.png), the hero reference and `L1.png`. [Numbered](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/feet-numbered.jpg).
 
 1 him, rolling for his life. 2, 3 and 4 the feet of the big ones, marching. They don't even know he's there. Between steps each hangs up there and shakes for a moment, and its shadow is the warning. 5 and 6 prints worn into the ground where they always tread. 7 the crack in the rock he's making for, which leads into `L5`. 8 more of the herd. 9 the herd far away, up to the sky. 10 plants bent by the wind of it.
 
@@ -84,7 +84,7 @@ Attach [feet.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/won
 
 ### `climb` → `look-1/L10.png`
 
-Attach [climb.png](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb.png), the hero reference and `L7.png`. [Numbered](https://github.com/stevencasteel/bubble-trouble/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb-numbered.jpg).
+Attach [climb.png](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb.png), the hero reference and `L7.png`. [Numbered](https://github.com/TmTvrn/thumbsquish/raw/claude/wonderful-goldberg-lk5hsp/art/thumbsquish/greybox/climb-numbered.jpg).
 
 1 him, at the foot, looking up. 2 a bouncy cap: he's heavy, so he only gets up if he really pushes off. 3 to 6 the way up, on the folds of its belly: terrace, terrace, a sloping road, the top. 7 where he goes in: the mouth, in the middle of a yawn. 8 three closed eyes. 9 and 10 its arms and belly. 11 plants. 12 ropes somebody left. 13 another cap.
 
@@ -116,6 +116,6 @@ Our own 3D version is running already, and your picture would help to make it be
 ## How to deliver
 
 1. Branch **`thumbsquish-art`**. Only touch the art folder, and don't merge to `main`.
-2. Comment on [issue 2](https://github.com/stevencasteel/bubble-trouble/issues/2) when something is up. One file at a time is fine.
+2. Comment on [issue 2](https://github.com/TmTvrn/thumbsquish/issues/2) when something is up. One file at a time is fine.
 3. If the layout drifts from the grey picture, try again: that matters more than beauty.
 4. Prompts go in the `NOTES.md` or `PROMPTS.md` next to the pictures.
