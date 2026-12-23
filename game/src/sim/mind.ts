@@ -1,4 +1,4 @@
-/** src/sim/mind.ts: what the rules remember between steps and nobody draws: timers, grudges, half-finished moves. */
+/** src/sim/mind.ts: what the rules remember between steps and nobody draws: timers, grudges, half-finished moves. A view must not read it; what one needs, sim/index.ts tells. */
 import {
   clamp,
   noInput,
@@ -18,89 +18,136 @@ import { T } from './tune';
 import type { Way } from './ways';
 import type { Spring } from './spring';
 
-/** What a lump remembers. grip: the block it hangs on. g, end: its own gravity and the seconds left while it flies up to take hold. mark: his press when it landed. */
+/** What a lump remembers. Times in seconds. */
 export interface LumpMind {
+  /** The block whose side it hangs on. */
   grip: string | null;
-  bear: number;
-  sink: number;
-  g: number;
-  end: number;
-  mark: number;
+  /** How long he has stood on it, on the wall: it peels when that is more than T.wallHold. */
+  borneFor: number;
+  /** How deep it has settled into wet clay. */
+  sunk: number;
+  /** Thrown upwards it rises to exactly one place and takes hold there: its own gravity until then (0: an ordinary throw), and the time left. */
+  riseGravity: number;
+  riseLeft: number;
+  /** Mind.pressCount when it landed: only a newer press takes it back in. */
+  landedAtPress: number;
+  /** On the way home: it sets off after this. */
   delay: number;
-  slide: number;
-  /** this long the falling slip lets it go */ dry: number;
-  o: number;
-  ov: number;
-  seen: number;
+  /** Sliding along glaze for so long. */
+  slidFor: number;
+  /** The falling slip lets it go for this long. */
+  slipFree: number;
+  /** How far it is from the wall, and how fast that changes. */
+  out: number;
+  outSpeed: number;
+  /** He stands on it and presses: it goes into him wherever it is. */
+  atOnce: boolean;
 }
+/** What he remembers. Times in seconds; "left" counts down, "for" and "age" count up. */
 export interface Mind {
   prev: Input;
+
+  // ---- jumping
+  /** Seconds left to jump after the ground has gone. */
   coyote: number;
-  buffer: number;
+  /** Seconds left in which a jump already pressed still counts, and seconds since it was pressed. */
+  jumpBuffer: number;
+  jumpAge: number;
+  /** Rising with jump held; rising the whole way, held or not. */
   jumping: boolean;
-  bounce: boolean;
-  charge: number;
-  grace: number;
-  /** Where this jump began, the highest point since, whether a lip has helped already, and what a moving ledge gave him. */
-  fromY: number;
-  peak: number;
-  rose: boolean;
-  helped: boolean;
-  carry: number;
-  splat: number;
-  splatT: number;
-  peel: number;
-  skid: boolean;
+  fullRise: boolean;
+  /** Where he left the ground, the highest point since, whether he went up at all, and whether a lip has helped already. */
+  jumpedFrom: number;
+  highest: number;
+  wentUp: boolean;
+  lipHelped: boolean;
+  /** Sideways speed a moving ledge gave him. */
+  borrowedSpeed: number;
+  /** Something springy has him; and how long jump may still come after it let go, and what speed that gives. */
+  spring: Spring | null;
+  lateJump: { t: number; v: number } | null;
+
+  // ---- on the ground
+  /** The last side he steered to, and how long ago. */
+  steerSide: 1 | -1;
+  steerAge: number;
+  skidding: boolean;
+  /** Going up a step against a block. */
   climbing: boolean;
-  pressN: number;
   /** The picture's feet minus the real ones: small steps are eased. */
-  step: number;
-  hold: number;
-  called: boolean;
-  tear: number;
-  aimY: number;
-  upT: number;
-  aimUp: number;
-  standing: Record<string, number>;
+  stepLeft: number;
+  swimming: boolean;
+  /** How long he has worn at a dry ledge, whether it has cracked, and how long a crumbled one stays away. */
+  worn: Record<string, number>;
   cracked: Record<string, boolean>;
-  gone: Record<string, number>;
-  nextId: number;
+  crumbled: Record<string, number>;
+
+  // ---- pressing flat
+  /** How often he has pressed; how long he has been fully flat; how long letting go is still forgiven. */
+  pressCount: number;
+  pressedFor: number;
+  chargeLeft: number;
+  /** He has just gone fully flat (that cracks glaze). */
+  fullPress: boolean;
+  /** Flat on his face: seconds left and gone, whether a press has cut it short, and seconds left of peeling himself off. */
+  splatLeft: number;
+  splatFor: number;
+  splatPoked: boolean;
+  peelLeft: number;
+  /** 0..1: how far his head is pushed in after meeting something hard. */
+  headDent: number;
+  /** A ledge coming down on him: its name, seconds flat (0: not yet), whether one is close; `past` is one that has had its turn. */
+  fromAbove: { id: string; t: number; near: boolean; past: string | null };
+
+  // ---- throwing. Aims are -1 down, 0 forward, 1 up
+  /** How long throw has been held, and whether this press has done its work already. */
+  throwHeld: number;
+  throwDone: boolean;
+  aimHeld: number;
+  /** The aim it is thrown with, and seconds since he began to tear it off (-1: he is not). */
+  throwAim: number;
+  tearing: number;
+  /** Seconds left in which `up` still counts. */
+  upRecently: number;
+
+  // ---- the pull
+  pulling: boolean;
   ridge: Ledge | null;
   ridgeDir: 1 | -1;
   ridgeShell: Record<string, string>;
-  slump: Record<string, { t: number; depth: number }>;
-  pulling: boolean;
-  /** A ledge coming down on him: its name, seconds flat (0: not yet), whether one is close; `past` is one that has had its turn. */
-  over: { id: string; t: number; near: boolean; past: string | null };
-  /** seconds a jump press has waited for him to be able to answer */ kept: number;
-  poke: boolean;
-  cracks: boolean;
-  /** He is being carried: over an edge, over the rim, up the string. leanX, leanT: the last side he steered to, and how long ago. noHaul: an edge he has let go of. */
+  slumping: Record<string, { t: number; depth: number }>;
+
+  // ---- being carried: over an edge, over the rim, up the string
   way: Way | null;
-  leanX: 1 | -1;
-  leanT: number;
-  noHaul: string | null;
-  down: number;
-  dent: number;
-  held: boolean;
-  /** `up` meant for a door: seconds it still counts. upLock: it must be let go first. shut: has this press already rattled a shut door? */
-  wish: number;
+  /** An edge he has let go of: not that one again until he has stood somewhere. */
+  letGoOf: string | null;
+  /** How long he has lain still where one can pour over. */
+  lyingFor: number;
+
+  // ---- holes
+  /** Seconds left in which `up` is meant for a hole, and how long it has been held; upLock: it must be let go first. */
+  doorWanted: number;
+  upHeldFor: number;
   upLock: boolean;
-  shut: boolean;
+  /** This press has already rattled a shut one. */
+  doorRattled: boolean;
+  /** The one he is going through, and the one he has come out of and not left yet. */
   door: { to: Spot; from: Spot; id: string } | null;
   doorLock: string | null;
-  upHeld: number;
+
+  // ---- everything else
   /** How far he stands out from the wall, and how fast that changes. */
-  o: number;
-  ov: number;
-  at: Spot;
-  swimming: boolean;
-  /** Something springy has him. late: jump may still come. */
-  spring: Spring | null;
-  late: { t: number; v: number } | null;
+  out: number;
+  outSpeed: number;
+  /** Where the rules left him: if he is elsewhere, somebody has put him there. */
+  lastSpot: Spot;
+  wasHeld: boolean;
+  /** For lumps and ridges. */
+  nextId: number;
   lumps: Map<number, LumpMind>;
-  index: Map<string, { item: Ledge | Block; shell: string; block: boolean }>;
-  count: number;
+  /** Every ledge and block of the level by name, and how many there were when it was made. */
+  items: Map<string, { item: Ledge | Block; shell: string; block: boolean }>;
+  itemCount: number;
 }
 const minds = new WeakMap<World, Mind>();
 export const mindOf = (w: World): Mind => minds.get(w)!;
@@ -108,81 +155,81 @@ export function newMind(w: World): Mind {
   const m: Mind = {
     prev: noInput(),
     coyote: 0,
-    buffer: 0,
+    jumpBuffer: 0,
     jumping: false,
-    bounce: false,
-    charge: 0,
-    grace: 0,
-    fromY: w.hero.y,
-    peak: w.hero.y,
-    rose: false,
-    helped: false,
-    carry: 0,
-    splat: 0,
-    splatT: 0,
-    peel: 0,
-    skid: false,
+    fullRise: false,
+    pressedFor: 0,
+    chargeLeft: 0,
+    jumpedFrom: w.hero.y,
+    highest: w.hero.y,
+    wentUp: false,
+    lipHelped: false,
+    borrowedSpeed: 0,
+    splatLeft: 0,
+    splatFor: 0,
+    peelLeft: 0,
+    skidding: false,
     climbing: false,
-    pressN: 0,
-    step: 0,
-    hold: 0,
-    called: false,
-    tear: -1,
-    aimY: 0,
-    upT: 0,
-    aimUp: 0,
-    standing: {},
+    pressCount: 0,
+    stepLeft: 0,
+    throwHeld: 0,
+    throwDone: false,
+    tearing: -1,
+    throwAim: 0,
+    upRecently: 0,
+    aimHeld: 0,
+    worn: {},
     cracked: {},
-    gone: {},
+    crumbled: {},
     nextId: 1,
     ridge: null,
     ridgeDir: 1,
     ridgeShell: {},
-    slump: {},
+    slumping: {},
     pulling: false,
-    over: { id: '', t: 0, near: false, past: null },
-    kept: 9,
-    poke: false,
-    cracks: false,
+    fromAbove: { id: '', t: 0, near: false, past: null },
+    jumpAge: 9,
+    splatPoked: false,
+    fullPress: false,
     way: null,
-    leanX: 1,
-    leanT: 9,
-    noHaul: null,
-    down: 0,
-    dent: 0,
-    held: false,
-    wish: 0,
+    steerSide: 1,
+    steerAge: 9,
+    letGoOf: null,
+    lyingFor: 0,
+    headDent: 0,
+    wasHeld: false,
+    doorWanted: 0,
     upLock: false,
-    shut: false,
+    doorRattled: false,
     door: null,
     doorLock: null,
-    upHeld: 0,
-    o: WALK,
-    ov: 0,
-    at: { shell: w.hero.shell, u: w.hero.u, y: w.hero.y },
+    upHeldFor: 0,
+    out: WALK,
+    outSpeed: 0,
+    lastSpot: { shell: w.hero.shell, u: w.hero.u, y: w.hero.y },
     swimming: false,
     spring: null,
-    late: null,
+    lateJump: null,
     lumps: new Map(),
-    index: new Map(),
-    count: -1,
+    items: new Map(),
+    itemCount: -1,
   };
   minds.set(w, m);
   return m;
 }
 export const newLumpMind = (): LumpMind => ({
   grip: null,
-  bear: 0,
-  sink: 0,
-  g: 0,
-  end: 0,
-  mark: -1,
+  borneFor: 0,
+  sunk: 0,
+  riseGravity: 0,
+  riseLeft: 0,
+  landedAtPress: -1,
   delay: 0,
-  slide: 0,
-  dry: 0,
-  o: WALK,
-  ov: 0,
-  seen: 0,
+  slidFor: 0,
+  slipFree: 0,
+  out: WALK,
+  outSpeed: 0,
+  atOnce: false,
 });
 export const lumpMind = (m: Mind, l: Lump): LumpMind => {
   let a = m.lumps.get(l.id);
@@ -201,25 +248,25 @@ export const setMode = (h: Hero, m: HeroMode) => {
 };
 /** He is simply somewhere else now: no arc, no long fall, no half-finished move. */
 export function arrive(m: Mind, h: Hero) {
-  m.o = WALK;
-  m.ov = 0;
-  m.peak = m.fromY = h.y;
-  m.step = 0;
-  m.splat = 0;
-  m.carry = 0;
+  m.out = WALK;
+  m.outSpeed = 0;
+  m.highest = m.jumpedFrom = h.y;
+  m.stepLeft = 0;
+  m.splatLeft = 0;
+  m.borrowedSpeed = 0;
   m.ridge = null;
   m.pulling = false;
   m.swimming = false;
   m.way = null;
-  m.spring = m.late = null;
-  m.down = 0;
-  m.over = { id: '', t: 0, near: false, past: null };
-  m.at.shell = h.shell;
-  m.at.u = h.u;
-  m.at.y = h.y;
+  m.spring = m.lateJump = null;
+  m.lyingFor = 0;
+  m.fromAbove = { id: '', t: 0, near: false, past: null };
+  m.lastSpot.shell = h.shell;
+  m.lastSpot.u = h.u;
+  m.lastSpot.y = h.y;
 }
 /** Was jump pressed while he could not answer, and is it still meant? */
-export const waiting = (m: Mind, i: Input) => m.kept < T.kept || (i.jump && m.kept < 1.2);
+export const waiting = (m: Mind, i: Input) => m.jumpAge < T.jumpKept || (i.jump && m.jumpAge < 1.2);
 const radii = new WeakMap<Shell, { y0: number; r: Float64Array }>();
 /** geom.walkR from a table (a hundredth of a finger's width apart): asked for many hundred times a step. */
 export function walkR(s: Shell, y: number): number {
@@ -242,16 +289,16 @@ export function itemOf(w: World, id: string) {
   const m = mindOf(w);
   let n = 0;
   for (const k in w.level.shells) n += w.level.shells[k].ledges.length + w.level.shells[k].blocks.length;
-  if (n !== m.count) {
-    m.count = n;
-    m.index.clear();
+  if (n !== m.itemCount) {
+    m.itemCount = n;
+    m.items.clear();
     for (const k in w.level.shells) {
       const s = w.level.shells[k];
-      for (const l of s.ledges) m.index.set(l.id, { item: l, shell: k, block: false });
-      for (const b of s.blocks) m.index.set(b.id, { item: b, shell: k, block: true });
+      for (const l of s.ledges) m.items.set(l.id, { item: l, shell: k, block: false });
+      for (const b of s.blocks) m.items.set(b.id, { item: b, shell: k, block: true });
     }
   }
-  return m.index.get(id);
+  return m.items.get(id);
 }
 /** The moving group a ledge or block rides on, if any. */
 export const groupOf = (w: World, id: string | null) => {

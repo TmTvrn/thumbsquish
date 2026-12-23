@@ -6,7 +6,7 @@
  */
 // @ts-nocheck
 import { delta, walkR } from '../geom';
-import { FULL, bulkOf, drawnOf as scaleOf, rulesOf } from '../sim/tune';
+import { POT_PINCHES, bulkOf, drawnOf as scaleOf, rulesOf } from '../sim/tune';
 import { ARMS, EYES, REF_YAW, VF, VR, VT, dot, lease, mul, release, sstep, sub, unit, v3 } from './rigdef.js';
 import { L, M, R, arm, base, CH, fill, flat, keyed } from './show.js';
 import { eyeInfo, handInfo, hangAt, qAxis, qFrame, qMul, solve } from './rig.js';
@@ -1159,7 +1159,7 @@ export function createActor() {
     const h = w.hero,
       t = S.clock,
       b = Math.sin((t * 3.4) / k ** 0.4),
-      nervous = (FULL - h.size) / 4;
+      nervous = (POT_PINCHES - h.size) / 4;
     S.idle += dt;
     if (S.fid && (S.fidT += dt) > S.fid[1]) {
       S.fid = null;

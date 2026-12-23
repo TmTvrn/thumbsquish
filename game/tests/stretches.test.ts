@@ -3,13 +3,13 @@ import { createWorld, step } from '../src/sim';
 import { noInput, type Input, type World } from '../src/types';
 import { journey, ORDER } from '../src/world/journey';
 import { homeOf } from '../src/world/home';
-import { ALL } from '../src/sim/tune';
+import { JOURNEY_PINCHES } from '../src/sim/tune';
 import * as rope from '../src/world/rope/level';
 import * as feet from '../src/world/feet/level';
 import * as climb from '../src/world/climb/level';
 /** The three stretches that are still grey: they can be done, with all of him, and not without the thing they are about. */
 const L = { rope, feet, climb },
-  start = (id: keyof typeof L, size = ALL) => {
+  start = (id: keyof typeof L, size = JOURNEY_PINCHES) => {
     const l = L[id],
       w = createWorld(
         journey([{ id, shell: l.shell, things: l.things, zones: [], doors: [], start: { u: -5, y: 0.1 } }]),
@@ -36,7 +36,7 @@ describe('the rope lift', () => {
     go(w, 2);
     expect(w.hero.on).toBe('lift');
     expect(w.groups.lift.dy).toBeLessThan(0.05);
-    expect(w.hero.size).toBe(ALL);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES);
     const seen: number[] = [];
     for (let n = 0; n < 4; n++) {
       go(w, 0.75, { throw: true, y: 1 });
@@ -51,17 +51,17 @@ describe('the rope lift', () => {
       'lumps',
       w.lumps.map((l) => `${l.n ?? 1}@${l.u.toFixed(1)},${l.y.toFixed(1)}`).join(' '),
     );
-    expect(w.hero.size).toBe(ALL - 4);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES - 4);
     go(w, 2);
     expect(w.groups.lift.dy).toBeGreaterThan(rope.UP - 0.12);
-    expect(clay(w)).toBe(ALL);
+    expect(clay(w)).toBe(JOURNEY_PINCHES);
     go(w, 4, { x: 1 }, (q) => q.hero.u > 6.2);
     expect(w.hero.on).toBe('top');
     go(w, 0.05, { call: true });
     go(w, 2.5);
     console.log('on top', w.hero.u.toFixed(2), w.hero.y.toFixed(2), 'size', w.hero.size);
     expect(w.lumps.length).toBe(0);
-    expect(w.hero.size).toBe(ALL);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES);
   });
 });
 describe('the feet', () => {
@@ -92,13 +92,13 @@ describe('the feet', () => {
     console.log('feet: crossed in', (t / 120).toFixed(1), 'splats', hit);
     expect(w.hero.u).toBeGreaterThan(15.5);
     expect(hit).toBe(0);
-    expect(w.hero.size).toBe(ALL);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES);
   });
 });
 describe('the climb', () => {
   it('has ground all the way to both walls', () => {
     for (const x of [-1, 1])
-      for (const size of [ALL, 5]) {
+      for (const size of [JOURNEY_PINCHES, 5]) {
         const w = start('climb', size);
         let low = 9;
         go(w, 9, { x }, (q) => {
@@ -110,7 +110,7 @@ describe('the climb', () => {
   });
   const up = (cap: number, held: boolean, whole = true) => {
     const c = climb.CAPS[cap],
-      w = start('climb', whole ? ALL : 5);
+      w = start('climb', whole ? JOURNEY_PINCHES : 5);
     Object.assign(w.hero, { u: c.u, y: c.y + 1.2, vx: 0, vy: 0, on: null, mode: 'air' });
     let top = 0,
       hit = false;
@@ -186,7 +186,7 @@ describe('the whole level', () => {
         go(w, 5, { x: 1 }, () => h.u > 6.2);
         go(w, 0.05, { call: true });
         go(w, 2.5);
-        expect(h.size).toBe(ALL);
+        expect(h.size).toBe(JOURNEY_PINCHES);
         walk(id);
       } else if (id === 'feet') {
         for (let k = 0; k < 40 * 120 && on(id); k++) {
@@ -219,6 +219,6 @@ describe('the whole level', () => {
     }
     console.log(been.join(' > '), 'home', w.t.toFixed(1));
     expect(homeOf(w)).toBe(1);
-    expect(w.flags.brought).toBe(ALL);
+    expect(w.flags.brought).toBe(JOURNEY_PINCHES);
   });
 });

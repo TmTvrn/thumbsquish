@@ -36,8 +36,8 @@ export function script(w: World, dt: number) {
   if (tale.owed && h.mode !== 'held') {
     tale.owed = false;
     if (i.throw) {
-      m.called = false;
-      m.hold = 0;
+      m.throwDone = false;
+      m.throwHeld = 0;
     }
   } // the key that ended the scene counts: he throws. A step later, for the rules let go of the throw key with him
   tale.still = none && h.on && Math.abs(h.vx) < 0.3 && (h.mode === 'ground' || h.mode === 'flat') ? tale.still + dt : 0;

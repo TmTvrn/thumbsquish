@@ -94,7 +94,7 @@ describe('the numbers the map is built on', () => {
       expect(Math.abs(apex(w) - jumpOf(size))).toBeLessThan(0.05);
       run(w, 1);
       run(w, 0.4, { squash: true });
-      expect(Math.abs(apex(w, { squash: true, jump: true }, 1) / jumpOf(size) - T.spring)).toBeLessThan(0.03);
+      expect(Math.abs(apex(w, { squash: true, jump: true }, 1) / jumpOf(size) - T.springJump)).toBeLessThan(0.03);
       run(w, 1);
       run(w, 0.5, { x: 1 });
       const x0 = X(w);
@@ -259,7 +259,7 @@ describe('never through clay in the picture', () => {
     const h = w.hero,
       k = scaleOf(h.size),
       o = h.r - 4;
-    return clearance(w, 'out', h.u, h.y, heightOf(w), T.body * k, h.on ? T.step + 0.03 : 0.13) - o;
+    return clearance(w, 'out', h.u, h.y, heightOf(w), T.bodyR * k, h.on ? T.stepHeight + 0.03 : 0.13) - o;
   };
   it('swings out round a shelf on the way up and comes back in above it, smoothly', () => {
     for (const size of [1, 3, 5])
@@ -841,8 +841,8 @@ describe('anything can happen', () => {
               h.u,
               h.y,
               heightOf(w),
-              T.body * scaleOf(h.size) * (1 + 0.15 * h.squash),
-              h.on ? T.step + 0.04 : 0.14,
+              T.bodyR * scaleOf(h.size) * (1 + 0.15 * h.squash),
+              h.on ? T.stepHeight + 0.04 : 0.14,
             ),
             out = Math.abs(h.r - walkR(w.level.shells[h.shell], h.y) + WALK * w.level.shells[h.shell].side);
           if (need > out + 0.03)
@@ -1361,7 +1361,7 @@ describe('ways in, out, down and up', () => {
         const h = w.hero;
         deep = Math.max(
           deep,
-          clearance(w, 'out', h.u, h.y, heightOf(w), T.body * scaleOf(h.size), h.on ? T.step + 0.04 : 0.14) -
+          clearance(w, 'out', h.u, h.y, heightOf(w), T.bodyR * scaleOf(h.size), h.on ? T.stepHeight + 0.04 : 0.14) -
             Math.abs(h.r - 4),
         );
       });

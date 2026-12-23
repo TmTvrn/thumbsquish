@@ -19,7 +19,7 @@ import { emit, mindOf, shellOf, type Mind, walkR } from './mind';
 /** Is this ledge or block there right now? Dry clay that has crumbled is not, for a while; nor is a ridge that has slumped. */
 export const isGone = (w: World, id: string): boolean => {
   const m = mindOf(w);
-  return (m.gone[id] ?? 0) > 0 || (m.slump[id]?.t ?? 0) > 0.35;
+  return (m.crumbled[id] ?? 0) > 0 || (m.slumping[id]?.t ?? 0) > 0.35;
 };
 
 const spans = new WeakMap<Ledge, [number, number, number]>();
@@ -251,7 +251,7 @@ export function clearance(
       du = g ? g.du + g.vu * ahead : 0,
       dy = g ? g.dy + g.vy * ahead : 0,
       sp = span(l);
-    if (sp[1] + dy <= y + over || sp[0] + dy - T.thick >= y + tall || (ahead === 0 && isGone(w, l.id))) continue;
+    if (sp[1] + dy <= y + over || sp[0] + dy - T.shelfThick >= y + tall || (ahead === 0 && isGone(w, l.id))) continue;
     const p = l.path,
       a = p[0][0],
       b = p[p.length - 1][0],
@@ -260,8 +260,8 @@ export function clearance(
     for (let q = -2; q <= 2; q++) {
       const x = q * 0.5 * body * 0.96,
         uu = u - du + x / R,
-        top = topAt(s, l, uu, 0, y - dy + tall / 2 + T.thick / 2);
-      if (top === null || top + dy <= y + over || top + dy - T.thick >= y + tall) continue;
+        top = topAt(s, l, uu, 0, y - dy + tall / 2 + T.shelfThick / 2);
+      if (top === null || top + dy <= y + over || top + dy - T.shelfThick >= y + tall) continue;
       let v = uu;
       if (!ring && !s.flat && b - a < TAU) v = (a + b) / 2 + wrap(uu - (a + b) / 2);
       const end = ring ? 1 : Math.max(0, Math.min(v - a, b - v)) * R,
@@ -297,30 +297,30 @@ const rWall = (s: Shell, y: number) => walkR(s, y) - s.side * 0.62;
 
 /** The lean-out: `rest` is where one wants to be; known trouble ahead (from `path`, seconds → clearance) is reached in one smooth arc, then a soft spring brings one back in. */
 export function swing(
-  o: { o: number; ov: number },
+  who: { out: number; outSpeed: number },
   rest: number,
   path: (t: number) => number,
   dt: number,
-  n = 12,
+  looks = 12,
 ): void {
   let want = 0,
     now = 0,
     pace = 7.5;
-  for (let k = 0; k <= n; k++) {
-    const t = (k / n) * T.swing,
+  for (let k = 0; k <= looks; k++) {
+    const t = (k / looks) * T.leanAhead,
       need = path(t);
     if (k === 0) now = need;
-    if (need > o.o && t > 0) pace = Math.max(pace, (need - o.o) / t);
-    if (need > rest) want = Math.max(want, mix(rest, need, smooth(0, 1, 1 - t / T.swing)));
+    if (need > who.out && t > 0) pace = Math.max(pace, (need - who.out) / t);
+    if (need > rest) want = Math.max(want, mix(rest, need, smooth(0, 1, 1 - t / T.leanAhead)));
   }
-  const w0 = 11,
-    before = o.o;
-  o.ov += ((rest - o.o) * w0 * w0 - 2 * w0 * o.ov) * dt;
-  let next = o.o + o.ov * dt;
+  const stiffness = 11,
+    before = who.out;
+  who.outSpeed += ((rest - who.out) * stiffness * stiffness - 2 * stiffness * who.outSpeed) * dt;
+  let next = who.out + who.outSpeed * dt;
   if (want > next) next = Math.min(want, Math.max(next, before + pace * dt)); // a surprise is met briskly, never with a jump...
   if (now > next) next = now; // ...unless he would be in the clay
-  if (next !== before + o.ov * dt) o.ov = clamp((next - before) / dt, -7, 7);
-  o.o = next;
+  if (next !== before + who.outSpeed * dt) who.outSpeed = clamp((next - before) / dt, -7, 7);
+  who.out = next;
 }
 
 /** The slip (liquid clay running down the wall) that covers this place, if any. */
@@ -377,7 +377,7 @@ export function unstick(w: World, m: Mind, half: number, low: number): boolean {
     if (to.u !== h.u && Math.sign(to.u - h.u) !== Math.sign(h.vx)) h.vx = 0;
     if (to.y !== h.y) {
       h.vy = 0;
-      m.step = 0;
+      m.stepLeft = 0;
     }
     h.u = to.u;
     h.y = to.y;

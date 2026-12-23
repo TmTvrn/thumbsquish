@@ -47,7 +47,7 @@ export function raise(w: World, m: Mind, band: Band, moved: number, half: number
   }
   if (Math.abs(moved) < 1e-5) return;
   const rise = mix(T.pullRise[0], T.pullRise[1], speed) * (1 - smooth(band.y1 - 0.8, band.y1, h.y)),
-    nose = T.nose / R;
+    nose = T.pullNose / R;
   if (m.ridge && (m.ridgeDir !== dir || !w.ridges.includes(m.ridge) || isGone(w, m.ridge.id))) m.ridge = null;
 
   // something is already here that climbs at least as well: run up that. A ridge that ends just ahead is taken up again where it stopped
@@ -122,7 +122,7 @@ export function raise(w: World, m: Mind, band: Band, moved: number, half: number
     h.y + Math.max(0.02, headroom(w, h.shell, h.u, h.y, half - 0.01) - low),
   );
   // a shelf just overhead: the ridge tosses him up around its lip
-  const over = groundAt(w, h.shell, h.u + (h.vx * 0.12) / R, half, y + 0.46, y + low + T.thick + 0.12);
+  const over = groundAt(w, h.shell, h.u + (h.vx * 0.12) / R, half, y + 0.46, y + low + T.shelfThick + 0.12);
   if (
     over &&
     over.id !== m.ridge.id &&
@@ -136,11 +136,11 @@ export function raise(w: World, m: Mind, band: Band, moved: number, half: number
     h.vy = Math.sqrt(2 * gravityFor(jumpOf(h.size)) * (over.y - y + 0.3));
     h.on = null;
     h.onClay = null;
-    m.fromY = m.peak = y;
-    m.bounce = true;
+    m.jumpedFrom = m.highest = y;
+    m.fullRise = true;
     m.jumping = false;
-    m.helped = false;
-    m.rose = true;
+    m.lipHelped = false;
+    m.wentUp = true;
     m.coyote = 0;
     endPull(w, m);
     emit(w, 'toss', h, { id: from ?? undefined });
@@ -154,30 +154,30 @@ export function raise(w: World, m: Mind, band: Band, moved: number, half: number
   h.onClay = 'wet';
 }
 const ease = (m: Mind, from: number, to: number) => {
-  if (Math.abs(to - from) > 0.035) m.step = clamp(m.step - (to - from), -T.step, T.step);
+  if (Math.abs(to - from) > 0.035) m.stepLeft = clamp(m.stepLeft - (to - from), -T.stepHeight, T.stepHeight);
 };
 
 /** Only so many ridges stand at once. The oldest one he is not using sinks back into the wall. */
 function slumpOld(w: World, m: Mind) {
   let up = 0;
-  for (const r of w.ridges) if (!m.slump[r.id]) up++;
+  for (const r of w.ridges) if (!m.slumping[r.id]) up++;
   if (up <= T.ridges) return;
-  const r = w.ridges.find((r) => !m.slump[r.id] && r !== m.ridge && r.id !== w.hero.on);
+  const r = w.ridges.find((r) => !m.slumping[r.id] && r !== m.ridge && r.id !== w.hero.on);
   if (!r) return;
   const p = r.path[r.path.length >> 1];
-  m.slump[r.id] = { t: 0, depth: r.depth };
+  m.slumping[r.id] = { t: 0, depth: r.depth };
   emit(w, 'slump', { shell: m.ridgeShell[r.id] ?? w.hero.shell, u: p[0], y: p[1] }, { id: r.id });
 }
 /** Slumping ridges get thinner, then they are wall again. */
 export function sinkRidges(w: World, m: Mind, dt: number) {
-  for (const id in m.slump) {
-    const a = m.slump[id],
+  for (const id in m.slumping) {
+    const a = m.slumping[id],
       r = w.ridges.find((r) => r.id === id);
     a.t += dt;
-    if (r) r.depth = a.depth * (1 - smooth(0, T.slump, a.t));
-    if (a.t >= T.slump || !r) {
+    if (r) r.depth = a.depth * (1 - smooth(0, T.slumpTime, a.t));
+    if (a.t >= T.slumpTime || !r) {
       if (r) w.ridges.splice(w.ridges.indexOf(r), 1);
-      delete m.slump[id];
+      delete m.slumping[id];
       delete m.ridgeShell[id];
     }
   }

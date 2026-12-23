@@ -79,9 +79,9 @@ export function step(w: World, input: Input, dt = DT): void {
   w.t += dt;
   h.modeT += dt;
   h.safe = Math.max(0, h.safe - dt);
-  m.buffer = Math.max(0, m.buffer - dt);
+  m.jumpBuffer = Math.max(0, m.jumpBuffer - dt);
   m.coyote = Math.max(0, m.coyote - dt);
-  m.kept = input.jump && !m.prev.jump ? 0 : m.kept + dt;
+  m.jumpAge = input.jump && !m.prev.jump ? 0 : m.jumpAge + dt;
   regrow(w, m, dt);
   moveGroups(w, dt);
   sinkRidges(w, m, dt);
@@ -96,33 +96,33 @@ export function step(w: World, input: Input, dt = DT): void {
       h.y += g.vy * dt;
     }
     h.aim = null;
-    m.tear = -1;
-    m.splat = 0;
+    m.tearing = -1;
+    m.splatLeft = 0;
     m.pulling = false;
     m.ridge = null;
-    m.peak = h.y;
-    m.called = true;
+    m.highest = h.y;
+    m.throwDone = true;
   } // the story has him; the ground still carries him
   else if (m.way) carry(w, m, input, dt);
   else moveHero(w, m, input, dt);
   moveLumps(w, m, dt);
   runThings(w, m, input, dt);
   frost(w, m, dt);
-  m.at.shell = h.shell;
-  m.at.u = h.u;
-  m.at.y = h.y;
+  m.lastSpot.shell = h.shell;
+  m.lastSpot.u = h.u;
+  m.lastSpot.y = h.y;
   const held = h.mode === 'held';
   w.level.script?.(w, dt);
-  if ((held || m.held) && (h.mode === 'ground' || h.mode === 'air')) {
+  if ((held || m.wasHeld) && (h.mode === 'ground' || h.mode === 'air')) {
     // a scene has let go of him: what the player is doing counts at once
     if (h.on && Math.abs(h.vx) < 0.01 && Math.abs(input.x) > 0.2) {
       h.vx = clamp(input.x, -1, 1) * speedOf(h.size) * (input.squash ? 0.3 : 1);
       h.face = input.x > 0 ? 1 : -1;
     }
-    if (m.kept < T.freed) m.buffer = T.buffer;
-    m.called = true;
+    if (m.jumpAge < T.freed) m.jumpBuffer = T.jumpBuffer;
+    m.throwDone = true;
   }
-  m.held = h.mode === 'held';
+  m.wasHeld = h.mode === 'held';
   noticeMove(w, m);
   standOut(w, m, dt);
   m.prev.x = input.x;
@@ -135,7 +135,7 @@ export function step(w: World, input: Input, dt = DT): void {
 /** Somebody else (the story, a tool) has put him somewhere new: no arc, no long fall, just there. */
 function noticeMove(w: World, m: Mind) {
   const h = w.hero,
-    a = m.at;
+    a = m.lastSpot;
   if (
     a.shell === h.shell &&
     Math.abs(h.y - a.y) < 0.6 &&
@@ -148,12 +148,12 @@ function noticeMove(w: World, m: Mind) {
 /** 0..1: how close a dry ledge or block is to giving way; for `lump<id>`, how close a step on the wall is to peeling off. */
 export const strain = (w: World, id: string): number => {
   const m = mindOf(w);
-  if (id.startsWith('lump')) return clamp((m.lumps.get(Number(id.slice(4)))?.bear ?? 0) / T.hold.firm, 0, 1);
-  return clamp((m.standing[id] ?? 0) / T.crumble, 0, 1);
+  if (id.startsWith('lump')) return clamp((m.lumps.get(Number(id.slice(4)))?.borneFor ?? 0) / T.wallHold.firm, 0, 1);
+  return clamp((m.worn[id] ?? 0) / T.crumbleTime, 0, 1);
 };
 /** 0..1: he lies there after a long fall. 1 just landed, 0 up again. Pressing anything ends it early. */
-export const splatOf = (w: World): number => clamp(mindOf(w).splat / T.splat, 0, 1);
+export const splatOf = (w: World): number => clamp(mindOf(w).splatLeft / T.splatTime, 0, 1);
 /** Is he floating, with only his eyes above the water? */
 export const swimming = (w: World): boolean => mindOf(w).swimming;
 /** 0..1: how ready he is to spring: pressed flat and wound up. */
-export const wound = (w: World): number => clamp(mindOf(w).charge / T.charge, 0, 1);
+export const wound = (w: World): number => clamp(mindOf(w).pressedFor / T.chargeTime, 0, 1);

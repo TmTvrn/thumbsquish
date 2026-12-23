@@ -3,7 +3,7 @@ import { createWorld, step } from '../src/sim';
 import { noInput, type Input, type World } from '../src/types';
 import { journey } from '../src/world/journey';
 import { homeOf } from '../src/world/home';
-import { ALL } from '../src/sim/tune';
+import { JOURNEY_PINCHES } from '../src/sim/tune';
 import * as canyon from '../src/world/canyon/level';
 import * as cave from '../src/world/cave/level';
 import * as shore from '../src/world/shore/level';
@@ -31,7 +31,7 @@ const run = (w: World, secs: number, i: Partial<Input> = {}, see?: (w: World) =>
   }
   return said;
 };
-const fresh = (size = ALL, from = 0): World => {
+const fresh = (size = JOURNEY_PINCHES, from = 0): World => {
   const w = createWorld(journey(places.slice(from)));
   w.hero.size = size;
   run(w, 0.4);
@@ -57,7 +57,7 @@ describe('he is one big soft body', () => {
     console.log('home after', (t / 120).toFixed(1), at.join(' > '));
     expect(at).toEqual(['canyon', 'cave', 'shore']);
     expect(homeOf(w)).toBe(1);
-    expect(w.flags.brought).toBe(ALL);
+    expect(w.flags.brought).toBe(JOURNEY_PINCHES);
   });
   it('gets out of the cup again, and what he left lying about there comes in after him', () => {
     const w = fresh(8, 2);
@@ -65,8 +65,8 @@ describe('he is one big soft body', () => {
     Object.assign(w.hero, { u: 11.75, y: 3.2, vx: 0, vy: 0, on: null, mode: 'air' });
     run(w, 4);
     expect(homeOf(w)).toBe(1);
-    expect(clay(w)).toBe(ALL);
-    expect(w.hero.size).toBe(ALL);
+    expect(clay(w)).toBe(JOURNEY_PINCHES);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES);
     run(w, 0.1, { jump: true });
     let out = false;
     run(w, 1.5, { x: -1 }, (q) => {
@@ -82,8 +82,8 @@ describe('he is one big soft body', () => {
       run(w, 1.5, {}, (q) => {
         for (const l of q.lumps) most = Math.max(most, l.u - q.hero.u);
       });
-      expect(w.hero.size).toBe(ALL - 1);
-      expect(clay(w)).toBe(ALL);
+      expect(w.hero.size).toBe(JOURNEY_PINCHES - 1);
+      expect(clay(w)).toBe(JOURNEY_PINCHES);
       return most;
     };
     const a = reach(0.05),
@@ -99,27 +99,27 @@ describe('he is one big soft body', () => {
     expect(said).toContain('merge');
     expect(w.lumps.length).toBe(1);
     expect(w.lumps[0].n).toBe(4);
-    expect(w.hero.size).toBe(ALL - 4);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES - 4);
     run(w, 0.05, { call: true });
     run(w, 2.5);
     expect(w.lumps.length).toBe(0);
-    expect(w.hero.size).toBe(ALL);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES);
     toss(w);
     toss(w);
-    expect(clay(w)).toBe(ALL);
+    expect(clay(w)).toBe(JOURNEY_PINCHES);
     run(w, 1.2, { x: 1 });
     run(w, 1);
     expect(w.lumps.length).toBe(0);
-    expect(w.hero.size).toBe(ALL);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES);
   });
   it('can throw himself away down to the last pinch; then his hand is empty, and he does not whistle', () => {
     const w = fresh();
-    for (let n = 0; n < ALL - 1; n++) {
+    for (let n = 0; n < JOURNEY_PINCHES - 1; n++) {
       run(w, 0.05, { throw: true });
       run(w, 0.8);
     }
     expect(w.hero.size).toBe(1);
-    expect(clay(w)).toBe(ALL);
+    expect(clay(w)).toBe(JOURNEY_PINCHES);
     const said = run(w, 0.3, { throw: true });
     expect(said).toContain('empty');
     expect(said).not.toContain('call');
@@ -140,7 +140,7 @@ describe('he is one big soft body', () => {
   });
   it('is never off the map, not a number, or short of clay', () => {
     for (let seed = 1; seed < 9; seed++) {
-      const w = fresh(ALL, seed % 3);
+      const w = fresh(JOURNEY_PINCHES, seed % 3);
       let r = seed * 7919,
         i = noInput();
       for (let k = 0; k < 30 * 120; k++) {
@@ -159,7 +159,7 @@ describe('he is one big soft body', () => {
         w.events = [];
         expect(Number.isFinite(w.hero.u + w.hero.y)).toBe(true);
         expect(w.hero.y).toBeGreaterThan(-9);
-        if (w.hero.mode !== 'lost') expect(clay(w)).toBeLessThanOrEqual(ALL);
+        if (w.hero.mode !== 'lost') expect(clay(w)).toBeLessThanOrEqual(JOURNEY_PINCHES);
       }
     }
   });

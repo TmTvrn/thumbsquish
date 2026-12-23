@@ -46,8 +46,8 @@ export function frosted(w: World, at: Spot): boolean {
 export function frost(w: World, m: Mind, dt: number) {
   const h = w.hero,
     f = w.things.find((t) => t.def.kind === 'finial'),
-    cracks = m.cracks;
-  m.cracks = false;
+    cracks = m.fullPress;
+  m.fullPress = false;
   if (!f || typeof f.data.frost !== 'number' || h.mode === 'held' || h.mode === 'lost') return;
   if (cracks && h.glaze > 0.04) {
     h.glaze = Math.max(0, h.glaze - T.frost[2]);
@@ -109,10 +109,10 @@ export function hurt(w: World, from: number, id?: string) {
     m = mindOf(w);
   if (h.safe > 0 || h.mode === 'lost' || h.mode === 'held' || h.mode === 'door') return;
   const s = shellOf(w, h.shell);
-  h.safe = T.safe;
+  h.safe = T.safeTime;
   const dir = delta(s, h.u, from) >= 0 ? 1 : -1;
   emit(w, 'hurt', h, { id, n: h.size });
-  m.splat = 0;
+  m.splatLeft = 0;
   m.pulling = false;
   m.ridge = null;
   if (h.size <= 1) {
@@ -133,18 +133,18 @@ export function hurt(w: World, from: number, id?: string) {
     on: null,
   };
   w.lumps.push(l);
-  lumpMind(m, l).o = m.o;
+  lumpMind(m, l).out = m.out;
   h.size--;
   h.vx = dir * 4.4;
   h.vy = 6.5;
   h.on = null;
   h.onClay = null;
   m.coyote = 0;
-  m.fromY = m.peak = h.y;
-  m.helped = true;
-  m.carry = 0;
-  m.jumping = m.bounce = false;
-  m.step = 0;
+  m.jumpedFrom = m.highest = h.y;
+  m.lipHelped = true;
+  m.borrowedSpeed = 0;
+  m.jumping = m.fullRise = false;
+  m.stepLeft = 0;
   setMode(h, 'hurt');
 }
 export function comeBack(w: World, m: Mind) {
@@ -165,7 +165,7 @@ export function comeBack(w: World, m: Mind) {
     safe: 1.2,
     aim: null,
   });
-  m.tear = -1;
+  m.tearing = -1;
   arrive(m, h);
   setMode(h, 'air');
   emit(w, 'back', h);
@@ -193,24 +193,24 @@ export function throughDoor(w: World, m: Mind, i: Input, dt: number) {
     m.door = null;
     h.modeT = 0.43;
     arrive(m, h);
-    m.o = -0.35;
+    m.out = -0.35;
     emit(w, 'doorOut', h, { id: m.doorLock });
   }
   if (h.modeT > (asked ? 0.55 : 0.8)) {
     setMode(h, 'air');
-    if (asked) m.buffer = T.buffer;
+    if (asked) m.jumpBuffer = T.jumpBuffer;
   } // who is in a hurry is out sooner, and jumps
 }
 
 function enter(w: World, m: Mind, id: string, to: Spot, from: Spot) {
   const h = w.hero;
   m.door = { to, from, id };
-  m.wish = 0;
+  m.doorWanted = 0;
   setMode(h, 'door');
   h.vx = h.vy = 0;
   h.on = null;
   h.aim = null;
-  m.splat = 0;
+  m.splatLeft = 0;
   m.pulling = false;
   m.ridge = null;
   emit(w, 'door', h, { id });
@@ -220,12 +220,12 @@ export function runThings(w: World, m: Mind, i: Input, dt: number) {
   const h = w.hero,
     H = heightOf(w),
     able = h.mode !== 'door' && h.mode !== 'lost' && h.mode !== 'held' && !m.way,
-    upNow = i.y > 0.5 && !i.throw && m.upT > 0 && m.tear < 0;
-  m.upHeld = upNow ? m.upHeld + dt : 0;
+    upNow = i.y > 0.5 && !i.throw && m.upRecently > 0 && m.tearing < 0;
+  m.upHeldFor = upNow ? m.upHeldFor + dt : 0;
   if (i.y < 0.3) m.upLock = false;
-  m.wish = upNow && able ? T.wish : i.throw || m.tear >= 0 || !able ? 0 : Math.max(0, m.wish - dt);
-  if (m.wish <= 0) m.shut = false;
-  const go = (s: number) => !m.upLock && (upNow ? m.upHeld > s : m.wish > 0); // a touch too early still counts, a throw upwards does not
+  m.doorWanted = upNow && able ? T.doorWish : i.throw || m.tearing >= 0 || !able ? 0 : Math.max(0, m.doorWanted - dt);
+  if (m.doorWanted <= 0) m.doorRattled = false;
+  const go = (s: number) => !m.upLock && (upNow ? m.upHeldFor > s : m.doorWanted > 0); // a touch too early still counts, a throw upwards does not
   // from anywhere on the rim he can leap into the pot
   const mouth = w.level.doors.find((d) => d.id === 'mouth');
   if (
@@ -252,12 +252,12 @@ export function runThings(w: World, m: Mind, i: Input, dt: number) {
     }
     if (!d.auto && able && h.on && m.doorLock === d.id && i.y < 0.3) {
       m.doorLock = null;
-      m.wish = 0;
+      m.doorWanted = 0;
     } // up must be let go before the hole takes him back
     if (!able || m.door || h.mode === 'hurt' || m.doorLock === d.id || h.glaze >= 0.98) continue;
     if (!isOpen(w, d)) {
-      if (m.wish > 0 && !m.shut && !m.upLock) {
-        m.shut = true;
+      if (m.doorWanted > 0 && !m.doorRattled && !m.upLock) {
+        m.doorRattled = true;
         emit(w, 'shut', a ? d.a : d.b, { id: d.id });
       }
       continue;
@@ -325,7 +325,7 @@ export function runThings(w: World, m: Mind, i: Input, dt: number) {
       if (
         h.shell === t.shell &&
         !h.on &&
-        (m.fromY < t.y - 0.6 || m.fromY > t.y + T.wireAt + 0.3) &&
+        (m.jumpedFrom < t.y - 0.6 || m.jumpedFrom > t.y + T.wireAt + 0.3) &&
         Math.abs(h.y - t.y) < 2 &&
         Math.abs(delta(s, h.u, d.u + off)) * R < (d.span ?? 0.5) * R + 1.2
       )
@@ -406,15 +406,15 @@ export function runThings(w: World, m: Mind, i: Input, dt: number) {
 }
 /** Crumbled clay grows back, but never around somebody. */
 export function regrow(w: World, m: Mind, dt: number) {
-  for (const id in m.gone) {
-    if ((m.gone[id] -= dt) > 0) continue;
-    m.gone[id] = 0;
+  for (const id in m.crumbled) {
+    if ((m.crumbled[id] -= dt) > 0) continue;
+    m.crumbled[id] = 0;
     const h = w.hero,
       hit = blockAt(w, h.shell, h.u, h.y, T.half * scaleOf(h.size) - 0.01, heightOf(w)),
       lump = w.lumps.some((l) => blockAt(w, l.shell, l.u, l.y, 0.2, 0.3)?.b.id === id);
-    if (hit?.b.id === id || lump) m.gone[id] = 0.15;
+    if (hit?.b.id === id || lump) m.crumbled[id] = 0.15;
     else {
-      delete m.gone[id];
+      delete m.crumbled[id];
       emit(w, 'regrow', w.hero, { id });
     }
   }
