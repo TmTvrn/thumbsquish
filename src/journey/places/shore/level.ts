@@ -89,7 +89,8 @@ function lid(w: World, dt: number) {
   if (!D || !L) return;
   const here = h.shell === 'shore';
   let under = here ? h.on : null; // what bears him: a piece of himself lying in the dish is the dish
-  for (let k = 0; under?.startsWith('chunk') && k < 6; k++) under = w.chunks.find((l) => `chunk${l.id}` === under)?.on ?? null;
+  for (let k = 0; under?.startsWith('chunk') && k < 6; k++)
+    under = w.chunks.find((l) => `chunk${l.id}` === under)?.on ?? null;
   const inDish = under === 'hang';
   if (here) {
     if (w.events.some((e) => e.type === 'bounce' && e.shell === 'shore' && e.power === 1)) w.flags.sprung = 1;

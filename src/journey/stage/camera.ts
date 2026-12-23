@@ -93,10 +93,14 @@ export function createCamera() {
         him.a -= clamp(out, -HURRY * dt, HURRY * dt);
         him.y = damp(him.y, y, lift(h), dt);
       }
-      if (snap) to.lean = to.over = 0;
+      if (snap) to.lean = to.over = shot?.keep === undefined ? 0 : 1; // what he has to see is there from the first picture
       if (shot) {
         // a shot shows as much across as up and down, however the screen is held
         const at = { a: shot.u, y: shot.y, view: shot.view * Math.max(further, Math.min(2.2, 1 / camera.aspect)) };
+        if (shot.keep !== undefined) {
+          const half = Math.max(0, halfHeight(c.fov, at.view) * camera.aspect - INSIDE);
+          at.a = clamp(clamp(at.a, shot.keep - half, shot.keep + half), h.u - half, h.u + half); // he comes first
+        }
         to.rate = shot.rate ?? 4;
         const k = to.over < 0.01 || shot.cut ? 1 : 1 - Math.exp(-to.rate * dt);
         to.a = mix(to.a, at.a, k);

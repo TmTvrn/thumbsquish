@@ -47,7 +47,7 @@ The two games never use each other. `npm run check` fails when a file reaches th
 - **A place.** `places/<name>/level.ts` exports a `level: Stretch` (ledges, where he comes in and goes out, its own `rules`). `places/<name>/index.ts` exports a `Place`: the level, its light, its camera and `build()`. Add its name to `ORDER` in `level/index.ts` and to `LOAD` in `places/index.ts`. Start with grey blocks (`grey-blocks.ts`): the painting is made over a picture of them.
 - **Something he can do.** A file in `rules/hero/`, called from `rules/hero/index.ts`; its numbers in `tuning.ts`; its pose in `hero/acting/`.
 - **Something that happens.** Push an event into `world.events`. Sound, crumbs and the camera pick it up by its `type`; the rules never call them.
-- **A look at something.** A place's `rules` set `w.shot` and clear it again; the camera glides there and back (the sleeper does it when he arrives).
+- **A look at something.** A place's `rules` set `w.shot` and clear it again; the camera glides there and back (the sleeper does it when he arrives). `keep` names something that has to stay in the picture beside him, on an upright phone too (the eye in the cave).
 - **The end of a place.** A block called `left`, `right` or `up`, or with `end: true`, cannot be climbed.
 - **Clay he loses.** `stampOff` leaves it as a `taken` chunk, which calling does not bring; `pickUp` gives it back when he touches it (`rules/clay/hand.ts`).
 - **A rule that only one of the games has.** `Level.rules` (`POT_RULES`, `JOURNEY_RULES`). No `if (journey)` anywhere.

@@ -115,6 +115,7 @@ export interface Shot extends Spot {
   view: number;
   cut?: boolean;
   rate?: number;
+  /** What must stay in the picture beside him, however narrow it is: the shot moves over to it. */ keep?: number;
 }
 
 export interface Ev extends Spot {

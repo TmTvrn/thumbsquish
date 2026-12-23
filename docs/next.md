@@ -36,12 +36,14 @@ How its creatures behaved, never what they looked like. Each would get a new bod
 
 Everything it found was worked on; what each place asks now is in [places.md](places.md). Still open:
 
-- **Does the cave's eye read?** Holding still until it loses interest is new, and only tried by us: watch a newcomer. Should it give up by itself after many bumps, for somebody who never lets go?
+- **Does the cave's eye read?** Holding still until it loses interest is new, and only tried by us: watch a newcomer. Should it give up by itself after many bumps, for somebody who never lets go? Should crawling flat hide him?
+- **Should one stamp cost a stalk of light?** One stamp that is not fetched leaves 11 pinches, and that still lights all three.
+- **Do the drawings in the canyon's clay teach enough** without a word? On an upright phone the two in the ground lie under the thumbs, and the last one is partly hidden.
 - **Very small he can still spring up the rope cliff** without the lift. With all of him he cannot.
 - **The sleeper in grey is over budget**: about 693,000 triangles with shadows, most of it one joined body. Bring it under 600,000 when it is built after its painting.
 - **Rolling and jumping at once** can look tumbled for a drawing or two, and his rolling arms are long and thin.
 - **Nobody has listened** to the new sounds: the creak and the stamp of the big feet (by measurement above the tune now when a foot is close), the chimes at the end, the tune stepping back.
-- **Somebody who has never seen it should play it**, without being told anything. Above all: do they see that the dish lifts the stone?
+- **Somebody who has never seen it should play it**, without being told anything. Above all: do they see that the dish lifts the stone, and at the shore that the half moon lifts the lid?
 
 ## Not known yet
 

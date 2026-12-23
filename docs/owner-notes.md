@@ -263,3 +263,8 @@ Done:
 
 ## After the design review (the owner, 23 December)
 The game was held against the owner's design-kit, discipline by discipline. The findings: the level asks almost nothing of the player, the lift can be skipped, his size hardly matters, the sleeper is never seen whole, and a list of bugs. The owner's answer: **"resolve everything you noted."**
+
+## Work from another agent (the owner, 23 December)
+Another agent had worked on this game by mistake. "Please look at it and see if any of it is worth keeping and merge it into the project, please."
+
+Kept: the stamped clay that sticks in the print, the eye in the cave that sees what moves, the lid on the cup at the shore with a new round after it, and the drawings in the canyon's clay instead of the line of words. Repaired on the way: the shore could not be built, and on an upright phone the eye was out of the picture. Left out: its own copy of the kits.

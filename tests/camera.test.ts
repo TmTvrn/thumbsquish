@@ -11,6 +11,7 @@ const DT = 1 / 60,
 const CAMERAS: Record<string, Place['camera']> = {
   canyon: { back: 17, up: 2.3, high: 0.35, fov: 27, stop: [-13.4, 14.2, 2.2, 8] },
   climb: { back: 17.5, up: 3.5, high: -2.9, fov: 28, stop: [-7, 12, 3.4, 13] },
+  cave: { back: 14.5, up: 1.3, high: 0.2, fov: 28, stop: [-8.4, 8.6, 0.4, 3] },
   feet: { back: 18.5, up: 2.8, high: -0.9, fov: 28, stop: [-9.4, 18.2, 2.6, 6] },
 };
 const world = (shell = 'canyon') =>
@@ -131,6 +132,22 @@ describe('camera', () => {
     c.w.shot = { shell: 'climb', u: 8, y: 11, view: 45, cut: true };
     c.run(DT);
     expect([c.state.a, c.state.y, c.state.view]).toEqual([8, 11, 45]);
+  });
+  it('a shot keeps what it must in the picture beside him, however the screen is held', () => {
+    for (const aspect of ASPECTS)
+      for (const u of [-4.9, -3.5, -2.8]) {
+        const c = rig(aspect, 'cave');
+        c.w.hero.u = u;
+        c.w.shot = { shell: 'cave', u: -2.3, y: 1.3, view: 14.5, rate: 3, keep: -7.2 };
+        c.run(3);
+        expect(c.inside(-7.2, 1.1), `the eye, ${aspect}`).toBeGreaterThan(0.8);
+        expect(c.inside(u, 0.5), `him, ${aspect}`).toBeGreaterThan(0.8);
+      }
+    const far = rig(390 / 844, 'cave');
+    far.w.hero.u = 2;
+    far.w.shot = { shell: 'cave', u: -0.4, y: 1.3, view: 14.5, keep: -7.2 };
+    far.run(3);
+    expect(far.inside(2, 0.5), 'he comes first').toBeGreaterThan(0.8);
   });
   it('jolts for a foot in the feet place only, as much as the player wants', () => {
     const jolt = (shell: string, shake: number) => {

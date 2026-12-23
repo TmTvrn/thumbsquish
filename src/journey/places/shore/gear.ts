@@ -17,6 +17,21 @@ const H = 7.1,
     [11.3, H, -0.9, 0.45],
   ];
 
+/** A lump of the same stuff as the ropes and the wood: with the uv, in units, that their materials go by (a boulder has none). */
+function lump(r, o) {
+  const g = boulder(r, o).deleteAttribute('band'),
+    p = g.attributes.position,
+    U = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) U.set([p.getX(i) + p.getZ(i), p.getY(i)], i * 2);
+  return g.setAttribute('uv', new BufferAttribute(U, 2));
+}
+/** A wooden ring, its grain along it. */
+function ring(r, thick) {
+  const g = new TorusGeometry(r, thick, 10, 26),
+    q = g.attributes.uv;
+  for (let i = 0; i < q.count; i++) q.setXY(i, q.getY(i) * 2 * Math.PI * thick, q.getX(i) * 2 * Math.PI * r);
+  return g;
+}
 /** A round slab, pressed by hand, as wide as the cup: its top is where he walks. */
 function lidShape() {
   const g = new LatheGeometry(
@@ -136,7 +151,7 @@ export function gear(stone, plant) {
     root,
   );
   // the knot in the long stretch: it travels, so that one sees which way the rope went
-  const knot = mk(boulder([0.17, 0.14, 0.14], { seed: 4, rough: 0.12, detail: 10 }), tw, root);
+  const knot = mk(lump([0.17, 0.14, 0.14], { seed: 4, rough: 0.12, detail: 10 }), tw, root);
   // two wheels of wood, hung from the dark above
   const wheels = WHEELS.map(([x, y, z, r], i) => {
     const hold = mk(
@@ -152,7 +167,7 @@ export function gear(stone, plant) {
       root,
     );
     hold.castShadow = false;
-    const t = new TorusGeometry(r, 0.09, 10, 26),
+    const t = ring(r, 0.09),
       spokes = [0, 1, 2].map((k) => {
         const a = (k * Math.PI) / 3 + 0.2;
         return strand(
@@ -164,7 +179,7 @@ export function gear(stone, plant) {
           { sides: 8, step: 0.1, bark: 0.1, seed: k + i },
         );
       }),
-      w = mk(join([t, boulder(0.13, { seed: i + 2, detail: 8 }), ...spokes]), wo, root);
+      w = mk(join([t, lump(0.13, { seed: i + 2, detail: 8 }), ...spokes]), wo, root);
     w.position.set(x, y, z);
     return w;
   });
@@ -183,7 +198,7 @@ export function gear(stone, plant) {
     wo,
     peg,
   );
-  mk(boulder([0.15, 0.17, 0.15], { seed: 8, rough: 0.14, detail: 10 }), tw, peg);
+  mk(lump([0.15, 0.17, 0.15], { seed: 8, rough: 0.14, detail: 10 }), tw, peg);
   const PEG = [6.53, 5.45, -0.72];
   root.add(peg);
   // water stands on it all
@@ -203,7 +218,7 @@ export function gear(stone, plant) {
   const slab = mk(lidShape(), wetStone({ tint: '#4a4a4a', size: 1.2, bump: 1.3, lone: true }), lid);
   slab.castShadow = true;
   slab.position.set(cup.u, LID, 0);
-  mk(boulder([0.2, 0.13, 0.16], { seed: 12, rough: 0.12, detail: 10 }), tw, lid).position.set(TIE[0], LID + 0.08, TIE[2]);
+  mk(lump([0.2, 0.13, 0.16], { seed: 12, rough: 0.12, detail: 10 }), tw, lid).position.set(TIE[0], LID + 0.08, TIE[2]);
 
   const lamp = NAMES.indexOf('plantC');
   let fall = 0,

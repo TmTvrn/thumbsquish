@@ -3,7 +3,14 @@
  * The button drawn is the one of what was last played with: keys, pad or thumbs (the shapes of input/touch.ts). All four lie in one sheet and one mesh.
  */
 // @ts-nocheck
-import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshStandardNodeMaterial, SRGBColorSpace } from 'three/webgpu';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  Mesh,
+  MeshStandardNodeMaterial,
+  SRGBColorSpace,
+} from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { lastInput } from '../../../input';
 import { dice } from '../../sculpt';
@@ -138,9 +145,7 @@ function pen(c: CanvasRenderingContext2D, seed: number) {
     const [a, b] = [pts[pts.length - 2], pts[pts.length - 1]],
       t = Math.atan2(b[1] - a[1], b[0] - a[0]);
     line(
-      [t + 2.45, 0, t - 2.45].map((q, i) =>
-        i === 1 ? b : [b[0] + Math.cos(q) * head, b[1] + Math.sin(q) * head],
-      ),
+      [t + 2.45, 0, t - 2.45].map((q, i) => (i === 1 ? b : [b[0] + Math.cos(q) * head, b[1] + Math.sin(q) * head])),
       width,
     );
   };
@@ -165,7 +170,7 @@ function pen(c: CanvasRenderingContext2D, seed: number) {
 }
 type Pen = ReturnType<typeof pen>;
 
-/** The thumbs' buttons, as input/touch.ts draws them (tests/canyon.test.ts holds the two together). */
+/** The thumbs' buttons, as input/touch.ts draws them (tests/marks.test.ts holds the two together). */
 export const THUMBS = {
   jump: {
     rim: 'M-52-2C-52-24-42-42-20-49C2-55 21-54 37-39C51-27 55-9 51 13C48 32 32 48 9 50C-14 53-33 49-44 32C-51 21-52 10-52-2Z',

@@ -24,7 +24,9 @@ What lives there (creatures, plants, moss) is in `src/journey/life/`. The layout
 | Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print, and there they stick: go back, wait for that foot to stamp once more and shake them loose, and fetch them before it falls again | new |
 | Inside the rock | Keep still while the big one looks in: its lid droops, and it loses interest. Seen moving, he is bumped back towards the crack; nothing is taken | feet: watch, then go |
 | Up the sleeper | Three big bounces | canyon: the cap |
-| Shore | The cup. The stalks light and the chimes ring by how much of him he brought: 1 to 5 pinches one, 6 to 10 two, more all three | |
+| Shore | A stone lid shuts the cup and hangs on the same rope as the half moon. Come down on the half moon out of a big bounce off the jelly: its knot flies off. Leave a piece of him lying in it, and the lid stays up. (As one last pinch he holds it himself.) Then the cup: the stalks light and the chimes ring by how much of him he brought: 1 to 5 pinches one, 6 to 10 two, more all three. After that the hole in the end rock leads back to the canyon, for a new round | canyon: the cap, and clay in the dish lifts the stone |
+
+How he is played is scratched into the clay of the canyon, four drawings where each move is first of use (`canyon/marks.ts`). They show the buttons of whatever he is being played with: keys, pad or thumbs. Pressing flat is not among them.
 
 ## Rules
 

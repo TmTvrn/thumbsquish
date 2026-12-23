@@ -129,6 +129,8 @@ export const WATCH = {
   /** After a bump it only stares for so long. */ after: 0.6,
   /** Where a bump shakes him back to: in the light, and clear of the crack he came by. */ back: -3.6,
 };
+/** Where its eye is, in the crack. */
+const EYE_AT = -7.2;
 /** Is it on its way or looking: the time to keep still. */
 export const isWatched = (w: World) => w.flags.eye === COMING || w.flags.eye === LOOKING;
 const become = (w: World, what: number) => {
@@ -169,8 +171,8 @@ export function rules(w: World, dt: number) {
   const on = now === COMING || now === LOOKING;
   if (on) {
     // it looks on: the picture keeps the crack in it as long as it can, and he turns to it
-    w.shot = { shell: 'cave', u: Math.max(-2.3, h.u - 2.4), y: 1.3, view: 14.5, rate: 3 };
-    h.look = { shell: 'cave', u: -7.2, y: 1.1 };
+    w.shot = { shell: 'cave', u: Math.max(-2.3, h.u - 2.4), y: 1.3, view: 14.5, rate: 3, keep: EYE_AT };
+    h.look = { shell: 'cave', u: EYE_AT, y: 1.1 };
   } else if (f.eyeOn) {
     w.shot = null;
     h.look = null;
