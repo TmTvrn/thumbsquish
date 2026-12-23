@@ -19,7 +19,7 @@ const inflate = async (b) =>
 
 export async function loadHero() {
   const raw = await inflate(bin),
-    { nv, nt, lo, sc } = meta,
+    { nv, nt, lighter, lo, sc } = meta,
     g = new BufferGeometry();
   let o = 0;
   const u8 = (put) => {
@@ -84,12 +84,28 @@ export async function loadHero() {
   set('pat', pat, 4, true);
   bytes('patN', 3, true);
   const n3 = nt * 3,
-    index = new Uint16Array(n3);
+    index = new Uint16Array(n3 + 3 * lighter.reduce((s, n) => s + n, 0));
   for (let i = 0, hi = 0; i < n3; i++) {
     const d = raw[o + i] | (raw[o + n3 + i] << 8);
     index[i] = hi - d;
     if (d === 0) hi++;
   }
+  o += n3 * 2;
+  // behind the full skin lie the lighter ones, on the same points: `looks` says where each begins and how long it is
+  g.userData.looks = [{ start: 0, count: n3 }];
+  let at = n3;
+  for (const t of lighter) {
+    const n = t * 3;
+    for (let i = 0, p = 0; i < n; i++) {
+      const z = raw[o + i] | (raw[o + n + i] << 8);
+      p = (p + ((z >>> 1) ^ -(z & 1))) & 0xffff;
+      index[at + i] = p;
+    }
+    g.userData.looks.push({ start: at, count: n });
+    at += n;
+    o += n * 2;
+  }
+  g.setDrawRange(0, n3);
   g.setIndex(new BufferAttribute(index, 1));
   return g;
 }
