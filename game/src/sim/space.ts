@@ -15,7 +15,7 @@ import {
 } from '../types';
 import { delta, within } from '../geom';
 import { T, lumpHalf, lumpTop } from './tune';
-import { emit, mindOf, shellOf, type Mind, walkR } from './mind';
+import { emit, mindOf, nameOf, shellOf, walkR, type Mind } from './mind';
 
 /** Is this ledge or block there right now? Dry clay that has crumbled is not, for a while; nor is a ridge that has slumped. */
 export const isGone = (w: World, id: string): boolean => {
@@ -160,7 +160,7 @@ export function groundAt(
   for (const l of w.lumps)
     if (l.state === 'stuck' && !l.china && l.shell === shell) {
       const y = l.y + lumpTop(l.n),
-        id = `lump${l.id}`;
+        id = nameOf(l);
       if (
         id !== skip &&
         y <= hi + 1e-6 &&
