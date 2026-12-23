@@ -21,7 +21,7 @@ What lives there (creatures, plants, moss) is in `src/journey/life/`. The layout
 |---|---|---|
 | Canyon | The amber cap: hold jump to get up. The stone before the hollow hangs on the same rope as the dish: clay in the dish, or he himself, lifts it for good | here, in safety |
 | Rope lift | Throw clay up ahead, be lighter, ride up, call it back. All of him cannot jump the cliff | canyon: throw, weight, call |
-| Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print; he can go back for them | new |
+| Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print, and there they stick: go back, wait for that foot to stamp once more and shake them loose, and fetch them before it falls again | new |
 | Inside the rock | Nothing yet: a rest | |
 | Up the sleeper | Three big bounces | canyon: the cap |
 | Shore | The cup. The stalks light and the chimes ring by how much of him he brought: 1 to 5 pinches one, 6 to 10 two, more all three | |

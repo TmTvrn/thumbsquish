@@ -5,6 +5,7 @@ import { mindOf } from '../rules/mind';
 import { JOURNEY_PINCHES, POT_PINCHES } from '../rules/tuning';
 import { ORDER } from './level';
 import type { Stretch } from './level/stretch';
+import { FEET, STUCK } from './places/feet/level';
 
 export const KEY = 'thumbsquish';
 const VERSION = 1;
@@ -65,17 +66,19 @@ export function resume(w: World, places: Stretch[], { place, stamped }: Save) {
   if (k > 0) mindOf(w).doorLock = `${places[k - 1].id}-${p.id}`; // or the hole he stands in would take him back
   if (!stamped) return;
   h.size = h.max - stamped;
-  const at = places.find((q) => q.id === 'feet') ?? p;
+  // under the feet it sticks in the first print again, as it was left; a level without them has it lying by the way in
+  const under = places.find((q) => q.id === 'feet'),
+    at = under ?? p;
   w.chunks.push({
     id: -1,
     shell: at.id,
-    u: (at.from ?? at.start).u + 3,
+    u: under ? FEET[0].u : (at.from ?? at.start).u + 3,
     y: 0,
     r: 0.3,
     vx: 0,
     vy: 0,
     state: 'taken',
-    t: 0,
+    t: under ? STUCK : 0,
     on: null,
     n: stamped,
   });

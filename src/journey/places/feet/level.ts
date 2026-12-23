@@ -2,7 +2,7 @@
 import { clamp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
-import { pickUp, stampOff } from '../../../rules/clay/hand';
+import { pickUp, STAMPED, stampOff } from '../../../rules/clay/hand';
 import { check, land, wall, type Stretch } from '../../level/stretch';
 export const shell: Shell = land('feet', {
   floor: -5,
@@ -41,7 +41,10 @@ export const FEET = [
   GATHER = 0.9,
   FALL = 1.5,
   /** What a stamp presses off him. */
-  COST = 2;
+  COST = 2,
+  /** What is pressed off him stays stuck in the middle of the print (its chunk's `t` is STUCK). The next fall of that foot shakes it loose: it is his once the foot has lifted again, this far into its step. */
+  STUCK = Infinity,
+  LOOSE = 2.8;
 /** How far through its step: up there; it gathers; then down, very fast; there; and up. The march begins when he comes in. */
 export const step = (w: World, i: number) => (w.t - (w.flags.march ?? 0) + FEET[i].at) % MARCH;
 export const soleY = (w: World, i: number) => {
@@ -74,13 +77,21 @@ export function rules(w: World, dt: number) {
       w.flags.thump = (w.flags.thump ?? 0) + 1;
       w.events.push({ type: 'thump', shell: 'feet', u: F.u, y: 0, id: 'giant', power: 1 });
     }
+    if (isHere)
+      for (const l of w.chunks) {
+        if (l.state !== 'taken' || l.shell !== 'feet' || Math.abs(l.u - F.u) >= F.half) continue;
+        if (l.t === STUCK) {
+          if (p >= 1.66 && p - dt < 1.66) l.t = w.t + LOOSE - 1.66 - STAMPED;
+        } else if (w.t - l.t >= STAMPED && w.t - dt - l.t < STAMPED)
+          w.events.push({ type: 'peel', shell: 'feet', u: l.u, y: l.y, power: 1 });
+      }
     if (w.flags.sole === i + 1) {
       h.u = clamp(h.u, F.u - F.half, F.u + F.half);
       h.y = Math.max(0, y - 0.4); // under the sole, not in it
       h.vx = h.vy = 0;
       if (y === 0 && !w.flags.stamped) {
         w.flags.stamped = 1;
-        stampOff(w, COST);
+        if (stampOff(w, COST)) Object.assign(w.chunks[w.chunks.length - 1], { u: F.u, t: STUCK });
       }
       if (y > 2.5) {
         w.flags.sole = w.flags.stamped = 0;

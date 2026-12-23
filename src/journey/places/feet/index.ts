@@ -17,6 +17,7 @@ import { length, smoothstep, uniform, uv } from 'three/tsl';
 import type { Frame } from '../../../core/frame';
 import { clamp, mix } from '../../../core/math';
 import type { World } from '../../../core/world';
+import { STAMPED } from '../../../rules/clay/hand';
 import { FAR, LIME, MID, WALK, giant, kit } from '../grey-blocks';
 import { greyLight, ground, joinStill, ledgeLine } from '../grey-place';
 import type { Place } from '../place';
@@ -209,7 +210,7 @@ export const feet: Place = {
       at = new Matrix4();
     dust.frustumCulled = false;
     root.add(dust);
-    /** what was stamped off him, pressed flat into the print */
+    /** what was stamped off him: pressed flat while it is stuck in the print, a round lump once it has been shaken loose */
     const pats = Array.from({ length: 6 }, (_, i) => {
       const g = new Group(),
         G = kit(g);
@@ -281,8 +282,12 @@ export const feet: Place = {
             const l = left[i];
             g.visible = !!l;
             if (!l) return;
-            g.position.set(l.u, l.y + 0.12, 0.35);
-            g.scale.setScalar((l.n ?? 1) ** 0.33);
+            const s = (l.n ?? 1) ** 0.33,
+              loose = w.t - l.t >= STAMPED,
+              wob = loose && f.beat % 8 < 2 ? 0.18 : 0; // it stirs: take me
+            g.position.set(l.u, l.y + (loose ? 0.24 + wob * 0.2 : 0.04) * s, 0.35);
+            if (loose) g.scale.set(0.9 - wob, 2.1 + 2 * wob, 0.9 - wob).multiplyScalar(s);
+            else g.scale.set(1.5, 0.45, 1.3).multiplyScalar(s);
           });
         }
       },

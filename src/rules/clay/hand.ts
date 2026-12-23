@@ -87,7 +87,7 @@ export function whistle(w: World, m: Mind) {
 }
 
 /** So long a stamped chunk lies before he can have it again. */
-const STAMPED = 0.5;
+export const STAMPED = 0.5;
 
 /** Takes n pinches off him, never below five, and leaves them as one 'taken' chunk at his feet: calling does not bring it. Returns how many went. */
 export function stampOff(w: World, n: number): number {
