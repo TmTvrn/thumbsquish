@@ -2,20 +2,13 @@
 //   node tools/movie.mjs shots/trailer.mp4 "0-14 22-31.5 60-75" [--size 1280x720] [--jobs 2] [--dir /tmp/reel] [--query "u=1"] [--only sound|picture|join]
 // Pictures in --dir are kept, each under the moment it shows: a run that was cut short goes on where it stopped, and after moving a cut only the new ones are made.
 import http from 'node:http';
-import { chromium } from 'playwright';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const argv = process.argv.slice(2),
-  opt = {};
-for (let i = 0; i < argv.length;)
-  if (argv[i].startsWith('--')) {
-    opt[argv[i].slice(2)] = argv[i + 1];
-    argv.splice(i, 2);
-  } else i++;
-const [out = 'shots/movie.mp4', cuts = '0-10'] = argv,
-  [W, H] = (opt.size ?? '1280x720').split('x').map(Number),
+import { browse, options, ready, sizeOf } from './shared.mjs';
+const [[out = 'shots/movie.mp4', cuts = '0-10'], opt] = options(),
+  [W, H] = sizeOf(opt.size ?? '1280x720'),
   dir = opt.dir ?? 'shots/reel',
   jobs = Number(opt.jobs ?? 2),
   FPS = 24,
@@ -37,15 +30,11 @@ async function page(size) {
       r.end(html);
     });
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({
-      executablePath: '/opt/pw-browsers/chromium',
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-    }),
+  const b = await browse(),
     p = await b.newPage({ viewport: size });
   p.on('pageerror', (e) => console.log('ERR', String(e.stack).slice(0, 500)));
   await p.goto(`http://127.0.0.1:${s.address().port}/?still&bot&wait=0&dpr=1&${opt.query ?? ''}`);
-  await p.waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 120000 });
-  const err = await p.evaluate(() => window.__g.error);
+  const err = await ready(p, 120000);
   if (err) throw new Error(err);
   await p.evaluate(() => {
     // goes to a moment: fast at first, the last three seconds properly, so that everybody is where he should be

@@ -1,65 +1,24 @@
 // The page as a player gets it: lamp, hints, pause, title. Real time, real keys.
 //   node tools/live.mjs shots/live.png "level=gym" "2 ! key:Enter 1 ! down:ArrowRight 1 up:ArrowRight ! key:Escape .3 ! key:Escape cue:end 6 !"  [--size 960x540] [--touch 1] [--cols 3]
 //   numbers wait (seconds); ! takes a picture; key: down: up: tap:x,y  js:<code>  cue:<id>  ear:<seconds> says how loud it is
-import { createServer } from 'vite';
-import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-const argv = process.argv.slice(2),
-  opt = {};
-for (let i = 0; i < argv.length;)
-  if (argv[i].startsWith('--')) {
-    opt[argv[i].slice(2)] = argv[i + 1];
-    argv.splice(i, 2);
-  } else i++;
-const [out = 'shots/live.png', query = '', script = '2 !'] = argv,
-  [W, H] = (opt.size ?? '960x540').split('x').map(Number);
+import { browse, complaints, listenIn, options, ready, serve, sizeOf } from './shared.mjs';
+const [[out = 'shots/live.png', query = '', script = '2 !'], opt] = options(),
+  [W, H] = sizeOf(opt.size ?? '960x540');
 mkdirSync(dirname(out), { recursive: true });
-const s = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
-await s.listen();
-const port = s.httpServer.address().port;
-const b = await chromium.launch({
-  executablePath: '/opt/pw-browsers/chromium',
-  args: [
-    '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader',
-    '--ignore-gpu-blocklist',
-    '--autoplay-policy=no-user-gesture-required',
-  ],
-});
-const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: !!opt.touch, isMobile: !!opt.touch }),
+const s = await serve(),
+  b = await browse({ sound: true }),
+  c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: !!opt.touch, isMobile: !!opt.touch }),
   p = await c.newPage(),
   log = [],
-  pics = [];
-const wait = (sec) => new Promise((r) => setTimeout(r, sec * 1000));
-p.on('console', (m) => {
-  if (['error', 'warning'].includes(m.type()) && !/ReadPixels|favicon|404/.test(m.text()))
-    log.push(m.text().slice(0, 400));
-});
-p.on('pageerror', (e) => log.push(String(e.stack).slice(0, 600)));
-await p.addInitScript(() => {
-  const C = AudioNode.prototype.connect;
-  AudioNode.prototype.connect = function (to, ...a) {
-    if (
-      to === this.context.destination &&
-      !this.tapped &&
-      typeof AudioContext !== 'undefined' &&
-      this.context instanceof AudioContext
-    ) {
-      this.tapped = true;
-      const e = (window.__ear = this.context.createAnalyser());
-      e.fftSize = 8192;
-      C.call(this, e);
-    }
-    return C.call(this, to, ...a);
-  };
-});
+  pics = [],
+  wait = (sec) => new Promise((r) => setTimeout(r, sec * 1000));
+complaints(p, (text) => log.push(text));
+await listenIn(p);
 const t0 = Date.now();
-await p.goto(`http://127.0.0.1:${port}/?dpr=1&${query}`);
-await p
-  .waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 100000 })
-  .catch((e) => log.push(e.message));
-const err = await p.evaluate(() => window.__g?.error);
+await p.goto(`${s.url}/?dpr=1&${query}`);
+const err = await ready(p);
 if (err) log.push(err);
 console.log('ready after', ((Date.now() - t0) / 1000).toFixed(1), 's');
 for (const a of script.split(/\s+/).filter(Boolean)) {

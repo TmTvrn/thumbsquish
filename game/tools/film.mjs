@@ -1,41 +1,23 @@
 // The bot plays the whole game; a picture every few seconds, with what happened in between written under it.
 //   node tools/film.mjs shots/film --from 0 --to 90 --every 3 [--size 480x270] [--cols 6] [--query "u=1"] [--touch 390x844]
-import { createServer } from 'vite';
-import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-const argv = process.argv.slice(2),
-  opt = {};
-for (let i = 0; i < argv.length;)
-  if (argv[i].startsWith('--')) {
-    opt[argv[i].slice(2)] = argv[i + 1];
-    argv.splice(i, 2);
-  } else i++;
-const out = argv[0] ?? 'shots/film',
-  [W, H] = (opt.size ?? '480x270').split('x').map(Number),
+import { browse, complaints, options, ready, serve, sizeOf } from './shared.mjs';
+const [[out = 'shots/film'], opt] = options(),
+  [W, H] = sizeOf(opt.size ?? '480x270'),
   from = Number(opt.from ?? 0),
   to = Number(opt.to ?? 60),
   every = Number(opt.every ?? 3),
   cols = Number(opt.cols ?? 6);
 mkdirSync(dirname(out), { recursive: true });
-const s = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
-await s.listen();
-const port = s.httpServer.address().port;
-const b = await chromium.launch({
-    executablePath: '/opt/pw-browsers/chromium',
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-  }),
+const s = await serve(),
+  b = await browse(),
   p = await b.newPage({ viewport: { width: W, height: H } }),
   log = [],
   pics = [];
-p.on('console', (m) => {
-  if (['error', 'warning'].includes(m.type()) && !/ReadPixels|favicon|404|GL Driver/.test(m.text()))
-    log.push(m.text().slice(0, 300));
-});
-p.on('pageerror', (e) => log.push(String(e.stack).slice(0, 500)));
-await p.goto(`http://127.0.0.1:${port}/?still&bot&wait=0&dpr=1&${opt.query ?? ''}`);
-await p.waitForFunction(() => window.__g?.ready || window.__g?.error, null, { timeout: 100000 });
-const err = await p.evaluate(() => window.__g.error);
+complaints(p, (text) => log.push(text));
+await p.goto(`${s.url}/?still&bot&wait=0&dpr=1&${opt.query ?? ''}`);
+const err = await ready(p);
 if (err) {
   console.log(err);
   process.exit(1);

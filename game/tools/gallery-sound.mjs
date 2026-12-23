@@ -1,9 +1,8 @@
 // The music and the sounds, one mp3 each, for the gallery page.   node tools/gallery-sound.mjs <folder>
-import { createServer } from 'vite';
-import { chromium } from 'playwright';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { browse, serve } from './shared.mjs';
 const dir = process.argv[2] ?? 'shots/gallery';
 mkdirSync(dir, { recursive: true });
 /** Music: [scene, seconds, friends, how high the pot is]. */
@@ -87,14 +86,12 @@ const SOUND = {
     ['slideDown', 4.4],
   ],
 };
-const s = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
-await s.listen();
-const port = s.httpServer.address().port,
-  b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }),
+const s = await serve(),
+  b = await browse(),
   p = await b.newPage();
 p.on('pageerror', (e) => console.log('ERR', String(e)));
 await p.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
-await p.goto(`http://127.0.0.1:${port}/blank`);
+await p.goto(`${s.url}/blank`);
 await p.evaluate(async () => {
   const m = await import('/src/audio/band.ts');
   window.Band = m.Band;
