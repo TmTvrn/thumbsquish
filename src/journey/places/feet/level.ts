@@ -2,6 +2,7 @@
 import { clamp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
+import { pickUp, stampOff } from '../../../rules/clay/hand';
 import { check, land, wall, type Stretch } from '../../level/stretch';
 export const shell: Shell = land('feet', {
   floor: -5,
@@ -34,15 +35,23 @@ export const FEET = [
     { u: 13.6, half: 1.35, at: 0.2 },
   ],
   MARCH = 4.2,
-  HIGH = 5.6;
-/** How far through its step: 0..1.5 up there, casting its shadow; then down, very fast; there; and up. */
-export const step = (w: World, i: number) => (w.t + FEET[i].at) % MARCH;
+  HIGH = 5.6,
+  /** From here in its step it gathers itself (up, by so much), and at FALL it comes down. */
+  WARN = 0.45,
+  GATHER = 0.9,
+  FALL = 1.5,
+  /** What a stamp presses off him. */
+  COST = 2;
+/** How far through its step: up there; it gathers; then down, very fast; there; and up. The march begins when he comes in. */
+export const step = (w: World, i: number) => (w.t - (w.flags.march ?? 0) + FEET[i].at) % MARCH;
 export const soleY = (w: World, i: number) => {
-  const p = step(w, i);
-  return p < 1.5
-    ? HIGH - 0.5 * clamp((p - 0.9) / 0.6, 0, 1)
+  const p = step(w, i),
+    g = clamp((p - WARN) / 0.6, 0, 1),
+    top = HIGH + GATHER * g * g * (3 - 2 * g);
+  return p < FALL
+    ? top
     : p < 1.66
-      ? (HIGH - 0.5) * (1 - ((p - 1.5) / 0.16) ** 2)
+      ? (HIGH + GATHER) * (1 - ((p - FALL) / 0.16) ** 2)
       : p < 2.5
         ? 0
         : p < 3.7
@@ -50,22 +59,31 @@ export const soleY = (w: World, i: number) => {
           : HIGH;
 };
 export function rules(w: World, dt: number) {
-  const h = w.hero;
+  const h = w.hero,
+    isHere = h.shell === 'feet';
+  if (isHere && !w.flags.here) w.flags.march = w.t;
+  w.flags.here = isHere ? 1 : 0;
   for (let i = 0; i < FEET.length; i++) {
     const F = FEET[i],
       y = soleY(w, i),
       p = step(w, i),
-      falls = p >= 1.5 && p < 1.7;
-    if (p >= 1.66 && p - dt < 1.66) {
+      falls = p >= FALL && p < 1.7;
+    if (isHere && p >= WARN && p - dt < WARN)
+      w.events.push({ type: 'creak', shell: 'feet', u: F.u, y: 0, id: 'giant-warn' });
+    if (isHere && p >= 1.66 && p - dt < 1.66) {
       w.flags.thump = (w.flags.thump ?? 0) + 1;
       w.events.push({ type: 'thump', shell: 'feet', u: F.u, y: 0, id: 'giant', power: 1 });
     }
     if (w.flags.sole === i + 1) {
       h.u = clamp(h.u, F.u - F.half, F.u + F.half);
-      h.y = Math.max(0, y - 0.24);
+      h.y = Math.max(0, y - 0.4); // under the sole, not in it
       h.vx = h.vy = 0;
+      if (y === 0 && !w.flags.stamped) {
+        w.flags.stamped = 1;
+        stampOff(w, COST);
+      }
       if (y > 2.5) {
-        w.flags.sole = 0;
+        w.flags.sole = w.flags.stamped = 0;
         h.mode = 'air';
         h.modeT = 0;
         h.act = null;
@@ -76,7 +94,7 @@ export function rules(w: World, dt: number) {
       }
     } else if (
       falls &&
-      h.shell === 'feet' &&
+      isHere &&
       !w.flags.sole &&
       Math.abs(h.u - F.u) < F.half &&
       y < h.y + 0.8 &&
@@ -92,6 +110,7 @@ export function rules(w: World, dt: number) {
       w.events.push({ type: 'splat', shell: 'feet', u: h.u, y: 0, power: 1 });
     }
   }
+  if (isHere && h.mode !== 'held' && h.mode !== 'lost' && h.mode !== 'door') pickUp(w);
 }
 export const level: Stretch = {
   id: 'feet',
