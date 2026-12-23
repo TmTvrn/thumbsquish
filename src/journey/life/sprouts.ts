@@ -45,6 +45,7 @@ export function sprouts(
   o: {
     /** colours of a berry plant's balls and stalks: one for all, or several to deal out */ ball?: string | string[];
     stalk?: string;
+    /** how finely the balls are made (26) */ detail?: number;
   } = {},
 ) {
   const wet = skin === 'jelly',
@@ -145,7 +146,7 @@ export function sprouts(
         seed: p.seed * 3 + i,
         rough: 0.045,
         scale: 0.9,
-        detail: h < 0.4 ? 16 : 26,
+        detail: h < 0.4 ? 16 : (o.detail ?? 26),
       });
       g.translate(c.x, c.y, c.z);
       if (Array.isArray(o.ball)) {
