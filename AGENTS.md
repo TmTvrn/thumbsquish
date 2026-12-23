@@ -35,9 +35,10 @@ This repository is public. Nothing private goes in: no email addresses, no other
 
 The owner also has three private pages on claude.ai, by these titles: "Thumbsquish: Canyon to Shore" (the playable build; update it when the game changes), the Thumbsquish gallery (made by `tools/gallery`) and "Old game leftovers" (what could be carried over; its ideas are in [docs/next.md](docs/next.md)).
 
-## The design kit
+## The two kits
 
-Shared design guides, fetched into `kits/design-kit` and not kept in this repository.
+Shared guides, fetched into `kits/` and not kept in this repository: `agent-kit` for working together, `design-kit` for design.
 
-- At the start of a session one agent runs `npm run kit`, before anybody reads the kit. Keep that revision for the whole session. If it reports a problem, say so and go on with whatever does not need the kit.
-- For a design review read this file, [docs/game.md](docs/game.md) and [docs/owner-notes.md](docs/owner-notes.md) first, then `kits/design-kit/START.md`. What the owner has said here comes before what the kit says. A review ends with findings, unless the owner asked for changes.
+- Before each task, in an old chat too, one agent runs `node tools/refresh-kits.mjs` from the project root (or `npm run kits`). It looks for updates at most once in 24 hours. Use the same revision for the whole task. If it reports a failure, say so, keep the copy that is there, and go on with whatever does not need it.
+- Working with others: `kits/agent-kit/START.md`. For a design review read this file, [docs/game.md](docs/game.md) and [docs/owner-notes.md](docs/owner-notes.md) first, then `kits/design-kit/START.md`. A review ends with findings, unless the owner asked for fixes.
+- This file comes before both kits. Above all: the owner picks the pictures and decides, and no branches are left lying about.

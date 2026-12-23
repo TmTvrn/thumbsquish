@@ -8,7 +8,8 @@ test-results/
 playwright-report/
 *.zip
 
-# Fetched by tools/kit.mjs, never part of this repository or the build
+# Fetched by tools/refresh-kits.mjs, never part of this repository or the build
+/kits/agent-kit/
 /kits/design-kit/
 
 # Godot leftovers (the prototype lives at tag godot-prototype)
