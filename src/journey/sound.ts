@@ -58,12 +58,14 @@ function longing(b: Band, e: Ev, o: Say, t: number) {
     b.play('zip', { ...it, gain: 0.8 * g, rate: 0.5, at: t + 0.15 });
     b.play('squash', { ...it, gain: 0.9 * g, rate: 0.5, at: t + 0.17 });
   } else if (e.id === 'strain')
-    [0, 0.67, 1.33].forEach((at, k) => {
+    // it throws itself at him three times (eye.ts, HEAVES), and slips off again
+    [0.33, 1.83, 3.08].forEach((at, k) => {
+      b.play('squash', { ...it, gain: 0.55 * g, rate: 0.7, at: t + [1.08, 2.5, 3.5][k] });
       b.play('creak', { ...it, gain: (1 - 0.2 * k) * g, rate: 0.6 + 0.12 * k, k, at: t + at });
       b.play('hmm', { ...it, gain: (0.9 - 0.2 * k) * g, rate: 0.55 + 0.1 * k, k: 0, at: t + at + 0.05 });
     });
   else if (e.id === 'snap')
-    [0.17, 0.5, 0.83].forEach((at) => b.play('land', { ...it, gain: 0.7 * g, rate: 1.1, k: 0, at: t + at }));
+    [0.25, 1].forEach((at) => b.play('land', { ...it, gain: 0.7 * g, rate: 1.1, k: 0, at: t + at }));
   else if (e.id === 'rage') {
     // on the floor three times (eye.ts thumps); then it only seethes
     b.play('oof', { ...it, gain: 1.1 * g, rate: 0.4 });

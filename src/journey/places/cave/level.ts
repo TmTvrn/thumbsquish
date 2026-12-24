@@ -147,8 +147,8 @@ const MOODS: [secs: number, says: string][] = [
   [2.4, 'seek'],
   [1.0, 'spot'],
   [0.5, 'reach'],
-  [2.2, 'strain'],
-  [1.05, 'snap'],
+  [3.75, 'strain'],
+  [1.5, 'snap'],
   [2.3, 'rage'],
   [2.8, 'plead'],
   [4.6, 'despair'],
@@ -211,14 +211,17 @@ export function rules(w: World, dt: number) {
   const on = now === COMING || now === LOOKING;
   if (now === BORED && isHere && h.u < WATCH.sill) {
     // it cannot have him: nearer, so that every bit of it is seen. A screen held upright shows half as much across: from further off
-    const gap = h.u - eyeX(w);
+    // while he runs it goes ahead of him: it takes a moment to get there
+    const lead = clamp(h.vx, 0, 7) * 0.3,
+      gap = h.u + lead - eyeX(w),
+      tall = f.tall ?? 0;
     w.shot = {
       shell: 'cave',
-      u: (eyeX(w) + h.u) / 2 - 0.7,
+      u: (eyeX(w) + h.u + lead) / 2 - mix(0.7, 0.1, tall),
       y: 1.1,
-      view: mix(clamp(8.8 + (gap - 3.4) * 1.15, 8.8, 14), clamp(6.2 + 2 * gap, 11, 15), f.tall ?? 0),
-      rate: 2.2,
-      keep: eyeX(w) - 0.9,
+      view: mix(clamp(8.8 + (gap - 3.4) * 1.15, 8.8, 14), clamp(4.9 + 2.02 * gap, 8.5, 15), tall),
+      rate: 3.4,
+      keep: eyeX(w) - 0.9 * (1 - tall),
     };
     h.look = { shell: 'cave', u: eyeX(w), y: 1 };
     f.eyeOn = 1;
@@ -253,7 +256,14 @@ function crave(w: World, now: number, dt: number) {
     }
     to = [-6.3, -6.6, most, most, most, -5.3, -4.7, -4.9, -6.1][f.mood ?? SEEK];
     to = Math.min(to, Math.max(home, h.u - nose));
-    if (f.mood === SNAP && h.on && h.mode !== 'hurt' && h.u > eyeX(w) && h.u - eyeX(w) < BITE + 0.45) {
+    if (
+      f.mood === SNAP &&
+      f.moodT > 0.24 &&
+      h.on &&
+      h.mode !== 'hurt' &&
+      h.u > eyeX(w) &&
+      h.u - eyeX(w) < BITE + 0.45
+    ) {
       // he stood and watched it from right before its lids: they shut on him, and he shoots out like a pip
       h.aim = null;
       h.wind = 0;

@@ -7,10 +7,12 @@
 // @ts-nocheck
 import {
   BufferAttribute,
+  BufferGeometry,
   Euler,
   Group,
   Mesh,
-  MeshPhysicalNodeMaterial,
+  MeshBasicNodeMaterial,
+  PlaneGeometry,
   Quaternion,
   SphereGeometry,
   Vector3,
@@ -20,7 +22,7 @@ import { clamp, damp, mix } from '../../../core/math';
 import { dice, boulder } from '../../sculpt';
 import { flesh, hooded } from '../../beast/parts';
 import { at } from './draw';
-import { U, sunOn } from './light';
+import { SOURCE, U, sunOn } from './light';
 import {
   COMING,
   LOOKING,
@@ -39,9 +41,9 @@ import {
   floors,
   roof,
 } from './level';
-const { float, normalView, pow, vec3 } = TSL as any;
+const { exp, float, mix: mixn, normalView, positionLocal, smoothstep, uniform, vec3 } = TSL as any;
 /** Where its stalk comes from, outside. */
-const ROOT = new Vector3(-9.4, 1.0, -1.3);
+const ROOT = new Vector3(-11.6, 1.0, -1.9);
 const [ex, ey] = at(95, 492, -0.12),
   HOME = new Vector3(ex, ey, -0.12),
   DEG = Math.PI / 180,
@@ -64,11 +66,18 @@ const STEPS = [0.05, 0.3],
   HIT = 0.65,
   AWAY = -2.7;
 
+/** The heaves of STRAIN, in beats: it gathers itself, goes, slips, and the next one. */
+const HEAVES = [
+  [0, 4, 13, 18],
+  [18, 22, 30, 35],
+  [35, 37, 42, 99],
+];
 /**
  * A pose. All of it is numbers, so that one can go over into another.
  *   gx, gy      where the ball looks: degrees to the right of us and up       yaw, pitch, roll   the head the same way, and tilted (against the clock)
  *   hi .. knit  the lids (parts.ts, LIDS). With slants, + is always the side it is looking to
  *   big, up     how large, and how high between floor (0) and roof (1)       dx   off where the rules have it      heave   squashed (-) or stretched (+)
+ *   long        the ball pulled long (more than 1)
  *   neck, back  where the stalk joins the ball: 180 is behind, 90 on top, 270 underneath; and how far behind the picture
  *   ax, ay, bx, by   its two knees, coming from outside: x from the ball, in balls; y between floor and roof
  *   thin, folds pulled out or pushed together      shake   trembling
@@ -93,6 +102,7 @@ const POSE = {
   up: 0.5,
   dx: 0,
   heave: 0,
+  long: 1,
   neck: 180,
   back: -0.3,
   ax: -4,
@@ -316,39 +326,46 @@ const FACES = {
     thin: 1,
     folds: 0,
   },
+  /** wide open, and the lower lid grins: both its ends up */
   gape: {
-    gx: 54,
-    yaw: 44,
-    roll: 10,
-    pupil: 0.9,
-    hi: 74,
-    lo: -72,
-    jut: 0.6,
-    pout: 0.6,
-    knit: 0.2,
+    gx: 50,
+    gy: -6,
+    yaw: 26,
+    pitch: 4,
+    roll: 8,
+    pupil: 0.8,
+    hi: 58,
+    hiSlant: -10,
+    jut: 0.8,
+    lo: -66,
+    loBow: 40,
+    pout: 0.9,
+    knit: 0.1,
     big: 0.6,
-    up: 0.6,
-    heave: 0.08,
-    neck: 176,
+    up: 0.7,
+    heave: 0.1,
+    neck: 172,
     ax: -5,
     ay: 0.4,
-    bx: -2.6,
-    by: 0.6,
-    thin: 0.6,
-    folds: 0.1,
+    bx: -2.4,
+    by: 0.7,
+    thin: 0.3,
+    folds: 0.5,
   },
+  /** shut like a mouth: two thick lips on one long line, its ends drawn up */
   bitten: {
-    gx: 54,
-    yaw: 44,
-    roll: -10,
-    pupil: 0.9,
-    hi: -4,
-    hiBow: -6,
-    lo: -4,
-    loBow: -6,
-    jut: 0.8,
-    pout: 0.9,
-    knit: 1,
+    gx: 50,
+    gy: -14,
+    yaw: 24,
+    roll: -6,
+    pupil: 0.8,
+    hi: -16,
+    hiBow: 26,
+    lo: -16,
+    loBow: 26,
+    jut: 0.9,
+    pout: 1,
+    knit: 0.08,
     big: 0.62,
     up: 0.3,
     heave: -0.12,
@@ -359,6 +376,30 @@ const FACES = {
     by: 0.4,
     thin: 0.9,
     folds: 0,
+  },
+  /** gathered up for a heave, everything pressed together */
+  gather: {
+    gx: 46,
+    gy: 0,
+    yaw: 28,
+    roll: -10,
+    pupil: 0.7,
+    hi: 0,
+    hiBow: 14,
+    jut: 0.5,
+    lo: -8,
+    loBow: 14,
+    pout: 0.5,
+    knit: 0.4,
+    big: 0.66,
+    up: 0.25,
+    long: 0.96,
+    neck: 170,
+    ax: -3.2,
+    ay: 0.2,
+    bx: -1.9,
+    by: 1,
+    folds: 1,
   },
   /** never wanted him anyway */
   hmph: {
@@ -402,49 +443,95 @@ const HOLE = {
   folds: 0.4,
   up: 0.5,
 };
-/** One fat tear, and where it lands. */
+/** One tear, and where it lands. Clear water: one sees it by its bright rim, the light that gathers at the bottom, the dark along its upper edge, and one glint. */
 function tears() {
-  const g = new SphereGeometry(0.12, 24, 18),
-    p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    // a drop: drawn out at the top
-    const y = p.getY(i) / 0.12,
-      k = y > 0 ? ((1 - y) ** 0.45 * (1 + y) ** 0.5) / Math.sqrt(Math.max(1e-6, 1 - y * y)) || 0 : 1;
-    p.setXYZ(i, p.getX(i) * Math.min(1, k), (y > 0 ? y * 1.9 : y) * 0.12 - 0.228, p.getZ(i) * Math.min(1, k));
-  }
-  g.computeVertexNormals();
-  const wet = new MeshPhysicalNodeMaterial({
-      color: '#c98a4e',
-      roughness: 0.05,
-      clearcoat: 1,
-      transparent: true,
-      depthWrite: false,
-    }),
-    edge = pow(float(1).sub(normalView.z.abs()), 2.2);
-  // clear in the middle, bright all round, and a light in it: that is what one sees of water
-  wet.opacityNode = edge.mul(0.45).add(0.55);
-  wet.emissiveNode = vec3(1, 0.62, 0.3)
-    .mul(edge.mul(0.75).add(0.12))
-    .add(vec3(1, 0.9, 0.75).mul(pow(normalView.dot(vec3(-0.45, 0.45, 0.77).normalize()).max(0), 60).mul(1.6)))
-    .add(vec3(1, 0.6, 0.25).mul(pow(normalView.dot(vec3(0.35, -0.6, 0.7).normalize()).max(0), 9).mul(0.45)));
-  const tear = new Mesh(g, wet),
-    puddle = new Mesh(new SphereGeometry(0.2, 24, 10), wet);
+  const water = (lies) => {
+    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }),
+      N = normalView,
+      edge = float(1).sub(N.z.abs()),
+      rim = smoothstep(0.62, 0.9, edge),
+      amber = smoothstep(0.25, 0.6, edge).mul(float(1).sub(rim)),
+      low = lies ? float(0) : smoothstep(0.35, 0.85, N.y.negate()),
+      dark = lies ? float(0) : smoothstep(0.3, 0.75, N.y).mul(0.75),
+      glint = smoothstep(0.955, 0.972, N.dot(vec3(-0.42, 0.36, 0.83).normalize()));
+    m.colorNode = vec3(1, 0.86, 0.68)
+      .mul(rim.mul(0.9).mul(float(1).sub(dark)))
+      .add(vec3(0.85, 0.36, 0.1).mul(amber))
+      .add(vec3(1, 0.84, 0.6).mul(low).mul(0.8))
+      .add(vec3(1.7).mul(glint));
+    m.opacityNode = rim.mul(0.85).add(amber.mul(0.6)).add(low.mul(0.5)).add(dark.mul(0.5)).add(glint).add(0.18).min(1);
+    return m;
+  };
+  const ROWS = 26,
+    COLS = 18,
+    g = new BufferGeometry(),
+    p = new Float32Array((ROWS + 1) * COLS * 3),
+    I = [];
+  for (let i = 0; i < ROWS; i++)
+    for (let j = 0; j < COLS; j++) {
+      const q = i * COLS + j,
+        r = i * COLS + ((j + 1) % COLS);
+      I.push(q, r, q + COLS, r, r + COLS, q + COLS);
+    }
+  g.setAttribute('position', new BufferAttribute(p, 3));
+  g.setIndex(I);
+  /** Down from (0, 0): a bead that lies on the lid (`pool`: half its width), a neck, and the drop at the end (`drop`: its radius). */
+  const shape = (long, drop, pool, neck) => {
+    const thick = Math.min(0.035, pool * 0.6);
+    for (let i = 0; i <= ROWS; i++) {
+      const f = i / ROWS,
+        u = long * (f - 0.06 * Math.sin(f * Math.PI * 2)),
+        c = long - drop,
+        d = (u - c) / (u > c ? drop : Math.max(1e-4, c)),
+        body = u > c ? drop * Math.sqrt(Math.max(0, 1 - d * d)) : neck + (drop - neck) * (1 + d) ** 2 * (1 - 2 * d),
+        bead = pool * Math.sqrt(Math.max(0, 1 - ((u - thick) / thick) ** 2)),
+        r = Math.max(
+          i === ROWS || (i === 0 && neck === 0) ? 0 : 0.001,
+          Math.min(Math.max(body, neck), u > c ? body : drop) * (i ? 1 : 0),
+          bead,
+        );
+      for (let j = 0; j < COLS; j++) {
+        const a = (j / COLS) * Math.PI * 2;
+        p.set([Math.cos(a) * r, -u, Math.sin(a) * r * (r === bead ? 0.7 : 1)], (i * COLS + j) * 3);
+      }
+    }
+    g.attributes.position.needsUpdate = true;
+    g.computeVertexNormals();
+  };
+  shape(0.2, 0.06, 0.07, 0.02);
+  const tear = new Mesh(g, water(false)),
+    puddle = new Mesh(new SphereGeometry(0.2, 24, 10), water(true));
   for (const q of [tear, puddle]) {
-    q.visible = q.castShadow = false;
-    q.renderOrder = 3;
+    q.visible = q.castShadow = q.frustumCulled = false;
+    q.renderOrder = 7;
   }
-  return { tear, puddle };
+  return { tear, puddle, shape };
+}
+/** Daylight that floods round the hole once the head is out of it: its hard white edge drowns in it. */
+function flood() {
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }),
+    how = uniform(0),
+    v = positionLocal.xy,
+    k = exp(v.x.mul(v.x).mul(1.5).add(v.y.mul(v.y).mul(1.9)).negate());
+  m.fog = false;
+  m.colorNode = mixn(vec3(1.1, 0.5, 0.12), vec3(1.9, 1.15, 0.5), k);
+  m.opacityNode = smoothstep(0.12, 0.72, k).mul(how);
+  const mesh = new Mesh(new PlaneGeometry(4.4, 3.8), m);
+  mesh.position.set(SOURCE.x - 0.02, SOURCE.y - 0.28, -1.12);
+  mesh.renderOrder = 2;
+  return { mesh, how };
 }
 /** thud: the ground gives (0..1). */
 export function eye(root: Group, thud: (power: number) => void = () => {}) {
   const lit = { sunOn, sun: U.sun.mul(U.open) },
     E = hooded(flesh('#78404c', 1.7, true, lit), lit),
     back = new Mesh(boulder([1.5, 2.1, 1.2], { seed: 4, rough: 0.14, detail: 40 }), flesh('#78404c', 1.7, false, lit)),
-    { tear, puddle } = tears();
+    { tear, puddle, shape } = tears(),
+    glow = flood();
   back.receiveShadow = back.castShadow = true;
   back.frustumCulled = false;
   back.position.set(HOME.x - 1.25, HOME.y + 0.25, HOME.z - 1.35); // the rest of it stays outside
-  root.add(back, E.root, tear, puddle);
+  root.add(back, E.root, glow.mesh, tear, puddle);
 
   const d = dice(5),
     P = { ...POSE, ...HOLE, shift: 0, shut: 0 },
@@ -562,37 +649,111 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         now(2, 3);
       }
     } else if (mood === STRAIN) {
-      // three heaves, each with less in it; between two it slips back and has to blink
-      const q = n % 8,
-        k = 1 - 0.25 * Math.floor(n / 8);
-      if (q < 6) {
+      // three heaves: sure of itself; furious; desperate, and that is the shortest. Each: back it goes in a bunch, lids pressed shut; it throws itself at him;
+      // hangs there trembling and creeps on by hairs; slips. Between two of them it has a look how far that was
+      const k = HEAVES.findIndex(([, , , to]) => n < to),
+        [from, go, slip] = HEAVES[k < 0 ? 2 : k],
+        q = n - go,
+        hold = [{}, F.fury, F.beg][k < 0 ? 2 : k],
+        lidsOf = ({ hi, hiSlant, hiBow, jut }) => ({ hi, hiSlant: hiSlant ?? 0, hiBow: hiBow ?? 0, jut: jut ?? 0 });
+      if (n < go) {
+        const m = (n - from + 1) / (go - from);
+        pose(F.gather, {
+          dx: -0.35 - (k === 2 ? 0.45 : 1) * m,
+          heave: 0.03 * m,
+          folds: 0.6 + 0.4 * m,
+          roll: [-10, -20, 8][k],
+          jut: k === 1 ? 1 : 0.5,
+        });
+        if (n === go - 1) T.shake = 0.03;
+      } else if (n < slip) {
+        if (q < 2) {
+          // (the lids are blown back by it)
+          pose(F.reach, {
+            dx: 0.5,
+            thin: 1.15,
+            long: q ? 1.12 : 1.3,
+            heave: -0.24,
+            pupil: 0.6,
+            hi: 78,
+            lo: -66,
+            roll: [0, -8, 10][k],
+          });
+          now(n);
+        } else {
+          const m = (q - 2) / Math.max(1, slip - go - 3);
+          pose(F.strain, k && lidsOf(hold), {
+            dx: 0.22 + 0.24 * (Math.floor(m * 4) / 4),
+            thin: 1.05,
+            long: 1.06 + 0.08 * m,
+            heave: -0.12 - 0.06 * m,
+            shake: [0.035, 0.06, 0.03][k],
+            roll: [5, -14, 12][k] + (q % 2 ? 1.5 : 0),
+            pupil: [0.85, 0.6, 1.35][k],
+          });
+          if (k === 1) Object.assign(T, { gx: 46, gy: -2, lo: -26, hi: 26 });
+          if (k === 2) Object.assign(T, { gx: 40, gy: 16, lo: q % 2 ? -22 : -30, loSlant: 18, loBow: 6 });
+        }
+      } else if (n < slip + 2) {
+        // off it slips, like something wet
         pose(F.strain, {
-          dx: -0.15 + 0.08 * q * k,
-          shake: 0.045 * k,
-          roll: 6 + 1.5 * q,
-          lo: -24 + 3 * q * k,
-          heave: -0.02 * q,
+          dx: -0.6,
+          thin: 0.3,
+          folds: 0.8,
+          long: 0.86,
+          heave: 0.14,
+          hi: 30,
+          lo: -20,
+          loSlant: 0,
+          up: 0.15,
+          roll: -10,
         });
-        T.gy += q;
-      } else
+        if (n === slip) P.shut = 1;
+        now(slip);
+      } else if (k < 2 && k >= 0) {
+        // at him, at the floor between them, at him
         pose(F.reach, {
-          dx: -0.75,
-          thin: 0.35,
-          hi: 58,
-          lo: -44,
-          pupil: 1.3,
-          heave: 0.06,
-          hiBow: -22,
-          up: 0.3,
-          folds: 0.4,
-          roll: -6,
+          dx: -0.5,
+          thin: 0.5,
+          folds: 0.45,
+          up: 0.55,
+          heave: 0.03,
+          pupil: 0.9,
+          hi: 40,
+          jut: 0.3,
+          hiSlant: k ? -10 : 6,
+          lo: -46,
         });
-      if (q === 6) P.shut = 1;
+        him(52);
+        if (n === slip + 3) Object.assign(T, { gx: 48, gy: -32, hi: 20 });
+      } else pose(F.sad, { dx: -0.55, up: 0.3, gx: 46, gy: -6, hi: 26 });
     } else if (mood === SNAP) {
-      // lids like jaws
-      const q = n % 4;
-      pose(q < 2 ? F.gape : F.bitten, { dx: q < 2 ? -0.05 : 0.35 });
-      now(n);
+      // lids like jaws: a grin, clap; and out through a slit: has it got him? No. Again
+      const q = n % 9;
+      if (q < 3) {
+        pose(F.gape, { dx: -0.3 - 0.05 * q });
+        if (!q) now(n);
+      } else if (q < 5) {
+        pose(F.bitten, { dx: q < 4 ? 0.42 : 0.34, long: q < 4 ? 1.12 : 1, heave: q < 4 ? -0.2 : -0.08 });
+        now(n);
+      } else {
+        // the lower lid lets go first, the ball rolls down to see
+        pose(F.bitten, {
+          dx: 0.15,
+          hi: 17,
+          hiBow: -4,
+          lo: -24,
+          loBow: 6,
+          pout: 0.4,
+          jut: 0.6,
+          heave: 0,
+          pupil: 0.95,
+          gx: 44,
+          gy: -14,
+          roll: 6,
+        });
+        if (n > 15) Object.assign(T, { gx: 8, gy: -2, yaw: 26 });
+      }
     } else if (mood === RAGE) {
       // up, and down on the floor with it. Three times. Then it glares, and one can see it boil
       const q = n % 5;
@@ -747,22 +908,23 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
       tear.visible = t > wells && t < lands;
       puddle.visible = t >= lands && t < lands + 1.6;
       if (tear.visible) {
-        const k = clamp((t - wells) / (falls - wells), 0, 1),
-          full = 1 - (1 - k) ** 2;
+        const k = clamp((t - wells) / (falls - wells), 0, 1);
         if (t < falls) {
-          E.rim(0.3, false, drip, 1.06);
+          // it wells up on the lid, runs over, hangs by a neck that gets thinner
+          E.rim(0.34, false, drip, 1.1);
           hung.copy(drip);
-          tear.position.set(drip.x, drip.y + 0.17 * full, drip.z + 0.14);
-          // first a bead that lies on the lid, then a drop
-          tear.scale.set(
-            mix(1.5, 1, k) * (0.4 + 0.55 * full),
-            0.3 + 0.8 * full + (t > falls - 0.17 ? 0.3 : 0),
-            0.7 + 0.4 * full,
+          tear.position.set(drip.x, drip.y + 0.075, drip.z + 0.05);
+          const run = clamp((k - 0.25) / 0.75, 0, 1);
+          shape(
+            0.09 + 0.33 * run ** 1.5,
+            0.042 + 0.052 * run,
+            0.05 + 0.065 * Math.min(1, k * 3) - 0.015 * run,
+            0.045 - 0.018 * run,
           );
         } else {
           const q = clamp((t - falls) / (lands - falls), 0, 1);
-          tear.position.set(hung.x, mix(hung.y, floor + 0.36, q * q), hung.z + 0.14);
-          tear.scale.set(0.95, 1.5, 0.95);
+          shape(0.31, 0.094, 0, 0);
+          tear.position.set(hung.x, mix(hung.y - 0.05, floor + 0.31, q * q), hung.z + 0.05);
         }
       }
       if (puddle.visible) {
@@ -770,9 +932,9 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
           gone = clamp((t - lands - 1.1) / 0.5, 0, 1);
         puddle.position.set(hung.x, floor + 0.02, hung.z + 0.12);
         puddle.scale.set(
-          (0.7 + 0.9 * q) * (1 - 0.6 * gone),
+          (0.4 + 0.8 * q) * (1 - 0.6 * gone),
           0.32 - 0.18 * q - 0.1 * gone,
-          (0.6 + 0.5 * q) * (1 - 0.6 * gone),
+          (0.35 + 0.45 * q) * (1 - 0.6 * gone),
         );
       }
     };
@@ -857,7 +1019,7 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         tilt.setFromAxisAngle(Z, P.roll * DEG);
         face.setFromEuler(turn.set(-P.pitch * DEG, P.yaw * DEG, 0, 'YXZ')).premultiply(tilt);
         gaze.setFromEuler(turn.set(-(P.gy - 9 * shut) * DEG, P.gx * DEG, 0, 'YXZ'));
-        scale.set(Math.min(1.35, 1 / Math.sqrt(sq)), sq, 1);
+        scale.set(Math.min(1.45, P.long / Math.sqrt(sq)), sq, 1);
         const y = mix(
           HOME.y + 0.02 * Math.max(0, P.shift) * s,
           tight.low + half + P.up * Math.max(0, high - 2 * half),
@@ -892,6 +1054,8 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         const cries = w.hero.shell === 'cave' && w.flags.eye === BORED && w.flags.mood === DESPAIR;
         cry(cries ? w.flags.moodT : -1, tight.low);
         S.reach = reach + P.shift;
+        glow.how.value = into;
+        glow.mesh.visible = into > 0.01;
       }
       U.open.value = damp(
         U.open.value,
