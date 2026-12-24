@@ -39,6 +39,7 @@ const {
   positionGeometry,
   positionView,
   pow,
+  select,
   sin,
   smoothstep,
   texture,
@@ -87,11 +88,11 @@ export const CLAY = {
   plum: '#583033',
   ox: '#743a36',
   rust: '#964f30',
-  ochre: '#a87036',
+  ochre: '#9c6832',
   rose: '#7e4740',
   belly: '#9d7a4a',
-  moss: '#625029',
-  maw: '#3c0f11',
+  moss: '#5c4a28',
+  maw: '#5e1a1c',
   coral: '#b56e62',
   lip: '#86453a',
   lid: '#64343a',
@@ -321,6 +322,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
   // ---- where it lies in the bands
   let flow,
     strata,
+    /** where in the bands its colour is from */ hue = null,
     /** how far the colours go by the bands */ banded = float(0),
     /** and where they do not: soft patches, -1..1 */ patch = float(0);
   if (isBody) {
@@ -328,6 +330,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     flow = f.xy;
     strata = f.z;
     banded = f.w;
+    hue = attribute('hue', 'float');
     // arms: patches that follow the rolls. By where the point is, not by the bands: those jump in the fold at the shoulder
     const at = positionGeometry,
       roll = at.x.mul(0.62).sub(at.y.mul(0.4)).add(at.z.abs().mul(0.45));
@@ -362,7 +365,10 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
   const many = isFin ? 1 : 1.55,
     pull = texture(T.pulled, flow.mul(vec2(many, 0.8))).toVar(),
     soft = isBody ? float(1).sub(mask.x.max(mask.w).max(more.z)) : float(1), // knuckles are smooth, but for the pores
-    band = texture(T.bands, vec2(flow.x.add(fine.x.sub(0.5).mul(0.045)).add(pull.b.sub(0.5).mul(0.03)), 0.5)).toVar();
+    band = texture(T.bands, vec2(flow.x.add(fine.x.sub(0.5).mul(0.045)).add(pull.b.sub(0.5).mul(0.03)), 0.5)).toVar(),
+    clayAt = hue
+      ? texture(T.bands, vec2(hue.add(fine.x.sub(0.5).mul(0.07)).add(pull.b.sub(0.5).mul(0.05)), 0.5)).r
+      : band.r;
 
   // ---- colour. Four clays, one worked into the next
   const mottle = fine.x.sub(0.5).mul(0.5).add(pull.b.sub(0.5).mul(0.35)),
@@ -376,9 +382,10 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     own0 = float(0.2)
       .add(tide.mul(0.14))
       .add(smoothstep(0.18, 0.75, patch).mul(isStalk ? smoothstep(3.6, 2.4, p.x).mul(0.72) : 0.72)),
-    tone = mix(own0, band.r.mul(tide.mul(0.3).add(0.92)), banded).add(mottle.mul(0.45));
+    tone = mix(own0, clayAt.mul(tide.mul(0.3).add(0.92)), banded).add(mottle.mul(0.45));
   let c,
-    moss = float(0);
+    moss = float(0),
+    crumbs = null;
   if (isFin) {
     const rib = sin(uv().x.mul(Math.PI * 16))
       .mul(0.5)
@@ -395,12 +402,13 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     c = mix(c, lin(CLAY.belly).mul(mottle.mul(0.9).add(1)), smoothstep(0.3, 0.7, mask.y.add(f.mul(0.9))));
     c = mix(c, lin(CLAY.coral), more.z);
     c = mix(c, lin(CLAY.maw), mask.w);
-    moss = smoothstep(0.42, 0.62, mask.z.add(f.mul(1.5)).add(pull.b.sub(0.5).mul(0.4))).toVar();
-    c = mix(
-      c,
-      lin(CLAY.moss).mul(fine.x.mul(2.6).add(float(fine.y).sub(0.5).mul(1.2)).sub(0.15).clamp(0.25, 1.9)),
-      moss,
-    );
+    // moss is crumbs: the same grain, much smaller
+    crumbs = texture(
+      T.grain,
+      select(w.z.greaterThan(0.45), g.xy, select(w.y.greaterThan(w.x), g.xz, g.zy)).mul(2.3),
+    ).toVar();
+    moss = smoothstep(0.42, 0.55, mask.z.add(f.mul(0.8)).add(crumbs.b.sub(0.5).mul(1.1))).toVar();
+    c = mix(c, mix(lin(CLAY.moss).mul(0.3), lin('#87754a'), smoothstep(0.3, 0.72, crumbs.b)), moss);
   }
   // where the bands are crowded together the wrinkles would turn into hair: there they fade
   const P = varying(p),
@@ -416,7 +424,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     crease = mix(float(1), pull.a, soft.mul(loose).mul(isStalk ? mix(float(0.45), float(0.22), lid) : 0.62))
       .mul(mix(float(isStalk ? 0.6 : 0.4), float(1), fine.y.mul(2).min(1)))
       .toVar(),
-    seam = mix(float(1), smoothstep(0.0, 0.5, band.a), isStalk ? strata.mul(0.35) : strata).toVar(),
+    seam = mix(float(1), smoothstep(0.0, 0.5, band.a), (isStalk ? strata.mul(0.35) : strata).mul(loose)).toVar(),
     shade = isBody
       ? more.x.mul(float(1).sub(mask.w.mul(0.45)))
       : isFin
@@ -464,7 +472,8 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
       .mul(grown)
       .mul(float(1).sub(lid.mul(0.45)))
       .mul(float(1).sub(byPaint.mul(0.5)))
-      .add(slopeP ?? 0),
+      .add(slopeP ?? 0)
+      .add(crumbs ? vec3(s(crumbs).mul(moss).mul(0.07), 0) : 0),
     hx = dot(sg, Px).add(dot(sp, fx)),
     hy = dot(sg, Py).add(dot(sp, fy)),
     r1 = cross(dy, normalView),
@@ -485,7 +494,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
   let rough = float(0.78)
     .sub(fine.x.sub(0.5).mul(0.35))
     .add(moss.mul(0.25))
-    .sub(isBody ? mask.w.mul(0.35) : 0)
+    .sub(isBody ? mask.w.mul(0.1) : 0)
     .clamp(0.2, 1);
   if (paint?.has.rough) rough = mix(rough, paint.second.b, paint.amount);
   if (paint?.has.last && !isFin) wet = mix(wet, paint.second.a, paint.amount);
@@ -532,8 +541,8 @@ export function wetRose() {
     t = texture(pictures().grain, uv());
   m.colorNode = mix(lin('#4a1518'), lin('#7a2c2c'), ao).mul(t.b.mul(0.7).add(0.65));
   m.normalNode = normalize(normalView.sub(vec3(t.xy.sub(0.5).mul(STEEP * 0.07), 0)));
-  m.roughness = 0.55;
-  m.clearcoatNode = ao.mul(smoothstep(0.35, 0.6, t.b)).mul(0.5);
+  m.roughness = 0.7;
+  m.clearcoatNode = ao.mul(smoothstep(0.45, 0.65, t.b)).mul(0.3);
   m.clearcoatRoughness = 0.25;
   return m;
 }

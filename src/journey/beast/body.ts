@@ -334,7 +334,7 @@ function told(x, y, z, n, o) {
   skin(x, y, z);
   const { trunk, arm, fist, nub, side } = part,
     a = Math.abs(z),
-    isFist = smooth01(0.17, 0.02, fist) * smooth01(0.02, 0.2, trunk + 0.25),
+    isFist = smooth01(0.22, -0.04, fist) * smooth01(0.02, 0.2, trunk + 0.25),
     isNub = smooth01(0.1, 0.0, nub) * smooth01(-0.02, 0.1, trunk),
     isArm = smooth01(0.16, -0.1, arm - trunk) * (1 - isFist),
     [q, r] = x > 0 && y > 0.5 && y < 3 ? lips(x, y, z) : [9, 0],
@@ -368,6 +368,8 @@ function told(x, y, z, n, o) {
     // over the upper lip runs the ochre one; down the cheeks it is lost in the plum
     lipf = 1.08 + (q - 0.15) * 1.25 - 0.55 * smooth01(0.1, 0.3, Math.min(r, 1 - r));
   o.band = (0.5 * (flank * wF + ring * wA + neck * wN + lipf * wL)) / sum;
+  // the colours do not follow the rolls on to the arms: in the fold at the shoulder the count jumps, and they would tear
+  o.hue = (0.5 * (flank * wF + neck * wN + lipf * wL)) / (sum - wA);
   o.along = (along * wF + around * wA + y * wN + r * 5 * wL) / sum;
   o.lip = smooth01(0.27, 0.17, q);
   // where rolls meet bands there is a fold, not a crush of lines
@@ -415,6 +417,9 @@ export function sculpt() {
     [P, I] = net(0.075, [-2.55, -0.12, -2.5], [2.4, 3.6, 2.5]),
     N = P.length / 3,
     flow = new Float32Array(N * 4),
+    hue = new Float32Array(N),
+    /** which way is out, and how much of a roll there is */ out3 = new Float32Array(N * 3),
+    swell = new Float32Array(N),
     mask = new Float32Array(N * 4),
     more = new Float32Array(N * 4),
     sI = new Uint8Array(N * 4),
@@ -454,23 +459,20 @@ export function sculpt() {
             ell(x - 1.25, y - 0.48, a - 1.66 + SPREAD, 0.66, 0.5, 0.62),
           ),
         );
-    // ---- the bands are rolls of clay laid side by side: each swells between its seams. And thumbs have been over all of it
+    // ---- thumbs have been over all of it
     const inside = 1 - o.maw,
       seam = creaseAt(o.band),
-      roll = o.strata * (0.12 * (seam ** 0.7 - 0.6)) * (1 - 0.8 * o.lip) + o.pout,
-      rings =
-        0.01 *
-        Math.sin(o.band * 60 + 5 * noise(x * 1.6, y * 1.6, z * 1.6)) *
-        o.strata *
-        smooth01(0.1, 0.6, part.trunk + 0.5),
-      sag = 0.03 * o.belly * Math.sin(y * 21 + 2.5 * noise(x * 2, y, z * 2)),
+      sag = 0.014 * o.belly * Math.sin(y * 21 + 2.5 * noise(x * 2, y, z * 2)),
       thumbs = 0.05 * fbm(x * 1.7 + 5, y * 1.7, z * 1.7, 3) + 0.018 * fbm(x * 5, y * 5 + 3, z * 5, 2),
       crumbs = o.moss > 0.05 ? 0.075 * o.moss * (0.75 + 0.8 * noise(x * 9, y * 9, z * 9)) : 0,
-      h = (roll + rings + sag) * inside + thumbs + crumbs;
+      h = (o.pout + sag) * inside + thumbs + crumbs;
+    out3.set([n[0], n[1], n[2]], i * 3);
+    swell[i] = o.strata * inside * (1 - 0.8 * o.lip);
     P[i * 3] = x + n[0] * h;
     P[i * 3 + 1] = Math.max(-0.02, y + n[1] * h);
     P[i * 3 + 2] = z + n[2] * h;
     flow.set([o.band, o.along, o.strata, o.tone], i * 4);
+    hue[i] = o.hue;
     mask.set([o.rose, o.belly, o.moss, o.maw], i * 4);
     more.set([clamp(1 - shut, 0.06, 1) * (1 - 0.72 * under), o.lip, 0, 1 - seam], i * 4);
     bones(o.W, sI, sW, i);
@@ -478,26 +480,53 @@ export function sculpt() {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(P, 3));
   // each point asks its neighbours where in the bands it is, or their edges run in zigzags from close by
-  for (let pass = 0; pass < 4; pass++) {
+  for (let pass = 0; pass < 7; pass++) {
     const sum = new Float32Array(N),
+      tones = new Float32Array(N),
+      hues = new Float32Array(N),
       many = new Float32Array(N);
     for (let t = 0; t < I.length; t += 3)
       for (let k = 0; k < 3; k++) {
         const a = I[t + k],
           b = I[t + ((k + 1) % 3)];
         sum[a] += flow[b * 4];
+        tones[a] += flow[b * 4 + 3];
+        hues[a] += hue[b];
         many[a]++;
       }
-    for (let i = 0; i < N; i++) if (many[i]) flow[i * 4] += (sum[i] / many[i] - flow[i * 4]) * 0.6;
+    for (let i = 0; i < N; i++) {
+      if (!many[i]) continue;
+      flow[i * 4] += (sum[i] / many[i] - flow[i * 4]) * 0.6;
+      flow[i * 4 + 3] += (tones[i] / many[i] - flow[i * 4 + 3]) * 0.6;
+      hue[i] += (hues[i] / many[i] - hue[i]) * 0.6;
+    }
+  }
+  // ---- the bands are rolls of clay laid side by side: each swells between its seams. Where they are crowded finer than the points lie, there would be a zip instead
+  const steep = new Float32Array(N);
+  for (let t = 0; t < I.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = I[t + k];
+      steep[a] = Math.max(steep[a], Math.abs(flow[a * 4] - flow[I[t + ((k + 1) % 3)] * 4]));
+    }
+  for (let i = 0; i < N; i++) {
+    const seam = creaseAt(flow[i * 4]),
+      h =
+        swell[i] *
+        smooth01(0.075, 0.04, steep[i]) *
+        (0.13 * (seam * seam * (3 - 2 * seam) - 0.5) + 0.008 * Math.sin(flow[i * 4] * 60));
+    for (let c = 0; c < 3; c++) P[i * 3 + c] += out3[i * 3 + c] * h;
+    P[i * 3 + 1] = Math.max(-0.02, P[i * 3 + 1]);
+    more[i * 4 + 3] = 1 - seam;
   }
   g.setAttribute('flow', new BufferAttribute(flow, 4));
+  g.setAttribute('hue', new BufferAttribute(hue, 1));
   g.setAttribute('mask', new BufferAttribute(mask, 4));
   g.setAttribute('more', new BufferAttribute(more, 4));
   g.setAttribute('skinIndex', new BufferAttribute(sI, 4));
   g.setAttribute('skinWeight', new BufferAttribute(sW, 4));
   g.setIndex(I);
   g.computeVertexNormals();
-  const whole = mergeGeometries([g, ...growths(g)]);
+  const whole = mergeGeometries([g, ...growths(g), cheeks()]);
   if (painted('body')) whole.setAttribute('seen', new BufferAttribute(seen(whole), 4));
   made = {
     spit: spit(),
@@ -521,6 +550,56 @@ function rough(o) {
     bones(o.W, sI, sW, i);
   }
   g.setAttribute('position', new BufferAttribute(P, 3));
+  g.setAttribute('skinIndex', new BufferAttribute(sI, 4));
+  g.setAttribute('skinWeight', new BufferAttribute(sW, 4));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  return g;
+}
+/** The inside of its cheeks: a dark sheet from lip to lip all round, seen only from within. Its mouth goes so far round its face that one would look in on this side and out into the sky on the other. */
+function cheeks() {
+  const K = 24,
+    R = 5,
+    N = (K + 1) * (R + 1),
+    P = new Float32Array(N * 3),
+    flow = new Float32Array(N * 4),
+    mask = new Float32Array(N * 4),
+    more = new Float32Array(N * 4),
+    sI = new Uint8Array(N * 4),
+    sW = new Float32Array(N * 4),
+    I = [],
+    g = new BufferGeometry();
+  for (let i = 0; i <= K; i++) {
+    // the first and the last column lie behind the corners
+    const a = (clamp((i - 1) / (K - 2), 0, 1) - 0.5) * Math.PI,
+      on = i === 0 || i === K,
+      hi = mouth(a),
+      lo = mouth(Math.PI - a);
+    for (let j = 0; j <= R; j++) {
+      const t = j / R,
+        k = i * (R + 1) + j,
+        p = [0, 1, 2].map((c) => hi[c] + (lo[c] - hi[c]) * t);
+      // along the middle of the lips, and a little into both
+      P.set(
+        [
+          p[0] + (on ? -0.65 : 0.02),
+          p[1] + (on ? 1.1 : 0.2 + 0.3 * Math.sin(a) ** 4) * (0.5 - t),
+          p[2] * (on ? 0.86 : 1.01),
+        ],
+        k * 3,
+      );
+      mask[k * 4 + 3] = 1;
+      more[k * 4] = 0.2;
+      sI.set([bone.snout, bone.jaw, 0, 0], k * 4);
+      sW.set([1 - t, t, 0, 0], k * 4);
+      if (i < K && j < R) I.push(k, k + 1, k + R + 1, k + 1, k + R + 2, k + R + 1);
+    }
+  }
+  g.setAttribute('position', new BufferAttribute(P, 3));
+  g.setAttribute('flow', new BufferAttribute(flow, 4));
+  g.setAttribute('hue', new BufferAttribute(new Float32Array(N), 1));
+  g.setAttribute('mask', new BufferAttribute(mask, 4));
+  g.setAttribute('more', new BufferAttribute(more, 4));
   g.setAttribute('skinIndex', new BufferAttribute(sI, 4));
   g.setAttribute('skinWeight', new BufferAttribute(sW, 4));
   g.setIndex(I);
@@ -585,6 +664,7 @@ function growths(g: BufferGeometry) {
         s.setAttribute(name, new BufferAttribute(a, size));
         return a;
       };
+      all('hue', 1);
       const f = all('flow', 4),
         m = all('mask', 4),
         o = all('more', 4);
@@ -617,8 +697,8 @@ const TEETH = [
   [0.535, 0.16, 0.2, 0.0, 0.16],
   [0.585, 0.22, 0.52, -0.08, 0.16],
   [0.66, 0.34, 0.38, 0.02, 0.17],
-  [0.07, 0.19, 0.22, 0.05, 0.15],
-  [0.88, 0.14, 0.16, 0.05, 0.15],
+  [0.07, 0.22, 0.3, 0.05, 0.2],
+  [0.88, 0.17, 0.26, 0.05, 0.2],
 ];
 function teeth() {
   const list = TEETH.map(([r, w, h, lean, inn], k) => {

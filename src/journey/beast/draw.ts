@@ -11,6 +11,7 @@ import {
   Matrix4,
   MeshStandardNodeMaterial,
   Quaternion,
+  TSL,
   Vector3,
 } from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -37,11 +38,12 @@ import {
   type Lair,
 } from './rules';
 
+const { normalView, smoothstep } = TSL;
 /** How far behind him it is, so that it never hides him; and its middle is a little further back than the rules' (its lip has to end at FRONT). */
 const BEHIND = -2,
   SET = -0.22;
 /** It is turned a little to us, or its mouth would never be seen: the sheet does the same. */
-const SHOWS = 0.42;
+const SHOWS = 0.5;
 /** What comes late, and how: [how hard it is pulled after, how much it swings on]. */
 const LATE = {
   puff: [0.5, 0.35],
@@ -52,7 +54,7 @@ const LATE = {
   tail: [0.5, 0.4],
 };
 /** Grit and dust, at most so much of it. */
-const GRIT = 26;
+const GRIT = 40;
 
 /** A lump of dust, not round. */
 function crumb() {
@@ -98,14 +100,21 @@ export function beastView(root: Group) {
       root.add(m);
       return m;
     },
-    puffs = loose(crumb(), '#a98672', 6),
-    grit = loose(new IcosahedronGeometry(1, 0), '#8a5c48', GRIT),
+    puffs = loose(crumb(), '#a98672', 14),
+    grit = loose(new IcosahedronGeometry(1, 1), '#8a5c48', GRIT),
     d = dice(4),
     luck = Array.from({ length: GRIT }, () => [d(), d(), d(), d()]),
     M = new Matrix4(),
     turned = new Quaternion(),
     at = new Vector3(),
     size = new Vector3();
+  // a puff has no edge: thick where we look through the most of it, nothing at its rim
+  Object.assign(puffs.material, {
+    transparent: true,
+    depthWrite: false,
+    opacityNode: smoothstep(0.15, 1, normalView.z).mul(0.5),
+  });
+  puffs.receiveShadow = false;
   let beat = -1,
     face = 1,
     until = 0,
@@ -201,6 +210,10 @@ export function beastView(root: Group) {
         M.compose(at.set(u + x * face, floor + Math.max(r * 0.5, y), BEHIND + z), turned, size.set(r, r * 0.85, r));
         m.setMatrixAt(m.count++, M);
       },
+      /** a cloud is two balls that lie in each other */ cloud = (x, y, z, r, k = 0) => {
+        put(puffs, x, y, z, r * 1.25, k);
+        put(puffs, x + r * Math.sin(k * 2.4 + 1), y + 0.5 * r, z + 0.2, r * 0.9, k + 3);
+      },
       /** grit thrown from x: `age` 0..1, up and back (or ahead) */ spray = (x, z, from, to, back, age, high) => {
         for (let i = from; i < to; i++) {
           const [a, c, e, g] = luck[i],
@@ -211,7 +224,7 @@ export function beastView(root: Group) {
             x - back * s * (0.8 + 2 * e),
             y,
             z + (g - 0.3) * 1.1,
-            (0.03 + 0.055 * a * a) * (s < 1 ? 1 : 0),
+            (0.012 + 0.06 * a * a * a) * (s < 1 ? 1 : 0),
             i + n,
           );
         }
@@ -220,26 +233,24 @@ export function beastView(root: Group) {
     if (b.s === SLEEP)
       for (let i = 0; i < 3; i++) {
         const a = ((n + i * 5) % 15) / 15;
-        put(puffs, 2.9 + a, 0.9 + a * 2.2 + i * 0.1, 0.9, (0.07 + 0.14 * a) * (a < 0.85 ? 1 : 0.4), i);
+        cloud(2.9 + a, 0.9 + a * 2.2 + i * 0.1, 0.9, (0.07 + 0.14 * a) * (a < 0.85 ? 1 : 0.4), i);
       }
     else if (b.s === RUN && b.y < 0.2) {
       const k = Math.floor((b.ran % 0.5) * 12 + 0.01) % 6;
       // where the fists have come down, and what they kick away behind them
       for (let i = 0; i < 4; i++)
-        put(
-          puffs,
+        cloud(
           1.7 - i * 0.25 - k * 0.6,
           0.12 + 0.12 * k * ((i % 3) / 2),
           0.6 + 0.4 * i,
           0.3 * (1 - k / 5) * (0.6 + 0.2 * i),
           i,
         );
-      spray(1.3 - k * 0.6, 1, 0, 12, 1.2, k / 6, 0.7);
+      spray(1.3 - k * 0.6, 1, 0, 24, 1.2, k / 6, 0.7);
     } else if (b.s === SKID || b.s === TURN) {
       const a = clamp(t / 0.45, 0, 1);
       for (let i = 0; i < 6; i++)
-        put(
-          puffs,
+        cloud(
           1.9 + a * 0.5 - i * 0.62,
           0.14 + 0.16 * a * (i % 3),
           0.5 + 0.3 * (i % 4),
@@ -250,15 +261,14 @@ export function beastView(root: Group) {
     } else if (b.s === FLAT && t < 0.6)
       for (let i = 0; i < 6; i++) {
         const side = i % 2 ? 1 : -1;
-        put(puffs, side * (2 + t * 3 + (i >> 1) * 0.4), 0.3 + (i >> 1) * 0.3, 0.8, 0.4 * (1 - t / 0.6), i);
+        cloud(side * (2 + t * 3 + (i >> 1) * 0.4), 0.3 + (i >> 1) * 0.3, 0.8, 0.4 * (1 - t / 0.6), i);
       }
     else if (b.s === WEDGE) {
       if (t < 0.4)
         // knocked out of the rock where it hit, up and down it
         for (let i = 0; i < 6; i++) {
           const [a, c, g] = luck[i + 3];
-          put(
-            puffs,
+          cloud(
             1.7 - (0.4 + 3 * a) * t,
             0.25 + 2.4 * c + (1 - 2 * t) * t * 2,
             0.7 + 0.8 * g,

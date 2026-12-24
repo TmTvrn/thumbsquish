@@ -65,7 +65,8 @@ export function look(g: BufferGeometry, sight, size: number, on?) {
   for (let t = 0; t < I.length; t += 3) {
     const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3],
       area = (S[b] - S[a]) * (S[c + 1] - S[a + 1]) - (S[c] - S[a]) * (S[b + 1] - S[a + 1]);
-    if (!area) continue;
+    // what is turned away is not seen: the inside of the cheeks
+    if (area >= 0) continue;
     const x0 = Math.max(0, Math.ceil(Math.min(S[a], S[b], S[c]))),
       x1 = Math.min(size - 1, Math.floor(Math.max(S[a], S[b], S[c]))),
       y0 = Math.max(0, Math.ceil(Math.min(S[a + 1], S[b + 1], S[c + 1]))),

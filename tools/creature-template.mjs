@@ -27,7 +27,8 @@ const made = await page.evaluate(async () => {
       const q = mix(rgb(CLAY.plum), rgb(CLAY.ox), step(0.08, 0.36, t));
       return mix(mix(q, rgb(CLAY.rust), step(0.44, 0.66, t)), rgb(CLAY.ochre), step(0.7, 0.92, t));
     },
-    patches = (v) => 0.2 + 0.72 * step(0.18, 0.75, v),
+    /** as in hide.ts: a third oxblood, with soft patches of rust and ochre */ patches = (v, much = 1) =>
+      0.2 + 0.72 * much * step(0.18, 0.75, v),
     H = 1024;
   skin.computeVertexNormals();
   const A = skin.attributes,
@@ -54,9 +55,12 @@ const made = await page.evaluate(async () => {
         m = [0, 1, 2, 3].map((i) => get(A.mask, i, ...at)),
         o = [0, 1, 2].map((i) => get(A.more, i, ...at));
       one.data.set([0, 0, 0].fill(235 * light * (0.35 + 0.65 * o[0])), k * 4);
-      const f = [0, 1, 2, 3].map((i) => get(A.flow, i, ...at)),
-        loose = patches(Math.sin(f[0] * 17 + Math.sin(f[1] * 2.6 + 1) * 1.7) * Math.sin(f[1] * 3.4 + f[0] * 8 + 2.2));
-      let c = clays(loose + (toneAt(f[0]) - loose) * f[3]);
+      const [x, y, z] = [0, 1, 2].map((i) => get(A.position, i, ...at)),
+        roll = x * 0.62 - y * 0.4 + Math.abs(z) * 0.45,
+        loose = patches(
+          Math.sin(roll * 9.5 + Math.sin(y * 3.1 + x) * 0.6 + 0.4) * Math.sin(y * 2.6 + x * 1.7 - z + 1.1),
+        );
+      let c = clays(loose + (toneAt(get(A.hue, 0, ...at)) - loose) * get(A.flow, 3, ...at));
       c = mix(c, rgb(CLAY.lip), o[1] * 0.75);
       c = mix(c, rgb(CLAY.rose), step(0.3, 0.75, m[0]));
       c = mix(c, rgb(CLAY.belly), step(0.3, 0.7, m[1]));
@@ -89,7 +93,12 @@ const made = await page.evaluate(async () => {
       px.data.set(
         [
           ...mix(
-            band(r * 0.46 + Math.sin(a + r * 0.7) * 0.07 + Math.sin(a * 2 - r * 1.6) * 0.045),
+            clays(
+              patches(
+                Math.sin(r * 2.3 + Math.sin(a + r * 0.5) * 1.5) * Math.sin(a + r * 1.15 + 2.4),
+                step(3.6, 2.4, r),
+              ),
+            ),
             rgb(CLAY.lid),
             step(4.6, 5.6, r),
           ),

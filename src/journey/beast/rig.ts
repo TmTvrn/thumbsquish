@@ -100,7 +100,7 @@ export interface EyePose {
 }
 
 /** How big its eye is. */
-const EYE = 0.52;
+const EYE = 0.57;
 /** The hooded eye out of parts.ts, driven by the few numbers of an EyePose. All of it is in here: put another one in its place and nothing else has to change. */
 function eyeOn() {
   const E = hooded(hide({ rest: true })),
@@ -121,6 +121,8 @@ function eyeOn() {
         dx = e.x - from.x,
         long = Math.hypot(dx, e.y - from.y, e.z - from.z),
         pulled = clamp((long - 1.6) / 1.8, 0, 1),
+        // thrown out as far as it goes
+        thin = clamp((long - 3) / 1.5, 0, 1),
         // too near for a straight way: what is left over has to go up and over
         bend = Math.max(e.bend, (1.9 - long) * 0.8);
       Object.assign(E.lids, {
@@ -156,7 +158,7 @@ function eyeOn() {
         gaze,
         neck,
         knees,
-        thick: [0.82 - 0.14 * pulled, 0.56 - 0.12 * pulled],
+        thick: [0.92 - 0.1 * pulled, 0.44 - 0.04 * pulled - 0.12 * thin],
         folds: 0.75 - 0.6 * pulled,
         run: e.shiver,
         beat,
@@ -212,8 +214,8 @@ function tongue() {
   return {
     geometry: g,
     lay(jaw: Matrix4, loll: number, wag: number, side: number, open: number) {
-      const long = 1.15 + 1.5 * loll,
-        fat = 0.4 + 0.1 * open;
+      const long = 1.15 + 1.2 * loll,
+        fat = 0.32 + 0.16 * open;
       for (let i = 0; i <= N; i++) {
         const t = i / N,
           s = t * long;
@@ -229,7 +231,7 @@ function tongue() {
           z = side * loll * (0.25 + 0.3 * past) + 0.02 * Math.sin(t * 9),
           end = Math.sqrt(Math.max(0, 1 - clamp((t - 0.8) / 0.2, 0, 1) ** 2)),
           w = (0.78 - 0.4 * loll * clamp(t * 1.5, 0, 1)) * end * (0.75 + 0.25 * Math.sin(Math.PI * t)),
-          h = fat * (1 - 0.45 * loll * t) * end * (loll > 0.3 ? 0.62 : 1);
+          h = fat * (1 - 0.45 * loll * t) * end * (loll > 0.3 ? 0.8 : 1);
         for (let j = 0; j <= M; j++) {
           const a = (j / M) * Math.PI * 2,
             c = Math.cos(a),

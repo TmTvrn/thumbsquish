@@ -21,7 +21,7 @@ The templates are in [art/thumbsquish/creature/](../art/thumbsquish/creature/). 
 
 ## The layers
 
-- **colour**: only the colour of the clay. No light, no shadow, no shine, no glints: the game makes those. Plum-brown, oxblood, rust and ochre bands; dusty rose knuckles; pale ochre belly; dull brown moss. No lime and no strong purple: those are the hero's.
+- **colour**: only the colour of the clay. No light, no shadow, no shine, no glints: the game makes those. Dark plum-brown and oxblood nearly everywhere, and only a few long wandering bands of rust and burnt ochre, soft at the edges, of very different widths; dusty rose knuckles; pale ochre belly; dull brown moss. No lime and no strong purple: those are the hero's.
 - **height** (this is the "depth map"): middle grey (128) is the sculpt as it is. White stands out, black is cut in. Wrinkles, pores, finger prints, grit, the seams between the bands. Not the large shape: it is already there. From black to white is 0.12 units on the body, 0.08 on the stalk, 0.05 on a fin (the hero is about 1 high). Soft edges, no noise from compression.
 - **rough**: white is dry clay, black is a mirror. Mostly light grey (about 180), knuckles and lips darker (about 120).
 - **wet**: a film of water on top. Black nearly everywhere; white in creases, on the lips, and a few small spots.
@@ -42,15 +42,15 @@ All maps of one part must lie exactly on top of each other. Make the colour firs
 
 They melt into each other where the skin turns away, so a band that crosses from one view to the next has to meet it at the same height. What no view sees (under the belly, behind the arms, inside the mouth) stays code-made. The background is not used, but paint the colour of the skin a little past the outline.
 
-**fin**: the root at the bottom, the free edge at the top, eleven ribs side by side. All fins use it. The left edge must meet the right edge.
+**fin**: the root at the bottom, the free edge at the top, eight ribs side by side. All fins use it; the wider ones repeat it. The left edge must meet the right edge.
 
-**stalk**: the shoulders at the bottom; from about two thirds up it is the lids, and their edges are at the top. Rings run from left to right. The left edge must meet the right edge.
+**stalk**: the shoulders at the bottom; from about two thirds up it is the lids, and their edges are at the top. No rings: broad soft patches. The left edge must meet the right edge.
 
 The tongue, the teeth and the ball of the eye are not painted this way.
 
 ## A prompt to start from
 
-> Paint over this texture sheet for a game creature made of modelling clay. Keep every outline, position and size exactly as it is; same square format. Flat, even light: only the colour of the material, no shadows, no highlights. Hand-pressed clay with fine wrinkles along the coloured bands, small pores, faint finger prints, rubbed edges, a little dirt in the seams. Bands of dusty plum-brown, oxblood, rust and warm ochre; dusty rose knuckles; pale ochre belly; crumbs of dull brown moss. No green, no purple, no text.
+> Paint over this texture sheet for a game creature made of modelling clay. Keep every outline, position and size exactly as it is; same square format. Flat, even light: only the colour of the material, no shadows, no highlights. Hand-pressed clay with fine wrinkles along the coloured bands, small pores, faint finger prints, rubbed edges, a little dirt in the seams. Dark plum-brown and oxblood, with a few wandering bands of rust and burnt ochre that are soft at the edges; dusty rose knuckles; pale ochre belly; crumbs of dull brown moss. No green, no purple, no text.
 
 Then, with the result: *"The same picture as a greyscale height map: middle grey is the surface, white stands out, black is cut in. Only fine relief: wrinkles, pores, seams. Same outlines, pixel for pixel."*
 

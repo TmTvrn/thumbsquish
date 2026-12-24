@@ -68,13 +68,22 @@ export function act(s: Scene): Act {
     /** two drawings, each held for `hold` */ two = (hold: number) => Math.floor(n / hold) % 2;
   switch (b.s) {
     case SLEEP: {
-      // breathes out for longer than in; its eye lies in the dust before it
+      // breathes out for longer than in; its eye lies in the dust before it, half sunk in, and does not quite shut
       const k = n % 22,
         full = k < 8 ? smooth(0, 7, k) : 1 - smooth(8, 21, k);
       Object.assign(q, { high: 0.72 + 0.09 * full, wide: 1.16 - 0.05 * full, long: 1.05, lean: -0.04, chest: -0.2 });
       Object.assign(q, { open: 0.1 + (k > 9 && k < 15 ? 0.16 : 0), puff: 0.02 + 0.6 * full, belly: full, tail: 0.1 });
       q.fist = [fist(0.35, 0, 0, 0.3, 0.12), fist(0.1, 0, 0, 0.3, 0.1)];
-      Object.assign(e, { x: 2.75, y: 0.64 + 0.05 * full, lid: 0.95, low: 0.95, bend: 1.0, roll: -0.25, at: 'us' });
+      Object.assign(e, {
+        x: 2.7,
+        y: 0.34 + 0.04 * full,
+        lid: 0.7,
+        low: 0.5,
+        brow: 0.3,
+        bend: 1.0,
+        roll: -0.12,
+        at: 'us',
+      });
       break;
     }
     case IDLE: {
@@ -83,14 +92,14 @@ export function act(s: Scene): Act {
         k = two(7);
       Object.assign(q, { high: k ? 1.01 : 0.985, puff: 0.7 + 0.2 * k, belly: 0.4 * k, chest: 0.03 * k, open: 0.42 });
       q.fist = [fist(0.05), fist(-0.12, n % 40 > 33 ? 0.12 : 0)];
-      Object.assign(e, { lid: blink ? 0.95 : 0.3, low: blink ? 0.95 : 0.15, x: 2.36, y: 2.9 + 0.08 * k });
+      Object.assign(e, { lid: blink ? 0.95 : 0.3, low: blink ? 0.95 : 0.15, x: 2.45, y: 3.08 + 0.08 * k });
       break;
     }
     case SEE:
       if (t < 0.17) {
         // down first
         Object.assign(q, { high: 0.76, wide: 1.14, long: 1.04, open: 0.05, puff: 0, chest: -0.12 });
-        Object.assign(e, { x: 1.5, y: 2.9, lid: 0.9, low: 0.9, bend: 1.0, quick: 0.9 });
+        Object.assign(e, { x: 2.1, y: 2.6, lid: 0.6, low: 0.6, brow: -0.3, bend: 1.0, quick: 0.9 });
       } else if (t < SECONDS.see - 0.17) {
         // up it goes: him! Its eye shoots up, everything it has opens
         const shake = n % 2;
@@ -201,7 +210,7 @@ export function act(s: Scene): Act {
       // the eye is thrown far ahead and the rest is pulled along behind its own look. The closer he is, the longer it gets
       const near = clamp(1 - (s.dx - 3) / 5, 0, 1);
       Object.assign(e, {
-        x: 3.55 + at(0, 0.1, 0.05, 0.2, 0.4, 0.25) + 0.45 * near * (1 - wear) - 0.7 * wear,
+        x: 4.85 + at(-0.25, -0.1, 0, 0.25, 0.45, 0.15) + 0.35 * near * (1 - wear) - 1.5 * wear,
         y: (s.mad ? 3.0 : 3.2) + at(-0.12, -0.18, 0.02, 0.2, 0.28, 0.08) * fly - 1.4 * wear,
         lid: s.mad ? (n % 26 < 2 ? 0.9 : 0.05 - 0.3 * near) : 0.12 + 0.4 * wear,
         low: 0.25 + 0.2 * wear,
@@ -210,7 +219,7 @@ export function act(s: Scene): Act {
         roll: at(-0.12, -0.05, 0.06, 0.12, 0.05, -0.05),
         bend: 0.42 + 0.5 * wear,
         lead: 0.12,
-        shiver: 0.4,
+        shiver: 0.8,
         quick: 0.65,
       });
       break;
@@ -331,7 +340,7 @@ export function act(s: Scene): Act {
           at: 'us',
           bend: 0.95,
         });
-        if (t < 0.75) Object.assign(e, { lid: 0.95, low: 0.95 });
+        if (t < 0.6) Object.assign(e, { lid: 0.95, low: 0.95 });
       }
       break;
     case GULP: {
@@ -628,8 +637,14 @@ function wedge({ b, n, peep }: Scene, q: Pose, e: Look) {
       dig(1);
       e.shiver = 1.6;
       Object.assign(e, { lid: -0.3, pupil: 1.5 });
-      // missed him: only now they shut
-      if (t > WEDGED.end - 0.17) Object.assign(e, { lid: 0.95, low: 0.9, shiver: 0.4 });
+      // missed him: it winces, but never shuts it on the bare stalk
+      if (t > WEDGED.end - 0.17) Object.assign(e, { lid: 0.62, low: 0.62, brow: -0.6, shiver: 0.4 });
     }
   }
+  // flat only in the slam. Otherwise a heavy sack that leans on the rock, its mouth to us and never under its arm
+  if (t < WEDGED.heave) return;
+  q.high += 0.17;
+  q.chest *= 0.4;
+  q.fist[0][0] -= 0.42;
+  if (t < WEDGED.stuck || t >= WEDGED.lunge) q.open = Math.max(q.open, 0.5);
 }

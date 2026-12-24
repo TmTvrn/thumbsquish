@@ -20,7 +20,8 @@ import {
 import * as TSL from 'three/tsl';
 import { clamp, damp, mix } from '../../../core/math';
 import { dice, boulder } from '../../sculpt';
-import { flesh, hooded } from '../../beast/parts';
+import { hide } from '../../beast/hide';
+import { hooded } from '../../beast/parts';
 import { at } from './draw';
 import { SOURCE, U, sunOn } from './light';
 import {
@@ -539,8 +540,8 @@ function flood() {
 /** thud: the ground gives (0..1). */
 export function eye(root: Group, thud: (power: number) => void = () => {}) {
   const lit = { sunOn, sun: U.sun.mul(U.open) },
-    E = hooded(flesh('#78404c', 1.7, true, lit), lit),
-    back = new Mesh(boulder([1.5, 2.1, 1.2], { seed: 4, rough: 0.14, detail: 40 }), flesh('#78404c', 1.7, false, lit)),
+    E = hooded(hide({ rest: true, lit }), lit),
+    back = new Mesh(boulder([1.5, 2.1, 1.2], { seed: 4, rough: 0.14, detail: 40 }), hide({ lit })),
     { tear, puddle, shape } = tears(),
     glow = flood();
   back.receiveShadow = back.castShadow = true;
