@@ -2,12 +2,12 @@
 
 You make the images, Claude writes direction and builds the 3D, the owner decides. This page is all you need. It replaces everything older, the shoeboxes included. Rewrite any prompt you can beat, and disagree out loud.
 
-**Last job: three new places that make the first level longer** ([Next](#next-three-new-places-for-level-one)). All delivered; see [Where we are](#where-we-are).
+**Current job: [the one with the eye](#now-the-one-with-the-eye), whole.** The paintings from the last round are all in; see [Where we are](#where-we-are).
 
 ## The game in six lines
 
 - **Thumbsquish** is a tiny, worried lump of lime clay with three eyestalks. He runs, jumps, squashes flat, and tears pieces off himself to throw, plug, weigh down and climb on.
-- **Everybody wants to squish him.** Not eat him: he's kind of gross. The world is full of big things.
+- **Everybody wants to squish him.** Not eat him: he's kind of gross. (Except one. See [below](#now-the-one-with-the-eye).) The world is full of big things.
 - It's a side-view platform game: he moves left and right through deep, solid 3D places, and slips inside things to hide.
 - Each area has its own materials, its own colours and its own puzzles.
 - It's nobody's home and nobody's workshop. Nothing here is from Earth.
@@ -49,9 +49,54 @@ Pictures of ours the owner loves, for materials and colour only, all in [`batch-
 
 `L1`, `L5` and `L7` are built in real-time 3D and playable, as canyon, inside the rock and shore. The owner says it looks gorgeous and wants the level longer.
 
-**Delivered on 23 December and waiting for the owner:** `L8`, `L9b` and `L10`, the pose sheet `whole.png`, `sky-canyon-loop` and `shorestone-wet`. There is nothing to paint until the owner has answered.
+**Delivered on 23 December and waiting for the owner:** `L8`, `L9b` and `L10`, the pose sheet `whole.png`, `sky-canyon-loop` and `shorestone-wet`. 
+
+## Now: the one with the eye
+
+You painted its eye in `L5`: pale and bone-coloured, with one big black pupil, under a lid as heavy as a boulder, pressed to the crack. The owner wants **the whole creature**. It chases him across the plain, he slips into the crack, and then only its eye can follow him, on a long stalk, straining, raging, begging and despairing, because it really, really wants him. It is animated like a hand puppet: everything it feels has to be readable from **one eyeball, two heavy lids and a stalk**.
+
+What is fixed, because the game is built round it:
+
+- **The eye is the one from `L5`**: same ball, same pupil, same plum-brown clay lid. One great eye, on a long, thick, wrinkled stalk that can stretch.
+- **Under it a heavy, lopsided body**, about three times his height, that gallops on two thick fists. A wide mouth with an underbite and blunt teeth.
+- **It tires.** It is fast and clumsy, and has to stop and pant with its tongue out. Frightening for a second, and then a bit pitiful.
+- Side view, facing right, for a side-view game. The silhouette has to read when it is small.
+
+What is yours: everything else. The hide, the folds, what grows on its back, how stalk and body meet. Same clay world as `L1` and `L5`: plum-brown, oxblood, dusty rose, bone. **No lime, no strong purple, no yellow-green.** No Earth animal, and nobody's known character. It must not remind anyone of a famous puppet, monster or cartoon.
+
+Attach to all of them `look-1/L5.png` (the eye) and `reference/thumbsquish.jpg` (only for his size next to it).
+
+### `creature/E1.png` · the whole of it
+
+> One creature on a plain warm grey background, soft light from the upper left, close-to-photoreal clay with thumb dents, folds and pores. Side view, facing right, standing. A heavy lopsided body of plum-brown and oxblood clay resting on two thick front fists, a stump of a hind end, a very wide mouth with an underbite and uneven blunt bone-coloured teeth. From the top of it grows one long, thick, wrinkled, muscular stalk that carries a single enormous eyeball, exactly the eye of the attached picture: pale bone clay, one big glossy black pupil, a heavy plum-brown upper lid like a boulder, a thinner lower lid. Next to it, very small, the lime clay alien from the reference, looking up, for size: the creature is three times as tall. Original design, no Earth animal, no known character. Bold, simple, friendly shapes; menacing and a little pathetic at once.
+
+### `creature/E2.png` · from three sides
+
+The same creature, the same light: from the side, from three quarters in front, from the front. This is what it is modelled from, so the shapes must agree with each other.
+
+### `creature/E3.png` · the eye acts
+
+Only the eyeball, its two lids and the stalk, nine times in a 3 × 3 grid, coming in from the left. No mouth, no eyebrows, no arms: lids, pupil, tilt and the bend of the stalk do all of it.
+
+1. searching: stalk raised in a question, pupil small, lids half open
+2. there he is: ball thrust forward, lids torn open, pupil huge
+3. straining: stalk stretched thin and straight, ball squeezed long by the rock above and below it, trembling
+4. rage: upper lid slammed down at a slant, pupil a pinprick, stalk coiled like a fist
+5. the snap: lids closing on nothing like a pair of jaws
+6. frustration: turned to us, both lids half shut, "really?"
+7. begging: lids lifted at the inner corner, pupil enormous and wet
+8. despair: stalk collapsed on the floor, ball lying on its side, one fat tear
+9. sulking: turned away, one glance back
+
+### `creature/E4.png` · the chase
+
+> Widescreen, side view. The creature gallops from left to right across a flat plain of ochre and brick clay in low red sun and golden dust, both fists off the ground, mouth wide open, tongue flying, its one enormous eye thrown far forward on its stretched stalk, right behind the fat, saggy lime clay alien, who rolls over himself like a beanbag for his life. Far right a dark crack in a red rock, too small for it. The lime alien is the brightest thing in the picture. Comic, breathless, a bit terrifying. No blood, no cruelty.
+
+`E1` first; the rest once the owner likes it. **New materials** it will want, later: `hide-plum`.
 
 ## Next: three new places for level one
+
+*(All painted. Kept for the prompts.)*
 
 The level is now six places, and the light goes from noon to night:
 

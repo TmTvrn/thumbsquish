@@ -273,3 +273,8 @@ Kept: the stamped clay that sticks in the print, the eye in the cave that sees w
 After nine agents had audited the game: "Go ahead and take charge and do what's necessary to make a nice game slice with the designs we have plus gray boxing."
 
 What that turned into: the small repairs the audit found, a second and harder meeting with every lesson, a creature that comes after him ("the one that gets tired") met in a chase and again as the boss on top of the sleeper, stalks that bloom instead of going dim, and sounds for the machines. New places are grey blocks.
+
+## The one with the eye (the owner, 24 December)
+"The eyeball that's looking at us in the cave, we need to use GPT image to get the whole creature, and we need to animate the creature chasing you. There should be a chase scene, probably like an auto scroller type of thing going on, or maybe not auto scroller, but it needs to come after you, and then when you hide in there in the cave scene, it's got to be animated like a puppet, where it's very expressive even with just the eye, like a Muppet. Like, we really need to animate a bunch of character and just to the eyeball and its long stalk, and having it strain and push and trying to get you, almost like the eyeball's trying to eat you, showing all sorts of emotions, frustration, anger, despair, because it really, really wants to get you."
+
+What that means here: the one that chases him, the eye at the crack and the boss on top of the sleeper are one and the same creature. (A puppet is how it should *move*. It must not look like anybody known.)
