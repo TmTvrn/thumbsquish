@@ -8,7 +8,7 @@ import { JOURNEY_RULES } from '../../rules/tuning';
 import type { Stretch } from './stretch';
 
 /** The order he comes through them. */
-export const ORDER = ['canyon', 'rope', 'feet', 'cave', 'climb', 'shore'] as const;
+export const ORDER = ['canyon', 'rope', 'feet', 'chase', 'cave', 'climb', 'crown', 'shore'] as const;
 
 /** A hole out of one stretch into the next. */
 const doorway = (a: Stretch, b: Stretch): Door[] =>

@@ -47,9 +47,9 @@ export const wall = (id: string, u0: number, u1: number, y0: number, y1: number)
   clay: 'firm',
   end: id === 'left' || id === 'right' || id === 'up',
 });
-/** A stamp he comes back to. */
-export const check = (shell: string, u: number, y = 0): ThingDef => ({
-  id: `check-${shell}`,
+/** A stamp he comes back to. A place may have several: `more` tells them apart. */
+export const check = (shell: string, u: number, y = 0, more = ''): ThingDef => ({
+  id: `check-${shell}${more}`,
   kind: 'check',
   shell,
   u,

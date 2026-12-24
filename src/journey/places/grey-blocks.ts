@@ -32,7 +32,8 @@ export const WALK = 0.62,
   DARK = 0.15,
   FAR = 0.36,
   ROPE = 0.72,
-  LIME = '#8fc414';
+  LIME = '#8fc414',
+  /** Whatever he can bounce on, in every place: the one colour the grey has. */ BOUNCE = '#c98a35';
 export function kit(root) {
   const add = (geo, g, x = 0, y = 0, z = 0, o = {}) => {
     const m = new Mesh(geo, mat(g, o.mat));

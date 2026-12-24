@@ -1,6 +1,6 @@
 /**
  * What can be asked for in the page's address:
- *   ?area=canyon|rope|feet|cave|climb|shore  start there, and load only that (several: area=cave,climb)
+ *   ?area=canyon|rope|feet|chase|cave|climb|crown|shore  start there, and load only that (several: area=cave,climb)
  *   ?at=x,y    put him there                 ?size=n    how many pinches he has with him (1..13)
  *   ?still     stand still, driven through window.__g (tools/look.mjs)
  *   ?hold      the painting's camera and pose           ?pose=n  how far he runs up to it

@@ -12,12 +12,14 @@ import { JOURNEY_PINCHES } from '../src/rules/tuning';
 import * as canyon from '../src/journey/places/canyon/level';
 import * as rope from '../src/journey/places/rope/level';
 import * as feet from '../src/journey/places/feet/level';
+import * as chase from '../src/journey/places/chase/level';
+import * as crown from '../src/journey/places/crown/level';
 import * as cave from '../src/journey/places/cave/level';
 import * as climb from '../src/journey/places/climb/level';
 import * as shore from '../src/journey/places/shore/level';
 import { lidOff } from './shoreplayer';
 
-const L = { canyon, rope, feet, cave, climb, shore };
+const L = { canyon, rope, feet, chase, cave, climb, crown, shore };
 type Id = keyof typeof L;
 
 const go = (w: World, secs: number, i: Partial<Input> = {}, see?: () => void) => {
@@ -88,6 +90,14 @@ const ENDS: Record<Id, [number, number][]> = {
   climb: [
     [-6, 0.2],
     [11, 2.9],
+  ],
+  chase: [
+    [-8, 0.2],
+    [11, 0.2],
+  ],
+  crown: [
+    [-8, 0.2],
+    [11, 0.2],
   ],
   shore: [
     [-4, 0.2],

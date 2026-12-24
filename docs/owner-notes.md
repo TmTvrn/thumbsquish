@@ -268,3 +268,8 @@ The game was held against the owner's design-kit, discipline by discipline. The 
 Another agent had worked on this game by mistake. "Please look at it and see if any of it is worth keeping and merge it into the project, please."
 
 Kept: the stamped clay that sticks in the print, the eye in the cave that sees what moves, the lid on the cup at the shore with a new round after it, and the drawings in the canyon's clay instead of the line of words. Repaired on the way: the shore could not be built, and on an upright phone the eye was out of the picture. Left out: its own copy of the kits.
+
+## A nice game slice (the owner, 24 December)
+After nine agents had audited the game: "Go ahead and take charge and do what's necessary to make a nice game slice with the designs we have plus gray boxing."
+
+What that turned into: the small repairs the audit found, a second and harder meeting with every lesson, a creature that comes after him ("the one that gets tired") met in a chase and again as the boss on top of the sleeper, stalks that bloom instead of going dim, and sounds for the machines. New places are grey blocks.
