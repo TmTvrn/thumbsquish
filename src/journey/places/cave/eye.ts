@@ -1,15 +1,24 @@
 /**
  * Who looks in. One giant eye pressed to the crack, a lid as heavy as a boulder. What it does to him is in level.ts; here it is acted, on twos:
  * it comes, stares while he moves, droops the longer he keeps still. Once it has lost him and finds out, it comes in after him on its stalk and goes through everything one can feel about something one cannot have (`play`).
- * It is a hand puppet: one ball, two lids, one stalk. A feeling is a pose held long enough to be read, with something small before it that goes the other way.
- * Left alone it searches and blinks, and now and then shoves over for a better look and shuts out its own light.
+ * It is a hand puppet: one ball, two lids, one stalk (../../beast/parts.ts, `hooded`). A feeling is a pose out of the character sheet (art/thumbsquish/creature/E1.png), held long enough to be read, with something small before it that goes the other way.
+ * The ball goes first, the head follows it, the lids arrive after both, and the stalk last.
  */
 // @ts-nocheck
-import { Group, Mesh, MeshPhysicalNodeMaterial, SphereGeometry, Vector3 } from 'three/webgpu';
-import { clamp, damp } from '../../../core/math';
-import { biggestChunk } from '../../level/cup';
+import {
+  BufferAttribute,
+  Euler,
+  Group,
+  Mesh,
+  MeshPhysicalNodeMaterial,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+} from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { clamp, damp, mix } from '../../../core/math';
 import { dice, boulder } from '../../sculpt';
-import { cap, eyeball, flesh, stalk } from '../../beast/parts';
+import { flesh, hooded } from '../../beast/parts';
 import { at } from './draw';
 import { U, sunOn } from './light';
 import {
@@ -25,81 +34,420 @@ import {
   RAGE,
   PLEAD,
   DESPAIR,
-  SULK,
+  TEAR,
   eyeX,
   floors,
   roof,
 } from './level';
+const { float, normalView, pow, vec3 } = TSL as any;
 /** Where its stalk comes from, outside. */
 const ROOT = new Vector3(-9.4, 1.0, -1.3);
-const R = 1.0,
-  [ex, ey] = at(95, 492, -0.12),
+const [ex, ey] = at(95, 492, -0.12),
   HOME = new Vector3(ex, ey, -0.12),
-  DEG = Math.PI / 180;
-/** How much room there is for it at x: the middle, and half the height. */
-const room = (x: number) => {
-  const i = Math.max(
-      0,
-      roof.findIndex(([a], k) => k === roof.length - 1 || x < roof[k + 1][0]),
-    ),
-    [a, b] = [roof[i], roof[Math.min(i + 1, roof.length - 1)]],
-    top = a[1] + (b[1] - a[1]) * clamp((x - a[0]) / (b[0] - a[0] || 1), 0, 1),
-    low = floors.way(Math.max(x, -7));
-  return { low, half: clamp((top - low - 0.16) / 2, 0.4, R) };
+  DEG = Math.PI / 180,
+  /** how far the hood reaches from the middle of the ball, for a ball of 1 */ HOOD = 1.2;
+/** The roof over x. */
+const over = (x) => {
+  if (x <= roof[0][0]) return roof[0][1];
+  const i = roof.findIndex(([a]) => a > x),
+    [a, b] = [roof[i - 1], roof[i]];
+  return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
 };
+/** What it lies between when it is that wide: the floor, and the lowest bit of roof. */
+const room = (x, wide = 0) => ({
+  low: floors.way(Math.max(x, -7)) + 0.03,
+  top: Math.min(over(x - wide), over(x), over(x + wide)) - 0.05,
+});
 /** Its coming, in seconds after he comes in: two steps outside, and the shove. All of it within WATCH.comes. */
 const STEPS = [0.05, 0.3],
   SHOVE = 0.45,
   HIT = 0.65,
   AWAY = -2.7;
-/** thud: the ground gives (0..1). */
-export function eye(root: Group, thud: (power: number) => void = () => {}) {
-  const lit = { sunOn, sun: U.sun.mul(U.open) },
-    { material: m, pupil } = eyeball(lit);
-  const body = new Group(),
-    ball = new Mesh(new SphereGeometry(R, 72, 48), m),
-    skin = flesh('#78404c', 1.7, false, lit),
-    lid = new Mesh(cap(3), skin),
-    low = new Mesh(cap(8, 0.13), skin),
-    back = new Mesh(boulder([1.5, 2.1, 1.2], { seed: 4, rough: 0.14, detail: 40 }), skin);
-  body.add(ball, lid, low);
-  body.position.copy(HOME);
-  back.position.set(HOME.x - 1.25, HOME.y + 0.25, HOME.z - 1.35); // the rest of it stays outside
-  const neck = stalk(flesh('#78404c', 1.7, true, lit)),
-    end = new Vector3(),
-    wet = new MeshPhysicalNodeMaterial({
-      color: '#d9c7b8',
+
+/**
+ * A pose. All of it is numbers, so that one can go over into another.
+ *   gx, gy      where the ball looks: degrees to the right of us and up       yaw, pitch, roll   the head the same way, and tilted (against the clock)
+ *   hi .. knit  the lids (parts.ts, LIDS). With slants, + is always the side it is looking to
+ *   big, up     how large, and how high between floor (0) and roof (1)       dx   off where the rules have it      heave   squashed (-) or stretched (+)
+ *   neck, back  where the stalk joins the ball: 180 is behind, 90 on top, 270 underneath; and how far behind the picture
+ *   ax, ay, bx, by   its two knees, coming from outside: x from the ball, in balls; y between floor and roof
+ *   thin, folds pulled out or pushed together      shake   trembling
+ */
+const POSE = {
+  gx: 45,
+  gy: 0,
+  yaw: 30,
+  pitch: 0,
+  roll: 0,
+  pupil: 1.1,
+  hi: 46,
+  hiSlant: 0,
+  hiBow: 0,
+  jut: 0.2,
+  lo: -50,
+  loSlant: 0,
+  loBow: 0,
+  pout: 0,
+  knit: 0.2,
+  big: 0.7,
+  up: 0.5,
+  dx: 0,
+  heave: 0,
+  neck: 180,
+  back: -0.3,
+  ax: -4,
+  ay: 0.5,
+  bx: -2.6,
+  by: 0.5,
+  thin: 0,
+  folds: 0.5,
+  shake: 0,
+};
+/** The six from the sheet, and those between. */
+const FACES = {
+  /** the crook thrown right over: it looks back under itself, lid low */
+  search: {
+    gx: -56,
+    gy: -18,
+    yaw: -32,
+    pitch: -2,
+    roll: 22,
+    pupil: 1.05,
+    hi: 24,
+    hiSlant: -8,
+    jut: 0.3,
+    lo: -54,
+    knit: 0.35,
+    big: 0.6,
+    up: 0.95,
+    neck: 38,
+    ax: -0.9,
+    ay: 0,
+    bx: 2.9,
+    by: 0.05,
+    folds: 0.6,
+  },
+  /** up on its neck, everything open */
+  spot: {
+    gx: 46,
+    gy: -4,
+    yaw: 28,
+    roll: 6,
+    pupil: 1.25,
+    hi: 62,
+    lo: -56,
+    jut: 0,
+    knit: 0.1,
+    big: 0.62,
+    up: 1,
+    neck: 238,
+    ax: -0.2,
+    ay: 0,
+    bx: -2.6,
+    by: 0.1,
+    folds: 0.6,
+  },
+  /** the lower lid pushed up and out, the pupil gone up under the brow */
+  strain: {
+    gx: 50,
+    gy: 32,
+    yaw: 28,
+    pitch: 5,
+    roll: 6,
+    pupil: 0.85,
+    hi: 54,
+    lo: -20,
+    loSlant: -32,
+    loBow: -20,
+    pout: 0.75,
+    jut: 0.1,
+    knit: 1,
+    big: 0.6,
+    up: 0.6,
+    neck: 192,
+    ax: -5,
+    ay: 0.4,
+    bx: -2.4,
+    by: 0.25,
+    thin: 0.7,
+    folds: 0.05,
+  },
+  /** the brow comes down over it like a beak */
+  fury: {
+    gx: 42,
+    gy: -7,
+    yaw: 30,
+    roll: -22,
+    pupil: 1.05,
+    hi: 15,
+    hiSlant: -10,
+    jut: 1,
+    lo: -52,
+    pout: 0.1,
+    knit: 0.9,
+    big: 0.68,
+    up: 0.55,
+    neck: 152,
+    ax: -4.4,
+    ay: 0.45,
+    bx: -2.7,
+    by: 1,
+    folds: 0.9,
+    pitch: -2,
+  },
+  /** pupil huge, looking up, the lower lip shoved out to one side */
+  beg: {
+    gx: 12,
+    gy: 28,
+    yaw: 20,
+    pitch: 8,
+    roll: 8,
+    pupil: 1.65,
+    hi: 66,
+    hiBow: -4,
+    jut: 0,
+    lo: -42,
+    loSlant: 26,
+    loBow: 10,
+    pout: 0.7,
+    knit: 0.5,
+    big: 0.58,
+    up: 1,
+    neck: 230,
+    ax: -0.4,
+    ay: 0,
+    bx: -2.6,
+    by: 0.05,
+    folds: 0.6,
+  },
+  /** hanging from its own stalk, the lid too heavy to hold */
+  sad: {
+    gx: 44,
+    gy: -28,
+    yaw: 26,
+    pitch: -5,
+    roll: -14,
+    pupil: 1.1,
+    hi: 18,
+    hiSlant: -4,
+    hiBow: -10,
+    jut: 0.5,
+    lo: -40,
+    loBow: 12,
+    pout: 0.35,
+    knit: 0.4,
+    big: 0.54,
+    up: 0.95,
+    neck: 118,
+    ax: -3,
+    ay: 0.1,
+    bx: -2.2,
+    by: 1,
+    folds: 0.3,
+  },
+  /** all of it on the floor */
+  flat: {
+    gx: 28,
+    gy: -20,
+    yaw: 22,
+    pitch: 4,
+    roll: -26,
+    pupil: 1.2,
+    hi: 10,
+    hiBow: -14,
+    jut: 0.4,
+    lo: -34,
+    loSlant: 10,
+    loBow: 10,
+    pout: 0.5,
+    knit: 0.3,
+    big: 0.66,
+    up: 0,
+    heave: -0.16,
+    neck: 176,
+    ax: -4.4,
+    ay: 0,
+    bx: -2.6,
+    by: 0,
+    folds: 0.15,
+  },
+  /** wound up like a fist */
+  coil: {
+    gx: 48,
+    gy: 0,
+    yaw: 32,
+    roll: -8,
+    pupil: 0.7,
+    hi: 20,
+    jut: 0.8,
+    lo: -18,
+    pout: 0.4,
+    knit: 1,
+    big: 0.62,
+    up: 0.2,
+    heave: -0.1,
+    dx: -0.7,
+    neck: 165,
+    ax: -1.4,
+    ay: 0,
+    bx: -2.2,
+    by: 1,
+    folds: 1,
+  },
+  /** gone past what it can: nothing but wanting */
+  reach: {
+    gx: 52,
+    gy: -2,
+    yaw: 42,
+    roll: 0,
+    pupil: 1.5,
+    hi: 70,
+    lo: -62,
+    jut: 0,
+    knit: 0,
+    big: 0.6,
+    up: 0.5,
+    heave: -0.1,
+    neck: 180,
+    ax: -5.5,
+    ay: 0.5,
+    bx: -2.6,
+    by: 0.5,
+    thin: 1,
+    folds: 0,
+  },
+  gape: {
+    gx: 54,
+    yaw: 44,
+    roll: 10,
+    pupil: 0.9,
+    hi: 74,
+    lo: -72,
+    jut: 0.6,
+    pout: 0.6,
+    knit: 0.2,
+    big: 0.6,
+    up: 0.6,
+    heave: 0.08,
+    neck: 176,
+    ax: -5,
+    ay: 0.4,
+    bx: -2.6,
+    by: 0.6,
+    thin: 0.6,
+    folds: 0.1,
+  },
+  bitten: {
+    gx: 54,
+    yaw: 44,
+    roll: -10,
+    pupil: 0.9,
+    hi: -4,
+    hiBow: -6,
+    lo: -4,
+    loBow: -6,
+    jut: 0.8,
+    pout: 0.9,
+    knit: 1,
+    big: 0.62,
+    up: 0.3,
+    heave: -0.12,
+    neck: 184,
+    ax: -5,
+    ay: 0.4,
+    bx: -2.6,
+    by: 0.4,
+    thin: 0.9,
+    folds: 0,
+  },
+  /** never wanted him anyway */
+  hmph: {
+    gx: -52,
+    gy: 8,
+    yaw: -34,
+    pitch: 10,
+    roll: -4,
+    pupil: 0.85,
+    hi: 14,
+    hiSlant: 6,
+    jut: 0.6,
+    lo: -30,
+    loSlant: -14,
+    pout: 0.6,
+    knit: 0.5,
+    big: 0.6,
+    up: 1,
+    neck: 330,
+    ax: -0.6,
+    ay: 0,
+    bx: 2.5,
+    by: 0,
+    folds: 0.6,
+  },
+};
+/** At home in the crack: too big for it, pressed flat against the light (the painting, L5). */
+const HOLE = {
+  big: 1,
+  gx: 47,
+  gy: -3,
+  yaw: 42,
+  pitch: 0,
+  roll: 8,
+  hi: 22,
+  jut: 0.4,
+  lo: -76,
+  pupil: 1.05,
+  neck: 180,
+  back: -0.5,
+  folds: 0.4,
+  up: 0.5,
+};
+/** One fat tear, and where it lands. */
+function tears() {
+  const g = new SphereGeometry(0.12, 24, 18),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    // a drop: drawn out at the top
+    const y = p.getY(i) / 0.12,
+      k = y > 0 ? ((1 - y) ** 0.45 * (1 + y) ** 0.5) / Math.sqrt(Math.max(1e-6, 1 - y * y)) || 0 : 1;
+    p.setXYZ(i, p.getX(i) * Math.min(1, k), (y > 0 ? y * 1.9 : y) * 0.12 - 0.228, p.getZ(i) * Math.min(1, k));
+  }
+  g.computeVertexNormals();
+  const wet = new MeshPhysicalNodeMaterial({
+      color: '#c98a4e',
       roughness: 0.05,
       clearcoat: 1,
       transparent: true,
-      opacity: 0.72,
+      depthWrite: false,
     }),
-    tear = new Mesh(new SphereGeometry(0.17, 20, 14), wet);
-  tear.visible = false;
-  root.add(back, neck.mesh, tear);
-  for (const q of [ball, lid, low, back]) {
-    q.receiveShadow = q.castShadow = true;
-    q.frustumCulled = false;
+    edge = pow(float(1).sub(normalView.z.abs()), 2.2);
+  // clear in the middle, bright all round, and a light in it: that is what one sees of water
+  wet.opacityNode = edge.mul(0.45).add(0.55);
+  wet.emissiveNode = vec3(1, 0.62, 0.3)
+    .mul(edge.mul(0.75).add(0.12))
+    .add(vec3(1, 0.9, 0.75).mul(pow(normalView.dot(vec3(-0.45, 0.45, 0.77).normalize()).max(0), 60).mul(1.6)))
+    .add(vec3(1, 0.6, 0.25).mul(pow(normalView.dot(vec3(0.35, -0.6, 0.7).normalize()).max(0), 9).mul(0.45)));
+  const tear = new Mesh(g, wet),
+    puddle = new Mesh(new SphereGeometry(0.2, 24, 10), wet);
+  for (const q of [tear, puddle]) {
+    q.visible = q.castShadow = false;
+    q.renderOrder = 3;
   }
-  root.add(body);
+  return { tear, puddle };
+}
+/** thud: the ground gives (0..1). */
+export function eye(root: Group, thud: (power: number) => void = () => {}) {
+  const lit = { sunOn, sun: U.sun.mul(U.open) },
+    E = hooded(flesh('#78404c', 1.7, true, lit), lit),
+    back = new Mesh(boulder([1.5, 2.1, 1.2], { seed: 4, rough: 0.14, detail: 40 }), flesh('#78404c', 1.7, false, lit)),
+    { tear, puddle } = tears();
+  back.receiveShadow = back.castShadow = true;
+  back.frustumCulled = false;
+  back.position.set(HOME.x - 1.25, HOME.y + 0.25, HOME.z - 1.35); // the rest of it stays outside
+  root.add(back, E.root, tear, puddle);
 
   const d = dice(5),
-    /** brow: the slant of the upper lid, - angry, + sad. roll: its head on one side. dx, dy: off where the rules have it. bend: the stalk */
-    P = {
-      yaw: 1.0,
-      pitch: -0.15,
-      lid: 0,
-      low: 0,
-      pupil: 1,
-      shift: 0,
-      heave: 0,
-      brow: 0,
-      roll: 0,
-      dx: 0,
-      dy: 0,
-      bend: 0,
-      shake: 0,
-    },
+    P = { ...POSE, ...HOLE, shift: 0, shut: 0 },
     T = { ...P },
     S = {
       t: 0,
@@ -113,180 +461,211 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
       bumps: 0,
       mood: -1,
       hit: -1,
+      snap: 0,
     };
   let beat = -1,
     last = 0;
-  const look = (x, y) => {
-      const dx = x - body.position.x,
-        dy = y - body.position.y;
-      T.yaw = Math.atan2(dx, 0.5 * Math.abs(dx) + 0.6);
-      T.pitch = Math.atan2(dy, Math.hypot(dx, 0.5 * Math.abs(dx) + 0.6));
+  /** Takes up a pose: everything it does not say is as usual. */
+  const pose = (...all) => Object.assign(T, POSE, ...all),
+    /** The ball after something at (x, y); the head follows some of the way. We always see the pupil. */
+    look = (x, y, most = 56) => {
+      const dx = x - where.x,
+        dy = y - where.y,
+        far = Math.hypot(dx, dy) || 1;
+      T.gx = Math.sign(dx) * Math.min(most, (Math.atan2(Math.abs(dx), 0.5 * Math.abs(dx) + 0.6) / DEG) * 0.95);
+      T.gy = clamp((Math.asin(dy / far) / DEG) * 0.8, -34, 40);
+      T.yaw = T.gx * 0.66;
+      T.pitch = T.gy * 0.35;
     },
     glance = () => {
       const k = d();
-      if (k < 0.16) {
-        T.yaw = 0.05 + 0.3 * d();
-        T.pitch = 0.1 * d();
-      } else look(-4.5 + 10.5 * d(), d() < 0.25 ? 2.4 : -0.3 + 0.7 * d());
+      if (k < 0.16) Object.assign(T, { gx: 3 + 14 * d(), gy: 6 * d(), yaw: 14 });
+      else look(-4.5 + 10.5 * d(), d() < 0.25 ? 2.4 : -0.3 + 0.7 * d());
     };
+  const where = HOME.clone();
   const arrive = (dt) => {
     const was = S.arr,
       a = (S.arr += dt),
       past = (t) => was < t && a >= t;
     STEPS.forEach((t, i) => past(t) && thud(i ? 0.75 : 0.5));
     if (past(HIT)) thud(1);
-    Object.assign(T, { yaw: 0.72, pitch: -0.05, pupil: 0.7, low: 0, heave: 0, lid: 0.5 });
+    pose(HOLE, { gx: 40, gy: -3, yaw: 24, pupil: 0.8, hi: 12, jut: 0.6 });
     if (a < SHOVE) P.shift = AWAY;
     else if (a < HIT) {
       const q = (a - SHOVE) / (HIT - SHOVE);
       P.shift = AWAY + (0.42 - AWAY) * q * q;
-      P.lid = 0.45;
+      P.hi = 14;
     } // it comes in fast, too far, squashes, and settles
     else {
       P.shift *= 0.4;
-      T.heave = a < HIT + 0.17 ? 0.13 : -0.03;
-      T.lid = -0.28;
-      T.pupil = 1.35;
+      const hit = a < HIT + 0.17;
+      Object.assign(T, { heave: hit ? 0.13 : -0.03, hi: 60, jut: 0, lo: -54, pupil: 1.35 });
     }
   };
-  /** What it feels, `t` seconds into it. He is at h. Everything is said with the lids, the pupil, the tilt and the stalk. */
+  /** What it feels, `t` seconds into it. He is at h. */
   const play = (mood, t, h) => {
     const n = Math.floor(t * 12 + 0.01),
-      at = (...s) => s[Math.min(s.length - 1, Math.floor(t / 0.42))],
-      /** at him, but turned a little to us as well: the pupil has to be seen */ him = () => {
-        look(h.u, h.y + 0.5);
-        T.yaw = Math.min(T.yaw, 0.78);
-      };
-    Object.assign(T, {
-      brow: 0,
-      roll: 0,
-      dx: 0,
-      dy: 0,
-      bend: 0.12,
-      shake: 0,
-      heave: 0,
-      shift: 0,
-      low: 0,
-      lid: 0,
-      pupil: 1,
-    });
+      F = FACES,
+      him = (most) => look(h.u, h.y + 0.5, most),
+      /** a quick one, in the middle of a thought */ blink = (...ns) => ns.includes(n) && (P.shut = 1),
+      /** there at once, no way between */ now = (...ns) => ns.includes(n) && (S.snap = 1);
+    T.shift = 0;
     if (mood === SEEK) {
-      // where is he? here? there? Under us? A long look at us, as if we knew
-      T.yaw = at(1.15, 0.7, -0.5, -0.5, 0.05, 0.05);
-      T.pitch = at(0.45, -0.6, -0.1, 0.3, 0.02, 0.02);
-      T.dx = at(0.5, 0.2, -0.2, 0, 0.1, 0.1);
-      T.roll = at(-0.15, 0.2, 0.1, -0.2, 0.28, 0.28);
-      T.lid = at(0, 0.12, 0.2, 0.05, 0.28, 0.28);
-      T.low = 0.2;
-      T.pupil = 0.72;
-      T.bend = 0.35;
+      // where is he? Back under itself? Up there? A long look at us, as if we knew
+      if (n < 11) pose(F.search, n > 6 && { gx: -30, gy: -26, roll: 26, hi: 30 }, n > 8 && { gx: -60, gy: -6 });
+      else if (n < 14) pose(F.search, { gx: 10, gy: 24, hi: 6, lo: -20, knit: 0.8, up: 0.5 });
+      else if (n < 20) {
+        pose(F.spot, { hi: 34, jut: 0.4, pupil: 0.8, roll: 14, gx: 40, gy: 30, pitch: 10, up: 0.8 });
+        if (n > 16) T.gx = -20;
+      } else
+        pose(F.spot, {
+          gx: 1,
+          gy: -2,
+          yaw: 12,
+          roll: -16,
+          hi: 30,
+          hiSlant: 12,
+          jut: 0.35,
+          lo: -40,
+          loSlant: -8,
+          pupil: 0.85,
+          up: 0.7,
+        });
+      blink(12, 23);
     } else if (mood === SPOT) {
-      if (n < 2) Object.assign(T, { yaw: 0.05, pitch: 0, lid: 0.3, low: 0.25, pupil: 0.55, roll: 0.2 });
+      // saw something. No. ... THERE
+      if (n < 2) pose(F.spot, { hi: 34, jut: 0.4, lo: -44, pupil: 0.8, up: 0.4, roll: -6 });
+      else if (n < 5)
+        pose(F.spot, {
+          gx: 4,
+          gy: 0,
+          yaw: 10,
+          hi: 20,
+          jut: 0.5,
+          lo: -34,
+          pupil: 0.65,
+          up: 0.2,
+          roll: 12,
+          heave: -0.08,
+        });
       else {
-        him(); // THERE. Back a little, everything open
-        Object.assign(T, { lid: -0.35, pupil: 1.65, dx: -0.35, heave: 0.12, bend: 0.5, brow: 0.12 });
+        pose(F.spot, { heave: n < 7 ? 0.16 : 0.03, pupil: n < 7 ? 0.6 : 1.4, dx: n < 7 ? -0.3 : -0.15 });
+        him(48);
+        now(5);
       }
     } else if (mood === REACH) {
-      him();
-      Object.assign(T, { lid: -0.35, pupil: 1.5, heave: -0.14, dx: 0.2, bend: -0.05 });
+      if (n < 2) {
+        pose(F.coil);
+        now(0);
+      } else {
+        pose(F.reach);
+        now(2, 3);
+      }
     } else if (mood === STRAIN) {
       // three heaves, each with less in it; between two it slips back and has to blink
       const q = n % 8,
-        k = 1 - 0.22 * Math.floor(n / 8);
-      him();
-      T.shake = 0.05 * k;
-      T.bend = -0.08;
-      if (q < 5)
-        Object.assign(T, {
-          dx: 0.1 + 0.07 * q * k,
-          lid: 0.2,
-          low: 0.6,
-          pupil: 0.85,
-          brow: -0.25,
-          heave: -0.13,
-          roll: -0.05 * q,
+        k = 1 - 0.25 * Math.floor(n / 8);
+      if (q < 6) {
+        pose(F.strain, {
+          dx: -0.15 + 0.08 * q * k,
+          shake: 0.045 * k,
+          roll: 6 + 1.5 * q,
+          lo: -24 + 3 * q * k,
+          heave: -0.02 * q,
         });
-      else
-        Object.assign(T, {
-          dx: -0.16,
-          lid: q === 5 ? 0.85 : -0.15,
-          low: 0.2,
-          pupil: 1.35,
-          brow: 0.2,
-          heave: 0.05,
-          shake: 0,
+        T.gy += q;
+      } else
+        pose(F.reach, {
+          dx: -0.75,
+          thin: 0.35,
+          hi: 58,
+          lo: -44,
+          pupil: 1.3,
+          heave: 0.06,
+          hiBow: -22,
+          up: 0.3,
+          folds: 0.4,
+          roll: -6,
         });
+      if (q === 6) P.shut = 1;
     } else if (mood === SNAP) {
       // lids like jaws
       const q = n % 4;
-      him();
-      if (q < 2) Object.assign(T, { dx: 0.02, lid: -0.35, low: 0, pupil: 1.2, heave: 0.1, roll: 0.12 });
-      else Object.assign(T, { dx: 0.42, lid: 0.93, low: 0.95, heave: -0.16, roll: -0.12 });
+      pose(q < 2 ? F.gape : F.bitten, { dx: q < 2 ? -0.05 : 0.35 });
+      now(n);
     } else if (mood === RAGE) {
-      // up, and down on the floor with it. Three times. Then it glares
-      const q = n % 6;
-      him();
-      Object.assign(T, { pupil: 0.6, brow: -0.5, lid: 0.08, low: 0.45, bend: 0.5 });
-      if (n < 18) {
-        const down = q >= 3;
-        Object.assign(T, {
-          dy: down ? 0 : 0.42,
-          heave: down ? -0.24 : 0.14,
-          roll: down ? -0.3 : 0.25,
-          dx: down ? 0.25 : -0.2,
-        });
-        if (down && S.hit !== Math.floor(n / 6)) {
-          S.hit = Math.floor(n / 6);
-          thud(0.75);
+      // up, and down on the floor with it. Three times. Then it glares, and one can see it boil
+      const q = n % 5;
+      if (n < 15) {
+        if (q < 3)
+          pose(F.fury, { up: 1, heave: 0.12, roll: 12, dx: -0.2, hi: 26, hiSlant: -16, jut: 0.8, pupil: 0.6, gy: 0 });
+        else {
+          pose(F.bitten, {
+            dx: 0.2,
+            up: 0,
+            heave: -0.24,
+            roll: -26,
+            big: 0.68,
+            neck: 140,
+            bx: -2.6,
+            by: 1,
+            ax: -3,
+            ay: 0.4,
+            thin: 0,
+            folds: 0.5,
+          });
+          now(n);
+          if (S.hit !== Math.floor(n / 5)) {
+            S.hit = Math.floor(n / 5);
+            thud(0.75);
+          }
         }
-      } else T.shake = 0.05;
+      } else pose(F.fury, { shake: 0.022, heave: n % 6 < 2 ? 0.04 : 0, hiSlant: n % 6 < 2 ? -10 : -6, up: 0.6 });
     } else if (mood === PLEAD) {
-      // please. Head on one side, then on the other. Two quick blinks
-      him();
-      const other = t > 1.3;
-      Object.assign(T, {
-        brow: 0.62,
-        lid: n % 16 === 10 || n % 16 === 12 ? 0.9 : 0.02,
-        low: 0.42,
-        pupil: 1.75 + 0.1 * (n % 6 < 3),
-        roll: other ? -0.34 : 0.3,
-        dx: other ? 0.3 : 0,
-        bend: 0.3,
-        heave: 0.03,
-      });
+      // please. It makes itself small, looks up from under, tries the other side. The lip trembles, two quick blinks
+      if (n < 3) pose(F.sad, { hi: 6, up: 0.2, pupil: 0.9 });
+      else {
+        pose(F.beg, { pupil: 1.6 + 0.12 * (n % 6 < 3) });
+        if (n > 18) Object.assign(T, { roll: -16, yaw: 26, gx: 32, gy: 22, dx: 0.25, loSlant: 14, up: 0.6, neck: 215 });
+        if (n > 10 && n < 18) him(34);
+        if (n > 24) T.lo += n % 2 ? 6 : 0;
+        blink(9, 12, 26);
+      }
     } else if (mood === DESPAIR) {
-      if (t < 0.5) {
-        him();
-        Object.assign(T, { brow: 0.6, lid: 0.2, low: 0.55, pupil: 1.5, shake: 0.025, heave: 0.08, bend: 0.4 });
-      } else {
-        // down it goes, and lies there. Once it looks up to see whether he has seen
-        const peek = t > 2.2 && t < 2.75;
-        if (peek) him();
-        else Object.assign(T, { yaw: 0.5, pitch: -0.12 });
-        Object.assign(T, {
-          roll: -0.6,
-          dy: -0.1,
-          lid: peek ? 0 : 0.27,
-          low: 0.35,
-          brow: 0.55,
-          pupil: 1.3,
-          heave: -0.13 + 0.05 * (n % 14 < 5),
-          bend: -0.35,
+      const fall = Math.round(TEAR.falls * 12);
+      if (n < 6)
+        pose(F.beg, {
+          hi: 50,
+          hiBow: -14,
+          pupil: 1.2,
+          up: 0.6,
+          lo: n % 2 ? -34 : -26,
+          gx: 34,
+          gy: 4,
+          roll: -4,
+          shake: 0.012,
         });
+      else if (n < fall + 9) {
+        // down it sinks. The lip goes first, then the tear
+        pose(F.sad, { lo: n < fall && n % 2 ? -36 : -41, up: n < 10 ? 1 : 0.9 });
+        if (n >= fall) Object.assign(T, { gy: -40, hi: 14, pitch: -10 }); // it looks after it
+      } else {
+        // and lies there. Once it looks up to see whether he has seen
+        const peek = n > fall + 19 && n < fall + 25;
+        pose(F.flat, { heave: -0.16 + 0.06 * (n % 14 < 5), up: 0 });
+        if (peek) Object.assign(T, { gx: 46, gy: 6, hi: 32, hiBow: -10 });
+        blink(fall + 17);
       }
     } else {
-      // it never wanted him anyway. One look back
-      const back = t > 1.5 && t < 2.3;
-      if (back) him();
-      else Object.assign(T, { yaw: -0.55, pitch: -0.05 });
-      Object.assign(T, {
-        lid: back ? 0.22 : 0.3,
-        low: 0.4,
-        pupil: 0.8,
-        brow: -0.15,
-        roll: back ? -0.1 : 0.16,
-        bend: 0.4,
-      });
+      // it never wanted him anyway. Only the ball slides round, once; caught: away again, nose up
+      const side = n > 13 && n < 21;
+      pose(
+        F.hmph,
+        n < 3 && { hi: 4, heave: -0.08, up: 0.4 },
+        side && { gx: 16, gy: -6, yaw: -16, hi: 22, pupil: 1.05 },
+      );
+      if (n > 22) Object.assign(T, { pitch: 16, hi: -4, lo: -14, up: 1, heave: n % 12 < 5 ? 0.04 : -0.03 });
+      blink(21, 22);
     }
   };
   const act = (w, dt) => {
@@ -306,16 +685,22 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
     if (is === COMING) return arrive(dt);
     S.arr = -1;
     S.t += dt;
-    if (is !== BORED) Object.assign(T, { brow: 0, roll: 0, dx: 0, dy: 0, bend: 0.12, shake: 0 });
+    if (is !== BORED) pose(HOLE, { gx: T.gx, gy: T.gy, yaw: T.yaw, pitch: T.pitch });
     if (is === LOOKING) {
       // the longer he keeps still, the heavier the lid: that is how one sees it working
       const calm = clamp((w.flags.eyeCalm ?? 0) / WATCH.calm, 0, 1),
         moving = Math.hypot(h.vx, h.vy) > 0.7;
       look(h.u + h.vx * 0.12, h.y + 0.45);
-      T.lid = moving ? -0.3 : -0.24 + 0.74 * calm * calm;
-      T.pupil = moving ? 1.45 : 1.3 - 0.6 * calm;
-      T.low = 0.55 * calm * calm;
-      T.shift = 0;
+      const heavy = calm * calm;
+      Object.assign(T, {
+        hi: moving ? 62 : mix(50, 0, heavy),
+        hiBow: -10 * heavy,
+        jut: moving ? 0 : 0.2 + 0.4 * heavy,
+        lo: mix(-72, -28, heavy),
+        pupil: moving ? 1.45 : 1.3 - 0.5 * calm,
+        roll: moving ? 0 : -6 * calm,
+        shift: 0,
+      });
     } else if (is === BORED) {
       const mood = w.flags.mood ?? SEEK;
       if (mood !== S.mood) S.hit = -1;
@@ -324,17 +709,13 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
       S.bumps = w.flags.bumps ?? 0;
       return play(mood, w.flags.moodT ?? 0, h);
     } else {
-      T.pupil = 0.98 + 0.05 * Math.sin(S.t * 2);
-      T.lid = 0.02;
-      T.low = 0;
+      T.pupil = 1.05 + 0.05 * Math.sin(S.t * 2);
       if (S.t > S.next) {
         S.next = S.t + 0.3 + 1.3 * d() * d();
         glance();
       }
       if (S.t % 7 > 5.2) {
-        T.lid = 0.3;
-        T.low = 0.4;
-        T.pupil = 0.82;
+        Object.assign(T, { hi: 14, jut: 0.5, lo: -34, pupil: 0.85 });
       }
     }
     S.blinkT += dt;
@@ -358,75 +739,158 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
     T.shift = s < 0.25 ? -0.09 : s < 1.75 ? 0.5 : 0;
     T.heave = s < 0.25 ? -0.03 : s < 0.5 ? 0.07 : s < 1.75 ? 0.02 : s < 2.0 ? -0.04 : 0;
   };
+  /** The tear: it wells up along the lower lid, gets too heavy, hangs, lets go. */
+  const drip = new Vector3(),
+    hung = new Vector3(),
+    cry = (t, floor) => {
+      const { wells, falls, lands } = TEAR;
+      tear.visible = t > wells && t < lands;
+      puddle.visible = t >= lands && t < lands + 1.6;
+      if (tear.visible) {
+        const k = clamp((t - wells) / (falls - wells), 0, 1),
+          full = 1 - (1 - k) ** 2;
+        if (t < falls) {
+          E.rim(0.3, false, drip, 1.06);
+          hung.copy(drip);
+          tear.position.set(drip.x, drip.y + 0.17 * full, drip.z + 0.14);
+          // first a bead that lies on the lid, then a drop
+          tear.scale.set(
+            mix(1.5, 1, k) * (0.4 + 0.55 * full),
+            0.3 + 0.8 * full + (t > falls - 0.17 ? 0.3 : 0),
+            0.7 + 0.4 * full,
+          );
+        } else {
+          const q = clamp((t - falls) / (lands - falls), 0, 1);
+          tear.position.set(hung.x, mix(hung.y, floor + 0.36, q * q), hung.z + 0.14);
+          tear.scale.set(0.95, 1.5, 0.95);
+        }
+      }
+      if (puddle.visible) {
+        const q = clamp((t - lands) / 0.25, 0, 1),
+          gone = clamp((t - lands - 1.1) / 0.5, 0, 1);
+        puddle.position.set(hung.x, floor + 0.02, hung.z + 0.12);
+        puddle.scale.set(
+          (0.7 + 0.9 * q) * (1 - 0.6 * gone),
+          0.32 - 0.18 * q - 0.1 * gone,
+          (0.6 + 0.5 * q) * (1 - 0.6 * gone),
+        );
+      }
+    };
+  const face = new Quaternion(),
+    gaze = new Quaternion(),
+    turn = new Euler(),
+    tilt = new Quaternion(),
+    Z = new Vector3(0, 0, 1),
+    neck = new Vector3(),
+    a = new Vector3(),
+    b = new Vector3(),
+    scale = new Vector3(),
+    /** how quickly each part follows: the ball first, the stalk last */
+    PACE = {
+      gx: 0.85,
+      gy: 0.85,
+      pupil: 0.6,
+      yaw: 0.65,
+      pitch: 0.65,
+      roll: 0.6,
+      heave: 0.7,
+      up: 0.6,
+      dx: 0.62,
+      big: 0.5,
+      neck: 0.5,
+      back: 0.5,
+      ax: 0.42,
+      ay: 0.42,
+      bx: 0.42,
+      by: 0.42,
+      thin: 0.6,
+      folds: 0.4,
+    };
   return {
     P,
     S,
-    body,
+    E,
+    back,
     update(w, f) {
       if (f.beat !== beat) {
         const dt = clamp(f.t - last, 1 / 24, 0.2);
         last = f.t;
         beat = f.beat;
+        w.flags.tall = clamp((innerHeight / innerWidth - 0.7) / 1.2, 0, 1); // level.ts goes further off on a screen held upright
         act(w, dt);
-        const go = (k, r) => (P[k] += (T[k] - P[k]) * r);
-        for (const k of ['yaw', 'pitch', 'brow', 'roll', 'dx', 'dy', 'lid', 'low']) go(k, 0.62);
-        for (const k of ['pupil', 'heave', 'bend']) go(k, 0.5);
+        for (const k in POSE) P[k] += (T[k] - P[k]) * (S.snap ? 0.9 : (PACE[k] ?? 0.5));
         P.shake = T.shake;
+        S.snap = 0;
         if (S.arr < 0) P.shift += clamp((T.shift - P.shift) * 0.45, -0.14, 0.17);
-        const b = S.blinkT,
-          shut = b < 1.5 ? (b < 0.42 ? b / 0.42 : b < 0.62 ? 1 : 1 - (b - 0.62) / 0.88) : 0,
-          k = clamp(Math.max(P.lid, P.lid + (1 - P.lid) * Math.sin((shut * Math.PI) / 2) ** 2), -0.35, 1),
-          breath = Math.floor(f.t * 3) % 8 < 4 ? 0 : 0.012; // the lid falls faster than it lifts
-        ball.rotation.set(-P.pitch - 0.12 * Math.max(0, shut), P.yaw, 0, 'YXZ');
-        pupil.value = P.pupil;
-        lid.rotation.set(
-          (3 + 52 * k) * DEG,
-          0.12 + 0.3 * Math.max(0, k),
-          0.25 - 0.14 * k + P.brow + (beat % 2) * 0.004,
-          'YXZ',
-        );
-        low.visible = Math.max(P.low, shut) > 0.06;
-        low.rotation.set(Math.PI + (34 - 26 * Math.max(P.low, shut * 0.9)) * DEG, 0.3, -0.06 - 0.35 * P.brow, 'YXZ');
-        // in the passage there is less room than it needs: it is pressed flat and long, and slides along between floor and roof
-        const x = eyeX(w) + P.dx,
+        // the lid falls faster than it lifts
+        const q = S.blinkT,
+          slow = q < 1.5 ? (q < 0.42 ? q / 0.42 : q < 0.62 ? 1 : 1 - (q - 0.62) / 0.88) : 0,
+          shut = Math.max(P.shut, Math.sin((slow * Math.PI) / 2) ** 2),
+          breath = Math.floor(f.t * 3) % 8 < 4 ? 0 : 1,
+          s = beat % 2 ? 1 : -1,
+          /** slants are told by the side it looks to */ side = P.yaw < 0 ? -1 : 1,
+          x = eyeX(w) + P.dx,
           reach = Math.max(0, x - HOME.x),
-          into = clamp((reach - 0.7) / 0.9, 0, 1),
-          tight = room(x + 0.25),
-          fit = 1 + (tight.half - 1) * into,
-          sq = 1 + P.heave,
-          shake = P.shake * (beat % 2 ? 1 : -1),
-          high = Math.min(1, fit * sq);
-        body.scale.set(Math.min(1.4, 1 / Math.sqrt(fit * sq)), into > 0 ? high : sq, 1);
-        body.rotation.z = P.roll;
-        body.position.set(
-          x + P.shift + shake * 0.6,
-          HOME.y +
-            (tight.low + tight.half * Math.min(1, sq) - HOME.y) * into +
-            breath +
-            P.dy * (0.4 + 0.6 * into) +
-            shake +
-            0.02 * Math.max(0, P.shift) * (beat % 2),
-          HOME.z,
+          into = clamp((reach - 0.5) / 0.9, 0, 1),
+          big = P.big * (1 + 0.008 * breath),
+          tight = room(x + 0.1, big * 0.8),
+          high = tight.top - tight.low,
+          /** half its height: squashed as it likes, or as it must */ half = Math.min(
+            big * HOOD * (1 + P.heave),
+            high / 2,
+          ),
+          sq = mix(1 + P.heave, half / (big * HOOD), into),
+          shake = P.shake * s;
+        P.shut *= 0.35;
+        const L = E.lids,
+          m = mix(P.hi, P.lo, 0.75);
+        L.hi = mix(P.hi, m, shut) + 0.7 * breath;
+        L.lo = mix(P.lo, m, shut);
+        L.hiSlant = P.hiSlant * side * (1 - shut);
+        L.loSlant = P.loSlant * side * (1 - shut);
+        L.hiBow = P.hiBow * (1 - shut);
+        L.loBow = P.loBow * (1 - shut) + P.hiBow * 0.5 * shut;
+        L.jut = P.jut;
+        L.pout = P.pout;
+        L.knit = clamp(P.knit + 0.6 * shut, 0, 1);
+        E.pupil.value = P.pupil;
+        tilt.setFromAxisAngle(Z, P.roll * DEG);
+        face.setFromEuler(turn.set(-P.pitch * DEG, P.yaw * DEG, 0, 'YXZ')).premultiply(tilt);
+        gaze.setFromEuler(turn.set(-(P.gy - 9 * shut) * DEG, P.gx * DEG, 0, 'YXZ'));
+        scale.set(Math.min(1.35, 1 / Math.sqrt(sq)), sq, 1);
+        const y = mix(
+          HOME.y + 0.02 * Math.max(0, P.shift) * s,
+          tight.low + half + P.up * Math.max(0, high - 2 * half),
+          into,
         );
-        back.position.x = HOME.x - 1.25 + clamp(P.shift + 0.12 * reach + shake, -3, 0.55);
-        end.set(-0.62, -0.05, -0.35).applyEuler(body.rotation).multiply(body.scale).add(body.position);
-        neck.mesh.visible = reach > 0.25;
-        if (neck.mesh.visible) neck.lay(ROOT, end, P.bend * (1 - 0.6 * into), P.shake * 20, beat);
-        // one fat tear
-        const cry =
-          w.hero.shell === 'cave' && w.flags.eye === BORED && w.flags.mood === DESPAIR
-            ? (w.flags.moodT - 1.0) / 1.3
-            : -1;
-        tear.visible = cry > 0 && cry < 1;
-        if (tear.visible) {
-          const fall = clamp((cry - 0.55) / 0.45, 0, 1);
-          tear.position.set(
-            body.position.x - 0.12 - 0.05 * fall,
-            body.position.y + 0.02 - 0.2 * cry - (body.position.y - tight.low - 0.2) * fall * fall,
-            body.position.z + 0.95,
-          );
-          tear.scale.set(1 - 0.15 * fall, Math.min(1, cry * 4) * (1 + 0.3 * fall), 1);
-        }
+        where.set(x + P.shift + shake * 0.6, y + shake, HOME.z);
+        // the stalk, between floor and roof as well
+        const thick = mix(mix(0.56, 0.36, P.thin), 0.8, 1 - into) * big;
+        const knee = (o, kx, ky, z) => {
+          o.x = where.x + kx * big;
+          const r = room(o.x),
+            t = thick * 1.15;
+          return o.set(o.x, mix(ROOT.y, r.low + t + ky * Math.max(0, r.top - r.low - 2 * t), into), z);
+        };
+        E.lay({
+          from: ROOT,
+          to: where,
+          size: big,
+          scale,
+          face,
+          gaze,
+          neck: neck.set(Math.cos(P.neck * DEG), Math.sin(P.neck * DEG), P.back),
+          knees: into > 0 ? [knee(a, P.ax, P.ay, -0.6), knee(b, P.bx, P.by, -0.35)] : [],
+          thick: [0.8, thick / big],
+          folds: P.folds,
+          run: P.shake * 14,
+          beat,
+        });
+        // (its bulk makes way for the stalk: otherwise that would end in it as in a wall)
+        back.position.x = HOME.x - 1.25 - 1.7 * into + clamp(P.shift + 0.12 * reach + shake, -3, 0.55);
+        back.position.z = HOME.z - 1.35 - 0.6 * into;
+        const cries = w.hero.shell === 'cave' && w.flags.eye === BORED && w.flags.mood === DESPAIR;
+        cry(cries ? w.flags.moodT : -1, tight.low);
         S.reach = reach + P.shift;
       }
       U.open.value = damp(

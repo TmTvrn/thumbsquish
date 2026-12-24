@@ -51,10 +51,12 @@ function longing(b: Band, e: Ev, o: Say, t: number) {
   const g = o.gain ?? 1,
     it: Say = { pan: o.pan, tag: 'eye' };
   if (e.id === 'seek') b.play('hmm', { ...it, gain: 0.7 * g, rate: 0.5 });
-  else if (e.id === 'spot') b.play('oh', { ...it, gain: 1 * g, rate: 0.6 });
-  else if (e.id === 'reach') {
-    b.play('zip', { ...it, gain: 0.8 * g, rate: 0.5 });
-    b.play('squash', { ...it, gain: 0.9 * g, rate: 0.5, at: t + 0.12 });
+  else if (e.id === 'spot') {
+    b.play('hmm', { ...it, gain: 0.45 * g, rate: 0.7 }); // no, nothing there ... or is there?
+    b.play('oh', { ...it, gain: 1 * g, rate: 0.6, at: t + 0.42 });
+  } else if (e.id === 'reach') {
+    b.play('zip', { ...it, gain: 0.8 * g, rate: 0.5, at: t + 0.15 });
+    b.play('squash', { ...it, gain: 0.9 * g, rate: 0.5, at: t + 0.17 });
   } else if (e.id === 'strain')
     [0, 0.67, 1.33].forEach((at, k) => {
       b.play('creak', { ...it, gain: (1 - 0.2 * k) * g, rate: 0.6 + 0.12 * k, k, at: t + at });
@@ -62,15 +64,23 @@ function longing(b: Band, e: Ev, o: Say, t: number) {
     });
   else if (e.id === 'snap')
     [0.17, 0.5, 0.83].forEach((at) => b.play('land', { ...it, gain: 0.7 * g, rate: 1.1, k: 0, at: t + at }));
-  else if (e.id === 'rage') b.play('oof', { ...it, gain: 1.1 * g, rate: 0.4 });
-  else if (e.id === 'plead') {
+  else if (e.id === 'rage') {
+    // on the floor three times (eye.ts thumps); then it only seethes
+    b.play('oof', { ...it, gain: 1.1 * g, rate: 0.4 });
+    b.play('hmm', { ...it, gain: 0.8 * g, rate: 0.4, at: t + 1.35 });
+  } else if (e.id === 'plead') {
     b.play('oh', { ...it, gain: 0.7 * g, rate: 0.95, k: 0 });
-    b.play('oh', { ...it, gain: 0.6 * g, rate: 0.85, k: 1, at: t + 1.3 });
+    b.play('oh', { ...it, gain: 0.6 * g, rate: 0.85, k: 1, at: t + 1.55 });
   } else if (e.id === 'despair') {
     b.play('oh', { ...it, gain: 0.8 * g, rate: 0.55, k: 0 });
-    b.play('splat', { ...it, gain: 0.5 * g, rate: 0.6, at: t + 0.6 });
-    b.play('oof', { ...it, gain: 0.5 * g, rate: 0.5, at: t + 1.2 });
-  } else if (e.id === 'sulk') b.play('hmm', { ...it, gain: 0.6 * g, rate: 0.75 });
+    // its tear lands (level.ts, TEAR), and then all of it does
+    b.play('stick', { ...it, gain: 0.5 * g, rate: 1.3, at: t + 2.4 });
+    b.play('splat', { ...it, gain: 0.5 * g, rate: 0.6, at: t + 2.95 });
+    b.play('oof', { ...it, gain: 0.5 * g, rate: 0.5, at: t + 3.1 });
+  } else if (e.id === 'sulk') {
+    b.play('hmm', { ...it, gain: 0.6 * g, rate: 0.75 });
+    b.play('hmm', { ...it, gain: 0.4 * g, rate: 0.95, k: 0, at: t + 1.85 }); // caught looking
+  }
 }
 /** The one that gets tired. Big, wet and out of breath. */
 function beast(b: Band, e: Ev, o: Say, t: number) {

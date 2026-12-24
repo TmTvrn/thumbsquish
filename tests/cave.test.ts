@@ -6,6 +6,9 @@ import { journey } from '../src/journey/level';
 import * as cave from '../src/journey/places/cave/level';
 import * as shore from '../src/journey/places/shore/level';
 import { JOURNEY_PINCHES } from '../src/rules/tuning';
+import { Euler, MeshBasicMaterial, Quaternion, Vector3 } from 'three/webgpu';
+import { MEAN } from '../src/journey/materials/textures';
+import { hooded, LIDS } from '../src/journey/beast/parts';
 
 const { BORED, WATCH } = cave;
 const come = (size = JOURNEY_PINCHES): World => {
@@ -128,5 +131,68 @@ describe('inside the rock, something looks in', () => {
     run(w, 3);
     expect(cave.isWatched(w)).toBe(false);
     expect(w.shot).toBe(null);
+  });
+});
+
+describe('its hood', () => {
+  Object.assign(MEAN, { eye: [0.5, 0.5, 0.5] }); // known once the pictures are loaded; here nothing is painted
+  const E = hooded(new MeshBasicMaterial() as never),
+    P = E.mesh.geometry.attributes.position as any,
+    I = E.mesh.geometry.index!,
+    C = new Vector3(1, 2, 3) as any,
+    v = new Vector3() as any,
+    q = (yaw: number, pitch: number, roll: number) => new Quaternion().setFromEuler(new Euler(pitch, yaw, roll, 'YXZ'));
+  const lay = (lids: Partial<typeof LIDS>, neck: [number, number, number], face = q(0.5, 0.1, 0.2)) => {
+    Object.assign(E.lids, LIDS, lids);
+    E.lay({
+      from: new Vector3(-6, 1, 1),
+      to: C,
+      face,
+      neck: new Vector3(...neck),
+      knees: [new Vector3(-3, 3, 2)],
+    } as any);
+  };
+  const all: Partial<typeof LIDS>[] = [
+    {},
+    { hi: 84, lo: -84 },
+    { hi: -4, lo: -4, jut: 1, pout: 1, knit: 1 },
+    { hi: 20, hiSlant: -30, hiBow: -14, jut: 1 },
+    { hi: 60, lo: -10, loSlant: 34, loBow: -20, pout: 1, knit: 1 },
+    { hi: -30, lo: 30 },
+  ];
+  it('never lets the ball through, and is one skin without a hole, whatever the lids do', () => {
+    // every edge belongs to two triangles, but for the end of the stalk and the edge tucked in behind the lids
+    const seen = new Map<string, number>();
+    for (let i = 0; i < I.count; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const a = I.getX(i + k),
+          b = I.getX(i + ((k + 1) % 3)),
+          key = a < b ? `${a}-${b}` : `${b}-${a}`;
+        seen.set(key, (seen.get(key) ?? 0) + 1);
+      }
+    expect([...seen.values()].filter((n) => n === 1)).toHaveLength(2 * E.around);
+    for (const lids of all)
+      for (const neck of [
+        [-1, 0, 0],
+        [-0.3, 1, -0.3],
+        [0.2, -1, -0.2],
+      ] as [number, number, number][]) {
+        lay(lids, neck);
+        let least = 9;
+        // all but the last rows, which are rolled in behind the edge on purpose
+        for (let i = 0; i < E.outside; i++) {
+          v.fromBufferAttribute(P, i);
+          expect(Number.isFinite(v.x + v.y + v.z)).toBe(true);
+          least = Math.min(least, v.distanceTo(C));
+        }
+        expect(least).toBeGreaterThan(1.04);
+      }
+  });
+  it('shuts: the two rims meet all the way along', () => {
+    lay({ hi: -10, lo: -10 }, [-1, 0, 0]);
+    for (const x of [-0.7, 0, 0.6]) expect(E.rim(x, true).distanceTo(E.rim(x, false))).toBeLessThan(0.01);
+    expect(E.gape()).toBeLessThan(0.1);
+    lay({ hi: 50, lo: -50 }, [-1, 0, 0]);
+    expect(E.gape()).toBeGreaterThan(1);
   });
 });

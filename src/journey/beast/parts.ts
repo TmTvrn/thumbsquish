@@ -3,7 +3,19 @@
  * The cave shows only this much of it (../places/cave/eye.ts); draw.ts has the rest.
  */
 // @ts-nocheck
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshPhysicalNodeMaterial, Vector3 } from 'three/webgpu';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Group,
+  Matrix3,
+  Matrix4,
+  Mesh,
+  MeshPhysicalNodeMaterial,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+} from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { clamp } from '../../core/math';
 import { fbm } from '../sculpt';
@@ -12,8 +24,10 @@ import { tri } from '../materials/matter';
 import { bumpy } from '../materials/fine-relief';
 const {
   acos,
+  atan,
   attribute,
   clamp: clampn,
+  cos,
   dot,
   exp,
   float,
@@ -88,15 +102,18 @@ export function cap(seed: number, thick = 0.27) {
 export function flesh(tint = '#78404c', size = 1.7, rest = false, lit = null) {
   const m = new MeshPhysicalNodeMaterial(),
     p = rest ? attribute('rest', 'vec3') : positionLocal,
-    t = tri(p.div(size), normalLocal, float(LAYERS.indexOf('oxblood'))).toVar(),
+    /** which way it looked then: the textures are laid on from there */ n = rest
+      ? attribute('restN', 'vec3')
+      : normalLocal,
+    t = tri(p.div(size), n, float(LAYERS.indexOf('oxblood'))).toVar(),
     M = MEAN.oxblood.map((v) => v ** 2.2 + 0.02),
     c = lin(tint)
       .mul(mix(vec3(1), t.rgb.add(0.02).div(vec3(...M)), 0.6))
       .mul(mix(float(0.6), float(1.1), smoothstep(0.15, 0.6, t.a)))
       .toVar(),
-    N = bumpy(p.div(size), normalLocal, float(LAYERS.indexOf('oxblood')), 0.03, positionLocal).toVar(),
-    N2 = bumpy(p.div(0.55), normalLocal, float(LAYERS.indexOf('ochre')), 0.05, positionLocal).toVar(),
-    t2 = tri(p.div(0.55), normalLocal, float(LAYERS.indexOf('ochre'))).toVar();
+    N = bumpy(p.div(size), n, float(LAYERS.indexOf('oxblood')), 0.03, positionLocal).toVar(),
+    N2 = bumpy(p.div(0.55), n, float(LAYERS.indexOf('ochre')), 0.05, positionLocal).toVar(),
+    t2 = tri(p.div(0.55), n, float(LAYERS.indexOf('ochre'))).toVar();
   m.colorNode = c.mul(mix(float(0.45), float(1), smoothstep(0.18, 0.42, t2.a)));
   m.normalNode = normalize(N.add(N2));
   m.clearcoatNormalNode = N2;
@@ -108,9 +125,29 @@ export function flesh(tint = '#78404c', size = 1.7, rest = false, lit = null) {
   if (lit) m.emissiveNode = lit.sunOn(c, N, 0.35);
   return m;
 }
+/** How much light gets to a place on the ball in under the lids: two lines, and how far it is from them. */
+const under = (lids) => {
+  if (!lids) return float(1);
+  const d = lids.turn.mul(normalize(positionLocal)),
+    x = acos(clampn(d.x.negate(), -1, 1))
+      .mul(2 / Math.PI)
+      .sub(1),
+    up = atan(d.y, d.z),
+    k = cos(x.mul(Math.PI / 2)),
+    line = (r) => r.x.add(r.y.mul(x)).add(r.z.mul(x).mul(x)),
+    /** the rolled edge stands a little further out than the line */ near = (a, w) => {
+      const d = a.mul(k).sub(0.09);
+      return smoothstep(-0.03, 0.07, d)
+        .mul(0.35)
+        .add(0.2)
+        .add(smoothstep(0.02, w, d).mul(0.45));
+    };
+  return near(line(lids.hi).sub(up), 0.4).mul(near(up.sub(line(lids.lo)), 0.24));
+};
 /** The ball's clay, looking along z, and how wide its pupil is.
- * `lit`: light that a place makes itself (the cave: light.ts), as sunOn(colour, normal, wrap) and the colour of the sun that gets past it. */
-export function eyeball(lit = null) {
+ * `lit`: light that a place makes itself (the cave: light.ts), as sunOn(colour, normal, wrap) and the colour of the sun that gets past it.
+ * `lids`: where their rims are (see hooded), so that it is dark in under them. */
+export function eyeball(lit = null, lids = null) {
   const pupil = uniform(1),
     m = new MeshPhysicalNodeMaterial(),
     t = tri(positionLocal.div(1.9), normalLocal, float(LAYERS.indexOf('eye'))).toVar(),
@@ -147,14 +184,16 @@ export function eyeball(lit = null) {
       .mul(float(1).sub(ring.mul(0.4)))
       .mul(float(1).sub(exp(a.max(0).div(-0.09)).mul(0.16)));
   const blackC = mix(lin('#0a0504'), lin('#3a1a0c'), smoothstep(-0.13, -0.01, a).mul(0.55)),
-    c = mix(clayC, blackC, hole).toVar(),
+    dim = under(lids).toVar(),
+    c = mix(clayC, blackC, hole).mul(dim).toVar(),
     N = normalize(
       mix(bumpy(positionLocal.div(1.1), normalLocal, float(LAYERS.indexOf('eye')), 0.05), normalView, hole.mul(0.96)),
     ).toVar();
   m.colorNode = c;
   m.normalNode = N;
-  m.roughnessNode = mix(float(0.5), float(0.16), hole);
-  m.clearcoatNode = mix(float(0.2), float(1), hole);
+  m.roughnessNode = mix(float(0.5), float(0.16), hole).add(float(1).sub(dim).mul(0.4));
+  m.clearcoatNode = mix(float(0.2), float(1), hole).mul(dim);
+  m.aoNode = m.specularIntensityNode = dim;
   m.clearcoatNormalNode = N;
   m.clearcoatRoughness = 0.3;
   const glint = (x, y, z, k) => smoothstep(k, k + 0.007, dot(normalView, normalize(vec3(x, y, z)))); // the wet spots stay where the light is, however it turns
@@ -175,7 +214,8 @@ export function eyeball(lit = null) {
             .mul(0.5)
             .add(glint(0.62, -0.24, 0.74, 0.9985).mul(0.18)),
         )
-        .mul(hole.mul(0.8).add(0.2)),
+        .mul(hole.mul(0.8).add(0.2))
+        .mul(dim),
     )
     .add(
       (() => {
@@ -200,11 +240,13 @@ export function stalk(skin) {
     n = (N + 1) * (M + 1),
     pos = new Float32Array(n * 3),
     rest = new Float32Array(n * 3),
+    restN = new Float32Array(n * 3),
     I = [];
   for (let i = 0; i <= N; i++)
     for (let j = 0; j <= M; j++) {
       const a = (j / M) * Math.PI * 2;
       rest.set([(i / N) * 4.2, Math.cos(a) * 0.42, Math.sin(a) * 0.42], (i * (M + 1) + j) * 3);
+      restN.set([0, Math.cos(a), Math.sin(a)], (i * (M + 1) + j) * 3);
       if (i < N && j < M) {
         const q = i * (M + 1) + j;
         I.push(q, q + 1, q + M + 1, q + 1, q + M + 2, q + M + 1);
@@ -214,6 +256,7 @@ export function stalk(skin) {
     P = new BufferAttribute(pos, 3);
   g.setAttribute('position', P);
   g.setAttribute('rest', new BufferAttribute(rest, 3));
+  g.setAttribute('restN', new BufferAttribute(restN, 3));
   g.setIndex(I);
   g.computeVertexNormals();
   const mesh = new Mesh(g, skin);
@@ -272,3 +315,427 @@ export function stalk(skin) {
     },
   };
 }
+/** How the lids stand, and how the eye looks out of them. Heights are degrees above the middle of the ball, x runs from its left corner (-1) to its right (+1), as we see it when it looks at us. */
+export const LIDS = {
+  /** upper rim: how high in the middle; how much higher at the right end; how much higher at both ends (a sagging lid; below 0 it is arched) */
+  hi: 48,
+  hiSlant: 0,
+  hiBow: 0,
+  /** and how far it stands out over the ball, like a brow (0..1) */ jut: 0,
+  /** the same for the lower rim; pout: how far that lip is pushed out */
+  lo: -48,
+  loSlant: 0,
+  loBow: 0,
+  pout: 0,
+  /** how hard it is screwed up: wrinkles that run away from the rims (0..1) */ knit: 0.2,
+};
+export type Lids = typeof LIDS;
+const TAU = Math.PI * 2,
+  bell = (x, w) => Math.exp(-((x / w) ** 2)),
+  soft = (a, b, x) => {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+/** The height of a rim at x. */
+const rimAt = (mid, slant, bow, x) => mid + slant * x + bow * x * x;
+/**
+ * The eye with its hood: ball, both lids and the stalk. Lids and stalk are one skin without a seam, like a sock with a mouth cut in it: it comes up the stalk, swells round the ball,
+ * and at the two rims it is rolled over and tucked in behind. It is laid anew once per beat; between two beats it costs nothing.
+ *
+ *   const E = hooded(flesh('#78404c', 1.7, true));  parent.add(E.root)
+ *   Object.assign(E.lids, { hi: 20, hiSlant: -25, jut: 1 });  E.pupil.value = 0.7
+ *   E.lay({ from, to, size, face, gaze, neck, knees })      all in the parent's own units
+ *
+ * The skin's material gets three attributes that stay with the clay however it is bent: `rest` (where it was, lying straight), `restN` (which way it looked then) and `lid` (0 stalk .. 1 lid).
+ */
+export function hooded(skin, lit = null) {
+  const M = 72,
+    TUBE = 84,
+    HEAD = 38,
+    ROLL = 8,
+    IN = 3,
+    ROWS = TUBE + HEAD + ROLL + IN,
+    n = ROWS * M,
+    pos = new Float32Array(n * 3),
+    lidA = new Float32Array(n),
+    I = [],
+    lids: Lids = { ...LIDS },
+    /** what each column ends at: a place on the upper rim, on the lower one, or a corner */ SIDE = 5,
+    cols = Array.from({ length: M }, (_, j) => {
+      const h = M / 2,
+        a = (j + SIDE) % M,
+        lower = a < h,
+        k = a % h;
+      // j: 0 is the right corner, a quarter round the lower rim, half the left corner, three quarters the upper rim
+      if (k < 2 * SIDE + 1)
+        return { s: lower ? 1 : 0, side: ((k / (2 * SIDE)) * 2 - 1) * (lower ? 1 : -1), low: false };
+      const f = (k - 2 * SIDE) / (h - 2 * SIDE),
+        s = f - 0.045 * Math.sin(TAU * f);
+      return { s: lower ? 1 - s : s, side: 0, low: lower };
+    }),
+    cosA = cols.map((_, j) => Math.cos((j / M) * TAU)),
+    sinA = cols.map((_, j) => Math.sin((j / M) * TAU)),
+    /** its lumps, once and for all */ lump = new Float32Array(n),
+    fine = new Float32Array(n);
+  for (let i = 0; i < ROWS; i++)
+    for (let j = 0; j < M; j++) {
+      const q = i * M + j,
+        k = i < TUBE ? 1.3 : 2;
+      lump[q] = fbm(cosA[j] * k + 3, sinA[j] * k, i * 0.075, 3);
+      fine[q] = fbm(cosA[j] * 5 + 9, sinA[j] * 5, i * 0.11, 2);
+      if (i < ROWS - 1) {
+        const r = i * M + ((j + 1) % M);
+        I.push(q, q + M, r, r, q + M, r + M);
+      }
+    }
+  const g = new BufferGeometry(),
+    P = new BufferAttribute(pos, 3);
+  g.setAttribute('position', P);
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(n * 3), 3));
+  g.setIndex(I);
+  const mesh = new Mesh(g, skin),
+    head = new Group(),
+    shade = {
+      turn: uniform(new Matrix3()),
+      hi: uniform(new Vector3()),
+      lo: uniform(new Vector3()),
+    },
+    { material, pupil } = eyeball(lit, shade),
+    ball = new Mesh(new SphereGeometry(R, 64, 44), material),
+    root = new Group();
+  head.add(ball);
+  root.add(mesh, head);
+  for (const q of [mesh, ball]) {
+    q.frustumCulled = false;
+    q.castShadow = q.receiveShadow = true;
+  }
+  const C = new Vector3(),
+    K = new Vector3(),
+    es = new Vector3(),
+    ep = new Vector3(),
+    v = new Vector3(),
+    w = new Vector3(),
+    T = new Vector3(),
+    T0 = new Vector3(),
+    A = new Vector3(),
+    B = new Vector3(),
+    E = new Vector3(),
+    bend = new Vector3(),
+    Q = new Quaternion(),
+    Qi = new Quaternion(),
+    line = Array.from({ length: TUBE }, () => new Vector3()),
+    sides = Array.from({ length: TUBE }, () => new Vector3()),
+    FINE = 160,
+    path = Array.from({ length: FINE + 1 }, () => new Vector3()),
+    along = new Float32Array(FINE + 1),
+    squash = new Vector3(1, 1, 1);
+  /** Out of the ball's own frame into the parent's. */
+  const out = (p) => p.applyQuaternion(Q).multiply(squash).add(C),
+    turn = (p) => p.applyQuaternion(Q).multiply(squash);
+  /** from: where the stalk begins. to: the middle of the ball. size: the ball's radius. face: which way the lids open. gaze: which way the pupil looks (in the parent's frame, both).
+   * neck: a direction, from the ball to where the stalk joins it: behind, below, or over the top. knees: places the stalk goes by.
+   * thick: the stalk's radius at the start and in the middle, for a ball of 1. folds: how deep its rings are (0 pulled straight .. 1 pushed together). run, beat: a shiver along it. */
+  const lay = ({
+    from,
+    to,
+    size = 1,
+    scale = null,
+    face,
+    gaze = face,
+    neck,
+    knees = [],
+    thick = [0.66, 0.54],
+    folds = 0.5,
+    run = 0,
+    beat = 0,
+  }) => {
+    C.copy(to);
+    Q.copy(face);
+    Qi.copy(Q).invert();
+    squash.set(1, 1, 1);
+    if (scale) squash.copy(scale);
+    squash.multiplyScalar(size);
+    const D = DEG,
+      L = lids;
+    // where the stalk joins it, in the ball's frame: never in its mouth, never at a corner
+    K.copy(neck).normalize().applyQuaternion(Qi);
+    const sk = clamp(Math.acos(clamp(-K.x, -1, 1)) / Math.PI, 0.24, 0.76),
+      top = Math.max(L.hi, L.lo) * D,
+      low = Math.min(L.hi, L.lo) * D;
+    let pk = Math.atan2(K.y, K.z);
+    if (pk < (top + low) / 2) pk += TAU;
+    pk = clamp(pk, top + 0.98, TAU + low - 0.98);
+    const dirOf = (o, p, s) => {
+      const q = Math.sin(Math.PI * s);
+      return o.set(-Math.cos(Math.PI * s), q * Math.sin(p), q * Math.cos(p));
+    };
+    dirOf(K, pk, sk);
+    es.set(Math.sin(Math.PI * sk), Math.cos(Math.PI * sk) * Math.sin(pk), Math.cos(Math.PI * sk) * Math.cos(pk));
+    ep.set(0, Math.cos(pk), -Math.sin(pk));
+    /** a thin stalk joins it with a thinner neck */ const girth = clamp(thick[1] + 0.32, 0.55, 0.9),
+      off = 1.12,
+      hole = girth * 0.87;
+    // the stalk's line, evenly spaced
+    E.copy(K).multiplyScalar(off);
+    out(E);
+    v.copy(K).multiplyScalar(off + 0.4);
+    out(v);
+    const pts = [from, from, from, ...knees, v, E, E, E],
+      parts = pts.length - 3;
+    // drawn towards its knees, not through them: that is always one soft line
+    const spline = (t, o) => {
+      const i = Math.min(parts - 1, Math.floor(t * parts)),
+        u = t * parts - i,
+        a = 1 - u;
+      return o
+        .copy(pts[i])
+        .multiplyScalar((a * a * a) / 6)
+        .addScaledVector(pts[i + 1], (3 * u * u * u - 6 * u * u + 4) / 6)
+        .addScaledVector(pts[i + 2], (-3 * u * u * u + 3 * u * u + 3 * u + 1) / 6)
+        .addScaledVector(pts[i + 3], (u * u * u) / 6);
+    };
+    let long = 0;
+    for (let i = 0; i <= FINE; i++) {
+      spline(i / FINE, path[i]);
+      if (i) long += path[i].distanceTo(path[i - 1]);
+      along[i] = long;
+    }
+    for (let i = 0, k = 0; i < TUBE; i++) {
+      const at = (long * i) / (TUBE - 1);
+      while (k < FINE - 1 && along[k + 1] < at) k++;
+      line[i].lerpVectors(path[k], path[k + 1], clamp((at - along[k]) / (along[k + 1] - along[k] || 1), 0, 1));
+    }
+    // clay does not kink: the bends spread
+    for (let pass = 0; pass < 24; pass++)
+      for (let i = 1; i < TUBE - 3; i++)
+        line[i]
+          .multiplyScalar(0.5)
+          .addScaledVector(line[i - 1], 0.25)
+          .addScaledVector(line[i + 1], 0.25);
+    // which way is `side` all along it: carried back from the ball without a twist, and what is left over is spread
+    T0.copy(K);
+    turn(T0).negate().normalize();
+    A.copy(es);
+    turn(A).addScaledVector(T0, -A.dot(T0)).normalize();
+    sides[TUBE - 1].copy(A);
+    for (let i = TUBE - 2; i >= 0; i--) {
+      T.subVectors(line[i + 1], line[Math.max(0, i - 1)]).normalize();
+      sides[i]
+        .copy(sides[i + 1])
+        .addScaledVector(T, -sides[i + 1].dot(T))
+        .normalize();
+    }
+    T.subVectors(line[1], line[0]).normalize();
+    A.set(0, 0, 1).addScaledVector(T, -T.z).normalize();
+    B.crossVectors(T, A);
+    const twist = Math.atan2(sides[0].dot(B), sides[0].dot(A));
+    // (is the way round the same at the ball and along the stalk?)
+    v.copy(ep);
+    turn(v);
+    B.crossVectors(T0, sides[TUBE - 1]);
+    const hand = v.dot(B) > 0 ? 1 : -1;
+    for (let i = 0; i < TUBE; i++) {
+      const t = i / (TUBE - 1);
+      T.subVectors(line[Math.min(TUBE - 1, i + 1)], line[Math.max(0, i - 1)]).normalize();
+      if (i === TUBE - 1) T.copy(T0);
+      const a = -twist * (1 - t) ** 1.5,
+        c = Math.cos(a),
+        s = Math.sin(a);
+      A.copy(sides[i]);
+      B.crossVectors(T, A);
+      v.copy(A).multiplyScalar(c).addScaledVector(B, s);
+      B.crossVectors(T, v).multiplyScalar(hand);
+      // inside a tight bend there is room for only so much of it
+      bend
+        .copy(line[Math.min(TUBE - 1, i + 2)])
+        .add(line[Math.max(0, i - 2)])
+        .addScaledVector(line[i], -2);
+      const step = line[Math.min(TUBE - 1, i + 2)].distanceTo(line[Math.max(0, i - 2)]) / 2 || 1,
+        full = i > 1 && i < TUBE - 2 ? 1 : 0;
+      bend.addScaledVector(T, -bend.dot(T)).multiplyScalar(full / (step * step));
+      const mid = thick[0] + (thick[1] - thick[0]) * soft(0, 0.5, t),
+        r0 = mid + (girth - mid) * soft(0.6, 1, t);
+      for (let j = 0; j < M; j++) {
+        const q = i * M + j,
+          l = lump[q],
+          x = t * 11 + 0.3 * Math.sin(t * 19) + 0.7 * l + 0.34 * sinA[j] - 0.3 * cosA[j],
+          x2 = t * 27 + 0.8 * l + 0.5 * cosA[j],
+          /** rings: fat rolls with sharp lines between them, and finer ones on top */ line1 = x - Math.floor(x),
+          line2 = x2 - Math.floor(x2),
+          ring =
+            bell(Math.min(line1, 1 - line1), 0.13) * (0.7 + 0.6 * clamp(0.5 + fine[q] * 2, 0, 1)) +
+            0.5 * bell(Math.min(line2, 1 - line2), 0.22) * (0.4 + 0.6 * clamp(0.5 - fine[q] * 2.4, 0, 1)),
+          r =
+            size *
+            r0 *
+            (1 +
+              0.05 * l +
+              0.05 * folds * Math.sin(line1 * Math.PI) -
+              (0.045 + 0.09 * folds) * ring +
+              0.02 * fine[q] +
+              run * 0.07 * Math.sin(t * 24 - beat * 2.1)),
+          o = q * 3;
+        w.copy(v)
+          .multiplyScalar(cosA[j] * r)
+          .addScaledVector(B, sinA[j] * r);
+        const inner = w.dot(bend);
+        if (inner > 0.6) w.multiplyScalar((0.6 + 0.35 * (1 - Math.exp((0.6 - inner) / 0.35))) / inner);
+        w.add(line[i]);
+        // where it goes close by the ball it is pushed aside, never into it
+        const near = Math.hypot((w.x - C.x) / squash.x, (w.y - C.y) / squash.y, (w.z - C.z) / squash.z);
+        if (near < 1.1)
+          w.sub(C)
+            .multiplyScalar(1.1 / Math.max(near, 0.2))
+            .add(C);
+        pos[o] = w.x;
+        pos[o + 1] = w.y;
+        pos[o + 2] = w.z;
+      }
+    }
+    // the hood
+    const openHi = (72 - L.hi) * D,
+      openLo = (L.lo + 74) * D;
+    for (let j = 0; j < M; j++) {
+      const c = cols[j],
+        x = c.s * 2 - 1,
+        q1 = Math.sin(Math.PI * c.s),
+        thin = 0.72 + 0.28 * q1;
+      let hi = rimAt(L.hi, L.hiSlant, L.hiBow, x) * D,
+        lo = rimAt(L.lo, L.loSlant, L.loBow, x) * D;
+      const tu = (0.17 + 0.08 * L.jut * q1) * thin,
+        tl = (0.15 + 0.07 * L.pout * q1) * thin,
+        gap = (tu + tl) * 0.46;
+      if (hi - lo < gap) {
+        const m = hi * 0.35 + lo * 0.65;
+        hi = m + gap * 0.55;
+        lo = m - gap * 0.45;
+      } // they meet, and press on each other
+      hi = Math.min(hi, 84 * D);
+      lo = Math.max(lo, -84 * D);
+      const end = c.low
+          ? TAU + lo
+          : c.side
+            ? hi + (TAU + lo - hi) * (c.side * 0.5 + 0.5)
+            : c.s === 0 || c.s === 1
+              ? hi + (TAU + lo - hi) * 0.5
+              : hi,
+        upper = !c.low && c.s > 0 && c.s < 1,
+        s0 = sk + (cosA[j] * hole) / Math.PI,
+        p0 = pk + (sinA[j] * hole) / Math.sin(Math.PI * sk),
+        t0 = upper ? tu : c.low ? tl : (tu + tl) * 0.5,
+        far = q1 ** 0.6;
+      let p = 0,
+        s = 0,
+        t = 0;
+      for (let i = 0; i < HEAD; i++) {
+        const f = (i + 1) / HEAD,
+          k = 1 - (1 - f) ** 1.25,
+          q = (TUBE + i) * M + j,
+          o = q * 3;
+        p = p0 + (end - p0) * k;
+        s = s0 + (c.s - s0) * k;
+        const d = Math.hypot((end - p) * Math.sin(Math.PI * s), (c.s - s) * Math.PI),
+          /** the fold the lid goes in under: it stays where it is, and the lid slides out of it */ dc = upper
+            ? Math.max(0.3, openHi)
+            : Math.max(0.34, openLo),
+          fold = (upper ? 1 : c.low ? 0.7 : 0) * far,
+          bunch = upper ? soft(20, 65, L.hi) : c.low ? soft(-20, -65, L.lo) : 0;
+        t =
+          t0 * (1 + 0.24 * bell(d, 0.17)) +
+          0.05 * soft(0.2, 1.4, d) +
+          fold * (0.13 * soft(dc - 0.05, dc + 0.12, d) * bell(Math.max(0, d - dc), 0.6) - 0.15 * bell(d - dc, 0.06)) +
+          // the skin bunches where it is pushed back
+          fold * bunch * 0.02 * Math.sin((d - dc) * 21 + 1.5 * lump[q]) * soft(dc, dc + 0.15, d) * bell(d - dc, 0.55) +
+          (upper ? 0.3 * L.jut * bell(d, 0.6) : c.low ? 0.26 * L.pout * bell(d, 0.5) : 0) * q1 ** 0.8 +
+          0.075 * lump[q] * soft(0.05, 0.4, d) +
+          0.02 * fine[q] +
+          // and wrinkles run away from the rim
+          (0.012 + 0.07 * L.knit) *
+            far *
+            bell(d - 0.42, 0.42) *
+            Math.sin(c.s * 58 + 5 * lump[q] + d * 2) *
+            (0.5 + fine[q]);
+        dirOf(v, p, s).multiplyScalar(1 + Math.max(0.06, t));
+        // out of the stalk, swelling
+        const b = soft(-0.12, 0.62, f);
+        if (b < 1) {
+          w.copy(K)
+            .multiplyScalar(off - 0.8 * f)
+            .addScaledVector(es, cosA[j] * girth * (1 + 0.12 * lump[q] + 0.12 * f))
+            .addScaledVector(ep, sinA[j] * girth * (1 + 0.12 * lump[q] + 0.12 * f));
+          v.lerp(w, 1 - b);
+          const l = v.length();
+          if (l < 1.07) v.multiplyScalar(1.07 / l);
+        }
+        out(v);
+        pos[o] = v.x;
+        pos[o + 1] = v.y;
+        pos[o + 2] = v.z;
+      }
+      // over the edge and back in
+      const push = (upper ? -1 : c.low ? 1 : 0) * soft(0, 0.3, q1),
+        tt = Math.max(0.06, t);
+      for (let i = 0; i < ROLL + IN; i++) {
+        const a = Math.min(1, (i + 1) / ROLL) * Math.PI,
+          back = Math.max(0, i + 1 - ROLL) / IN,
+          r = 1 + (tt / 2) * (1 + Math.cos(a)) - 0.004 - 0.05 * back,
+          // however far it stands out, its edge is only so thick
+          e = Math.min(tt, 0.3) * 0.5 * Math.sin(a) - 0.2 * back,
+          o = ((TUBE + HEAD + i) * M + j) * 3;
+        dirOf(v, end + (push * e) / Math.max(0.3, q1) / r, c.s).multiplyScalar(r);
+        out(v);
+        pos[o] = v.x;
+        pos[o + 1] = v.y;
+        pos[o + 2] = v.z;
+      }
+    }
+    P.needsUpdate = true;
+    g.computeVertexNormals();
+    g.attributes.normal.needsUpdate = true;
+    head.position.copy(C);
+    head.scale.copy(squash);
+    ball.quaternion.copy(gaze);
+    // (seen from the front, an edge that stands out hides a little more than it covers)
+    shade.turn.value.setFromMatrix4(M4.makeRotationFromQuaternion(Qi.multiply(gaze)));
+    shade.hi.value.set(L.hi * D - 0.06 - 0.16 * L.jut, L.hiSlant * D, L.hiBow * D);
+    shade.lo.value.set(L.lo * D + 0.04 + 0.1 * L.pout, L.loSlant * D, L.loBow * D);
+  };
+  // its clay remembers how it lay when it was straight
+  for (let i = 0; i < ROWS; i++) lidA.fill(soft(TUBE + HEAD * 0.42, TUBE + HEAD * 0.72, i), i * M, (i + 1) * M);
+  g.setAttribute('lid', new BufferAttribute(lidA, 1));
+  lay({
+    from: new Vector3(0, 0, 0),
+    to: new Vector3(5.6, 0, 0),
+    face: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2),
+    neck: new Vector3(-1, 0, 0),
+    folds: 0.2,
+  });
+  g.setAttribute('rest', new BufferAttribute(pos.slice(), 3));
+  g.setAttribute('restN', new BufferAttribute(g.attributes.normal.array.slice(), 3));
+  /** A place on the edge of a lid as it lies now, in the parent's units: x from its left corner (-1) to its right (1), r from the middle of the ball. For a tear. */
+  const rim = (x, isUpper, o = new Vector3(), r = 1.12) => {
+    const L = lids,
+      p = (isUpper ? rimAt(L.hi, L.hiSlant, L.hiBow, x) : rimAt(L.lo, L.loSlant, L.loBow, x)) * DEG,
+      q = Math.cos((x * Math.PI) / 2);
+    return out(o.set(Math.sin((x * Math.PI) / 2), q * Math.sin(p), q * Math.cos(p)).multiplyScalar(r));
+  };
+  /** How far apart the two edges really are in the middle, as laid. */
+  const gape = () => {
+    const row = (TUBE + HEAD + ROLL / 2 - 1) * M;
+    v.fromArray(pos, (row + M / 4) * 3);
+    return v.distanceTo(w.fromArray(pos, (row + (3 * M) / 4) * 3)) / squash.y;
+  };
+  return {
+    root,
+    mesh,
+    ball,
+    lids,
+    pupil,
+    lay,
+    rim,
+    gape,
+    /** columns, and how many points lie outside */ around: M,
+    outside: (TUBE + HEAD) * M,
+  };
+}
+const M4 = new Matrix4();
