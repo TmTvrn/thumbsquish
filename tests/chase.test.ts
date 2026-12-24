@@ -6,8 +6,24 @@ import { mindOf } from '../src/rules/mind';
 import { noInput, type Input } from '../src/core/input';
 import type { Ev, World } from '../src/core/world';
 import { journey } from '../src/journey/level';
-import { EAT, FRONT, GULP, IDLE, PANT, RUN, SEE, SLEEP, beastOf, inBelly, set } from '../src/journey/beast/rules';
+import {
+  EAT,
+  FRONT,
+  GULP,
+  IDLE,
+  PANT,
+  RUN,
+  SEE,
+  SLEEP,
+  WEDGE,
+  WEDGED,
+  beastOf,
+  inBelly,
+  set,
+} from '../src/journey/beast/rules';
+import * as cave from '../src/journey/places/cave/level';
 import * as chase from '../src/journey/places/chase/level';
+import { scaleOf } from '../src/rules/tuning';
 import { speedOf } from '../src/rules/tuning';
 import { go, callAll } from './players/hands';
 import { dash, solve, waitForPant } from './players/chase';
@@ -180,6 +196,95 @@ describe('the one that gets tired', () => {
       play(w, 6);
       expect(w.hero.size).toBe(13);
       expect(beastOf(w, 'chase').u).toBeLessThanOrEqual(chase.CRACK.u - FRONT);
+    });
+  });
+  describe('in the crack, with it outside', () => {
+    /** From the last rock into the crack and on into the cave. `x`: what the player holds in there; still until the way is open if 0. */
+    const hide = (size: number, x: number, w = both(size)) => {
+      const said: string[] = [];
+      let into = 0,
+        near = 99,
+        door = -1,
+        bites = 0;
+      const size0 = w.hero.size;
+      for (let k = 0; k < 40 * 120 && w.hero.shell === 'chase'; k++) {
+        const b = beastOf(w, 'chase'),
+          isIn = !!w.flags.chase_in,
+          mayGo = b.s === WEDGE && b.t > WEDGED.end + 0.1,
+          leaps =
+            !isIn && chase.ROCKS.some((r) => r.u0 - w.hero.u > 0 && r.u0 - w.hero.u < 1.5 && w.hero.y < r.top - 0.3);
+        if (leaps && w.hero.on) hold = 70;
+        step(w, { ...noInput(), x: isIn && !mayGo ? x : 1, jump: hold-- > 0 });
+        for (const e of w.events) {
+          if (w.flags.chase_in && e.type === 'beast') said.push(e.id ?? '');
+          if (e.type === 'hurt') bites++;
+        }
+        w.events = [];
+        if (w.flags.chase_in && !into) into = w.t;
+        if (into && w.hero.shell === 'chase') {
+          // (until it is jammed its eye is up on its stalk, not in there)
+          if (beastOf(w, 'chase').s === WEDGE)
+            near = Math.min(near, w.hero.u - w.flags.chase_eye - 0.55 * scaleOf(w.hero.size));
+          if (w.hero.mode === 'door' && door < 0) door = beastOf(w, 'chase').t;
+        }
+      }
+      return { w, said, near, door, bites, took: w.t - into, same: w.hero.size === size0 };
+    };
+    let hold = 0;
+    const both = (size: number) => {
+      const w = createWorld(journey([{ ...chase.level, start: { u: 54.4, y: 1.6 } }, cave.level]));
+      w.hero.size = size;
+      hold = 0;
+      set(w, 'chase', 47, 1, PANT, 1);
+      return w;
+    };
+    const BEATS = ['slam', 'heave', 'again', 'stuck', 'lunge', 'gives'];
+    for (const x of [1, 0, -1])
+      it(`plays to its end and lets him out at every size, ${['going back', 'standing still', 'holding right'][x + 1]}`, () => {
+        for (let size = 1; size <= 13; size++) {
+          const r = hide(size, x),
+            what = `size ${size}`;
+          expect(r.w.hero.shell, what).toBe('cave');
+          expect(
+            r.said.filter((s) => BEATS.includes(s)),
+            what,
+          ).toEqual(BEATS);
+          expect(r.door, what).toBeGreaterThanOrEqual(WEDGED.end);
+          expect(r.took, what).toBeLessThan(4.5);
+          expect(r.near, what).toBeGreaterThan(0.88); // (its eye with the lids on is that big)
+          expect(r.bites, what).toBe(0);
+          expect(r.same, what).toBe(true);
+        }
+      }, 60000);
+    it('has him make himself small at the back of it, looking at the eye', () => {
+      const w = both(13);
+      let peeked = 0;
+      dash(w, undefined, 40, () => {
+        if (w.flags.chase_in && w.hero.act === 'peek' && w.hero.look) peeked += 1 / 120;
+      });
+      expect(peeked).toBeGreaterThan(1.5);
+      expect(w.hero.act).not.toBe('peek');
+    });
+    it('begins anew after a checkpoint, and is shorter for him who has seen it', () => {
+      const w = both(13);
+      dash(w, () => beastOf(w, 'chase').s === WEDGE && beastOf(w, 'chase').t > WEDGED.end + 0.1, 25);
+      expect(w.flags.chase_seen).toBe(1);
+      comeBack(w, mindOf(w));
+      play(w, 0.1);
+      expect(w.flags.chase_in).toBeFalsy();
+      expect(w.flags.chase_mad).toBeFalsy();
+      expect(w.groups.chase_plug.dy).toBe(0);
+      expect(w.shot).toBeNull();
+      expect(w.hero.act).not.toBe('peek');
+      expect(beastOf(w, 'chase').s).not.toBe(WEDGE);
+      w.hero.u = 54.4;
+      w.hero.y = 1.6;
+      set(w, 'chase', 47, 1, PANT, 1);
+      hold = 0;
+      const r = hide(13, 1, w);
+      expect(r.w.hero.shell).toBe('cave');
+      expect(r.took).toBeLessThan(3);
+      expect(r.said.filter((s) => BEATS.includes(s))).toEqual(['slam', 'lunge', 'gives']);
     });
   });
   it('can be solved, with all of him', () => {

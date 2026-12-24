@@ -5,7 +5,7 @@
  */
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
-import { clamp, damp } from '../../../core/math';
+import { clamp, damp, mix } from '../../../core/math';
 import { setMode } from '../../../rules/mind';
 import { T } from '../../../rules/tuning';
 import { biggestChunk } from '../../level/cup';
@@ -145,15 +145,17 @@ export const SEEK = 0,
 /** How long each lasts, and what it is heard as. */
 const MOODS: [secs: number, says: string][] = [
   [2.4, 'seek'],
-  [0.6, 'spot'],
-  [0.4, 'reach'],
-  [2.2, 'strain'],
-  [1.05, 'snap'],
-  [1.9, 'rage'],
-  [2.6, 'plead'],
-  [3.4, 'despair'],
+  [1.0, 'spot'],
+  [0.5, 'reach'],
+  [3.75, 'strain'],
+  [1.5, 'snap'],
+  [2.3, 'rage'],
+  [2.8, 'plead'],
+  [4.6, 'despair'],
   [3.2, 'sulk'],
 ];
+/** Its tear, in seconds after it gives up: it wells up, lets go, lands. */
+export const TEAR = { wells: 1.0, falls: 2.1, lands: 2.4 };
 /** The middle of its eye: at home in the crack; as far as the stalk will stretch; and never nearer to him than this. */
 export const REACHES = { home: -7.5, far: -3.9, nose: 1.95 };
 /** Lids like jaws: this near to them, he is knocked on his way. */ const BITE = 1.7;
@@ -208,14 +210,18 @@ export function rules(w: World, dt: number) {
   }
   const on = now === COMING || now === LOOKING;
   if (now === BORED && isHere && h.u < WATCH.sill) {
-    // it cannot have him: nearer, so that every bit of it is seen
+    // it cannot have him: nearer, so that every bit of it is seen. A screen held upright shows half as much across: from further off
+    // while he runs it goes ahead of him: it takes a moment to get there
+    const lead = clamp(h.vx, 0, 7) * 0.3,
+      gap = h.u + lead - eyeX(w),
+      tall = f.tall ?? 0;
     w.shot = {
       shell: 'cave',
-      u: (eyeX(w) + h.u) / 2,
-      y: 1.05,
-      view: clamp(11 + (h.u - eyeX(w) - 2.6) * 1.1, 11, 14),
-      rate: 2.2,
-      keep: eyeX(w) - 0.6,
+      u: (eyeX(w) + h.u + lead) / 2 - mix(0.7, 0.1, tall),
+      y: 1.1,
+      view: mix(clamp(8.8 + (gap - 3.4) * 1.15, 8.8, 14), clamp(4.9 + 2.02 * gap, 8.5, 15), tall),
+      rate: 3.4,
+      keep: eyeX(w) - 0.9 * (1 - tall),
     };
     h.look = { shell: 'cave', u: eyeX(w), y: 1 };
     f.eyeOn = 1;
@@ -250,7 +256,14 @@ function crave(w: World, now: number, dt: number) {
     }
     to = [-6.3, -6.6, most, most, most, -5.3, -4.7, -4.9, -6.1][f.mood ?? SEEK];
     to = Math.min(to, Math.max(home, h.u - nose));
-    if (f.mood === SNAP && h.on && h.mode !== 'hurt' && h.u > eyeX(w) && h.u - eyeX(w) < BITE + 0.45) {
+    if (
+      f.mood === SNAP &&
+      f.moodT > 0.24 &&
+      h.on &&
+      h.mode !== 'hurt' &&
+      h.u > eyeX(w) &&
+      h.u - eyeX(w) < BITE + 0.45
+    ) {
       // he stood and watched it from right before its lids: they shut on him, and he shoots out like a pip
       h.aim = null;
       h.wind = 0;

@@ -2,20 +2,25 @@
  * Seen from safety: he climbs the rock, it wakes, runs into the foot of it, snaps, pants. Then a rock each nine units, then a long bare stretch that
  * cannot be outrun from a standing start (wait for it to pant, or throw it a pinch).
  * Off the last rock it has had enough: now it comes after him and does not tire, straight through whatever he jumps over, all the way to a crack where it does not fit.
- * Its eye does: that is the next place (../cave). */
+ * Its eye does: it comes in after him on its stalk, again and again (`nook`), and brings down what closed the way on. In the next place (../cave) it is already looking in. */
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
+import { clamp, damp } from '../../../core/math';
 import { pickUp } from '../../../rules/clay/hand';
+import { mindOf, setMode } from '../../../rules/mind';
+import { T, scaleOf } from '../../../rules/tuning';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 import {
   FRONT,
   PANT,
   SEE,
   SLEEP,
-  SNAP,
+  WEDGE,
+  WEDGED,
   beastOf,
   giveBack,
   isSet,
+  jam,
   restore,
   set,
   tick,
@@ -40,21 +45,22 @@ export const ROCKS = [
 export const STUMPS = ROCKS.filter((r) => r.top < 1.12);
 /** The amber cap: whoever takes it flies right over the big one behind it. */
 export const CAP = { u: 63.6, w: 1.8 };
-/** The wall at the end, and how high the crack in it is. */
-export const CRACK = { u: 104, top: 2.05 };
+/** The rock at the end, how high the crack in it is, and how far in it goes: there a plug of loose clay (as thick as `plug`) shuts the way on. */
+export const CRACK = { u: 104, top: 2.05, back: 109.2, plug: 0.7 };
 export const shell: Shell = land('chase', {
   floor: -5,
   ledges: [
     ledge('plain', [
       [-10, 0],
-      [113, 0],
+      [114, 0],
     ]),
   ],
   blocks: [
     wall('left', -13, -9.6, -4, 14),
     ...ROCKS.map((r) => wall(r.id, r.u0, r.u1, -1, r.top)),
-    wall('crackroof', CRACK.u, 113, CRACK.top, 16),
-    wall('right', 110, 115, -4, 16),
+    wall('crackroof', CRACK.u, 116, CRACK.top, 16),
+    { ...wall('chaseplug', CRACK.back, CRACK.back + CRACK.plug, -1, CRACK.top), group: 'chase_plug', end: true },
+    wall('right', 111.5, 116, -4, 16),
   ],
 });
 export const things: ThingDef[] = [
@@ -65,7 +71,7 @@ export const things: ThingDef[] = [
   { id: 'chasecap', kind: 'sponge', shell: 'chase', u: CAP.u, y: 0, w: CAP.w },
 ];
 export const from = { u: -7.2, y: 0.02 },
-  out = { u: 107.6, y: 0.02 };
+  out = { u: 109.7, y: 0.02 };
 
 export const LAIR: Lair = {
   shell: 'chase',
@@ -79,11 +85,143 @@ export const LAIR: Lair = {
 };
 /** Off the last rock: from here on it is mad. */
 const ENOUGH = ROCKS[3].u1 + 0.3;
-const MAD: Lair = { ...LAIR, mad: true, pant: 1.3, rocks: [ROCKS[3]] };
+const MAD: Lair = {
+  ...LAIR,
+  mad: true,
+  pant: 1.3,
+  rocks: [ROCKS[3]],
+  peep: (w) => ({ u: w.flags.chase_eye ?? CRACK.u - 0.6, y: w.flags.chase_eyeY ?? 1.6 }),
+};
 export const isMad = (w: World) => !!w.flags.chase_mad;
 export const lairOf = (w: World) => (isMad(w) ? MAD : LAIR);
 /** Where it sleeps. */
 export const BED = 11.6;
+
+/** He is in the crack once he is past this: nothing can bite him any more. */
+const IN = CRACK.u + 0.35;
+/** So long at the most until it hits the rock behind him. */
+const SOON = 0.6;
+/** Its eye with both lids is this big, and always this far from him. It never touches him. */
+const LIDS = 0.88,
+  AIR = 0.14;
+const halfOf = (w: World) => T.half * scaleOf(w.hero.size);
+const nose = (w: World) => LIDS + AIR + halfOf(w) * 1.15;
+/** How deep in the crack its eye wants to be: [from this second on, how far past the edge, how high, how briskly]. Every heave begins with a step back. `HIM`: as near to him as he is when his back is to the plug. */
+const HIM = 99,
+  { heave, again, stuck, lunge, end } = WEDGED;
+const PUSH: [from: number, in_: number, y: number, rate: number][] = [
+  [0, -0.95, 1.5, 40], // flat against the rock
+  [0.21, 0.35, 1.15, 18], // there is a hole! It looks in
+  [heave, 0, 1.2, 22],
+  [heave + 0.14, 1.2, 1.02, 15],
+  [heave + 0.36, 1.45, 1.05, 4],
+  [heave + 0.62, 0.8, 1.12, 9], // slips back
+  [again, 0.55, 1.2, 22],
+  [again + 0.14, 2.0, 0.98, 15],
+  [again + 0.36, 2.25, 1.04, 4],
+  // something holds it. It pulls, twice, and nothing moves
+  [stuck, 1.7, 1.16, 24],
+  [stuck + 0.17, 1.95, 1.08, 20],
+  [stuck + 0.34, 1.6, 1.2, 24],
+  [stuck + 0.5, 1.8, 1.1, 14],
+  [lunge, 0.9, 1.24, 20],
+  [lunge + 0.16, HIM, 1, 30], // so nearly
+  [lunge + 0.38, HIM - 0.5, 0.92, 9],
+  [end, HIM - 1.2, 0.86, 5],
+];
+/** The last lunge shakes the plug loose: from here on it falls, and at `end` the way is free. */
+export const GIVES = lunge + 0.2;
+/** 0 shut, 1 fallen away. */
+export const fallen = (w: World) => {
+  const b = beastOf(w, 'chase');
+  return b.s === WEDGE ? clamp((b.t - GIVES) / (end - GIVES), 0, 1) : 0;
+};
+/** In the crack: safe, but not alone. He keeps the reins; it is his nerve that fails him, at the back of it. */
+function nook(w: World, dt: number) {
+  const h = w.hero,
+    f = w.flags,
+    m = mindOf(w),
+    before = beastOf(w, 'chase');
+  f.chase_in = (f.chase_in ?? 0) + dt;
+  jam(w, MAD, dt, SOON - f.chase_in, !!f.chase_seen);
+  const b = beastOf(w, 'chase'),
+    isJammed = b.s === WEDGE,
+    say = (id: string, u: number) => w.events.push({ type: 'beast', id, shell: 'chase', u, y: 0, power: 1 }),
+    jolt = () => (f.thump = (f.thump ?? 0) + 1);
+  if (isJammed && before.s !== WEDGE) {
+    jolt();
+    if (h.on && h.mode === 'ground') {
+      // the whole rock jumps, and he with it
+      setMode(h, 'air');
+      h.on = null;
+      h.onClay = null;
+      h.y += 0.03;
+      h.vy = 2.8;
+    }
+  }
+  if (isJammed && before.t < GIVES && b.t >= GIVES) {
+    jolt();
+    say('gives', CRACK.back);
+  }
+  const isOpen = isJammed && b.t >= end;
+  if (isOpen) f.chase_seen = 1;
+  shutPlug(w, !isOpen);
+  // the eye, and he before it: whoever stands in its way is hurried along by it, and it stops short of him
+  const far = CRACK.back - halfOf(w) - nose(w);
+  let to = -0.95,
+    y = 1.6,
+    rate = 30;
+  if (isJammed) for (const p of PUSH) if (b.t >= p[0]) [, to, y, rate] = p;
+  if (isJammed && b.t > end + 1.2) y -= 0.05 * (Math.floor(b.t / 0.7) % 2); // worn out: it only breathes
+  const wants = to > 50 ? far + to - HIM : Math.min(CRACK.u + to, far),
+    keepsOff = h.u - nose(w);
+  f.chase_eye = Math.min(damp(f.chase_eye ?? CRACK.u - 0.95, wants, rate, dt), Math.max(keepsOff, CRACK.u - 0.95));
+  f.chase_eyeY = damp(f.chase_eyeY ?? 1.6, y, rate, dt);
+  if (isJammed && wants > keepsOff && h.mode !== 'held') h.vx = Math.max(h.vx, 6.5);
+  else if (h.u < IN + 0.4) h.vx = Math.max(h.vx, 3); // not out there again: his own run carries him in
+  h.look = { shell: 'chase', u: f.chase_eye, y: f.chase_eyeY - 0.3 };
+  // with his back to the plug, or if nobody moves him, he makes himself small, until the player wants anything else of him
+  const { prev } = m,
+    isAtBack = h.u > CRACK.back - halfOf(w) - 0.25,
+    isLeftAlone = !prev.jump && !prev.squash && !prev.throw && !prev.call,
+    cowers =
+      !isOpen && isLeftAlone && (isAtBack ? prev.x > -0.2 : isJammed && Math.abs(prev.x) < 0.2 && wants <= keepsOff);
+  if (h.mode === 'held') {
+    if (!cowers) calm(w);
+  } else if (cowers && h.on && h.mode === 'ground' && Math.abs(h.vx) < (isAtBack ? 9 : 0.5)) {
+    setMode(h, 'held');
+    h.act = 'peek';
+    h.vx = 0;
+    h.face = -1;
+  }
+  // seen from the side, with the rock cut open: it on the left, he on the right. With every heave the picture gives a jerk nearer, and in after the eye; at the end on to where he is going
+  const t = isJammed ? b.t : 0,
+    n = [heave, again, lunge].filter((s) => t > s + 0.14).length;
+  w.shot = {
+    shell: 'chase',
+    u: CRACK.u + [0.9, 1.15, 1.4, 1.6][n] + 0.55 * fallen(w),
+    y: [2, 1.95, 1.9, 1.85][n],
+    view: [16, 15.2, 14.4, 13.7][n],
+    rate: n ? 11 : 6,
+    keep: CRACK.u - 1.6, // held upright: its face stays, its back may go
+  };
+}
+/** He dares to move again. */
+function calm(w: World) {
+  const h = w.hero;
+  if (h.act !== 'peek') return;
+  h.act = null;
+  setMode(h, 'ground');
+}
+const shutPlug = (w: World, isShut: boolean) => (w.groups.chase_plug.dy = isShut ? 0 : 30);
+/** As if he had never been in there (that he has seen it is not forgotten). */
+function leaveNook(w: World) {
+  if (!w.flags.chase_in) return;
+  w.flags.chase_in = 0;
+  delete w.flags.chase_eye;
+  delete w.flags.chase_eyeY;
+  w.hero.look = null;
+}
 
 export function rules(w: World, dt: number) {
   const h = w.hero,
@@ -94,6 +232,7 @@ export function rules(w: World, dt: number) {
     if (w.flags.chase_here) {
       giveBack(w, 'chase');
       w.company = null;
+      leaveNook(w);
     }
     w.flags.chase_here = 0;
     return;
@@ -104,6 +243,8 @@ export function rules(w: World, dt: number) {
     restore(w, 'chase');
     w.flags.chase_mad = 0;
     w.shot = null;
+    leaveNook(w);
+    shutPlug(w, true);
     STUMPS.forEach((r) => (w.flags[`chase_broke_${r.id}`] = 0));
     if (h.u < 0) set(w, 'chase', BED, -1, SLEEP);
     else set(w, 'chase', Math.max(LAIR.lo, h.u - 10), 1, PANT);
@@ -120,6 +261,10 @@ export function rules(w: World, dt: number) {
       if (b.u < h.u - 8.5) set(w, 'chase', h.u - 8.5, 1, SEE); // near enough to be seen roaring
       wake(w, MAD);
       w.events.push({ type: 'beast', id: 'mad', shell: 'chase', u: b.u, y: 1, power: 1 });
+    }
+    if (isMad(w) && (w.flags.chase_in || (h.u > IN && h.y < CRACK.top))) {
+      if (h.mode !== 'door' && h.mode !== 'lost') nook(w, dt);
+      return;
     }
     tick(w, lairOf(w), dt);
     if (isMad(w)) {
@@ -139,7 +284,6 @@ export function rules(w: World, dt: number) {
           w.flags[`chase_broke_${r.id}`] = 1;
           say('smash', r.u0);
         }
-      if (now.s === SNAP && b.s !== SNAP && now.u >= MAD.hi) say('smash', CRACK.u); // too big. It tries all the same
     }
   }
   if (h.mode !== 'held' && h.mode !== 'lost' && h.mode !== 'door') pickUp(w);

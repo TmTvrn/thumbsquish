@@ -23,7 +23,7 @@ export const SLEEP = 0,
   PEEL = 12,
   /** jammed against the rock at the end of the chase, its stalk stuffed into the crack after him */ WEDGE = 13;
 /** What it does while it is jammed there, in seconds after it hit the rock: hits it, heaves twice, finds that it is stuck, and gives one last lunge. */
-export const WEDGED = { slam: 0, heave: 0.5, again: 1.4, stuck: 2.3, lunge: 3, end: 3.6 };
+export const WEDGED = { slam: 0, heave: 0.42, again: 1.2, stuck: 2, lunge: 2.7, end: 3.2 };
 
 /** How long each lasts, in seconds. */
 export const SECONDS = {
@@ -417,6 +417,39 @@ export function tick(w: World, L: Lair, dt: number) {
   if (was === FLAT && b.s === FLAT && b.t >= SECONDS.flat && !w.flags[key(L.shell, 'stays')]) {
     go(b, PEEL);
     say(w, L, b, 'peel');
+  }
+  keep(w, L.shell, b);
+}
+
+/**
+ * He is in a hole it does not fit into. It comes on all the same, faster the later it is (there in `soon` seconds at the most), hits the rock and is stuck there: WEDGE.
+ * It has eyes only for him now: nothing is bitten, nothing eaten. `brief`: he has seen it all before, so it goes from the blow straight to the last lunge.
+ */
+export function jam(w: World, L: Lair, dt: number, soon: number, brief = false) {
+  const b = beastOf(w, L.shell);
+  called(w, L, b);
+  if (b.s === WEDGE) {
+    const was = b.t;
+    b.t += dt;
+    if (brief && was < WEDGED.heave && b.t >= WEDGED.heave) b.t = WEDGED.lunge;
+    for (const k of ['heave', 'again', 'stuck', 'lunge'] as const)
+      if (was < WEDGED[k] && b.t >= WEDGED[k] && (!brief || k === 'lunge')) say(w, L, b, k);
+  } else {
+    if (b.s !== RUN) {
+      go(b, RUN);
+      b.ran = 0.3;
+    }
+    b.dir = 1;
+    b.y = Math.max(0, b.y - 9 * dt);
+    b.ran += dt;
+    if (Math.floor(b.ran / 0.5) !== Math.floor((b.ran - dt) / 0.5)) say(w, L, b, 'stride');
+    b.u += Math.max(L.speed, (L.hi - b.u) / Math.max(soon, dt)) * dt;
+    if (b.u >= L.hi) {
+      b.u = L.hi;
+      b.y = 0;
+      go(b, WEDGE);
+      say(w, L, b, 'slam');
+    }
   }
   keep(w, L.shell, b);
 }

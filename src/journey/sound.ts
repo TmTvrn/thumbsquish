@@ -51,26 +51,38 @@ function longing(b: Band, e: Ev, o: Say, t: number) {
   const g = o.gain ?? 1,
     it: Say = { pan: o.pan, tag: 'eye' };
   if (e.id === 'seek') b.play('hmm', { ...it, gain: 0.7 * g, rate: 0.5 });
-  else if (e.id === 'spot') b.play('oh', { ...it, gain: 1 * g, rate: 0.6 });
-  else if (e.id === 'reach') {
-    b.play('zip', { ...it, gain: 0.8 * g, rate: 0.5 });
-    b.play('squash', { ...it, gain: 0.9 * g, rate: 0.5, at: t + 0.12 });
+  else if (e.id === 'spot') {
+    b.play('hmm', { ...it, gain: 0.45 * g, rate: 0.7 }); // no, nothing there ... or is there?
+    b.play('oh', { ...it, gain: 1 * g, rate: 0.6, at: t + 0.42 });
+  } else if (e.id === 'reach') {
+    b.play('zip', { ...it, gain: 0.8 * g, rate: 0.5, at: t + 0.15 });
+    b.play('squash', { ...it, gain: 0.9 * g, rate: 0.5, at: t + 0.17 });
   } else if (e.id === 'strain')
-    [0, 0.67, 1.33].forEach((at, k) => {
+    // it throws itself at him three times (eye.ts, HEAVES), and slips off again
+    [0.33, 1.83, 3.08].forEach((at, k) => {
+      b.play('squash', { ...it, gain: 0.55 * g, rate: 0.7, at: t + [1.08, 2.5, 3.5][k] });
       b.play('creak', { ...it, gain: (1 - 0.2 * k) * g, rate: 0.6 + 0.12 * k, k, at: t + at });
       b.play('hmm', { ...it, gain: (0.9 - 0.2 * k) * g, rate: 0.55 + 0.1 * k, k: 0, at: t + at + 0.05 });
     });
   else if (e.id === 'snap')
-    [0.17, 0.5, 0.83].forEach((at) => b.play('land', { ...it, gain: 0.7 * g, rate: 1.1, k: 0, at: t + at }));
-  else if (e.id === 'rage') b.play('oof', { ...it, gain: 1.1 * g, rate: 0.4 });
-  else if (e.id === 'plead') {
+    [0.25, 1].forEach((at) => b.play('land', { ...it, gain: 0.7 * g, rate: 1.1, k: 0, at: t + at }));
+  else if (e.id === 'rage') {
+    // on the floor three times (eye.ts thumps); then it only seethes
+    b.play('oof', { ...it, gain: 1.1 * g, rate: 0.4 });
+    b.play('hmm', { ...it, gain: 0.8 * g, rate: 0.4, at: t + 1.35 });
+  } else if (e.id === 'plead') {
     b.play('oh', { ...it, gain: 0.7 * g, rate: 0.95, k: 0 });
-    b.play('oh', { ...it, gain: 0.6 * g, rate: 0.85, k: 1, at: t + 1.3 });
+    b.play('oh', { ...it, gain: 0.6 * g, rate: 0.85, k: 1, at: t + 1.55 });
   } else if (e.id === 'despair') {
     b.play('oh', { ...it, gain: 0.8 * g, rate: 0.55, k: 0 });
-    b.play('splat', { ...it, gain: 0.5 * g, rate: 0.6, at: t + 0.6 });
-    b.play('oof', { ...it, gain: 0.5 * g, rate: 0.5, at: t + 1.2 });
-  } else if (e.id === 'sulk') b.play('hmm', { ...it, gain: 0.6 * g, rate: 0.75 });
+    // its tear lands (level.ts, TEAR), and then all of it does
+    b.play('stick', { ...it, gain: 0.5 * g, rate: 1.3, at: t + 2.4 });
+    b.play('splat', { ...it, gain: 0.5 * g, rate: 0.6, at: t + 2.95 });
+    b.play('oof', { ...it, gain: 0.5 * g, rate: 0.5, at: t + 3.1 });
+  } else if (e.id === 'sulk') {
+    b.play('hmm', { ...it, gain: 0.6 * g, rate: 0.75 });
+    b.play('hmm', { ...it, gain: 0.4 * g, rate: 0.95, k: 0, at: t + 1.85 }); // caught looking
+  }
 }
 /** The one that gets tired. Big, wet and out of breath. */
 function beast(b: Band, e: Ev, o: Say, t: number) {
@@ -103,6 +115,36 @@ function beast(b: Band, e: Ev, o: Say, t: number) {
     b.play('oof', { ...big, gain: 0.8 * g, rate: 0.42, at: t + 0.25 });
     b.dip(0.3, 1);
   } else if (e.id === 'peel') b.play('peel', { ...big, gain: 0.9 * g, rate: 0.6 });
+  // jammed in the crack after him
+  else if (e.id === 'slam') {
+    // all of it against the rock, and what that brings down
+    b.play('slam', { ...big, gain: 1.2 * g, rate: 0.5 });
+    b.play('knock', { ...big, gain: 1.1 * g, rate: 0.38 }); // for a phone's small speaker
+    b.play('oof', { ...big, gain: 0.9 * g, rate: 0.4, at: t + 0.08 });
+    b.play('crumble', { ...big, gain: 0.8 * g, rate: 0.6, at: t + 0.12 });
+    b.dip(0.25, 3.4);
+  } else if (e.id === 'heave' || e.id === 'again') {
+    // the stalk is stuffed in, wet; then the rock creaks, and it groans with it. The second time all of that is higher
+    const k = e.id === 'again' ? 1.14 : 1;
+    b.play('squash', { ...big, gain: 1 * g, rate: 0.46 * k, at: t + 0.12 });
+    b.play('zip', { ...big, gain: 0.55 * g, rate: 0.42 * k, at: t + 0.14 });
+    b.play('creak', { ...big, gain: 1.3 * g, rate: 0.42 * k, k: k > 1 ? 1 : 0, at: t + 0.26 });
+    b.play('hmm', { ...big, gain: 0.9 * g, rate: 0.42 * k, k: 0, at: t + 0.3 });
+  } else if (e.id === 'stuck') {
+    // hm? Two tugs
+    b.play('hmm', { ...big, gain: 1.2 * g, rate: 0.56, k: 1 });
+    b.play('stick', { ...big, gain: 0.8 * g, rate: 0.5, k: 0, at: t + 0.17 });
+    b.play('stick', { ...big, gain: 0.7 * g, rate: 0.58, k: 1, at: t + 0.42 });
+  } else if (e.id === 'lunge') {
+    b.play('creak', { ...big, gain: 0.8 * g, rate: 0.7, k: 2 });
+    b.play('fling', { ...big, gain: 0.9 * g, rate: 0.55, at: t + 0.14 });
+    b.play('oh', { ...big, gain: 1.2 * g, rate: 0.42, at: t + 0.14 });
+    b.play('land', { ...big, gain: 1.1 * g, rate: 0.95, k: 0, at: t + 0.34 }); // its lids shut on nothing
+  } else if (e.id === 'gives') {
+    b.play('crack', { ...big, gain: 1 * g, rate: 0.7 });
+    b.play('crumble', { ...big, gain: 1.1 * g, rate: 0.85, k: 0, at: t + 0.05 });
+    b.play('rumble', { ...big, gain: 0.6 * g, rate: 0.8, at: t + 0.08 });
+  }
 }
 export function createSound() {
   const kiln = new Kiln();
