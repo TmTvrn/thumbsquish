@@ -55,44 +55,49 @@ Pictures of ours the owner loves, for materials and colour only, all in [`batch-
 
 You painted its eye in `L5`: pale and bone-coloured, with one big black pupil, under a lid as heavy as a boulder, pressed to the crack. The owner wants **the whole creature**. It chases him across the plain, he slips into the crack, and then only its eye can follow him, on a long stalk, straining, raging, begging and despairing, because it really, really wants him. It is animated like a hand puppet: everything it feels has to be readable from **one eyeball, two heavy lids and a stalk**.
 
-What is fixed, because the game is built round it:
+**Attach the eye, not the whole cave:** [`creature/eye.png`](https://github.com/TmTvrn/thumbsquish/raw/main/art/thumbsquish/creature/eye.png), cut out of your own `L5` with the light coming in past it. ([`eye-in-game.png`](https://github.com/TmTvrn/thumbsquish/raw/main/art/thumbsquish/creature/eye-in-game.png) is the same spot in the running game.) For his size next to it, also attach [`reference/thumbsquish.jpg`](https://github.com/TmTvrn/thumbsquish/raw/main/art/thumbsquish/reference/thumbsquish.jpg).
 
-- **The eye is the one from `L5`**: same ball, same pupil, same plum-brown clay lid. One great eye, on a long, thick, wrinkled stalk that can stretch.
-- **Under it a heavy, lopsided body**, about three times his height, that gallops on two thick fists. A wide mouth with an underbite and blunt teeth.
-- **It tires.** It is fast and clumsy, and has to stop and pant with its tongue out. Frightening for a second, and then a bit pitiful.
-- Side view, facing right, for a side-view game. The silhouette has to read when it is small.
+Fixed, because the game is built round it: the eye itself (ball, pupil, lids), that it sits on one long stalk that can stretch, and that the body is about three times his height, wide-mouthed, and gallops in side view. Everything else is yours to invent. Surprise us.
 
-What is yours: everything else. The hide, the folds, what grows on its back, how stalk and body meet. Same clay world as `L1` and `L5`: plum-brown, oxblood, dusty rose, bone. **No lime, no strong purple, no yellow-green.** No Earth animal, and nobody's known character. It must not remind anyone of a famous puppet, monster or cartoon.
+### `creature/E1.png` · the character sheet
 
-Attach to all of them `look-1/L5.png` (the eye) and `reference/thumbsquish.jpg` (only for his size next to it).
+```text
+Image 1 is a close-up from our game: a giant creature outside presses one eye to a crack in the rock and looks in, with sunlight streaming past it. Design the WHOLE creature this eye belongs to, as a professional character sheet for a 3D animated game. Image 2 is our small hero; use him only to show scale.
 
-### `creature/E1.png` · the whole of it
+THE EYE is fixed. Match image 1 exactly: one enormous pale bone-coloured clay eyeball with fine pores, one big glossy black pupil, a heavy plum-brown upper lid like a wet boulder, a thinner lower lid. It has only this one eye. It sits at the end of one long, thick, wrinkled, muscular stalk that can stretch far out, coil and droop.
 
-> One creature on a plain warm grey background, soft light from the upper left, close-to-photoreal clay with thumb dents, folds and pores. Side view, facing right, standing. A heavy lopsided body of plum-brown and oxblood clay resting on two thick front fists, a stump of a hind end, a very wide mouth with an underbite and uneven blunt bone-coloured teeth. From the top of it grows one long, thick, wrinkled, muscular stalk that carries a single enormous eyeball, exactly the eye of the attached picture: pale bone clay, one big glossy black pupil, a heavy plum-brown upper lid like a boulder, a thinner lower lid. Next to it, very small, the lime clay alien from the reference, looking up, for size: the creature is three times as tall. Original design, no Earth animal, no known character. Bold, simple, friendly shapes; menacing and a little pathetic at once.
+THE BODY is yours to invent. A big, heavy, lopsided lump, about three times as tall as the hero, that gallops clumsily on two thick front limbs. A very wide mouth with an underbite and uneven blunt teeth. It is fast but tires quickly and has to stop and pant. It wants the hero more than anything in the world and never gets him. Frightening for one second, then funny, then a little heartbreaking. Give it one or two surprising features nobody would expect. Its shape must be recognisable as a small black silhouette.
 
-### `creature/E2.png` · from three sides
+MATERIAL: the same handmade clay world as image 1, near-photoreal macro photography: thumb dents, folds, cracks, pores, wet shine in the creases, grit and moss caught in the skin. Plum-brown, oxblood, dusty rose, rust, bone.
 
-The same creature, the same light: from the side, from three quarters in front, from the front. This is what it is modelled from, so the shapes must agree with each other.
+THE SHEET, widescreen 16:9, plain warm grey background, soft light from upper left, the same creature in every drawing:
+- large on the left: three-quarter view, standing, the tiny hero beside it for scale
+- top right: side view facing right, front view, back view, all at the same scale
+- middle right: three action poses in side view facing right: galloping with the eye thrown far forward on its stretched stalk; skidding to a stop; slumped and panting with its tongue out
+- bottom row: six close-ups of only the eye, lids and stalk, acting like a hand puppet: searching, "there you are!", straining with all its might, furious, begging, heartbroken with one fat tear
 
-### `creature/E3.png` · the eye acts
+All feeling comes from lids, pupil and the bend of the stalk: no eyebrows. No writing or labels. No lime, yellow-green or strong purple on the creature: those belong to the hero. No Earth animal, no human features, and no resemblance to any known character, puppet or monster.
+```
 
-Only the eyeball, its two lids and the stalk, nine times in a 3 × 3 grid, coming in from the left. No mouth, no eyebrows, no arms: lids, pupil, tilt and the bend of the stalk do all of it.
+### `creature/E2.png` · what is out there
 
-1. searching: stalk raised in a question, pupil small, lids half open
-2. there he is: ball thrust forward, lids torn open, pupil huge
-3. straining: stalk stretched thin and straight, ball squeezed long by the rock above and below it, trembling
-4. rage: upper lid slammed down at a slant, pupil a pinprick, stalk coiled like a fist
-5. the snap: lids closing on nothing like a pair of jaws
-6. frustration: turned to us, both lids half shut, "really?"
-7. begging: lids lifted at the inner corner, pupil enormous and wet
-8. despair: stalk collapsed on the floor, ball lying on its side, one fat tear
-9. sulking: turned away, one glance back
+Nobody has seen yet what lies outside the crack. You decide.
 
-### `creature/E4.png` · the chase
+```text
+Image 1 is the view from INSIDE a cave: a giant creature outside presses its eye to a crack and sunlight streams in past it. Now show the same moment from OUTSIDE. Widescreen 16:9, side view for a side-scrolling platform game. The whole creature (as in the attached character sheet) is jammed against a huge rock of layered red and orange clay, its long eye-stalk stuffed deep into a small crack, its body squashed flat against the rock, back limbs kicking and digging furrows, pushing with everything it has.
 
-> Widescreen, side view. The creature gallops from left to right across a flat plain of ochre and brick clay in low red sun and golden dust, both fists off the ground, mouth wide open, tongue flying, its one enormous eye thrown far forward on its stretched stalk, right behind the fat, saggy lime clay alien, who rolls over himself like a beanbag for his life. Far right a dark crack in a red rock, too small for it. The lime alien is the brightest thing in the picture. Comic, breathless, a bit terrifying. No blood, no cruelty.
+Invent the land around it. The only clues are in image 1: dazzling warm light, coral-pink knobbly sprouts, and rock in thick bands of clay. What kind of place is this, what grows here, what is on the horizon, what else lives here and has stopped to watch? Make it somewhere nobody has ever seen: strange, tactile, inviting, a little dangerous. Leave a flat, clearly readable strip of ground along the lower third where a character could run from left to right.
 
-`E1` first; the rest once the owner likes it. **New materials** it will want, later: `hide-plum`.
+Near-photoreal handmade clay, macro photography, visible fibres, pores and moisture, soft light through thin edges, tilt-shift depth. No people, buildings, tools, pottery, Earth animals or Earth plants, text or interface. No lime or strong purple.
+```
+
+Make three of these with three quite different lands (`E2a`, `E2b`, `E2c`): the owner wants ideas to choose from.
+
+### `creature/E3.png` · the chase
+
+The same creature, in the land the owner picks, galloping from left to right right behind the hero, who rolls over himself like a beanbag for his life, towards the crack on the far right. Attach the sheet, the chosen land and the hero. He is the brightest thing in the picture. Comic, breathless, a bit terrifying; no blood, no cruelty.
+
+`E1` and `E2` can come right away; `E3` once the owner has chosen.
 
 ## Next: three new places for level one
 
