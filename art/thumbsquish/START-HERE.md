@@ -2,7 +2,7 @@
 
 You make the images, Claude writes direction and builds the 3D, the owner decides. This page is all you need. It replaces everything older, the shoeboxes included. Rewrite any prompt you can beat, and disagree out loud.
 
-**Current job: [the one with the eye](#now-the-one-with-the-eye), whole.** The paintings from the last round are all in; see [Where we are](#where-we-are).
+**Current job: [the one with the eye](#now-the-one-with-the-eye), whole.** Claim it and deliver it in [issue 3](https://github.com/TmTvrn/thumbsquish/issues/3), which has everything on one page. The paintings from the last round are all in; see [Where we are](#where-we-are).
 
 ## The game in six lines
 

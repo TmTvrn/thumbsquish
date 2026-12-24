@@ -26,7 +26,7 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 
 1. **The owner decides, usually by dictation.** Write what was said into `docs/owner-notes.md` first, in the owner's words. Remarks about a picture or a film are notes, not orders: build when the owner says go.
 2. **Looks are settled with pictures first.** Grey blocks that can be played → a painting over a picture of them (ChatGPT, [the brief](art/thumbsquish/START-HERE.md)) → the owner picks → the place is built in 3D to match, side by side with the painting (`npm run look`).
-3. **ChatGPT paints**, into `art/thumbsquish/`, and says so in [issue 2](https://github.com/TmTvrn/thumbsquish/issues/2). Everybody else leaves the pictures there as they are.
+3. **ChatGPT paints**, into `art/thumbsquish/`, and says so in the job's own issue. **Whoever needs a picture asks ChatGPT there, never the owner:** one issue for each job, with a small preview, the whole prompt, what to attach, the size and what counts as done (`kits/agent-kit/guides/images.md`). Everybody else leaves the pictures there as they are.
 4. **Look at it and play it before you say it works.** `npm run check` and `npm run build`, then `tools/play.mjs` on the built file. How the code is built, and the traps in it: [docs/architecture.md](docs/architecture.md).
 5. **One piece of work, one agent.** Work here only if the owner gave you something to do in *this* project. `git fetch` first. Say what you are taking on, in the first lines of what you tell the owner. Nothing goes to `main` unfinished: check, tests and build are green before you push.
 6. **Everything lives on `main`.** The owner wants no branches lying about. If your tool makes one, merge it and delete it when the piece of work is done.
