@@ -8,6 +8,8 @@ import { resume, type Save } from './save';
 import { createHeroView } from '../hero/view';
 import { createFx } from '../hero/effects';
 import { journey } from './level';
+import { beginOpening } from './level/opening';
+import { createTitle } from './title';
 import type { Look, Place, PlaceView } from './places/place';
 import { createSlices } from './slices';
 import type { JourneyStage } from './stage';
@@ -27,8 +29,10 @@ const empty = (place: Place): Scenery => ({ place, root: new Group(), look: stru
 export async function createGame(stage: JourneyStage, places: Place[], watchers: Watcher[] = [], save?: Save) {
   const w = createWorld(journey(places)),
     scenery = places.map(empty),
-    slices = createSlices();
+    slices = createSlices(),
+    /** not only some places, asked for by name */ isWhole = !!save;
   if (save) resume(w, places, save);
+  if (save && !save.place) beginOpening(w);
   const of = (id: string) => scenery.find((s) => s.place.id === id);
   let here = of(w.hero.shell) ?? scenery[0],
     events: Ev[] = [],
@@ -82,6 +86,7 @@ export async function createGame(stage: JourneyStage, places: Place[], watchers:
       }
   }
   const actors = [await createHeroView(stage, w), createFx(stage, w)];
+  if (isWhole) actors.push(createTitle(stage));
   await attempt(here);
 
   return {

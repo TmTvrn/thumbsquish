@@ -149,7 +149,7 @@ describe('camera', () => {
     far.run(3);
     expect(far.inside(2, 0.5), 'he comes first').toBeGreaterThan(0.8);
   });
-  it('jolts for a foot in the feet place only, as much as the player wants', () => {
+  it('jolts for a big foot, as much as the player wants', () => {
     const jolt = (shell: string, shake: number) => {
       settings.shake = shake;
       const c = rig(16 / 9, shell);
@@ -159,7 +159,6 @@ describe('camera', () => {
       settings.shake = 1;
       return most;
     };
-    expect(jolt('canyon', 1)).toBe(0);
     expect(jolt('feet', 0)).toBe(0);
     expect(jolt('feet', 0.5)).toBeCloseTo(jolt('feet', 1) / 2, 6);
     expect(jolt('feet', 1)).toBeGreaterThan(0.05);

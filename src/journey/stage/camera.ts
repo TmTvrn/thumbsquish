@@ -21,7 +21,7 @@ function createShake() {
   let power = 0,
     since = 9,
     thumps = 0,
-    thumping = false,
+    place = '',
     slamming = false;
   const jolt = (p: number) => {
     power = p;
@@ -30,9 +30,9 @@ function createShake() {
   return (w: World, dt: number) => {
     const h = w.hero,
       n = w.flags.thump ?? 0;
-    if (h.shell !== 'feet' && thumping) power = 0;
-    if (n !== thumps && h.shell === 'feet') jolt(0.2);
-    thumping = h.shell === 'feet';
+    if (h.shell !== place) power = 0;
+    else if (n !== thumps) jolt(0.2);
+    place = h.shell;
     thumps = n;
     if (slamming && h.on) jolt(0.12);
     slamming = h.mode === 'slam';

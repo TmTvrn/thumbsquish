@@ -5,13 +5,14 @@ import { damp } from '../../core/math';
 import type { Door, Level } from '../../core/level';
 import type { World } from '../../core/world';
 import { JOURNEY_RULES } from '../../rules/tuning';
+import { opening } from './opening';
 import type { Stretch } from './stretch';
 
 /** The order he comes through them. */
 export const ORDER = ['canyon', 'rope', 'feet', 'chase', 'cave', 'climb', 'crown', 'shore'] as const;
 
 /** What the places note down while something has hold of him. */
-const HELD_BY = ['sole', 'stamped', 'flung', 'knock', 'again'];
+const HELD_BY = ['sole', 'stamped', 'flung', 'knock', 'again', 'opening'];
 
 /** A hole out of one stretch into the next. */
 const doorway = (a: Stretch, b: Stretch): Door[] =>
@@ -56,7 +57,11 @@ export const journey = (stretches: Stretch[]): Level => ({
   rules: JOURNEY_RULES,
   script(w, dt) {
     // called back to the stamp: nothing that had hold of him has him any more
-    if (w.events.some((e) => e.type === 'back')) for (const k of HELD_BY) w.flags[k] = 0;
+    if (w.events.some((e) => e.type === 'back')) {
+      for (const k of HELD_BY) w.flags[k] = 0;
+      w.shot = null;
+    }
+    opening(w, dt);
     for (const s of stretches) {
       sink(s, w, dt);
       s.rules?.(w, dt);
