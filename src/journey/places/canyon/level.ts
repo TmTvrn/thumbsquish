@@ -60,6 +60,8 @@ export const things: ThingDef[] = [
   { id: 'cap', kind: 'sponge', shell: 'canyon', u: CAP.u, y: CAP.top - 0.35, w: CAP.w },
   { id: 'scale', kind: 'plate', shell: 'canyon', u: DISH.u, y: DISH.y, w: DISH.w, need: 1, group: 'dish' },
 ];
+/** How long the stone is shown. */
+const SHOW = 2.2;
 /** One pinch is enough. Once the plug has been all the way up, a catch holds it (and the rope, and so the dish) for good. */
 export function rules(w: World, dt: number) {
   const D = w.groups.dish,
@@ -72,7 +74,37 @@ export function rules(w: World, dt: number) {
   D.dy = dy;
   P.vy = (up - P.dy) / dt;
   P.dy = up;
+  told(w, up, dt);
   if (up > UP - 0.05) w.flags.plug = 1;
+}
+/** Where the stone hangs. */
+export const STONE = 10.34;
+/** It is heard as it sets off and as the catch takes it, and the first time he is shown it going up: on an upright phone the dish and the hole are not in one picture. */
+function told(w: World, up: number, dt: number) {
+  const h = w.hero,
+    say = (id: string, power: number) =>
+      w.events.push({ type: 'gear', id, shell: 'canyon', u: STONE, y: 1.9 + up, power });
+  if (!w.flags.plug) {
+    if (up > 0.12 && !w.flags.rising) {
+      w.flags.rising = 1;
+      say('creak', 0.7);
+    } else if (up < 0.04) w.flags.rising = 0;
+    if (up > UP - 0.05) say('knock', 0.9);
+  }
+  const t = w.flags.shown ?? 0;
+  if (h.shell !== 'canyon') {
+    if (w.shot?.shell === 'canyon') w.shot = null;
+    return;
+  }
+  if (t >= SHOW || (t === 0 && !(w.flags.rising && h.u < 8))) return;
+  w.flags.shown = t + dt;
+  if (t + dt >= SHOW) {
+    w.shot = null;
+    return;
+  }
+  const u = Math.min(h.u, STONE),
+    view = clamp(((STONE - u) / 2 + 1.3) / 0.24, 17, 25);
+  w.shot = { shell: 'canyon', u: (u + STONE) / 2, y: 2.6, view, keep: STONE, rate: 3 };
 }
 /** Where he goes in: the hollow. */
 export const out = { u: 10.45, y: 0.85 };

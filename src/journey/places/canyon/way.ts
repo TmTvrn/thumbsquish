@@ -103,39 +103,47 @@ export function way() {
     );
     put(ring, matter({ layer: 'ochre', tint: '#9a5c2c', size: 1.4, rough: 0.6, bump: 1.2 }), false);
   }
-  // ---- the plug: a round stone, pressed by a thumb into a coil
+  // ---- the plug: a lump of pale clay, pressed into the hole by thumbs. Smaller than the hole, so its dark rim shows round it
   const stone = new Group();
   stone.position.set(AT.x, AT.y, AT.z);
   root.add(stone);
   {
-    const g = boulder([1.17, 1.23, 0.26], { seed: 17, rough: 0.05, scale: 1.3, detail: 44 }),
-      P = g.attributes.position;
+    const g = boulder([0.93, 1.05, 0.34], { seed: 23, rough: 0.14, scale: 1.0, detail: 40 }),
+      P = g.attributes.position,
+      dents = [
+        [-0.42, 0.36, 0.25, 0.12],
+        [0.3, 0.5, 0.2, 0.09],
+        [0.12, -0.08, 0.34, 0.14],
+        [-0.3, -0.5, 0.24, 0.1],
+        [0.48, -0.36, 0.19, 0.09],
+        [-0.6, -0.08, 0.14, 0.06],
+      ],
+      sunk = new Float32Array(P.count);
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i),
         y = P.getY(i),
         z = P.getZ(i);
       if (z <= 0) continue;
-      const r = Math.hypot(x, y * 0.94),
-        a = Math.atan2(y, x),
-        coil = Math.max(0, Math.cos((r / 0.48) * Math.PI * 2 - a)) ** 6;
-      P.setZ(i, z - 0.11 * coil * (r > 0.14 && r < 0.98 ? 1 : 0));
+      let d = 0;
+      for (const [a, b, r, deep] of dents)
+        d = Math.max(d, deep * Math.max(0, 1 - ((x - a) ** 2 + (y - b) ** 2) / r ** 2));
+      sunk[i] = d;
+      P.setZ(i, z - d + 0.05 * noise(x * 4.5, y * 4.5, 3));
     }
     g.computeVertexNormals();
     const clay = matter({
-      layer: 'shorestone',
-      tint: '#8d7064',
-      size: 1.4,
-      rough: 0.6,
-      contrast: 0.8,
-      bump: 0.9,
+      layer: 'ochre',
+      tint: '#b08a78',
+      size: 1.1,
+      rough: 0.78,
+      contrast: 1.2,
+      bump: 1.6,
       vertexColors: true,
     });
+    let i = 0;
     put(
-      tone(g, (x, y, z) => {
-        const r = Math.hypot(x, y * 0.94),
-          coil = Math.max(0, Math.cos((r / 0.48) * Math.PI * 2 - Math.atan2(y, x))) ** 4,
-          cut = z > 0 && r > 0.14 && r < 0.98 ? 0.45 * coil : 0,
-          s = (0.72 + 0.28 * Math.min(1, Math.max(0, y + 0.8))) * (1 - cut);
+      tone(g, (x, y) => {
+        const s = (0.7 + 0.3 * Math.min(1, Math.max(0, y + 0.8))) * (1 - 2.2 * sunk[i++]);
         return [s, s * 0.98, s * 0.97];
       }),
       clay,

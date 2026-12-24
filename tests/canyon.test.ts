@@ -104,3 +104,35 @@ describe('the way into the hollow', () => {
     expect(w.groups.plug.dy).toBeLessThan(0.05);
   });
 });
+
+describe('the stone, heard and seen', () => {
+  it('creaks as it sets off, knocks as it is caught, and is shown going up, once', () => {
+    const w = at(canyon.DISH.u, canyon.DISH.y + 0.3),
+      said: string[] = [];
+    let shown = 0,
+      longest = 0;
+    for (let k = 0; k < 6 * 120; k++) {
+      step(w, noInput());
+      for (const e of w.events) if (e.type === 'gear') said.push(e.id!);
+      w.events = [];
+      if (w.shot) {
+        expect(w.shot.keep).toBe(canyon.STONE);
+        longest = Math.max(longest, ++shown / 120);
+      }
+    }
+    // (he was set down in the dish before the first look: it had set off by then)
+    expect(said).toEqual(['knock']);
+    expect(longest).toBeGreaterThan(1.5);
+    expect(longest).toBeLessThan(2.5);
+    expect(w.shot).toBeNull();
+    const q = at(1.2, 3.8);
+    q.hero.face = 1;
+    const heard: string[] = [];
+    for (let k = 0; k < 5 * 120; k++) {
+      step(q, { ...noInput(), throw: k < 6 });
+      for (const e of q.events) if (e.type === 'gear') heard.push(e.id!);
+      q.events = [];
+    }
+    expect(heard).toEqual(['creak', 'knock']);
+  });
+});
