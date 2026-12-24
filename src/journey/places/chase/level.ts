@@ -102,7 +102,7 @@ const IN = CRACK.u + 0.35;
 /** So long at the most until it hits the rock behind him. */
 const SOON = 0.6;
 /** Its eye with both lids is this big, and always this far from him. It never touches him. */
-const LIDS = 0.88,
+const LIDS = 1.02,
   AIR = 0.14;
 const halfOf = (w: World) => T.half * scaleOf(w.hero.size);
 const nose = (w: World) => LIDS + AIR + halfOf(w) * 1.15;

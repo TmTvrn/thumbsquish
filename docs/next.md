@@ -35,6 +35,7 @@ How its creatures behaved, never what they looked like. Each would get a new bod
 Eight places now, from the title to the cup; what each asks is in [places.md](places.md). Still open:
 
 - **The one with the eye** is built after its sheet (`art/thumbsquish/creature/E1.png`): body, fins, hide, every face of the eye, and the scene at the crack. Its hide is made by code until painted maps come: [creature-textures.md](creature-textures.md) says which files, over which templates.
+- **Refining it** has begun: the owner makes a turnaround, a sheet of twelve seamless materials and their maps with Nano Banana ([prompts and order](../art/thumbsquish/creature/nano/README.md); `tools/creature-kit.py` makes the pictures to attach). When the turnaround is there: mark it again in red, then the shape before the material. Lay the sculpt over each view (outlines on top of each other, cell by cell, always the worst cell next), then light, then colour, then fine detail. The twelve tiles still need a place in `beast/hide.ts`, by region and along the folds; so far it takes only whole painted parts.
 - **The land of the chase**: which of `E2a`, `E2b`, `E2c`? Until the owner says, only the rock at its end is built.
 - **A painting for the sleeper's top.** The new second halves of the rope, the feet and the sleeper are not in their paintings either.
 - **`L9b` needs its feet painted again**: they look like an elephant's, and nothing here comes from Earth.

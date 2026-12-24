@@ -4,6 +4,8 @@ Its hide is made by code. Every layer can be replaced by a painted picture: put 
 
 What it should look like: [E1.png](../art/thumbsquish/creature/E1.png). Paint over the templates, **without moving a single outline**, and keep the square format.
 
+**The way the owner has chosen** is another one: twelve seamless materials instead of whole painted parts ([nano/README.md](../art/thumbsquish/creature/nano/README.md)). What follows still works and stays as the second way.
+
 ## The files
 
 `.webp`, `.png` or `.jpg`, square. `body` is used at 2048 × 2048, `fin` and `stalk` at 1024 × 1024; other sizes are scaled. No transparency.

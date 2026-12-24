@@ -102,6 +102,7 @@ export interface EyePose {
   shiver: number;
   /** a wave that runs along the stalk from the body to the eye: how high, and where it is (an angle; it goes on by itself from drawing to drawing) */ wave: number;
   phase: number;
+  /** how much larger than usual: 1 */ swell: number;
 }
 
 /** Draws nothing: whatever has it only throws a shadow. */
@@ -203,7 +204,7 @@ function eyeOn() {
       E.lay({
         from,
         to,
-        size: EYE,
+        size: EYE * e.swell,
         face,
         gaze,
         neck,

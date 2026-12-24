@@ -1,10 +1,10 @@
 /**
  * The cut through the rock, traced from the painting (L5, 1672 x 941). Lines are in the painting's own pixels, so they can be read off it; `at` puts them into the world.
- * The floors come from level.ts, because he walks on them. Where the painting's roof was too low for his mass it is lifted a little.
+ * The floors come from level.ts, because he walks on them. Where the painting's roof was too low for his mass, or for its eye (`lift`), it is higher.
  */
 // @ts-nocheck
 import { curve } from '../../sculpt';
-import { floors } from './level';
+import { floors, lift } from './level';
 /** The painting's camera. */
 export const EYE = { pos: [-0.7, 1.32, 17.2], to: [-0.7, 1.12, 0], fov: 28 } as const;
 /** The z of the cut face, before anything bulges. */
@@ -54,7 +54,7 @@ const wayRoof = w([
   [1930, 552],
   [2040, 578],
   [2085, 650],
-]);
+]).map(([x, y]) => [x, y + lift(x)]);
 const upRoof = w([
   [1012, 338],
   [966, 300],

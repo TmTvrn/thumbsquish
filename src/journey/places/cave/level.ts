@@ -77,14 +77,30 @@ const line = (f: (x: number) => number, a: number, b: number): [number, number][
     return [x, f(x)];
   });
 };
+const higher = through([
+  [-7.4, 0],
+  [-6.6, 0.25],
+  [-5.6, 0.45],
+  [-4.75, 0.65],
+  [-4.3, 0.85],
+  [-3.85, 1.05],
+  [-3.3, 1.05],
+  [-2.8, 0.75],
+  [-2.3, 0.4],
+  [-1.3, 0.05],
+  [-0.9, 0],
+]);
+/** How much higher than in the painting the passage is by the crack: so high that the eye comes in after him as large as it looked in through it. */
+export const lift = (x: number) => (x <= -7.4 || x >= -0.9 ? 0 : higher(x));
 /** The roof of the long passage, left to right: [x, y]. The same line as `wayRoof` in draw.ts. */
-export const roof: [number, number][] = [
+export const roof = (<[number, number][]>[
   [-6.6, 2.1],
   [-5.6, 2.13],
   [-4.75, 1.98],
   [-4.3, 1.75],
   [-3.85, 1.49],
   [-3.3, 1.32],
+  [-2.8, 1.27],
   [-2.3, 1.22],
   [-1.3, 1.33],
   [0.1, 1.33],
@@ -97,7 +113,7 @@ export const roof: [number, number][] = [
   [5.55, 0.82],
   [6.1, 0.92],
   [6.6, 0.7],
-];
+]).map(([x, y]): [number, number] => [x, y + lift(x)]);
 export const shell: Shell = land('cave', {
   floor: -5,
   ledges: [
@@ -109,7 +125,10 @@ export const shell: Shell = land('cave', {
     wall('left', -9, -6.3, -2, 9),
     wall('right', 6.75, 9, -2, 2.1),
     wall('up', 8.3, 10.5, 2.1, 9),
-    ...roof.slice(1).map(([x, y], i) => wall(`roof${i}`, roof[i][0], x, (y + roof[i][1]) / 2, 2.0)),
+    ...roof.slice(1).map(([x, y], i) => {
+      const low = (y + roof[i][1]) / 2;
+      return wall(`roof${i}`, roof[i][0], x, low, Math.max(2.0, low + 0.6));
+    }),
   ],
 });
 export const things: ThingDef[] = [check('cave', -2.6)];
@@ -157,8 +176,8 @@ const MOODS: [secs: number, says: string][] = [
 /** Its tear, in seconds after it gives up: it wells up, lets go, lands. */
 export const TEAR = { wells: 1.0, falls: 2.1, lands: 2.4 };
 /** The middle of its eye: at home in the crack; as far as the stalk will stretch; and never nearer to him than this. */
-export const REACHES = { home: -7.5, far: -3.9, nose: 1.95 };
-/** Lids like jaws: this near to them, he is knocked on his way. */ const BITE = 1.7;
+export const REACHES = { home: -7.5, far: -3.9, nose: 2.35 };
+/** Lids like jaws: this near to them, he is knocked on his way. */ const BITE = 2.1;
 /** Where the middle of its eye is now. */
 export const eyeX = (w: World) => w.flags.eyeX ?? REACHES.home;
 /** Is it on its way or looking: the time to keep still. */

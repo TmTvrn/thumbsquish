@@ -391,7 +391,7 @@ export async function face(rest) {
         o = K[a * 4],
         l = [a],
         roofy = ss(0.2, 0.7, gy),
-        way = y > -1.4 && y < 2.18;
+        way = y > -1.4 && y < (x < 0 ? 2.8 : 2.18);
       for (let r = 1; r <= rows; r++) {
         const t = r / rows,
           z = z0 + (BACK - z0) * t ** 1.25,

@@ -64,6 +64,7 @@ export function act(s: Scene): Act {
       shiver: 0,
       wave: 0,
       phase: n * 1.05,
+      swell: 1,
       at: 'him',
       quick: 0.6,
     },
@@ -462,6 +463,8 @@ function wedge({ b, n, peep }: Scene, q: Pose, e: Look) {
     lead: 0.3,
     at: 'on',
     quick: 1,
+    // all of it goes into the one eye: it fills the hole, as it does in the cave a moment later
+    swell: 1.42,
   });
   /** digging with the little ones: they never reach */
   const dig = (fast: number) => {

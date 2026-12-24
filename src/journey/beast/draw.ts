@@ -177,6 +177,7 @@ export function beastView(root: Group) {
     if (lair.mad && b.s !== WEDGE && b.u + e.x > lair.hi + 0.9) e.y = Math.min(e.y, 1.1);
     for (const k of ['x', 'y', 'z', 'bend', 'lead']) eye[k] += (e[k] - eye[k]) * e.quick;
     eye.phase = e.phase;
+    eye.swell += (e.swell - eye.swell) * 0.35;
     eye.wave += (e.wave - eye.wave) * 0.6;
     for (const k of ['lid', 'low', 'pupil', 'brow', 'roll', 'shiver']) eye[k] += (e[k] - eye[k]) * 0.75;
     eye.yaw += (yaw - eye.yaw) * 0.7;
