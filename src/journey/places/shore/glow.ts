@@ -59,6 +59,11 @@ const {
   vec3,
   vec4,
 } = TSL as any;
+/** How a stalk glows before anything is done for it. */
+export const EMBER = 0.12;
+/** When the chimes ring, seconds after he is home, and how far apart (../../sound.ts: FIRST_CHIME, APART). */
+const FIRST_CHIME = 0.9,
+  APART = 0.45;
 const STALK = 0,
   BALL = 1,
   BEAD = 2,
@@ -69,8 +74,8 @@ const STALK = 0,
 /** foot, middle, tip; ball */
 const TALL = [
   [[10.66, 0.7, -2.1], [10.5, 3.2, -2.1], [11.13, 5.72, -1.62], 0.44, 0.215],
-  [[11.27, 0.7, -2.3], [11.2, 2.8, -2.3], [11.5, 4.38, -1.86], 0.39, 0.2],
-  [[13.12, 0.8, -1.96], [13.02, 3.1, -1.9], [12.42, 4.98, -1.48], 0.42, 0.205],
+  [[11.27, 0.7, -2.3], [11.2, 3.2, -2.3], [11.5, 5.02, -1.86], 0.39, 0.2], // (tips high enough that the raised lid does not cut their heads)
+  [[13.12, 0.8, -1.96], [13.02, 3.3, -1.9], [12.42, 5.22, -1.48], 0.42, 0.205],
 ];
 const NEAR = [
   [-1.35, -0.02, 6.6, 0.34, -1.8],
@@ -462,7 +467,7 @@ export function glow() {
       sideV: 0,
       pose: -1,
       lean: [0, 0, 0],
-      lit: [1, 1, 1],
+      lit: [EMBER, EMBER, EMBER],
       calm: 0,
     },
     far = NAMES.map((n) => hyp(LAMPS[n].x - LAMPS.cup.x, (LAMPS[n].z - LAMPS.cup.z) * 0.6));
@@ -503,13 +508,12 @@ export function glow() {
       for (let o = 0; o < 3; o++) {
         const i = o;
         S.welcome[i] = T < 0 ? 0 : damp(S.welcome[i], i < stalks ? 1 : 0, 5, dt);
-        const rise = T < 0 ? 0 : step3(0.35 + o * 0.42, 1.0 + o * 0.42, T),
-          a = rise * S.welcome[i],
-          flash = T < 0 ? 0 : S.welcome[i] * Math.exp(-(((T - 1.05 - o * 0.42) / 0.55) ** 2));
+        const rise = T < 0 ? 0 : step3(0.35 + o * APART, 1.0 + o * APART, T),
+          flash = T < 0 || o >= stalks ? 0 : Math.exp(-(((T - FIRST_CHIME - 0.2 - o * APART) / 0.4) ** 2));
         S.lean[i] = damp(S.lean[i], S.near * 0.35 + rise * (0.25 + 0.65 * S.welcome[i]) - flash * 0.12, 6, dt);
-        // one that does not light for him stays a quiet ember; before he is home all three greet him
-        const quiet = T < 0 ? 0 : step3(0.3, 1.2, T) * (1 - S.welcome[i]);
-        S.lit[i] = (1 + S.near * 0.35 + a * 0.9 + flash * 1.5) * (1 - quiet) + 0.14 * quiet;
+        // they stand there as faint embers, a little warmer as he nears; each one he has earned blooms, one after the other with the chimes, and none ever sinks below how he found it
+        const bloom = T < 0 || i >= stalks ? 0 : step3(0, 0.35, T - FIRST_CHIME - i * APART);
+        S.lit[i] = EMBER * (1 + S.near * 0.6) + bloom * (2.1 + flash * 1.6);
       }
       if (f.beat !== S.pose) {
         S.pose = f.beat;

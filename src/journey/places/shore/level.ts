@@ -79,8 +79,8 @@ export const HOLE = { u: 16.1, y: 1.24 };
 /** Where he comes out of the rock; the cup that wants his mass: the middle of its floor, how wide its mouth is, how high its rim. */
 export const from = { u: -3.9, y: 0.02 },
   cup = { u: 11.75, y: 1.45, r: 0.95, rim: 2.1 };
-/** How many of the three stalks light for him, by how many pinches he sank into the cup with. Never none. */
-export const stalksFor = (brought: number) => (brought > 10 ? 3 : brought > 5 ? 2 : 1);
+/** How many of the three stalks bloom for him, by how many pinches he sank into the cup with: all of him three. Never none. */
+export const stalksFor = (brought: number) => (brought >= 13 ? 3 : brought >= 9 ? 2 : 1);
 /** The knot, the dish and the lid. flags: `sprung` he is in the air off a big bounce, `peg` the knot is off, `open` the lid is caught up there for good. */
 function lid(w: World, dt: number) {
   const D = w.groups.hang,
@@ -109,6 +109,49 @@ function lid(w: World, dt: number) {
   D.dy = dy;
   L.vy = (up - L.dy) / dt;
   L.dy = up;
+  told(w, dt);
+}
+/** How long the picture shows him the lid as the knot flies off. */
+const SHOW = 2.2;
+/** The knot, the creak of the lid and its catch are heard; and on an upright phone, where the lid is out of the picture from the half moon, he is shown it once. */
+function told(w: World, dt: number) {
+  const h = w.hero,
+    L = w.groups.lid,
+    say = (id: string, u: number, y: number, power: number) =>
+      w.events.push({ type: 'gear', id, shell: 'shore', u, y, power });
+  if (w.flags.peg && !w.flags.snapped) {
+    w.flags.snapped = 1;
+    say('snap', 6.5, 5.45, 0.9);
+  }
+  // with the knot on, it gives a little under him or his clay and says: not yet
+  if (!w.flags.peg && L.dy > 0.12 && !w.flags.nodded) {
+    w.flags.nodded = 1;
+    say('nod', HANG.u, HANG.y, 0.5);
+  } else if (L.dy < 0.04) delete w.flags.nodded;
+  // it groans as long as it is moving, not at every step
+  if (w.flags.groan > 0) w.flags.groan -= dt;
+  else if (w.flags.peg && Math.abs(L.vy) > 0.25) {
+    w.flags.groan = 0.7;
+    say('creak', cup.u, cup.rim + L.dy, Math.min(1, 0.4 + Math.abs(L.vy) * 0.2));
+  }
+  if (w.flags.open && !w.flags.caught && L.dy > UP - 0.06) {
+    w.flags.caught = 1;
+    say('knock', cup.u, cup.rim + L.dy, 1);
+  }
+  const t = w.flags.shown2 ?? 0;
+  if (h.shell !== 'shore') {
+    if (w.shot?.shell === 'shore') w.shot = null;
+    return;
+  }
+  if (!w.flags.peg || t >= SHOW) return;
+  w.flags.shown2 = t + dt;
+  if (t + dt >= SHOW) {
+    w.shot = null;
+    return;
+  }
+  const u = Math.min(h.u, cup.u),
+    view = clamp(((cup.u - u) / 2 + 1.3) / 0.24, 17, 25);
+  w.shot = { shell: 'shore', u: (u + cup.u) / 2, y: 2.9, view, keep: cup.u, rate: 3 };
 }
 /** Is there still a lid on the cup? */
 export const shut = (w: World) => !!w.groups.lid && !(w.flags.open && w.groups.lid.dy > UP / 2);

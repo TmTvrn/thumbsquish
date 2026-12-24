@@ -88,7 +88,7 @@ function told(w: World, up: number, dt: number) {
     if (up > 0.12 && !w.flags.rising) {
       w.flags.rising = 1;
       say('creak', 0.7);
-    } else if (up < 0.04) w.flags.rising = 0;
+    } else if (up < 0.04) delete w.flags.rising;
     if (up > UP - 0.05) say('knock', 0.9);
   }
   const t = w.flags.shown ?? 0;

@@ -152,7 +152,8 @@ export function rules(w: World, dt: number) {
     if (w.shot?.shell === 'climb') w.shot = null;
   };
   if (h.shell !== 'climb') {
-    w.flags.seen = w.flags.view = 0;
+    delete w.flags.seen; // (deleted, not nought: a new round leaves no flags behind)
+    delete w.flags.view;
     return end();
   }
   blow(w);
