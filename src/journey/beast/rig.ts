@@ -12,19 +12,22 @@ import {
   Matrix4,
   Mesh,
   MeshBasicNodeMaterial,
-  MeshPhysicalNodeMaterial,
   Quaternion,
   Skeleton,
+  SphereGeometry,
   SkinnedMesh,
   Vector3,
 } from 'three/webgpu';
 import { clamp } from '../../core/math';
 import { AT, BONES, SPREAD, sculpt } from './body';
 import { FINS, fins } from './fins';
-import { hide, tooth, wetRose } from './hide';
+import { hide, spittle, tooth, wetRose } from './hide';
 import { hooded } from './parts';
 /** Where its fists stand when it just stands: so far from where they were built (body.ts). */
 const HOME = [0, -SPREAD];
+
+/** How far its face is turned to us. */
+const FACING = 0.38;
 
 export interface Pose {
   /** the whole of it: ahead, up, nose up (+) or down, and how high, long and wide it is squeezed */ x: number;
@@ -97,8 +100,23 @@ export interface EyePose {
   pitch: number;
   /** 0: the stalk leaves upwards, 1/3: straight at it */ lead: number;
   shiver: number;
+  /** a wave that runs along the stalk from the body to the eye: how high, and where it is (an angle; it goes on by itself from drawing to drawing) */ wave: number;
+  phase: number;
 }
 
+/** Draws nothing: whatever has it only throws a shadow. */
+const unseen = new MeshBasicNodeMaterial();
+unseen.colorWrite = unseen.depthWrite = false;
+/** The shadow of something that is a net of rows and columns: the same points, but only a few of them. */
+function shadowOf(of: BufferGeometry, index: number[]) {
+  const g = new BufferGeometry();
+  g.setAttribute('position', of.attributes.position);
+  g.setIndex(index);
+  const m = new Mesh(g, unseen);
+  m.castShadow = true;
+  m.frustumCulled = false;
+  return m;
+}
 /** How big its eye is. */
 const EYE = 0.57;
 /** The hooded eye out of parts.ts, driven by the few numbers of an EyePose. All of it is in here: put another one in its place and nothing else has to change. */
@@ -106,12 +124,37 @@ function eyeOn() {
   const E = hooded(hide({ rest: true })),
     group = new Group(),
     to = new Vector3(),
-    knees = [new Vector3(), new Vector3()],
+    knees = Array.from({ length: 5 }, () => new Vector3()),
+    first = new Vector3(),
+    last = new Vector3(),
     neck = new Vector3(),
     face = new Quaternion(),
     gaze = new Quaternion(),
     way = new Euler(0, 0, 0, 'YXZ');
   group.add(E.root);
+  // its shadow: every fourth point round it, every third along it, and a rough ball
+  const AROUND = 72,
+    meshes = [];
+  E.root.traverse((o) => o.isMesh && meshes.push(o));
+  for (const m of meshes) {
+    m.castShadow = false;
+    if (m.geometry.parameters?.radius) {
+      const ball = new Mesh(new SphereGeometry(m.geometry.parameters.radius, 14, 9), unseen);
+      ball.castShadow = true;
+      ball.frustumCulled = false;
+      m.add(ball);
+      continue;
+    }
+    const rows = m.geometry.attributes.position.count / AROUND,
+      I = [];
+    for (let i = 0; i + 1 < rows; i += 3)
+      for (let j = 0; j < AROUND; j += 4) {
+        const [a, b] = [i, Math.min(rows - 1, i + 3)].map((v) => v * AROUND),
+          k = (j + 4) % AROUND;
+        I.push(a + j, b + j, a + k, a + k, b + j, b + k);
+      }
+    E.root.add(shadowOf(m.geometry, I));
+  }
   return {
     group,
     /** from: where the neck lets go of it, in the group's own room */
@@ -146,10 +189,17 @@ function eyeOn() {
       // up out of the shoulders, over, and down to it from behind. When it is held high the stalk comes up to it from below
       const high = Math.max(from.y, e.y),
         under = clamp(e.y - from.y - 0.8, 0, 2);
-      knees[0].set(from.x + 0.06 * dx, from.y + (high - from.y) * (0.4 + e.lead * 0.5) + 0.75 * bend, from.z + 0.1);
-      knees[1].set(e.x - 0.42 * dx, high + 0.72 * bend - under, from.z + (e.z - from.z) * 0.6);
-      neck.subVectors(knees[1], to);
+      first.set(from.x + 0.06 * dx, from.y + (high - from.y) * (0.4 + e.lead * 0.5) + 0.75 * bend, from.z + 0.1);
+      last.set(e.x - 0.42 * dx, high + 0.72 * bend - under, from.z + (e.z - from.z) * 0.6);
+      neck.subVectors(last, to);
       neck.x -= 0.35;
+      // the wave: each place along it does what the one before it did a moment ago. At the ball it has died down
+      knees.forEach((k, i) => {
+        const t = i / (knees.length - 1);
+        k.lerpVectors(first, last, t);
+        k.y += e.wave * Math.sin(e.phase - i * 1.15) * (1 - 0.3 * t);
+        k.x -= 0.35 * e.wave * Math.cos(e.phase - i * 1.15) * t;
+      });
       E.lay({
         from,
         to,
@@ -159,7 +209,7 @@ function eyeOn() {
         neck,
         knees,
         thick: [0.92 - 0.1 * pulled, 0.44 - 0.04 * pulled - 0.12 * thin],
-        folds: 0.75 - 0.6 * pulled,
+        folds: 0.1 - 0.15 * pulled,
         run: e.shiver,
         beat,
       });
@@ -192,11 +242,11 @@ function tongue() {
   const way = [
       [0.4, 1.3],
       [0.9, 1.42],
-      [1.4, 1.42],
-      [1.8, 1.36],
-      [2.1, 1.2],
-      [2.24, 0.86],
-      [2.32, 0.46],
+      [1.4, 1.46],
+      [1.85, 1.46],
+      [2.2, 1.3],
+      [2.36, 0.88],
+      [2.4, 0.46],
       [2.5, 0.16],
       [3.2, 0.1],
     ].map((p) => new Vector3(...p, 0)),
@@ -262,20 +312,9 @@ export function rig() {
     B = Object.fromEntries(BONES.map((n, i) => [n, bones[i].matrix])),
     body = new SkinnedMesh(skin, hide({ part: 'body' }));
   body.add(...bones);
-  const none = new MeshBasicNodeMaterial();
-  none.colorWrite = none.depthWrite = false;
-  const shadow = new SkinnedMesh(shade, none);
+  const shadow = new SkinnedMesh(shade, unseen);
   const bite = new SkinnedMesh(teeth, tooth()),
-    drool = new SkinnedMesh(
-      spit,
-      new MeshPhysicalNodeMaterial({
-        color: '#d9b596',
-        roughness: 0.08,
-        clearcoat: 1,
-        transparent: true,
-        opacity: 0.62,
-      }),
-    );
+    drool = new SkinnedMesh(spit, spittle());
   for (const m of [body, shadow, bite, drool]) {
     m.bind(skeleton, new Matrix4());
     m.frustumCulled = false;
@@ -287,7 +326,7 @@ export function rig() {
     fan = new Mesh(bellows.geometry, hide({ part: 'fin' })),
     lick = tongue(),
     tongueMesh = new Mesh(lick.geometry, wetRose());
-  fan.castShadow = true;
+  group.add(shadowOf(bellows.geometry, bellows.shade));
   for (const m of [fan, tongueMesh]) {
     m.receiveShadow = true;
     m.frustumCulled = false;
@@ -296,6 +335,7 @@ export function rig() {
 
   const M = new Matrix4(),
     Q = new Matrix4(),
+    face = new Matrix4(),
     /** turned and squeezed about a point, then moved */ about = (
       o,
       x,
@@ -378,6 +418,13 @@ export function rig() {
         q.skew * side * 0.5,
       );
       B.snout.multiplyMatrices(B.chest, M);
+      // its face is turned a little to whoever looks: so one sees both corners of its mouth, not in on this side and out into the sky on the other
+      face
+        .makeTranslation(0.7, 0, 0)
+        .multiply(Q.makeRotationY(-FACING * side))
+        .multiply(Q.makeTranslation(-0.7, 0, 0));
+      B.jaw.multiply(face);
+      B.snout.multiply(face);
       about(M, AT.neck[0], AT.neck[1], 0, clamp((aim - q.lean - q.chest - 1.1) * 0.75, -1.25, 0.5));
       B.neck.multiplyMatrices(B.chest, M);
       about(M, 0.8, 0.8, 0, 0, 1 + 0.12 * q.belly, 1, 1 + 0.1 * q.belly, 0, -0.1 * q.belly);

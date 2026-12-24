@@ -21,7 +21,7 @@ The templates are in [art/thumbsquish/creature/](../art/thumbsquish/creature/). 
 
 ## The layers
 
-- **colour**: only the colour of the clay. No light, no shadow, no shine, no glints: the game makes those. Dark plum-brown and oxblood nearly everywhere, and only a few long wandering bands of rust and burnt ochre, soft at the edges, of very different widths; dusty rose knuckles; pale ochre belly; dull brown moss. No lime and no strong purple: those are the hero's.
+- **colour**: only the colour of the clay. No light, no shadow, no shine, no glints: the game makes those. Rosy plum and oxblood nearly everywhere, and a few long unbroken bands of burnt ochre with rust running along both sides, from the tail over the back to the lip and up the stalk, of very different widths, each edge a slightly wavy pressed line; dusty rose knuckles; pale ochre belly; dull brown moss. No lime and no strong purple: those are the hero's.
 - **height** (this is the "depth map"): middle grey (128) is the sculpt as it is. White stands out, black is cut in. Wrinkles, pores, finger prints, grit, the seams between the bands. Not the large shape: it is already there. From black to white is 0.12 units on the body, 0.08 on the stalk, 0.05 on a fin (the hero is about 1 high). Soft edges, no noise from compression.
 - **rough**: white is dry clay, black is a mirror. Mostly light grey (about 180), knuckles and lips darker (about 120).
 - **wet**: a film of water on top. Black nearly everywhere; white in creases, on the lips, and a few small spots.
@@ -50,7 +50,7 @@ The tongue, the teeth and the ball of the eye are not painted this way.
 
 ## A prompt to start from
 
-> Paint over this texture sheet for a game creature made of modelling clay. Keep every outline, position and size exactly as it is; same square format. Flat, even light: only the colour of the material, no shadows, no highlights. Hand-pressed clay with fine wrinkles along the coloured bands, small pores, faint finger prints, rubbed edges, a little dirt in the seams. Dark plum-brown and oxblood, with a few wandering bands of rust and burnt ochre that are soft at the edges; dusty rose knuckles; pale ochre belly; crumbs of dull brown moss. No green, no purple, no text.
+> Paint over this texture sheet for a game creature made of modelling clay. Keep every outline, position and size exactly as it is; same square format. Flat, even light: only the colour of the material, no shadows, no highlights. Hand-pressed clay with fine wrinkles along the coloured bands, small pores, faint finger prints, rubbed edges, a little dirt in the seams. Rosy plum and oxblood, with a few long unbroken bands of burnt ochre edged with rust, each edge a slightly wavy pressed line; dusty rose knuckles; pale ochre belly; crumbs of dull brown moss. No green, no purple, no text.
 
 Then, with the result: *"The same picture as a greyscale height map: middle grey is the surface, white stands out, black is cut in. Only fine relief: wrinkles, pores, seams. Same outlines, pixel for pixel."*
 

@@ -12,7 +12,7 @@ await page.goto(server.url);
 const made = await page.evaluate(async () => {
   const { sculpt } = await import('/src/journey/beast/body.ts'),
     { look, SIGHTS } = await import('/src/journey/beast/maps.ts'),
-    { CLAY, toneAt } = await import('/src/journey/beast/hide.ts'),
+    { CLAY, OCHRE, RUST, toneAt } = await import('/src/journey/beast/hide.ts'),
     { skin } = sculpt(),
     rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
     mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, t))),
@@ -25,10 +25,14 @@ const made = await page.evaluate(async () => {
     },
     clays = (t) => {
       const q = mix(rgb(CLAY.plum), rgb(CLAY.ox), step(0.08, 0.36, t));
-      return mix(mix(q, rgb(CLAY.rust), step(0.44, 0.66, t)), rgb(CLAY.ochre), step(0.7, 0.92, t));
+      return mix(
+        mix(q, rgb(CLAY.rust), step(RUST - 0.035, RUST + 0.035, t)),
+        rgb(CLAY.ochre),
+        step(OCHRE - 0.04, OCHRE + 0.04, t),
+      );
     },
-    /** as in hide.ts: a third oxblood, with soft patches of rust and ochre */ patches = (v, much = 1) =>
-      0.2 + 0.72 * much * step(0.18, 0.75, v),
+    /** as in hide.ts: a third oxblood, with rings of rust and ochre */ patches = (v, much = 1) =>
+      0.22 + 0.7 * much * step(0.2, 0.95, v),
     H = 1024;
   skin.computeVertexNormals();
   const A = skin.attributes,
@@ -58,7 +62,7 @@ const made = await page.evaluate(async () => {
       const [x, y, z] = [0, 1, 2].map((i) => get(A.position, i, ...at)),
         roll = x * 0.62 - y * 0.4 + Math.abs(z) * 0.45,
         loose = patches(
-          Math.sin(roll * 9.5 + Math.sin(y * 3.1 + x) * 0.6 + 0.4) * Math.sin(y * 2.6 + x * 1.7 - z + 1.1),
+          Math.sin(roll * 8.2 + Math.sin(y * 3.1 + x) * 0.5 + 1.2) + Math.sin(y * 1.7 + x * 2.3 - z + 1.1) * 0.22,
         );
       let c = clays(loose + (toneAt(get(A.hue, 0, ...at)) - loose) * get(A.flow, 3, ...at));
       c = mix(c, rgb(CLAY.lip), o[1] * 0.75);
@@ -83,22 +87,19 @@ const made = await page.evaluate(async () => {
       fin[1].fillRect(x, y, 4, 1);
     }
   }
-  // the stalk: rings, a little askew, that close at the sides; above, the lids
+  // the stalk: streaks that come up out of the forehead, then rings, a little askew; above, the lids
   const ring = paper(1024, 1024),
     px = new ImageData(1024, 1024);
   for (let y = 0; y < 1024; y++)
     for (let x = 0; x < 1024; x++) {
       const a = (x / 1024) * Math.PI * 2,
-        r = (1 - y / 1024) * 7;
+        r = (1 - y / 1024) * 7,
+        up = Math.sin(a * 2 + Math.sin(r * 2.2) * 0.5 - 0.9),
+        over = Math.sin(r * 3.9 + Math.sin(a + r * 0.4) * 1.5 + 0.6) + Math.sin(a + r) * 0.3;
       px.data.set(
         [
           ...mix(
-            clays(
-              patches(
-                Math.sin(r * 2.3 + Math.sin(a + r * 0.5) * 1.5) * Math.sin(a + r * 1.15 + 2.4),
-                step(3.6, 2.4, r),
-              ),
-            ),
+            clays(patches(up + (over - up) * step(0.9, 1.7, r), step(3.6, 2.6, r))),
             rgb(CLAY.lid),
             step(4.6, 5.6, r),
           ),
