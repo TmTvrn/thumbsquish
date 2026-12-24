@@ -36,11 +36,14 @@ The two games never use each other. `npm run check` fails when a file reaches th
 | `stage/` | `camera`, `lights`, `reflections`, `finish` (focus, glow, grain), `pace` (as fine as the machine can keep up with) |
 | `materials/` | The painted textures, and clay made of them |
 | `life/` | Creatures, plants, moss: used by several places |
+| `beast/` | The one with the eye, wherever it is: `rules` what it does, `acts` its poses, `rig` the bones, `body` and `fins` the sculpt, `parts` eye, lids and stalk, `hide` and `maps` its skin ([painting it](creature-textures.md)) |
 | `sculpt.ts` | Shapes with thumbs in them |
 
 **Loading.** He can play as soon as his first place stands. The others are built while he plays, in slices of a few milliseconds: a place's `build()` awaits `rest()` between two pieces of work. Shaders are made in the background too. If he is at a door too early, the picture holds until there is something behind it.
 
 **On twos.** Whoever acts changes pose when `frame.beat` changes, 12 a second. The camera, and whatever he stands on, move smoothly.
+
+**Pictures by script.** Whoever stops the page's own loop to step the game by hand must also call `stage.renderer._nodes.nodeFrame.update()` before each `draw()`, or anything with bones stays where it was first drawn (the creature loses its body).
 
 ## Adding things
 

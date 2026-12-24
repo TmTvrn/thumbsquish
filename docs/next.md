@@ -34,8 +34,9 @@ How its creatures behaved, never what they looked like. Each would get a new bod
 
 Eight places now, from the title to the cup; what each asks is in [places.md](places.md). Still open:
 
-- **The one with the eye, painted**: the brief is out ([START-HERE](../art/thumbsquish/START-HERE.md#now-the-one-with-the-eye)). Its eye, lids, stalk and hide are built (`src/journey/beast/parts.ts`) and act; the body is a stand-in until the owner has picked a sheet. What lies outside the crack comes with it, and that is the land of the chase.
-- **Paintings for the chase and the sleeper's top.** The new second halves of the rope, the feet and the sleeper are not in their paintings either.
+- **The one with the eye** is built after its sheet (`art/thumbsquish/creature/E1.png`): body, fins, hide, every face of the eye, and the scene at the crack. Its hide is made by code until painted maps come: [creature-textures.md](creature-textures.md) says which files, over which templates.
+- **The land of the chase**: which of `E2a`, `E2b`, `E2c`? Until the owner says, only the rock at its end is built.
+- **A painting for the sleeper's top.** The new second halves of the rope, the feet and the sleeper are not in their paintings either.
 - **`L9b` needs its feet painted again**: they look like an elephant's, and nothing here comes from Earth.
 - **Somebody who has never seen it should play it**, without being told anything. Above all: do they see that a dish lifts a stone, that calling drops it, that the cave's eye loses interest, and that the shore's half moon lifts the lid?
 - **Is it fair?** Is the last run of the chase breathless or only tiring, and does anyone stay to watch the eye? Is a bite worth two pinches, and does he get them back often enough? Should the eye give up after many bumps?

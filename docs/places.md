@@ -1,6 +1,6 @@
 # The places: canyon → rope lift → the feet → the chase → inside the rock → the sleeper → its top → shore
 
-One level in eight places. Three are built after paintings the owner chose; five are playable in grey blocks: three have a painting that waits for the owner's word, the chase and the sleeper's top have none yet. The one with the eye is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber.
+One level in eight places. Three are built after paintings the owner chose; five are playable in grey blocks: three have a painting that waits for the owner's word, the land of the chase waits for one of three (`creature/E2a.png` to `E2c.png`), and the sleeper's top has none yet. The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber.
 
 It begins beside his name in clay: something big squishes him, he pops back into shape, and off he goes (`level/opening.ts`, `title.ts`). Only at the very start of a new game.
 
@@ -11,7 +11,7 @@ It begins beside his name in clay: something big squishes him, he pops back into
 | Canyon | `L1.png` | `canyon/` |
 | Rope lift | `L8.png`, waiting | `rope/` |
 | Under the feet | `L9b.png`, waiting | `feet/` |
-| The chase | none yet | `chase/` |
+| The chase | `../creature/E2a.png` to `E2c.png`, waiting; the rock at its end is built like `E2a` | `chase/` |
 | Inside the rock | `L5.png` | `cave/` |
 | Up the sleeper | `L10.png`, waiting | `climb/` |
 | On top of the sleeper | none yet | `crown/` |
@@ -26,7 +26,7 @@ What lives there (creatures, plants, moss) is in `src/journey/life/`. The layout
 | Canyon | The amber cap: hold jump to get up. The stone before the hollow hangs on the same rope as the dish: clay in the dish, or he himself, lifts it for good | here, in safety |
 | Rope lift | Throw clay up ahead, be lighter, ride up, call it back: it lifts ten, and he is thirteen. Then the same rope the other way round: seven pinches left in a little dish lift a bridge, and the small rest of him crosses and jumps high. Then two dishes on one rope: throw into the other until it outweighs him | canyon: throw, weight, call |
 | Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print, and there they stick: go back, wait for that foot to stamp once more and shake them loose, and fetch them before it falls again. Then three out of step, and one that helps: it stamps on one end of an amber bladder, and the other end throws him up onto a shelf | new |
-| The chase | The one that gets tired wakes and hunts him. It is faster than he is but has to stop and pant: from rock to rock, wait for it to pant, or throw it a pinch, which it stops to eat. Calling brings that pinch back out of it. A bite costs two pinches, and it coughs them up when it pants. Off the last rock it has had enough: now it comes after him without tiring, always a little behind, straight through the stumps he has to jump, and the picture runs along with both. He who stops is bitten. At the end a crack where it does not fit. Its eye does | feet: watch, then go; throw, call |
+| The chase | The one that gets tired wakes and hunts him. It is faster than he is but has to stop and pant: from rock to rock, wait for it to pant, or throw it a pinch, which it stops to eat. Calling brings that pinch back out of it. A bite costs two pinches, and it coughs them up when it pants. Off the last rock it has had enough: now it comes after him without tiring, always a little behind, straight through the stumps he has to jump, and the picture runs along with both. He who stops is bitten. At the end a crack where it does not fit. It tries all the same: slams into the rock, heaves twice, is stuck, looks at him, and lunges once more; that breaks the wall behind him, and only then he can go on (about four seconds, shorter the second time; he can always move). Its eye does fit | feet: watch, then go; throw, call |
 | Inside the rock | Keep still while the big one looks in: its lid droops, and it loses interest. Seen moving, he is bumped back towards the crack; nothing is taken. Once it has lost him he may go, and it finds out: the eye comes in after him on its stalk and searches, strains, snaps, rages, begs, despairs and sulks, over and over while he is about. That is there to be watched; only he who stands right before its lids is shoved on | feet: watch, then go |
 | Up the sleeper | Three big bounces. Then the sleeper breathes: a terrace on its chest is a lift, a pore blows him up when he is light, and the cap on its brow reaches only at the top of a breath | canyon: the cap; rope: be lighter |
 | On top of the sleeper | The one that gets tired once more. A stone hangs on the same rope as a dish: load the dish, lure the thing under the stone (stand on the hump, or throw a pinch there), and call. Three times: one pinch, three, five, and the last time the dish hangs high | chase, and every rope before it |

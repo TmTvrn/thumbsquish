@@ -2,12 +2,12 @@
 
 You make the images, Claude writes direction and builds the 3D, the owner decides. This page is all you need. It replaces everything older, the shoeboxes included. Rewrite any prompt you can beat, and disagree out loud.
 
-**Current job: [the one with the eye](#now-the-one-with-the-eye), whole.** Claim it and deliver it in [issue 3](https://github.com/TmTvrn/thumbsquish/issues/3), which has everything on one page. The paintings from the last round are all in; see [Where we are](#where-we-are).
+**No job is open just now.** The last one, [the one with the eye](#done-the-one-with-the-eye), is delivered: the owner picked `creature/E1.png`, and it is built. Which of the three lands (`E2a`, `E2b`, `E2c`) the chase gets is still open. New jobs come as issues of their own; see also [Where we are](#where-we-are).
 
 ## The game in six lines
 
 - **Thumbsquish** is a tiny, worried lump of lime clay with three eyestalks. He runs, jumps, squashes flat, and tears pieces off himself to throw, plug, weigh down and climb on.
-- **Everybody wants to squish him.** Not eat him: he's kind of gross. (Except one. See [below](#now-the-one-with-the-eye).) The world is full of big things.
+- **Everybody wants to squish him.** Not eat him: he's kind of gross. (Except one. See [below](#done-the-one-with-the-eye).) The world is full of big things.
 - It's a side-view platform game: he moves left and right through deep, solid 3D places, and slips inside things to hide.
 - Each area has its own materials, its own colours and its own puzzles.
 - It's nobody's home and nobody's workshop. Nothing here is from Earth.
@@ -51,7 +51,7 @@ Pictures of ours the owner loves, for materials and colour only, all in [`batch-
 
 **Delivered on 23 December and waiting for the owner:** `L8`, `L9b` and `L10`, the pose sheet `whole.png`, `sky-canyon-loop` and `shorestone-wet`. 
 
-## Now: the one with the eye
+## Done: the one with the eye
 
 You painted its eye in `L5`: pale and bone-coloured, with one big black pupil, under a lid as heavy as a boulder, pressed to the crack. The owner wants **the whole creature**. It chases him across the plain, he slips into the crack, and then only its eye can follow him, on a long stalk, straining, raging, begging and despairing, because it really, really wants him. It is animated like a hand puppet: everything it feels has to be readable from **one eyeball, two heavy lids and a stalk**.
 
