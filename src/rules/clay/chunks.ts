@@ -18,7 +18,7 @@ import {
 } from '../mind';
 import { measuresOf } from '../hero/body';
 import { blockAt, clearOf, fits, groundAt, headroom, isGone, slipAt } from '../level/space';
-import { fly, swingChunk, wallClay, type Say } from './flight';
+import { fly, landsWithin, swingChunk, wallClay, type Say } from './flight';
 
 const pinchesIn = (l: Chunk) => l.n ?? 1;
 
@@ -288,7 +288,8 @@ function topUnder(w: World, l: Chunk, on: string, mind: ChunkMind, dt: number): 
     R = walkR(s, l.y);
   if (on.startsWith('chunk')) {
     const other = chunkNamed(w, on),
-      isThere = other?.state === 'stuck' && Math.abs(delta(s, l.u, other.u)) * R <= 0.5;
+      isThere =
+        other?.state === 'stuck' && Math.abs(delta(s, l.u, other.u)) * R <= Math.max(0.5, landsWithin(w) + 0.02);
     return { y: isThere ? other.y + chunkTop(other.n) : null, clay: 'firm' };
   }
   const found = itemOf(w, on),
