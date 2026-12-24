@@ -1,25 +1,64 @@
-/** The chase, in grey blocks. What may be stood on is in level.ts. */
+/** The chase, in grey blocks but for the rock at its end (rock.ts, nook.ts). What may be stood on is in level.ts. */
 // @ts-nocheck
-import { CylinderGeometry, Group, SphereGeometry } from 'three/webgpu';
+import { Color, Group, SphereGeometry } from 'three/webgpu';
 import type { Frame } from '../../../core/frame';
 import type { World } from '../../../core/world';
-import { clamp } from '../../../core/math';
+import { clamp, damp, mix } from '../../../core/math';
 import { mindOf } from '../../../rules/mind';
 import { beastView } from '../../beast/draw';
 import { BOUNCE, DARK, FAR, MID, WALK, giant, kit } from '../grey-blocks';
 import { greyLight, ground, joinStill, ledgeLine } from '../grey-place';
+import { boulder, strand } from '../../sculpt';
+import { stand } from '../../materials/contact';
 import type { Place } from '../place';
 import * as level from './level';
+import { nook } from './nook';
+
+/** The grey blocks, but the round ones made of fewer pieces: most of them are far away, or as small as a thumb. */
+function coarse(root) {
+  const K = kit(root),
+    round = (g, x, y, z, s, seed = 1, rough = 0.16, o = {}) =>
+      K.add(
+        boulder(1, { seed, rough: rough * 0.9, scale: 1.3, detail: o.detail ?? 22 }).deleteAttribute('band'),
+        g,
+        x,
+        y,
+        z,
+        { s, ...o },
+      );
+  return {
+    ...K,
+    boulder: round,
+    plant(x, y, z, h, g = MID, seed = 1) {
+      const n = 3 + (seed % 3);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n - 0.4) * 1.5 + 0.2 * Math.sin(seed * 7 + i),
+          k = h * (0.65 + 0.35 * Math.abs(Math.sin(seed * 3 + i * 2))),
+          tip = [x + Math.sin(a) * k * 0.7, y + k, z + 0.2 * Math.cos(i * 3)];
+        K.add(
+          strand([[x, y - 0.1, z], [x + Math.sin(a) * k * 0.2, y + k * 0.6, z], tip], 0.045 + 0.02 * h, { sides: 7 }),
+          g,
+        );
+        round(g, ...tip, [0.16 * h ** 0.5, 0.22 * h ** 0.5, 0.16 * h ** 0.5], seed + i, 0.1, { detail: 14 });
+      }
+    },
+  };
+}
+/** While he is in the hole the grey day outside goes down, and what light there is gets warmer. [as it is, in there] */
+const DAY = new Color('#c6c6c6'),
+  DUSK = new Color('#7d7470'),
+  WHITE = new Color('#ffffff'),
+  WARM = new Color('#ffd2a2');
 
 export const chase: Place = {
   ...level.level,
   look: greyLight('#c6c6c6'),
   painting: { file: '', pos: [8, 3.4, 27], to: [8, 3, 0], fov: 28, act: 'run', at: [2, 1.5] },
-  camera: { back: 21, up: 2.7, high: 0.3, fov: 27, stop: [-9.4, 110, 2.7, 7] },
-  async build({ root, rest }) {
-    const K = kit(root);
+  camera: { back: 21, up: 2.7, high: 0.3, fov: 27, stop: [-9.4, 111, 2.7, 7] },
+  async build({ root, rest, stage }) {
+    const K = coarse(root);
     const { ROCKS, STUMPS, CAP, CRACK } = level;
-    ground(K, [[-16, 0], ...ledgeLine(level, 'plain').slice(1), [122, 0]], -7, 1.6, -5);
+    ground(K, [[-16, 0], ...ledgeLine(level, 'plain').slice(1, -1), [CRACK.u - 0.6, 0]], -14, 1.6, -5);
     // the rocks: pale tops to stand on, soft sides
     for (const r of ROCKS.filter((q) => !STUMPS.includes(q))) {
       const h = r.top;
@@ -41,33 +80,6 @@ export const chase: Place = {
       for (let x = r.u0 + 0.7, i = 0; x < r.u1 - 0.4; x += 1.5, i++)
         K.boulder(MID, x, h * 0.4, 0.93, [0.34, 0.22, 0.08], i + h, 0.2, { cast: false });
     }
-    await rest();
-    // the wall at the end, and the crack in it: he is seen running in, and nothing bigger gets through
-    const c = CRACK.u,
-      t = CRACK.top;
-    K.slab(
-      MID,
-      [
-        [c - 0.1, t + 0.05],
-        [c - 0.5, t + 1.4],
-        [c + 0.2, t + 4.2],
-        [c + 1.6, t + 8],
-        [c + 20, t + 9],
-        [c + 20, t + 0.02],
-        [c + 4, t],
-      ],
-      0.95,
-      -3.4,
-      [],
-      { bevel: 0.2 },
-    );
-    K.boulder(0.05, c + 9, 1.3, -2.7, [9.6, 2.4, 0.4], 4, 0.05, { cast: false });
-    // scratches round the crack: something has tried here before
-    for (let i = 0; i < 4; i++)
-      K.add(new CylinderGeometry(0.05, 0.09, 1.5, 6), DARK, c + 0.5 + i * 0.32, t + 1.3, 1.06, {
-        r: [0, 0, -0.45],
-        cast: false,
-      });
     await rest();
     // the hole he comes out of, behind him
     K.slab(
@@ -96,7 +108,7 @@ export const chase: Place = {
     );
     K.boulder(0.04, -7.3, 1.1, -3.1, [1.4, 1.5, 0.2], 2, 0.05);
     // far behind: a gully, and the big ones going by
-    for (let i = 0; i < 19; i++) {
+    for (let i = 0; i < 17; i++) {
       const x = -14 + i * 7.3;
       K.boulder(DARK, x, -0.5, -9 - (i % 3) * 2, [3.4, 2.2 + 1.3 * Math.abs(Math.sin(i * 2.3)), 2], i, 0.14, {
         cast: false,
@@ -113,7 +125,7 @@ export const chase: Place = {
       [57, -2.8, 0.9, 6],
       [72, -2.6, 1.2, 7],
       [86, -2.4, 0.9, 8],
-      [98, -2.7, 1.4, 9],
+      [94.6, -3.6, 1.4, 9],
     ])
       K.plant(x, 0, z, h, MID, s);
     K.slab(
@@ -135,6 +147,8 @@ export const chase: Place = {
       -43,
     );
     await joinStill(root, rest);
+    const end = await nook(root, rest);
+    await rest();
     // the amber cap
     const cap = new Group(),
       G = kit(cap);
@@ -176,9 +190,27 @@ export const chase: Place = {
     for (const q of stumps) await joinStill(q.whole, rest);
     const beast = beastView(root);
     let sq = 0,
-      v = 0;
+      v = 0,
+      inside = 0;
+    const back = new Color(),
+      key = new Color();
     return {
+      relight(w, L) {
+        const k = inside;
+        // on an upright phone the camera stands further back: the haze begins behind him all the same
+        L.fog.near = Math.max(26, stage.camera.position.z + 4);
+        L.fog.far = L.fog.near + 84;
+        L.back = L.fog.color = back.lerpColors(DAY, DUSK, k);
+        L.key.color = key.lerpColors(WHITE, WARM, k);
+        L.key.power = mix(3.1, 2.5, k);
+        L.sky.power = mix(1.1, 0.72, k);
+        L.sky.hero = mix(1, 0.85, k);
+        L.vignette = mix(0.15, 0.6, k);
+      },
       update(w: World, f: Frame) {
+        inside = damp(inside, w.flags.chase_in ? 1 : 0, 4, f.dt);
+        stand(level.shell, w);
+        end.update(w, f);
         for (const q of stumps) {
           const broke = !!w.flags[`chase_broke_${q.r.id}`];
           q.since = broke ? q.since + f.dt : -f.dt;

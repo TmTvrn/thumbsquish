@@ -103,6 +103,36 @@ function beast(b: Band, e: Ev, o: Say, t: number) {
     b.play('oof', { ...big, gain: 0.8 * g, rate: 0.42, at: t + 0.25 });
     b.dip(0.3, 1);
   } else if (e.id === 'peel') b.play('peel', { ...big, gain: 0.9 * g, rate: 0.6 });
+  // jammed in the crack after him
+  else if (e.id === 'slam') {
+    // all of it against the rock, and what that brings down
+    b.play('slam', { ...big, gain: 1.2 * g, rate: 0.5 });
+    b.play('knock', { ...big, gain: 1.1 * g, rate: 0.38 }); // for a phone's small speaker
+    b.play('oof', { ...big, gain: 0.9 * g, rate: 0.4, at: t + 0.08 });
+    b.play('crumble', { ...big, gain: 0.8 * g, rate: 0.6, at: t + 0.12 });
+    b.dip(0.25, 3.4);
+  } else if (e.id === 'heave' || e.id === 'again') {
+    // the stalk is stuffed in, wet; then the rock creaks, and it groans with it. The second time all of that is higher
+    const k = e.id === 'again' ? 1.14 : 1;
+    b.play('squash', { ...big, gain: 1 * g, rate: 0.46 * k, at: t + 0.12 });
+    b.play('zip', { ...big, gain: 0.55 * g, rate: 0.42 * k, at: t + 0.14 });
+    b.play('creak', { ...big, gain: 1.3 * g, rate: 0.42 * k, k: k > 1 ? 1 : 0, at: t + 0.26 });
+    b.play('hmm', { ...big, gain: 0.9 * g, rate: 0.42 * k, k: 0, at: t + 0.3 });
+  } else if (e.id === 'stuck') {
+    // hm? Two tugs
+    b.play('hmm', { ...big, gain: 1.2 * g, rate: 0.56, k: 1 });
+    b.play('stick', { ...big, gain: 0.8 * g, rate: 0.5, k: 0, at: t + 0.17 });
+    b.play('stick', { ...big, gain: 0.7 * g, rate: 0.58, k: 1, at: t + 0.42 });
+  } else if (e.id === 'lunge') {
+    b.play('creak', { ...big, gain: 0.8 * g, rate: 0.7, k: 2 });
+    b.play('fling', { ...big, gain: 0.9 * g, rate: 0.55, at: t + 0.14 });
+    b.play('oh', { ...big, gain: 1.2 * g, rate: 0.42, at: t + 0.14 });
+    b.play('land', { ...big, gain: 1.1 * g, rate: 0.95, k: 0, at: t + 0.34 }); // its lids shut on nothing
+  } else if (e.id === 'gives') {
+    b.play('crack', { ...big, gain: 1 * g, rate: 0.7 });
+    b.play('crumble', { ...big, gain: 1.1 * g, rate: 0.85, k: 0, at: t + 0.05 });
+    b.play('rumble', { ...big, gain: 0.6 * g, rate: 0.8, at: t + 0.08 });
+  }
 }
 export function createSound() {
   const kiln = new Kiln();
