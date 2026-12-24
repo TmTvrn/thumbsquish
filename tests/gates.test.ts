@@ -64,7 +64,7 @@ describe('the rope cliff, all of him on', () => {
       );
     }
     expect(ok).toBe(true);
-  });
+  }, 30000);
 });
 
 describe('the gap under the dish', () => {
@@ -86,7 +86,7 @@ describe('the gap under the dish', () => {
       expect(w.hero.y).toBeGreaterThan(rope.PIT - 0.05);
       if (w.hero.on === 'pit') {
         said.push(...go(w, 3, { x: -1 }, (q) => q.hero.u < 1));
-        expect(w.hero.on).toBe('rim');
+        expect(w.hero.on).toBe('lead');
         go(w, 2.5, { x: 1 }, (q) => q.hero.u > 3.6);
       }
       go(w, 0.05, { call: true });

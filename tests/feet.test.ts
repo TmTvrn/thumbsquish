@@ -6,6 +6,7 @@ import { journey } from '../src/journey/level';
 import * as feet from '../src/journey/places/feet/level';
 import { resume } from '../src/journey/save';
 import { JOURNEY_PINCHES } from '../src/rules/tuning';
+import { solve } from './players/feet';
 
 const start = (at = feet.from, size = JOURNEY_PINCHES) => {
   const w = createWorld(journey([{ ...feet.level, start: at }]));
@@ -28,7 +29,7 @@ const stampedAt = (i: number) => {
   const F = feet.FEET[i],
     w = start({ u: -5, y: 0.02 });
   go(w, 9, {}, (q) => q.t > 0.5 && feet.step(q, i) >= 1 && feet.step(q, i) < 1.1);
-  Object.assign(w.hero, { u: F.u, y: 0.02 });
+  Object.assign(w.hero, { u: F.u, y: (F.y ?? 0) + 0.02 });
   go(w, 2, {}, (q) => taken(q).length > 0);
   go(w, 6, {}, (q) => q.hero.mode !== 'held' && !!q.hero.on);
   return w;
@@ -171,4 +172,46 @@ describe('under the feet', () => {
     const said = go(w, 9);
     expect(said.filter((e) => e.type === 'thump' || e.type === 'creak')).toEqual([]);
   });
+});
+
+describe('the bladder', () => {
+  const on = (size: number) => {
+    const w = start({ u: feet.BULB.u, y: 0.36 }, size);
+    let high = 0;
+    go(w, 9, {}, (q) => {
+      high = Math.max(high, q.hero.y);
+      return q.hero.on === 'shelf';
+    });
+    return { w, high };
+  };
+  it('throws whoever is on its fat end up onto the shelf, the lighter the higher', () => {
+    const highs = [13, 8, 5, 1].map((size) => {
+      const { w, high } = on(size);
+      expect(`${size} ${w.hero.on}`).toBe(`${size} shelf`);
+      return high;
+    });
+    for (let k = 1; k < highs.length; k++) expect(highs[k]).toBeGreaterThan(highs[k - 1]);
+  });
+  it('is the only way up: holding right stays below', () => {
+    for (let n = 0; n < 12; n++) {
+      const w = start({ u: feet.SHELF - 0.7, y: 0.02 });
+      go(w, n * 0.35);
+      go(w, 12, { x: 1 });
+      expect(w.hero.y).toBeLessThan(1);
+    }
+  });
+  it('can be got all the way through, from any moment of the march, whole and small', () => {
+    for (const size of [13, 8, 5, 1])
+      for (let n = 0; n < 6; n++) {
+        const w = createWorld(journey([{ ...feet.level, start: feet.from }]));
+        w.hero.size = size;
+        go(w, (n * feet.MARCH) / 6);
+        let splats = 0;
+        solve(w, (q) => {
+          splats += q.hero.mode === 'held' ? 1 : 0;
+          return q.hero.u >= feet.out.u - 0.5;
+        });
+        expect(`${size} ${n} ${w.hero.u > feet.out.u - 1} ${splats}`).toBe(`${size} ${n} true 0`);
+      }
+  }, 60000);
 });
