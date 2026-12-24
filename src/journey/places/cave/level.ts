@@ -1,10 +1,11 @@
 /**
  * Inside the rock as the rules see it. What you see sits exactly on it: rock.ts takes its floors from here, and the roof here is the drawn one (draw.ts).
- * And the one thing it asks: something big looks in through the crack. It sees what moves. Hold still until it loses interest, or be bumped back.
+ * And the one thing it asks: the one that chased him looks in through the crack, and it sees what moves. Hold still until it has lost him, or be bumped back.
+ * Then he may go, and it finds out: its eye comes in after him on its stalk, as far as that will stretch, and it wants him so much. That is all show (eye.ts plays it), unless he stays right before its nose.
  */
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
-import { clamp } from '../../../core/math';
+import { clamp, damp } from '../../../core/math';
 import { setMode } from '../../../rules/mind';
 import { T } from '../../../rules/tuning';
 import { biggestChunk } from '../../level/cup';
@@ -131,12 +132,41 @@ export const WATCH = {
 };
 /** Where its eye is, in the crack. */
 const EYE_AT = -7.2;
+/** What goes on in it once it has lost him: one after the other, and from SPOT again as long as he is about. */
+export const SEEK = 0,
+  SPOT = 1,
+  REACH = 2,
+  STRAIN = 3,
+  SNAP = 4,
+  RAGE = 5,
+  PLEAD = 6,
+  DESPAIR = 7,
+  SULK = 8;
+/** How long each lasts, and what it is heard as. */
+const MOODS: [secs: number, says: string][] = [
+  [2.4, 'seek'],
+  [0.6, 'spot'],
+  [0.4, 'reach'],
+  [2.2, 'strain'],
+  [1.05, 'snap'],
+  [1.9, 'rage'],
+  [2.6, 'plead'],
+  [3.4, 'despair'],
+  [3.2, 'sulk'],
+];
+/** The middle of its eye: at home in the crack; as far as the stalk will stretch; and never nearer to him than this. */
+export const REACHES = { home: -7.5, far: -3.9, nose: 1.95 };
+/** Lids like jaws: this near to them, he is knocked on his way. */ const BITE = 1.7;
+/** Where the middle of its eye is now. */
+export const eyeX = (w: World) => w.flags.eyeX ?? REACHES.home;
 /** Is it on its way or looking: the time to keep still. */
 export const isWatched = (w: World) => w.flags.eye === COMING || w.flags.eye === LOOKING;
 const become = (w: World, what: number) => {
   w.flags.eye = what;
   w.flags.eyeAt = w.t;
   w.flags.eyeSeen = w.flags.eyeCalm = 0;
+  w.flags.mood = SEEK;
+  w.flags.moodT = 0;
   if (what === LOOKING || what === BORED)
     w.events.push({ type: 'eye', id: what === LOOKING ? 'look' : 'bored', shell: 'cave', u: EYE_AT, y: 1 });
 };
@@ -170,7 +200,20 @@ export function rules(w: World, dt: number) {
     f.knock = 0;
     h.vx = 0; // thrown that far and no further
   }
+  if (isHere) crave(w, now, dt);
+  else {
+    f.eyeX = REACHES.home;
+    f.mood = SEEK;
+    f.moodT = 0;
+  }
   const on = now === COMING || now === LOOKING;
+  if (now === BORED && isHere && h.u < WATCH.sill) {
+    // it cannot have him: nearer, so that every bit of it is seen
+    w.shot = { shell: 'cave', u: (eyeX(w) + h.u) / 2, y: 1.05, view: 11, rate: 2.2, keep: eyeX(w) - 0.6 };
+    h.look = { shell: 'cave', u: eyeX(w), y: 1 };
+    f.eyeOn = 1;
+    return;
+  }
   if (on) {
     // it looks on: the picture keeps the crack in it as long as it can, and he turns to it
     w.shot = { shell: 'cave', u: Math.max(-2.3, h.u - 2.4), y: 1.3, view: 14.5, rate: 3, keep: EYE_AT };
@@ -180,6 +223,40 @@ export function rules(w: World, dt: number) {
     h.look = null;
   }
   f.eyeOn = on ? 1 : 0;
+}
+/** Its longing, and how far in that brings its eye. */
+function crave(w: World, now: number, dt: number) {
+  const h = w.hero,
+    f = w.flags,
+    { home, far, nose } = REACHES,
+    /** as far as it gets after him */ most = clamp(h.u - nose, home, far);
+  let to = home;
+  if (now === LOOKING) to = clamp(h.u - 2.6, home, -6.2);
+  else if (now === BORED) {
+    f.moodT = (f.moodT ?? 0) + dt;
+    const mood = f.mood ?? SEEK,
+      finds = mood === SEEK && f.moodT > 0.35 && Math.hypot(h.vx, h.vy) > 0.7;
+    if (f.moodT >= MOODS[mood][0] || finds) {
+      f.mood = mood === SULK ? SPOT : mood + 1;
+      f.moodT = 0;
+      w.events.push({ type: 'eye', id: MOODS[f.mood][1], shell: 'cave', u: eyeX(w), y: 1 });
+    }
+    to = [-6.3, -6.6, most, most, most, -5.3, -4.7, -4.9, -6.1][f.mood ?? SEEK];
+    to = Math.min(to, Math.max(home, h.u - nose));
+    if (f.mood === SNAP && h.on && h.mode !== 'hurt' && h.u > eyeX(w) && h.u - eyeX(w) < BITE + 0.45) {
+      // he stood and watched it from right before its lids: they shut on him, and he shoots out like a pip
+      h.aim = null;
+      h.wind = 0;
+      h.act = null;
+      h.vx = 9;
+      h.vy = 3.5;
+      h.on = null;
+      setMode(h, 'hurt');
+      w.events.push({ type: 'hurt', id: 'bump', shell: 'cave', u: h.u, y: h.y, power: 0.6 });
+    }
+  }
+  const rate = now !== BORED ? 5 : f.mood === REACH ? 13 : f.mood === SPOT || f.mood === RAGE ? 9 : 4;
+  f.eyeX = damp(eyeX(w), to, rate, dt);
 }
 /** The big one bumps the rock, and he is shaken back along the floor. */
 function bump(w: World) {

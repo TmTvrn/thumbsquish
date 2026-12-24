@@ -46,6 +46,32 @@ function gear(b: Band, e: Ev, o: Say, t: number) {
     b.play('zip', { ...o, gain: 0.5 * g, rate: 0.9, at: t + 0.04 });
   } else if (e.id === 'nod') b.play('creak', { ...o, gain: 0.55 * g, rate: 1.05, k: 2 });
 }
+/** Its eye, on its stalk, after him in the cave. It has no mouth in there: it is all throat, wet clay and rubbing. */
+function longing(b: Band, e: Ev, o: Say, t: number) {
+  const g = o.gain ?? 1,
+    it: Say = { pan: o.pan, tag: 'eye' };
+  if (e.id === 'seek') b.play('hmm', { ...it, gain: 0.7 * g, rate: 0.5 });
+  else if (e.id === 'spot') b.play('oh', { ...it, gain: 1 * g, rate: 0.6 });
+  else if (e.id === 'reach') {
+    b.play('zip', { ...it, gain: 0.8 * g, rate: 0.5 });
+    b.play('squash', { ...it, gain: 0.9 * g, rate: 0.5, at: t + 0.12 });
+  } else if (e.id === 'strain')
+    [0, 0.67, 1.33].forEach((at, k) => {
+      b.play('creak', { ...it, gain: (1 - 0.2 * k) * g, rate: 0.6 + 0.12 * k, k, at: t + at });
+      b.play('hmm', { ...it, gain: (0.9 - 0.2 * k) * g, rate: 0.55 + 0.1 * k, k: 0, at: t + at + 0.05 });
+    });
+  else if (e.id === 'snap')
+    [0.17, 0.5, 0.83].forEach((at) => b.play('land', { ...it, gain: 0.7 * g, rate: 1.1, k: 0, at: t + at }));
+  else if (e.id === 'rage') b.play('oof', { ...it, gain: 1.1 * g, rate: 0.4 });
+  else if (e.id === 'plead') {
+    b.play('oh', { ...it, gain: 0.7 * g, rate: 0.95, k: 0 });
+    b.play('oh', { ...it, gain: 0.6 * g, rate: 0.85, k: 1, at: t + 1.3 });
+  } else if (e.id === 'despair') {
+    b.play('oh', { ...it, gain: 0.8 * g, rate: 0.55, k: 0 });
+    b.play('splat', { ...it, gain: 0.5 * g, rate: 0.6, at: t + 0.6 });
+    b.play('oof', { ...it, gain: 0.5 * g, rate: 0.5, at: t + 1.2 });
+  } else if (e.id === 'sulk') b.play('hmm', { ...it, gain: 0.6 * g, rate: 0.75 });
+}
 /** The one that gets tired. Big, wet and out of breath. */
 function beast(b: Band, e: Ev, o: Say, t: number) {
   const g = o.gain ?? 1,
@@ -228,7 +254,8 @@ export function createSound() {
           if (e.id === 'look') {
             b.play('hmm', { ...o, gain: 1, rate: 0.42 });
             b.dip(0.55, 1.4);
-          } else {
+          } else if (e.id !== 'bored') longing(b, e, o, t);
+          else {
             b.play('oh', { ...o, gain: 0.7, rate: 0.4 });
             b.play('rub', { ...o, gain: 0.3, rate: 0.5 });
           }
