@@ -1,0 +1,144 @@
+/** The chase: it warns, it cannot be outrun over the long stretch from a standing start, a pinch stops it, and none of his clay is ever lost. */
+import { describe, expect, it } from 'vitest';
+import { createWorld, step } from '../src/rules';
+import { comeBack } from '../src/rules/hero/trouble';
+import { mindOf } from '../src/rules/mind';
+import { noInput, type Input } from '../src/core/input';
+import type { Ev, World } from '../src/core/world';
+import { journey } from '../src/journey/level';
+import { EAT, IDLE, PANT, RUN, SEE, SLEEP, beastOf, inBelly, set } from '../src/journey/beast/rules';
+import * as chase from '../src/journey/places/chase/level';
+import { speedOf } from '../src/rules/tuning';
+import { go, callAll } from './players/hands';
+import { dash, solve, waitForPant } from './players/chase';
+
+const world = (u = -5, y = 0.1, size = 13) => {
+  const w = createWorld(journey([{ ...chase.level, start: { u, y } }]));
+  w.hero.size = size;
+  go(w, 0.4);
+  return w;
+};
+const clay = (w: World) => w.hero.size + w.chunks.reduce((n, l) => n + (l.n ?? 1), 0);
+/** Plays, and keeps what was said. */
+const play = (w: World, secs: number, i: Partial<Input> = {}, see?: () => void) => {
+  const said: Ev[] = [];
+  for (let k = 0; k < secs * 120; k++) {
+    step(w, { ...noInput(), ...i });
+    said.push(...w.events);
+    w.events = [];
+    see?.();
+  }
+  return said;
+};
+
+describe('the one that gets tired', () => {
+  it('is faster than he is at any size, and has to stop and pant', () => {
+    for (let n = 1; n <= 13; n++) expect(chase.LAIR.speed).toBeGreaterThan(speedOf(n));
+    expect(chase.LAIR.pant).toBeGreaterThanOrEqual(2.5);
+  });
+  it('sleeps until he is up on the long rock, and cannot reach him there', () => {
+    const w = world();
+    play(w, 8, { x: 1 });
+    expect(beastOf(w, 'chase').s).toBe(SLEEP);
+    const w2 = world(3, 1.6);
+    const states = new Set<number>();
+    play(w2, 14, {}, () => states.add(beastOf(w2, 'chase').s));
+    expect(states.has(SEE) && states.has(RUN) && states.has(PANT)).toBe(true);
+    expect(w2.hero.size).toBe(13);
+  });
+  it('rears up for most of a second before every run', () => {
+    const w = world(3, 1.6);
+    let seeing = 0,
+      least = 9,
+      last = 0,
+      first = true;
+    play(w, 14, {}, () => {
+      const b = beastOf(w, 'chase');
+      if (b.s === SEE) seeing += 1 / 120;
+      if (b.s === RUN && last === SEE) {
+        // (the first was half over when the watching began)
+        if (!first) least = Math.min(least, seeing);
+        first = false;
+      }
+      if (b.s !== SEE) seeing = 0;
+      last = b.s;
+    });
+    expect(least).toBeGreaterThan(0.75);
+    expect(least).toBeLessThan(9);
+  });
+  it('catches him who just runs across the long bare stretch', () => {
+    const w = world(31, 1.6);
+    set(w, 'chase', 25, 1, IDLE, 1);
+    dash(w, undefined, 8);
+    expect(w.hero.size).toBeLessThan(13);
+    expect(clay(w)).toBe(13);
+  });
+  it('lets him by who waits for it to pant', () => {
+    const w = world(31.5, 1.6);
+    set(w, 'chase', 25, 1, IDLE, 1);
+    dash(w, waitForPant, 30, () => expect(w.hero.size).toBe(13));
+    expect(w.hero.u).toBeGreaterThan(chase.CLIFF.u + 1);
+  });
+  it('stops to eat a pinch, and gives it up when he calls', () => {
+    const w = world(40, 0.1);
+    set(w, 'chase', 32, 1, RUN);
+    go(w, 0.05, { x: -1, throw: true });
+    const said = play(w, 1.2);
+    expect(beastOf(w, 'chase').s).toBe(EAT);
+    expect(said.filter((e) => e.type === 'hurt')).toEqual([]);
+    expect(inBelly(w, 'chase').length).toBe(1);
+    callAll(w);
+    expect(inBelly(w, 'chase').length).toBe(0);
+    expect(w.hero.size).toBe(13);
+  });
+  it('coughs up what it bit off where it next pants, and touching it gives it back', () => {
+    const w = world(40, 0.1);
+    set(w, 'chase', 36, 1, RUN);
+    play(w, 0.8);
+    expect(w.hero.size).toBe(11);
+    expect(clay(w)).toBe(13);
+    let at: number | null = null;
+    play(w, 3, {}, () => {
+      const l = w.chunks.find((q) => w.flags[`chase_b_out${q.id}`]);
+      if (l) at = l.u;
+    });
+    expect(at).not.toBeNull();
+    for (let k = 0; k < 40 && w.hero.size < 13; k++) play(w, 0.25, { x: Math.sign(at! - w.hero.u), jump: k % 4 < 2 });
+    expect(clay(w)).toBe(13);
+  });
+  it('never takes him below five', () => {
+    const w = world(40, 0.1, 5);
+    set(w, 'chase', 36, 1, RUN);
+    play(w, 1);
+    expect(w.hero.size).toBe(5);
+  });
+  it('keeps no clay when he goes back to a checkpoint', () => {
+    const w = world(40, 0.1);
+    set(w, 'chase', 36, 1, RUN);
+    play(w, 0.8);
+    comeBack(w, mindOf(w));
+    play(w, 0.1);
+    expect(w.chunks).toEqual([]);
+    expect(w.hero.size).toBe(13);
+  });
+  it('can be got through from any size', () => {
+    for (const size of [13, 8, 5, 1]) {
+      const w = world(-5, 0.1, size);
+      dash(w, waitForPant);
+      expect(w.hero.u, `size ${size}`).toBeGreaterThan(chase.out.u - 1);
+      expect(w.hero.size).toBeGreaterThanOrEqual(Math.min(size, 5));
+    }
+  });
+  it('is not got through unbitten without watching it', () => {
+    const w = world();
+    let low = 13;
+    dash(w, undefined, 40, () => (low = Math.min(low, w.hero.size)));
+    expect(low).toBeLessThan(13);
+  });
+  it('can be solved, with all of him', () => {
+    const w = world();
+    solve(w);
+    expect(w.hero.u).toBeGreaterThan(chase.out.u - 1);
+    expect(w.hero.size).toBe(13);
+  });
+});
