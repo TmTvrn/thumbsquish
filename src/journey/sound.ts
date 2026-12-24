@@ -84,7 +84,13 @@ function beast(b: Band, e: Ev, o: Say, t: number) {
     b.play('land', { ...big, gain: 0.75 * g, rate: 0.55 });
     b.play('knock', { ...big, gain: 0.5 * g, rate: 0.45 });
   } else if (e.id === 'skid') b.play('squash', { ...big, gain: 0.9 * g, rate: 0.42 });
-  else if (e.id === 'pant') b.play('oh', { ...big, gain: 0.5 * g, rate: 0.62 });
+  else if (e.id === 'mad') {
+    b.play('oof', { ...big, gain: 1.2 * g, rate: 0.36 });
+    b.play('rumble', { ...big, gain: 0.8 * g, rate: 0.7, at: t + 0.15 });
+  } else if (e.id === 'smash') {
+    b.play('slam', { ...big, gain: 0.8 * g, rate: 0.75 });
+    b.play('crumble', { ...big, gain: 0.9 * g, rate: 0.7, at: t + 0.04 });
+  } else if (e.id === 'pant') b.play('oh', { ...big, gain: 0.5 * g, rate: 0.62 });
   else if (e.id === 'bite') {
     b.play('gulp', { ...big, gain: 1 * g, rate: 0.5 });
     b.play('tear', { ...big, gain: 0.8 * g, rate: 0.8 });

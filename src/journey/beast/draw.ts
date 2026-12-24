@@ -1,13 +1,15 @@
-/** The one that gets tired, in grey blocks: a lopsided lump that is nearly all mouth and underbite, galloping on two thick fists, two odd small eyes high up.
+/** The one with the eye, which gets tired: a lopsided lump that is nearly all mouth and underbite, galloping on two thick fists, and out of its back one long stalk with one enormous eye.
+ * Eye, lids, stalk and hide are the ones that look into the cave (parts.ts). The body is a stand-in until it is painted (art/thumbsquish/START-HERE.md).
  * It faces right as built and turns to the left. It changes pose on twos, and its body says what it is at from far off.
  * Also the clay it coughs up, which nobody else draws. Reads only what rules.ts keeps. */
 // @ts-nocheck
-import { BoxGeometry, Group, Mesh, SphereGeometry } from 'three/webgpu';
+import { BoxGeometry, Group, Mesh, SphereGeometry, Vector3 } from 'three/webgpu';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Frame } from '../../core/frame';
 import { clamp } from '../../core/math';
 import type { World } from '../../core/world';
 import { LIME, kit } from '../places/grey-blocks';
+import { cap, eyeball, flesh, stalk } from './parts';
 import {
   EAT,
   FLAT,
@@ -30,14 +32,18 @@ import {
   type Lair,
 } from './rules';
 
-/** Its own greys: darker than the ground, so that it stands out, pale teeth, and a black mouth. */
+/** Its colours: the hide of the cave's eye (HIDE is only the name of it here: `skin` takes its place), bone and black. */
 const HIDE = '#4a4642',
-  BELLY = '#6a645e',
-  TOOTH = '#e8e2d6',
-  MAW = '#141010',
-  TONGUE = '#cdb0aa';
+  BELLY = '#7d4a50',
+  TOOTH = '#dccbb2',
+  MAW = '#140a0a',
+  TONGUE = '#b8706c',
+  BONE = '#c4a98c';
+/** The eye: how big. */
+const EYE = 0.68;
 /** How far behind him it is, so that it never hides him. */
-const BEHIND = -1.35;
+const BEHIND = -1.35,
+  DEG = Math.PI / 180;
 
 /** A thumbed lump, round at [1, 1, 1]. */
 function lump(seed: number, rough = 0.12, detail = 26) {
@@ -112,37 +118,29 @@ export function beastView(root: Group) {
   tip.position.set(0.8, 0, 0.1);
   Ti.add(lump(6, 0.05), TONGUE, 0.4, 0, 0, { s: [0.55, 0.14, 0.4] });
   tongue.position.set(0.9, -0.08, 0.2);
-  // two odd small eyes, high up
-  const eyes = [
-    [0.55, 3.15, 0.45, 0.27],
-    [-0.05, 3.55, -0.15, 0.18],
-  ].map(([x, y, z, r], i) => {
-    const g = new Group(),
-      E = kit(g);
-    body.add(g);
-    g.position.set(x, y, z);
-    E.tube(
-      HIDE,
-      [
-        [-0.25, -0.75, 0],
-        [-0.1, -0.35, 0],
-        [0, -0.05, 0],
-      ],
-      r * 0.55,
-      { n: 8 },
-    );
-    E.add(lump(12 + i, 0.02), 0.85, 0, 0, 0, { s: r });
-    const pupil = E.add(lump(1, 0), 0.02, r * 0.75, 0, r * 0.45, { s: r * 0.42 }),
-      lid = E.add(lump(14, 0.02), HIDE, 0, 0, 0, { s: r * 1.12 });
-    return { g, pupil, lid, r, y };
-  });
+  // the eye on its stalk. It is built facing us and mirrored when it turns, so that its lids stay on our side
+  const skin = flesh('#78404c', 1.7),
+    { material, pupil } = eyeball(),
+    head = new Group(),
+    ball = new Mesh(new SphereGeometry(1, 48, 32), material),
+    lid = new Mesh(cap(3), skin),
+    low = new Mesh(cap(8, 0.13), skin),
+    held = new Group(),
+    neck = stalk(flesh('#78404c', 1.7, true)),
+    E = { x: 1.2, y: 4, lid: 0.2, low: 0, pupil: 1, brow: 0, roll: 0, bend: 0.3, yaw: 0.6, pitch: 0 },
+    from = new Vector3(),
+    to = new Vector3();
+  held.add(ball, lid, low);
+  held.scale.setScalar(EYE);
+  head.add(held, neck.mesh);
+  all.add(head);
   // three knobs on its back: one goes with every blow on the head
   const knobs = [
     [-1.25, 3.0, 0.42],
     [-0.75, 3.2, 0.5],
     [-1.6, 2.5, 0.36],
   ].map(([x, y, h], i) =>
-    K.add(lump(20 + i, 0.1, 18), 0.78, x, y, 0.25, { s: [0.2, h, 0.2], r: [0, 0, 0.45 + 0.1 * i] }),
+    K.add(lump(20 + i, 0.1, 18), BONE, x, y, 0.25, { s: [0.2, h, 0.2], r: [0, 0, 0.45 + 0.1 * i] }),
   );
   // two fists to gallop on
   const fists = [0.75, -0.85].map((z, i) => {
@@ -180,9 +178,179 @@ export function beastView(root: Group) {
     return m;
   });
 
+  all.traverse((o) => {
+    if (o.material?.color?.getHexString?.() === HIDE.slice(1)) o.material = skin;
+    if (o.isMesh) o.castShadow = o.receiveShadow = true;
+  });
   let beat = -1,
     face = 1,
     turned = 0;
+
+  /** Where the eye is and what it says. It leads: the body follows what it has seen. x ahead of its middle, y above the ground. */
+  function see(w: World, lair: Lair, b, n: number, wear: number, high: number, up: number, isTurning: boolean) {
+    const h = w.hero,
+      t = b.t,
+      away = (h.u - b.u) * face,
+      /** he has got into the crack: only the eye still fits */ inside = lair.mad && b.s === SNAP && h.u > lair.hi + 2;
+    const q = { x: 1.3, y: 3.9, lid: 0.15, low: 0.1, pupil: 1, brow: 0, roll: 0, bend: 0.4, at: 'him', quick: 0.6 };
+    switch (b.s) {
+      case SLEEP: {
+        const out = Math.floor(n / 9) % 2;
+        Object.assign(q, { x: 2.5, y: out ? 0.72 : 0.66, lid: 0.95, low: 0.95, bend: 0.7, roll: -0.2, at: 'us' });
+        break;
+      }
+      case IDLE:
+        Object.assign(q, { lid: n % 31 < 2 ? 0.95 : 0.2, low: n % 31 < 2 ? 0.95 : 0.15 });
+        break;
+      case SEE:
+        if (t < 0.17) Object.assign(q, { x: 0.7, y: 2.9, lid: 0.9, low: 0.9, bend: 0.8 });
+        else if (t < SECONDS.see - 0.17)
+          // up it shoots: him!
+          Object.assign(q, {
+            x: 1.1,
+            y: 5.1 + (n % 2) * 0.07,
+            lid: -0.35,
+            low: 0,
+            pupil: t < 0.34 ? 0.45 : 1.5,
+            quick: 0.9,
+          });
+        else Object.assign(q, { x: 2.7, y: 2.6, lid: 0.12, low: 0.3, brow: -0.45, pupil: 0.8, bend: 0 });
+        break;
+      case RUN: {
+        // thrown far forward, and pulled along behind its own look. The closer he is the longer it gets
+        const k = Math.floor(b.ran * (12 - 5 * wear)) % 4,
+          near = clamp(1 - (away - 3) / 5, 0, 1);
+        Object.assign(q, {
+          x: 2.5 + [0, 0.15, 0.3, 0.1][k] + 0.7 * near * (1 - wear),
+          y: (lair.mad ? 3.0 : 3.3) + [0.12, -0.1, -0.05, 0.16][k] - 1.3 * wear,
+          lid: lair.mad ? (n % 26 < 2 ? 0.9 : 0.05 - 0.3 * near) : 0.12 + 0.4 * wear,
+          low: 0.25 + 0.2 * wear,
+          brow: -0.4 * (1 - wear) + 0.35 * wear + 0.25 * near,
+          pupil: 0.75 + 0.8 * near,
+          roll: [-0.12, 0.06, 0.12, 0][k],
+          bend: 0.15 - 0.5 * wear,
+        });
+        break;
+      }
+      case TURN:
+      case SKID: // it stops, the eye does not
+        Object.assign(q, { x: t < 0.25 ? 3.6 : 2.6, y: 2.2, lid: -0.3, pupil: 0.6, bend: -0.2, quick: 0.8 });
+        break;
+      case SNAP: {
+        const k = Math.floor(t * 6) % 3;
+        if (inside)
+          // far in after him, as far as it goes
+          Object.assign(q, {
+            x: 3.4 + [0, 0.5, 0.75][k],
+            y: 1.0 + (n % 2) * 0.05,
+            lid: k === 2 ? 0.7 : 0,
+            low: k === 2 ? 0.7 : 0.4,
+            brow: -0.3,
+            pupil: 1.4,
+            bend: -0.1,
+          });
+        else
+          Object.assign(q, {
+            x: 1.5 + 0.35 * k,
+            y: clamp(h.y - lair.ground(b.u) + 1.7, 2.8, 5) + [0, 0.25, -0.2][k],
+            lid: [0.1, -0.1, 0.35][k],
+            low: 0.35,
+            brow: -0.55,
+            pupil: 0.65,
+            roll: [0.1, 0.2, -0.2][k],
+          });
+        break;
+      }
+      case PANT: {
+        // it hangs on the ground and looks up at him: please?
+        const k = Math.floor(n / 3) % 2,
+          look = t > 1 && n % 40 < 26;
+        Object.assign(q, {
+          x: 2.5,
+          y: 0.72 + 0.05 * k,
+          lid: look ? 0.12 : 0.62,
+          low: 0.4,
+          brow: 0.5,
+          pupil: 1.3,
+          roll: -0.3,
+          bend: 0.6,
+          at: look ? 'him' : 'us',
+        });
+        break;
+      }
+      case EAT:
+      case GULP:
+        if (b.s === EAT && t < 0.45) Object.assign(q, { x: 2.6, y: 2.0, lid: -0.3, pupil: 1.6, at: 'food', bend: 0 });
+        else if (t < 0.3) Object.assign(q, { lid: 0.95, low: 0.95, y: 3.6 });
+        // mmh
+        else
+          Object.assign(q, {
+            x: 0.9,
+            y: 3.7 + 0.08 * (Math.floor(n / 3) % 2),
+            lid: 0.42,
+            low: 0.55,
+            brow: 0.12,
+            roll: 0.22,
+            at: 'us',
+          });
+        break;
+      case GAG:
+        Object.assign(q, {
+          x: 1.7,
+          y: 3.6 + 0.3 * (Math.floor(n / 2) % 2),
+          lid: -0.35,
+          pupil: 0.4,
+          at: 'us',
+          bend: 0.7,
+        });
+        break;
+      case FLAT:
+        // the only part of it that still stands, and it sways
+        Object.assign(q, {
+          x: 0.4 + 0.3 * Math.sin(n * 0.7),
+          y: 1.7,
+          lid: t < 0.3 ? -0.35 : 0.3,
+          low: 0.2,
+          pupil: t < 0.3 ? 0.4 : 0.8,
+          brow: 0.4,
+          roll: 0.35 * Math.sin(n * 0.7),
+          at: 'us',
+          bend: 0.5,
+        });
+        break;
+      case PEEL:
+        Object.assign(q, {
+          x: 0.8,
+          y: 2 + 2 * clamp(t / SECONDS.peel, 0, 1),
+          lid: n % 6 < 2 ? 0.9 : 0.1,
+          low: n % 6 < 2 ? 0.9 : 0.1,
+          roll: n % 2 ? 0.2 : -0.2,
+        });
+        break;
+    }
+    // under the edge of the crack it has to duck
+    if (lair.mad && b.u + q.x > lair.hi + 0.9) q.y = Math.min(q.y, 1.1);
+    const food = q.at === 'food' && w.chunks.find((l) => l.id === b.food),
+      dx = food ? (food.u - b.u) * face - q.x : away - q.x,
+      dy = (food ? food.y : h.y + 0.5) - lair.ground(b.u) - b.y - q.y,
+      yaw = isTurning || q.at === 'us' ? 0.05 : clamp(Math.atan2(dx, 2.2), -0.9, 0.85),
+      pitch = isTurning || q.at === 'us' ? 0 : clamp(Math.atan2(dy, Math.hypot(dx, 2.2)), -0.6, 0.6);
+    for (const k of ['x', 'y', 'bend']) E[k] += (q[k] - E[k]) * q.quick;
+    for (const k of ['lid', 'low', 'pupil', 'brow', 'roll']) E[k] += (q[k] - E[k]) * 0.75;
+    E.yaw += (yaw - E.yaw) * 0.7;
+    E.pitch += (pitch - E.pitch) * 0.7;
+    head.scale.x = face;
+    pupil.value = E.pupil;
+    ball.rotation.set(-E.pitch, E.yaw, 0, 'YXZ');
+    lid.rotation.set((3 + 52 * E.lid) * DEG, 0.12 + 0.3 * Math.max(0, E.lid), 0.25 - 0.14 * E.lid + E.brow, 'YXZ');
+    low.visible = E.low > 0.06;
+    low.rotation.set(Math.PI + (34 - 26 * E.low) * DEG, 0.3, -0.06 - 0.35 * E.brow, 'YXZ');
+    held.position.set(E.x, E.y, 0.55);
+    held.rotation.z = E.roll;
+    from.set(-0.35, 2.55 * high + up, 0.1);
+    to.set(E.x - 0.42, E.y - 0.06, 0.32);
+    neck.lay(from, to, E.bend, 0, n, 0.12, 0.62);
+  }
 
   function pose(w: World, lair: Lair, f: Frame) {
     const b = beastOf(w, lair.shell),
@@ -197,7 +365,6 @@ export function beastView(root: Group) {
       ahead = 0,
       open = 0.18,
       lift = 0,
-      lids = 0.3,
       loll = 0,
       droop = 0;
     const fist = [
@@ -209,7 +376,6 @@ export function beastView(root: Group) {
         const out = Math.floor(n / 9) % 2;
         high = out ? 0.7 : 0.64;
         wide = out ? 1.14 : 1.18;
-        lids = 1;
         open = out ? 0.12 : 0.05;
         droop = 0.5;
         lean = -0.03;
@@ -217,7 +383,6 @@ export function beastView(root: Group) {
       }
       case IDLE:
         high = n % 10 < 5 ? 0.99 : 1.02;
-        lids = n % 31 < 2 ? 1 : 0.25;
         break;
       case SEE: {
         // down first, then up and held, then forward and low
@@ -225,14 +390,12 @@ export function beastView(root: Group) {
           high = 0.78;
           wide = 1.16;
           open = 0.05;
-          lids = 0.5;
         } else if (t < SECONDS.see - 0.17) {
           lean = 0.5;
           up = 0.5;
           high = 1.12;
           wide = 0.93;
           open = 0.95 + (n % 2) * 0.08;
-          lids = 0;
           fist[0] = [0.35, 0.9];
           fist[1] = [0.15, 0.6];
         } else {
@@ -241,7 +404,6 @@ export function beastView(root: Group) {
           wide = 1.12;
           ahead = 0.15;
           open = 0.6;
-          lids = 0.35;
           fist[0] = [-0.5, 0];
           fist[1] = [-0.7, 0];
         }
@@ -268,7 +430,6 @@ export function beastView(root: Group) {
           [0.1, 0],
         ][k];
         loll = wear * 0.8;
-        lids = 0.15 + 0.45 * wear;
         droop = wear * 0.6;
         break;
       }
@@ -279,7 +440,6 @@ export function beastView(root: Group) {
         wide = t < 0.17 ? 1.18 : 1.08;
         ahead = 0.1;
         open = 0.3;
-        lids = 0.3;
         fist[0] = [0.75, 0];
         fist[1] = [0.5, 0];
         break;
@@ -290,7 +450,6 @@ export function beastView(root: Group) {
         high = [0.9, 1.1, 0.84][k];
         wide = [1.08, 0.94, 1.14][k];
         open = [0.35, 1.0, 0.02][k];
-        lids = 0.45;
         fist[0] = [0.15, k === 1 ? 0.7 : 0];
         break;
       }
@@ -298,7 +457,6 @@ export function beastView(root: Group) {
         const k = Math.floor(n / 3) % 2;
         high = (k ? 0.72 : 0.64) + (t < 0.2 ? 0.1 : 0);
         wide = k ? 1.14 : 1.2;
-        lids = 1;
         open = k ? 0.55 : 0.7;
         loll = 1;
         droop = 1;
@@ -317,7 +475,6 @@ export function beastView(root: Group) {
           high = k ? 0.92 : 0.84;
           wide = k ? 1.04 : 1.1;
           open = k ? 0.22 : 0.0;
-          lids = 0.85;
           lean = k ? 0.04 : -0.02;
         }
         break;
@@ -326,7 +483,6 @@ export function beastView(root: Group) {
         high = t < 0.3 ? 1.08 : t < 0.6 ? 0.8 : 0.95;
         wide = t < 0.3 ? 0.95 : t < 0.6 ? 1.2 : 1.04;
         open = t < 0.3 ? 0.5 : 0;
-        lids = 0.9;
         break;
       case GAG: {
         const k = Math.floor(n / 2) % 2;
@@ -335,7 +491,6 @@ export function beastView(root: Group) {
         wide = k ? 1.14 : 0.98;
         open = k ? 0.8 : 0.3;
         loll = 0.6;
-        lids = 0.1;
         break;
       }
       case FLAT: {
@@ -344,7 +499,6 @@ export function beastView(root: Group) {
         high = 0.2 * k + (t > 1.2 && n % 2 ? 0.015 : 0);
         wide = 1.5 + (t < 0.2 ? 0.2 : 0);
         open = 0.3;
-        lids = 0.05;
         loll = 1;
         droop = 0.4;
         break;
@@ -354,18 +508,15 @@ export function beastView(root: Group) {
         if (k < 0.3) {
           high = 0.3 + k;
           wide = 1.4;
-          lids = 0.8;
         } else if (k < 0.65) {
           high = 1.35;
           wide = 0.72;
           up = 0.15;
           open = 0.5;
-          lids = 0.4;
         } else {
           high = n % 2 ? 0.92 : 1.06;
           wide = n % 2 ? 1.1 : 0.95;
           lean = n % 2 ? 0.1 : -0.1;
-          lids = 0.2;
         }
         break;
       }
@@ -381,15 +532,6 @@ export function beastView(root: Group) {
     tongue.position.set(0.9 + 0.9 * loll, -0.08 - 0.05 * loll, 0.55 * loll + 0.2);
     tongue.scale.setScalar(loll > 0 ? 1 + 0.45 * loll : open > 0.5 ? 1 : 0.5);
     tip.rotation.z = -1.25 * loll + (b.s === PANT && n % 6 < 3 ? 0.18 : 0);
-    eyes.forEach((e, i) => {
-      const shut = clamp(lids + (i ? 0.08 : 0), 0, 1);
-      e.lid.scale.set(e.r * 1.12, e.r * 1.12 * Math.max(0.01, shut), e.r * 1.12);
-      e.lid.position.y = e.r * (1 - shut) * 0.95;
-      e.lid.visible = shut > 0.02;
-      e.pupil.visible = shut < 0.9;
-      e.pupil.scale.setScalar(e.r * (b.s === SEE ? 0.26 : 0.42));
-      e.g.position.y = e.y - droop * (i ? 0.55 : 0.35) + (b.s === FLAT ? 1.5 : 0) + (b.s === SEE && t > 0.2 ? 0.2 : 0);
-    });
     const hits = w.flags.cr_round ?? 0;
     knobs.forEach((k, i) => (k.visible = lair.shell !== 'crown' || i >= hits));
     fists.forEach((q, i) => {
@@ -398,7 +540,6 @@ export function beastView(root: Group) {
       q.g.scale.set(b.s === FLAT ? 1.4 : 1, b.s === FLAT ? 0.3 : 1, 1);
       q.g.rotation.z = -lean * 0.6;
     });
-    turn.scale.setScalar(1);
 
     // ---- which way it faces: it turns through us, one drawing
     if (b.dir !== face) {
@@ -407,6 +548,8 @@ export function beastView(root: Group) {
     }
     turn.rotation.y = n < turned ? -Math.PI / 2 : face > 0 ? 0 : Math.PI;
     all.position.set(b.u, lair.ground(b.u) + b.y, BEHIND);
+
+    see(w, lair, b, n, wear, high, up, n < turned);
 
     // ---- puffs of breath and dust
     puffs.forEach((p, i) => {

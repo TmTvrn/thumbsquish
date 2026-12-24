@@ -93,7 +93,7 @@ const ENDS: Record<Id, [number, number][]> = {
   ],
   chase: [
     [-8, 0.2],
-    [72, 3.3],
+    [109, 0.2],
   ],
   crown: [
     [-8, 0.2],

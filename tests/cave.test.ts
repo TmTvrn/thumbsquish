@@ -24,6 +24,7 @@ const run = (w: World, secs: number, i: (w: World) => Partial<Input> = () => ({}
   }
   return said;
 };
+const said0 = (w: World) => w.hero.mode === 'hurt';
 const gone = (w: World) => w.hero.shell !== 'cave';
 /** Right, and quite still while something looks. */
 const sensibly = (w: World) => ({ x: cave.isWatched(w) ? 0 : 1 });
@@ -82,6 +83,35 @@ describe('inside the rock, something looks in', () => {
     run(w, 0.7);
     expect(w.hero.u).toBeCloseTo(WATCH.back, 0);
     expect(w.hero.y).toBeCloseTo(0, 1);
+  });
+  describe('once it has lost him', () => {
+    it('goes through everything it feels, one after the other, and starts again', () => {
+      const w = come();
+      const seen: number[] = [];
+      run(w, 5, () => ({}));
+      expect(w.flags.eye).toBe(BORED);
+      run(w, 36, (q) => {
+        if (seen[seen.length - 1] !== q.flags.mood) seen.push(q.flags.mood);
+        return { x: q.flags.mood >= cave.SPOT && q.hero.u < -0.6 ? 1 : 0 };
+      });
+      const from = seen.indexOf(cave.SPOT);
+      expect(seen.slice(from, from + 9)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 1]);
+      expect(w.hero.size).toBe(JOURNEY_PINCHES);
+    });
+    it('never gets as far as him', () => {
+      const w = come();
+      run(w, 20, (q) => {
+        if (q.flags.eye === BORED && q.hero.u > cave.eyeX(q)) expect(q.hero.u - cave.eyeX(q)).toBeGreaterThan(1.2);
+        return { x: q.flags.eye === BORED && q.hero.u < -2.2 ? 1 : 0 };
+      });
+    });
+    it('shuts its lids on him who stands before them, and he only flies further in', () => {
+      const w = come();
+      const said = run(w, 14, (q) => ({ x: q.flags.eye === BORED && q.hero.u < -2.3 && !said0(q) ? 1 : 0 }));
+      expect(said).toContain('hurt');
+      expect(w.hero.u).toBeGreaterThan(-2);
+      expect(w.hero.size).toBe(JOURNEY_PINCHES);
+    });
   });
   it('leaves thrown clay his, to call back, while it looks', () => {
     const w = come();

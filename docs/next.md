@@ -34,10 +34,11 @@ How its creatures behaved, never what they looked like. Each would get a new bod
 
 Eight places now, from the title to the cup; what each asks is in [places.md](places.md). Still open:
 
-- **Paintings for the chase and the sleeper's top**, and for the creature: in grey it is dark, all jaw, two stalked eyes. The new second halves of the rope, the feet and the sleeper are not in their paintings either.
+- **The one with the eye, painted**: the brief is out ([START-HERE](../art/thumbsquish/START-HERE.md#now-the-one-with-the-eye)). Its eye, lids, stalk and hide are built (`src/journey/beast/parts.ts`) and act; the body is a stand-in until the owner has picked a sheet. What lies outside the crack comes with it, and that is the land of the chase.
+- **Paintings for the chase and the sleeper's top.** The new second halves of the rope, the feet and the sleeper are not in their paintings either.
 - **`L9b` needs its feet painted again**: they look like an elephant's, and nothing here comes from Earth.
 - **Somebody who has never seen it should play it**, without being told anything. Above all: do they see that a dish lifts a stone, that calling drops it, that the cave's eye loses interest, and that the shore's half moon lifts the lid?
-- **Is it fair?** Is a bite worth two pinches, and does he get them back often enough? Should the eye give up after many bumps?
+- **Is it fair?** Is the last run of the chase breathless or only tiring, and does anyone stay to watch the eye? Is a bite worth two pinches, and does he get them back often enough? Should the eye give up after many bumps?
 - **Is it long enough?** Only counted with players made of code, who know everything.
 - **Nobody has listened** to the new sounds: the creature, ropes and stones, the tins under the tune in the chase and the boss fight.
 - **Rolling and jumping at once** can look tumbled for a drawing or two, and his rolling arms are long and thin.

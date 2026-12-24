@@ -6,7 +6,7 @@ import { mindOf } from '../src/rules/mind';
 import { noInput, type Input } from '../src/core/input';
 import type { Ev, World } from '../src/core/world';
 import { journey } from '../src/journey/level';
-import { EAT, IDLE, PANT, RUN, SEE, SLEEP, beastOf, inBelly, set } from '../src/journey/beast/rules';
+import { EAT, FRONT, GULP, IDLE, PANT, RUN, SEE, SLEEP, beastOf, inBelly, set } from '../src/journey/beast/rules';
 import * as chase from '../src/journey/places/chase/level';
 import { speedOf } from '../src/rules/tuning';
 import { go, callAll } from './players/hands';
@@ -77,7 +77,7 @@ describe('the one that gets tired', () => {
     const w = world(31.5, 1.6);
     set(w, 'chase', 25, 1, IDLE, 1);
     dash(w, waitForPant, 30, () => expect(w.hero.size).toBe(13));
-    expect(w.hero.u).toBeGreaterThan(chase.CLIFF.u + 1);
+    expect(w.hero.u).toBeGreaterThan(chase.CAP.u + 1);
   });
   it('stops to eat a pinch, and gives it up when he calls', () => {
     const w = world(40, 0.1);
@@ -134,6 +134,53 @@ describe('the one that gets tired', () => {
     let low = 13;
     dash(w, undefined, 40, () => (low = Math.min(low, w.hero.size)));
     expect(low).toBeLessThan(13);
+  });
+  describe('once it has had enough', () => {
+    /** From the last rock, running. `trip`: he stops for so long, once, in the middle of it. */
+    const flee = (size: number, trip = 0) => {
+      const w = world(54.4, 1.6, size);
+      set(w, 'chase', 47, 1, PANT, 1);
+      let least = 99,
+        smashed = 0,
+        bites = 0,
+        stood = 0;
+      dash(
+        w,
+        (q) => trip > 0 && q.hero.u > 78 && (stood += 1 / 120) < trip,
+        22,
+        () => {
+          const b = beastOf(w, 'chase');
+          if (chase.isMad(w) && b.s === RUN && w.hero.u < chase.CRACK.u)
+            least = Math.min(least, w.hero.u - b.u - FRONT);
+          smashed = Math.max(smashed, chase.STUMPS.filter((r) => w.flags[`chase_broke_${r.id}`]).length);
+          if (b.s === GULP && b.t < 0.009) bites++;
+        },
+      );
+      return { w, came: w.hero.u > chase.CRACK.u + 2, least, smashed, bites };
+    };
+    for (const size of [13, 8, 5, 1])
+      it(`is right behind him all the way and never has him who does not falter, at size ${size}`, () => {
+        const r = flee(size);
+        expect(r.came).toBe(true);
+        expect(r.bites).toBe(0);
+        expect(r.least).toBeGreaterThan(0.7);
+        expect(r.least).toBeLessThan(4);
+        expect(r.smashed).toBe(chase.STUMPS.length);
+      });
+    it('has him who stands still, and lets him go on with all his clay in the end', () => {
+      const r = flee(13, 3);
+      expect(r.bites).toBeGreaterThan(0);
+      expect(r.came).toBe(true);
+      expect(clay(r.w)).toBe(13);
+    });
+    it('does not fit into the crack', () => {
+      const w = world(105.2);
+      w.flags.chase_mad = 1;
+      set(w, 'chase', 96, 1, RUN);
+      play(w, 6);
+      expect(w.hero.size).toBe(13);
+      expect(beastOf(w, 'chase').u).toBeLessThanOrEqual(chase.CRACK.u - FRONT);
+    });
   });
   it('can be solved, with all of him', () => {
     const w = world();

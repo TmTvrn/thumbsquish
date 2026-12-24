@@ -6,7 +6,7 @@ import type { Chunk, World } from '../../core/world';
 import { goHome } from '../../rules/clay/chunks';
 import { stampOff } from '../../rules/clay/hand';
 import { mindOf, setMode } from '../../rules/mind';
-import { T, scaleOf } from '../../rules/tuning';
+import { T, scaleOf, speedOf } from '../../rules/tuning';
 
 export const SLEEP = 0,
   IDLE = 1,
@@ -57,6 +57,7 @@ export interface Lair {
   speed: number;
   /** Seconds a run lasts (the last part of it tired), and seconds it pants. */ run: number;
   pant: number;
+  /** It has had enough: it comes after him without tiring, never far behind and never quite there as long as he keeps running. */ mad?: boolean;
 }
 
 export interface Beast {
@@ -95,7 +96,13 @@ const say = (w: World, L: Lair, b: Beast, id: string, power = 1) =>
   w.events.push({ type: 'beast', id, shell: L.shell, u: b.u, y: L.ground(b.u) + b.y, power });
 
 /** 0..1: how worn out it is in this run. */
-export const tired = (L: Lair, b: Beast) => clamp((b.ran - (L.run - 1.6)) / 1.6, 0, 1);
+export const tired = (L: Lair, b: Beast) => (L.mad ? 0 : clamp((b.ran - (L.run - 1.6)) / 1.6, 0, 1));
+/** How fast it comes when it is mad: it catches up from afar, breathes down his neck, and is a little slower than he can run. Whoever stops or stumbles is bitten. */
+const pace = (w: World, L: Lair, b: Beast) => {
+  const gap = Math.abs(w.hero.u - b.u) - FRONT,
+    his = speedOf(w.hero.size);
+  return gap > 6 ? L.speed * 1.15 : gap > 1.9 ? his * 1.12 : his * 0.9;
+};
 
 /** It has these: clay bitten off him or eaten. They lie nowhere until it coughs them up. */
 const INSIDE = -100;
@@ -246,7 +253,7 @@ function run(w: World, L: Lair, b: Beast, dt: number) {
   const h = w.hero;
   b.ran += dt;
   const wear = tired(L, b),
-    v = L.speed * Math.min(1, (b.ran + 0.05) / 0.3) * (1 - 0.55 * wear);
+    v = (L.mad ? pace(w, L, b) : L.speed) * Math.min(1, (b.ran + 0.05) / 0.3) * (1 - 0.55 * wear);
   let u = b.u + b.dir * v * dt;
   if (Math.floor(b.ran / 0.5) !== Math.floor((b.ran - dt) / 0.5)) say(w, L, b, 'stride', 1 - 0.5 * wear);
   // he is behind it now: round it comes
@@ -276,7 +283,7 @@ function run(w: World, L: Lair, b: Beast, dt: number) {
   }
   b.u = u;
   b.y = leap(L, u);
-  if (b.ran >= L.run && b.y < 0.05) {
+  if (!L.mad && b.ran >= L.run && b.y < 0.05) {
     b.y = 0;
     say(w, L, b, 'skid');
     go(b, SKID);

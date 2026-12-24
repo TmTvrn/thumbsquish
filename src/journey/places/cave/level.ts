@@ -209,7 +209,14 @@ export function rules(w: World, dt: number) {
   const on = now === COMING || now === LOOKING;
   if (now === BORED && isHere && h.u < WATCH.sill) {
     // it cannot have him: nearer, so that every bit of it is seen
-    w.shot = { shell: 'cave', u: (eyeX(w) + h.u) / 2, y: 1.05, view: 11, rate: 2.2, keep: eyeX(w) - 0.6 };
+    w.shot = {
+      shell: 'cave',
+      u: (eyeX(w) + h.u) / 2,
+      y: 1.05,
+      view: clamp(11 + (h.u - eyeX(w) - 2.6) * 1.1, 11, 14),
+      rate: 2.2,
+      keep: eyeX(w) - 0.6,
+    };
     h.look = { shell: 'cave', u: eyeX(w), y: 1 };
     f.eyeOn = 1;
     return;

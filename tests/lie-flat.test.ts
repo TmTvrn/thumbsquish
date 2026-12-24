@@ -8,7 +8,7 @@ import * as crown from '../src/journey/places/crown/level';
 /** The pot's way down, pouring over the edge of a ring, once took him through any rock wider than 2.5 and out of the world. */
 it.each([
   ['chase', chase.level, 18.5, 1.6],
-  ['chase', chase.level, 70, 3.2],
+  ['chase', chase.level, 53.5, 1.6],
   ['crown', crown.level, 12.4, 1.6],
 ] as const)('lying flat on a rock he stays on it (%s)', (id, level, u, y) => {
   const w = createWorld(journey([level]));
