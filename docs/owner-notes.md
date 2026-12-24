@@ -280,3 +280,8 @@ What that turned into: the small repairs the audit found, a second and harder me
 And how to ask for its picture: "maybe we can use a screenshot of just the eyeball, or we can crop in where the eyeball is and the light coming through, and then ask for a character sheet of the whole monster with a good detailed prompt. And we could say he's outside too, and we'll let the image model decide what outside of the cave looks like, and maybe it can give us some more art direction inspiration."
 
 What that means here: the one that chases him, the eye at the crack and the boss on top of the sleeper are one and the same creature. (A puppet is how it should *move*. It must not look like anybody known.)
+
+### The creature is picked: E1 (the owner, 24 December)
+"I'd like one Opus agent to look at the character sheet version and see every one of those different expressions and poses that the eyeball makes in the eyeball neck. Apply all of those while inside the cave, with like the eyelids expressing different things. And go ahead and model with another agent the creature based on the character sheet. Try and do all the fancy PBR layers procedurally. Later, I will use Nano Banana and we'll give you all the textures and the height map and depth map and all that stuff. To really make it premium. And then also take inspiration from when he's outside trying to get in. When you go into the little hole, there should be a couple beats where we see the monster trying to get in at you before it then transitions to the new scene."
+
+Which land lies outside (`E2a`, `E2b`, `E2c`) is not said yet.

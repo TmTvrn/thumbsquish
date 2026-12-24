@@ -20,7 +20,10 @@ export const SLEEP = 0,
   GULP = 9,
   GAG = 10,
   FLAT = 11,
-  PEEL = 12;
+  PEEL = 12,
+  /** jammed against the rock at the end of the chase, its stalk stuffed into the crack after him */ WEDGE = 13;
+/** What it does while it is jammed there, in seconds after it hit the rock: hits it, heaves twice, finds that it is stuck, and gives one last lunge. */
+export const WEDGED = { slam: 0, heave: 0.5, again: 1.4, stuck: 2.3, lunge: 3, end: 3.6 };
 
 /** How long each lasts, in seconds. */
 export const SECONDS = {
@@ -57,6 +60,10 @@ export interface Lair {
   speed: number;
   /** Seconds a run lasts (the last part of it tired), and seconds it pants. */ run: number;
   pant: number;
+  /** While it is jammed: where in the crack its eye has got to. Given by the place. */ peep?(w: World): {
+    u: number;
+    y: number;
+  };
   /** It has had enough: it comes after him without tiring, never far behind and never quite there as long as he keeps running. */ mad?: boolean;
 }
 
