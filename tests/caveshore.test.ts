@@ -34,8 +34,8 @@ describe('the cave and the shore', () => {
       expect(homeOf(w)).toBe(1);
       expect(w.flags.brought).toBe(size);
     });
-  it('lights one, two or three stalks by what he brought, never none', () => {
-    expect([1, 5, 6, 10, 11, 13].map(shore.stalksFor)).toEqual([1, 1, 2, 2, 3, 3]);
+  it('lights one, two or three stalks by what he brought, never none: three only for all of him', () => {
+    expect([1, 5, 8, 9, 12, 13].map(shore.stalksFor)).toEqual([1, 1, 1, 2, 2, 3]);
   });
   it('finds the ground under him for his shadow', () => {
     const w = createWorld(journey([shore.level]));

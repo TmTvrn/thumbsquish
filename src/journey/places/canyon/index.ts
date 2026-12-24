@@ -36,9 +36,9 @@ const look: Look = {
       { dir: [0.8, 0.4, 0.3], size: [0.8, 1.2], color: '#6f9cb8', power: 1.2 },
     ],
   },
-  fog: { color: '#606b73', near: 17, far: 118 },
+  fog: { color: '#80757d', near: 21, far: 90 },
   back: '#6e5a5c',
-  focus: { near: [10.5, 14.5], far: [27, 125], size: 0.0135 },
+  focus: { near: [10.5, 14.5], far: [20, 48], size: 0.013 },
   bloom: { power: 0.25, from: 1.1 },
   exposure: 1,
   vignette: 0.5,
@@ -193,7 +193,7 @@ export const canyon: Place = {
       [74, 527, -2.0, 0.27],
       [42, 517, -2.3, 0.26],
       [119, 545, -1.6, 0.12],
-      [137, 631, 1.62, 0.2],
+      [30, 640, 1.62, 0.2],
       [1147, 580, 1.66, 0.155],
       [1040, 526, -0.75, 0.13],
       [345, 366, -12, 0.55],
@@ -503,10 +503,8 @@ export const canyon: Place = {
       [1266, 548, 0.17],
     ];
     const front = [
-      [60, 742, 8, 0.95, 0.78, 0],
-      [262, 745, 7.6, 0.62, 0.7, 1],
-      [350, 748, 7, 0.42, 0.5, 0],
-      [1140, 712, 8, 0.5, 0.5, 2],
+      [60, 860, 8, 0.95, 0.66, 0],
+      [1140, 740, 8, 0.5, 0.5, 2],
       [1222, 722, 7.6, 0.45, 0.5, 1],
       [1300, 740, 7.4, 0.7, 0.42, 0],
       [1268, 600, 8, 0.26, 0.27, 3],
@@ -649,7 +647,6 @@ export const canyon: Place = {
             s.n.y > -0.1 &&
             [
               [60, 0.95],
-              [350, 0.45],
               [1300, 0.7],
             ].some(([px, r]) => Math.abs(s.p.x - at(px, 0, 7.5)[0]) < r),
           9,
@@ -668,13 +665,19 @@ export const canyon: Place = {
     let dip = 0,
       was = [0, 0];
     return {
+      // the haze begins behind where he walks, however far back the eye stands (an upright phone stands twice as far)
+      relight(w, l) {
+        const back = k.stage.camera.position.z;
+        l.fog.near = back + 4;
+        l.fog.far = back + 72;
+      },
       update(w, f) {
         const h = w.hero,
           m = biggestChunk(w, 'canyon'),
           dt = f.dt;
         air.update(k.stage.camera.position, f.t);
         stroll(beast, w, dt);
-        marks.update();
+        marks.update(w, f);
         fall += (-thud * 190 - fall * 5) * dt;
         thud = Math.max(-0.014, Math.min(0.014, thud + fall * dt));
         THUD.value = thud;

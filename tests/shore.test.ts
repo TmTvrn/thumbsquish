@@ -156,3 +156,38 @@ describe('and then it all begins again', () => {
     expect(solveShore(w)).toBe(true);
   });
 });
+
+describe('what is heard and shown there', () => {
+  it('the knot snaps, the lid creaks as it moves and knocks as it is caught, and he is shown it once', () => {
+    const w = at(8),
+      heard: string[] = [];
+    let shown = 0;
+    const run = (secs: number, i: Partial<Input> = {}) => {
+      for (let k = 0; k < secs * 120; k++) {
+        step(w, { ...noInput(), ...i });
+        for (const e of w.events) if (e.type === 'gear') heard.push(e.id!);
+        w.events = [];
+        if (w.shot) {
+          expect(w.shot.keep).toBe(11.75);
+          shown += 1 / 120;
+        }
+      }
+    };
+    // (set down in the dish as out of a big bounce, a pinch already lying there)
+    w.chunks.push({ id: 900, shell: 'shore', u: 6.4, y: 4.5, r: 1, vx: 0, vy: 0, state: 'fly', t: 0, on: null });
+    w.hero.size = 7;
+    run(1.5);
+    expect(heard).toEqual(['nod']);
+    Object.assign(w.hero, { u: 5.4, y: 4.6, vy: -1, on: null, mode: 'air' });
+    w.flags.sprung = 1;
+    run(4);
+    expect(heard[1]).toBe('snap');
+    expect(heard).toContain('creak');
+    expect(heard.filter((id) => id === 'creak').length).toBeLessThan(4);
+    expect(heard.filter((id) => id === 'knock')).toHaveLength(1);
+    expect(heard.filter((id) => id === 'snap')).toHaveLength(1);
+    expect(shown).toBeGreaterThan(1.5);
+    expect(shown).toBeLessThan(2.5);
+    expect(w.shot).toBeNull();
+  });
+});

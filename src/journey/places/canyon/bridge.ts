@@ -185,9 +185,10 @@ export function bridge(deck: (t: number) => [number, number]) {
     d = dice(7),
     N = 9;
   for (const [x0, y0, x1, y1, z, s] of [
-    [2.36, -0.3, 2.27, 1.5, 0.78, 1],
+    // the two in front are stubs, below his waist: tall ones stood in front of his face
+    [2.36, -0.3, 2.34, 0.34, 0.78, 1],
     [2.36, -0.3, 2.31, 1.53, -0.98, 2],
-    [6.96, 0.3, 6.97, 2.16, 0.76, 3],
+    [6.96, 0.3, 6.97, 1.02, 0.76, 3],
     [6.98, 0.3, 6.88, 2.42, -0.98, 4],
   ])
     posts.push(
@@ -248,6 +249,7 @@ export function bridge(deck: (t: number) => [number, number]) {
       ),
       (x) => [x, 0.7, dip * Math.sin(Math.PI * Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))))],
     );
-  ropes.push(rail([2.33, 0.9], [6.92, 1.5], 0.66, 0.78, 1), rail([2.3, 0.95], [6.9, 1.55], 0.68, -0.95, 0));
+  // (the front hand rope runs from stub to stub, low)
+  ropes.push(rail([2.34, 0.23], [6.96, 0.9], 0.3, 0.78, 0), rail([2.3, 0.95], [6.9, 1.55], 0.68, -0.95, 0));
   return { posts: join(posts), wood: join(wood), ropes };
 }

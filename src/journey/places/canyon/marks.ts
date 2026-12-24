@@ -1,6 +1,7 @@
 /**
- * How he is played, scratched into the clay of the canyon, each where the move is first of use. A thumb smoothed a patch, and a point drew in it.
+ * How he is played, cut into the clay of the canyon, each where the move is first of use: grooves with pale clay in them, a lit lower lip and a shaded upper one.
  * The button drawn is the one of what was last played with: keys, pad or thumbs (the shapes of input/touch.ts). All four lie in one sheet and one mesh.
+ * While he is near and the move is due, the drawing plays it through, a picture at a time.
  */
 // @ts-nocheck
 import {
@@ -10,22 +11,25 @@ import {
   Mesh,
   MeshStandardNodeMaterial,
   SRGBColorSpace,
+  Vector4,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { lastInput } from '../../../input';
 import { dice } from '../../sculpt';
 import { THUD } from './clay';
 
-const { attribute, positionLocal, texture, uniform, uv, vec2, vec3 } = TSL as any;
+const { attribute, dot, positionLocal, texture, uniform, uv, vec2, vec3 } = TSL as any;
 
 export const DEVICES = ['keys', 'pad', 'touch'] as const;
 /** Middle, and size in units. `on`: what it is scratched into. In the order he comes to them. */
 export const SPOTS = [
-  { id: 'go', on: 'ground', x: -2.75, y: -0.73, w: 2.0, h: 0.87 },
-  { id: 'hold', on: 'hang1', x: -2.65, y: 1.86, w: 2.0, h: 0.87 },
-  { id: 'up', on: 'hang2', x: 1.25, y: 3.25, w: 1.9, h: 0.83 },
-  { id: 'call', on: 'ground', x: 1.0, y: -0.73, w: 2.0, h: 0.87 },
+  { id: 'go', on: 'ground', x: -2.75, y: -0.74, w: 2.3, h: 1.0 },
+  { id: 'hold', on: 'hang1', x: -2.6, y: 1.86, w: 2.25, h: 0.98 },
+  { id: 'up', on: 'hang2', x: 1.27, y: 3.27, w: 2.05, h: 0.9 },
+  { id: 'call', on: 'ground', x: 1.0, y: -0.74, w: 2.3, h: 1.0 },
 ] as const;
+/** So many pictures each has. */
+export const FRAMES = 3;
 
 /** A sheet laid on the front of a shape: each of its points goes straight back along z until it meets the clay. Where there is no clay there is no sheet. */
 export function drape(clay: BufferGeometry, s: { x: number; y: number; w: number; h: number }, nx = 26, ny = 12) {
@@ -87,30 +91,32 @@ export function drape(clay: BufferGeometry, s: { x: number; y: number; w: number
 // ---- the drawings, on a sheet of 512 x 224 (y down)
 const W = 512,
   H = 224,
-  PALE = '#f6d6ac',
-  DEEP = '#2a100d';
+  PALE = 'rgba(232,188,140,0.92)', // dimmer than he is
+  DEEP = 'rgba(48,14,10,0.9)',
+  LIP = 'rgba(255,196,136,0.7)';
 
 /** A point in the hand: every line wavers a little, has a shadow along its upper side and pale clay where it was opened. */
 function pen(c: CanvasRenderingContext2D, seed: number) {
   const d = dice(seed);
+  // a groove: its upper wall is in shadow, its lower lip catches the sun, and pale clay lies in the bottom of it
   const both = (draw: () => void, fill: boolean, width: number) => {
-    c.lineWidth = width + 5;
-    c.strokeStyle = c.fillStyle = DEEP;
-    c.save();
-    c.translate(-1, -4);
-    draw();
-    c.stroke();
-    if (fill) c.fill();
-    c.restore();
-    c.lineWidth = width;
-    c.strokeStyle = c.fillStyle = PALE;
-    draw();
-    c.stroke();
-    if (fill) c.fill();
+    const pass = (dx: number, dy: number, w: number, color: string) => {
+      c.lineWidth = w;
+      c.strokeStyle = c.fillStyle = color;
+      c.save();
+      c.translate(dx, dy);
+      draw();
+      c.stroke();
+      if (fill) c.fill();
+      c.restore();
+    };
+    pass(1, 5, width + 3, LIP);
+    pass(-1, -4, width + 5, DEEP);
+    pass(0, 1, width * 0.72, PALE);
   };
   /** straight from point to point, but by a hand */
   const line = (pts: number[][], width = 13, fill = false) => {
-    width *= 1.15; // a phone is small
+    width *= 1.55; // a phone is small
     const q: number[][] = [pts[0]];
     for (let i = 1; i < pts.length; i++) {
       const [a, b] = [pts[i - 1], pts[i]],
@@ -261,68 +267,36 @@ function button(p: Pen, dev: string, which: Button, x: number, y: number, r: num
       );
   }
 }
-/** The way to steer: left and right (`to` 0), or up (`to` -1). */
-function steer(p: Pen, dev: string, up: boolean, x: number, y: number) {
+/** The way to steer: left and right. */
+function steer(p: Pen, dev: string, x: number, y: number) {
   if (dev === 'keys') {
-    if (up) {
-      keycap(p, x, y, 46);
+    for (const s of [-1, 1]) {
+      keycap(p, x + s * 47, y, 38);
       p.arrow(
         [
-          [x, y + 24],
-          [x, y - 24],
+          [x + s * 27, y],
+          [x + s * 68, y],
         ],
-        13,
-        20,
+        12,
+        17,
       );
-    } else
-      for (const s of [-1, 1]) {
-        keycap(p, x + s * 47, y, 38);
-        p.arrow(
-          [
-            [x + s * 27, y],
-            [x + s * 68, y],
-          ],
-          12,
-          17,
-        );
-      }
+    }
     return;
   }
   // a stick: the thumbs' is a ring with four dots, a pad's has its knob filled
-  const r = up ? 58 : 48;
+  const r = 48;
   p.oval(x, y, r, r, 9);
-  if (dev === 'touch')
-    for (const [i, j] of up
-      ? [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-        ]
-      : [
-          [0, 1],
-          [0, -1],
-        ])
-      p.oval(x + i * r * 0.74, y + j * r * 0.74, 3, 3, 8, true);
-  p.oval(x, up ? y - 22 : y, up ? 25 : 22, up ? 25 : 22, 11, dev === 'pad');
-  if (up)
+  if (dev === 'touch') for (const j of [1, -1]) p.oval(x, y + j * r * 0.74, 3, 3, 8, true);
+  p.oval(x, y, 22, 22, 11, dev === 'pad');
+  for (const s of [-1, 1])
     p.arrow(
       [
-        [x, y + 44],
-        [x, y + 14],
+        [x + s * (r + 14), y],
+        [x + s * (r + 46), y],
       ],
-      11,
-      17,
+      13,
+      20,
     );
-  else
-    for (const s of [-1, 1])
-      p.arrow(
-        [
-          [x + s * (r + 14), y],
-          [x + s * (r + 46), y],
-        ],
-        13,
-        20,
-      );
 }
 /** Him, in a few strokes: a lump and three eyes on stalks. */
 function him(p: Pen, x: number, y: number, r: number) {
@@ -348,180 +322,168 @@ function held(p: Pen, x: number, y: number, r: number) {
   p.oval(x, y, r, r, 8, false, -Math.PI * 0.32, Math.PI * 0.32);
 }
 
-const DRAW: Record<(typeof SPOTS)[number]['id'], (p: Pen, dev: string) => void> = {
-  // walk, and jump
-  go(p, dev) {
-    steer(p, dev, false, 116, 114);
-    button(p, dev, 'jump', 292, 122, 56);
+/** `f`: which of the pictures, 0 (at rest) to FRAMES - 1. */
+const DRAW: Record<(typeof SPOTS)[number]['id'], (p: Pen, dev: string, f: number) => void> = {
+  // walk, and jump: he sets off, is at the top, has landed
+  go(p, dev, f) {
+    steer(p, dev, 116, 114);
+    button(p, dev, 'jump', 290, 120, 58);
+    if (f === 1) held(p, 290, 120, 74);
     p.arrow(
       [
-        [364, 170],
-        [378, 128],
-        [396, 104],
-        [420, 98],
-        [444, 108],
-        [462, 134],
-        [470, 166],
+        [366, 172],
+        [378, 130],
+        [396, 106],
+        [420, 100],
+        [444, 110],
+        [462, 136],
+        [470, 168],
       ],
       11,
       20,
     );
-    him(p, 418, 72, 22);
+    him(
+      p,
+      ...([
+        [368, 140],
+        [420, 66],
+        [462, 138],
+      ][f] as [number, number]),
+      22,
+    );
   },
-  // jump on what bounces with the button held: one line from the button, down into the cap and high up
-  hold(p, dev) {
+  // jump on what bounces with the button held: down on the cap, off it, high up
+  hold(p, dev, f) {
     button(p, dev, 'jump', 100, 108, 54);
     held(p, 100, 108, 82);
+    const dip = f === 0 ? 14 : 0;
+    p.oval(300, 190 + dip * 0.5, 62 + dip, 30 - dip, 12, false, Math.PI, Math.PI * 2);
     p.line(
       [
-        [112, 184],
-        [180, 196],
-        [250, 184],
-      ],
-      16,
-    );
-    p.oval(300, 190, 62, 30, 12, false, Math.PI, Math.PI * 2);
-    p.line(
-      [
-        [238, 190],
-        [362, 190],
+        [232, 196],
+        [368, 196],
       ],
       12,
     );
     p.arrow(
       [
-        [300, 150],
-        [304, 90],
-        [322, 50],
-        [356, 36],
+        [302, 144],
+        [308, 92],
+        [326, 52],
+        [360, 36],
       ],
-      16,
+      14,
       28,
     );
-    him(p, 424, 96, 30);
-  },
-  // aim up, hold throw, and let fly at the dish on its rope
-  up(p, dev) {
-    steer(p, dev, true, 82, 112);
-    button(p, dev, 'throw', 224, 122, 50);
-    held(p, 224, 122, 72);
-    for (const [x, y, r] of [
-      [300, 90, 5],
-      [322, 66, 7],
-      [350, 52, 10],
-    ])
-      p.oval(x, y, r, r, 8, true);
-    p.line(
-      [
-        [352, 130],
-        [412, 74],
-        [472, 130],
-      ],
-      8,
-    );
-    p.line(
-      [
-        [412, 74],
-        [412, 34],
-      ],
-      8,
-    );
-    p.line(
-      [
-        [344, 130],
-        [372, 148],
-        [452, 148],
-        [480, 130],
-        [344, 130],
-      ],
-      11,
-    );
-    p.arrow(
-      [
-        [368, 56],
-        [388, 72],
-        [396, 112],
-      ],
-      9,
-      17,
+    him(
+      p,
+      ...([
+        [300, 142],
+        [414, 110],
+        [428, 66],
+      ][f] as [number, number]),
+      27,
     );
   },
-  // and call it all back to him
-  call(p, dev) {
+  // tap throw: the pinch flies over in one bow and into the dish, which goes down under it
+  up(p, dev, f) {
+    // one button, no ring round it (that would say: keep it down), and no more: a tap. It gives under the thumb as the pinch sets off
+    button(p, dev, 'throw', 100, 116 + (f === 0 ? 8 : 0), f === 0 ? 62 : 68);
+    const bow = [
+      [200, 116],
+      [234, 80],
+      [276, 62],
+      [320, 62],
+      [362, 82],
+      [396, 116],
+    ];
+    bow.forEach(([x, y], i) => {
+      if (i !== f * 2 + 1) p.oval(x, y, 5, 5, 8, true);
+    });
+    const [cx, cy] = bow[f * 2 + 1];
+    p.oval(cx, cy, 17, 15, 9, true);
+    const down = f === 2 ? 14 : 0;
+    for (const x of [350, 482])
+      p.line(
+        [
+          [416, 24],
+          [x - (x > 416 ? 14 : -14), 124 + down],
+        ],
+        4,
+      );
+    p.line(
+      [
+        [342, 122 + down],
+        [376, 146 + down],
+        [456, 146 + down],
+        [490, 122 + down],
+        [342, 122 + down],
+      ],
+      12,
+    );
+  },
+  // and call it all back to him: the pinches come nearer
+  call(p, dev, f) {
     button(p, dev, 'call', 104, 114, 56);
     for (const [x, y, ex, ey] of [
       [212, 58, 322, 100],
       [202, 118, 318, 130],
       [220, 176, 322, 160],
     ]) {
-      p.oval(x, y, 15, 13, 9, true);
-      p.arrow(
-        [
-          [x + 34, y + (ey - y) * 0.2],
-          [ex, ey],
-        ],
-        10,
-        18,
-      );
+      const k = [0, 0.4, 0.8][f];
+      p.oval(x + (ex - x) * k, y + (ey - y) * k, 15, 13, 9, true);
+      if (f < 2)
+        p.arrow(
+          [
+            [x + 34 + (ex - x) * k, y + (ey - y) * (k + 0.2)],
+            [ex + 14, ey],
+          ],
+          10,
+          18,
+        );
     }
-    him(p, 408, 142, 38);
+    him(p, 410, 142, f === 2 ? 44 : 38);
   },
 };
-/** The patch a thumb smoothed: darker, uneven, lit along its lower lip. */
-function patch(c: CanvasRenderingContext2D, seed: number) {
-  const d = dice(seed),
-    ring = Array.from({ length: 28 }, (_, i) => {
-      const a = (i / 28) * Math.PI * 2,
-        k = 0.95 + 0.05 * d(),
-        round = (v: number) => Math.sign(v) * Math.abs(v) ** 0.55;
-      return [W / 2 + round(Math.cos(a)) * (W / 2 - 8) * k, H / 2 + round(Math.sin(a)) * (H / 2 - 7) * k];
-    });
-  const path = () => {
-    c.beginPath();
-    ring.forEach(([x, y], i) => {
-      const [nx, ny] = ring[(i + 1) % ring.length];
-      if (!i) c.moveTo((x + nx) / 2, (y + ny) / 2);
-      c.quadraticCurveTo(nx, ny, (nx + ring[(i + 2) % 28][0]) / 2, (ny + ring[(i + 2) % 28][1]) / 2);
-    });
-    c.closePath();
-  };
-  c.lineWidth = 5;
-  c.save();
-  c.translate(0, 4);
-  c.strokeStyle = 'rgba(255,205,150,0.55)';
-  path();
-  c.stroke();
-  c.restore();
-  c.fillStyle = 'rgba(62,24,20,0.66)';
-  c.strokeStyle = 'rgba(40,12,10,0.7)';
-  path();
-  c.fill();
-  c.stroke();
-}
-/** All of them: a column for each device, a row for each mark. */
+/** All of them: a column for each device, a row for each mark, and that again for each picture. */
 function sheet() {
   const canvas = document.createElement('canvas');
   canvas.width = W * DEVICES.length;
-  canvas.height = H * SPOTS.length;
+  canvas.height = H * SPOTS.length * FRAMES;
   const c = canvas.getContext('2d')!;
   DEVICES.forEach((dev, i) =>
     SPOTS.forEach((s, j) => {
-      c.save();
-      c.translate(i * W, j * H);
-      c.lineCap = c.lineJoin = 'round';
-      patch(c, 5 + j);
-      DRAW[s.id](pen(c, 17 + j), dev);
-      c.restore();
+      for (let f = 0; f < FRAMES; f++) {
+        c.save();
+        c.translate(i * W, (f * SPOTS.length + j) * H);
+        c.beginPath();
+        c.rect(0, 0, W, H);
+        c.clip();
+        c.lineCap = c.lineJoin = 'round';
+        DRAW[s.id](pen(c, 17 + j), dev, f);
+        c.restore();
+      }
     }),
   );
   return canvas;
 }
 
+/** Is it time for this one: he is near, and has not yet got where the move takes him. */
+export const due = (id: (typeof SPOTS)[number]['id'], w) => {
+  const h = w.hero,
+    s = SPOTS.find((q) => q.id === id)!;
+  if (h.shell !== 'canyon' || Math.abs(h.u - s.x) > 3 || Math.abs(h.y - s.y - 1) > 3) return false;
+  if (id === 'go') return h.y < 1 && h.u < -1;
+  if (id === 'hold') return h.y < 1.5;
+  if (id === 'up') return h.on === 'hang2' && !w.flags.plug;
+  return w.chunks.some((l) => l.shell === 'canyon' && l.state === 'stuck');
+};
 export function createMarks(clay: Record<(typeof SPOTS)[number]['on'], BufferGeometry>) {
   const P: number[] = [],
     N: number[] = [],
     U: number[] = [],
     B: number[] = [],
+    K: number[] = [],
     I: number[] = [];
   SPOTS.forEach((s, row) => {
     const { points, index } = drape(clay[s.on], s),
@@ -533,7 +495,9 @@ export function createMarks(clay: Record<(typeof SPOTS)[number]['on'], BufferGeo
         k = 0.012 / (Math.hypot(...n) || 1); // lifted off the clay, not to flicker in it
       P.push(p[0] + n[0] * k, p[1] + n[1] * k, p[2] + n[2] * k + 0.006);
       N.push(...n);
-      U.push(uv[0] / DEVICES.length, (SPOTS.length - 1 - row + uv[1]) / SPOTS.length);
+      const rows = SPOTS.length * FRAMES;
+      U.push(uv[0] / DEVICES.length, (rows - 1 - row + uv[1]) / rows);
+      K.push(...[0, 1, 2, 3].map((k) => (k === row ? 1 : 0)));
       B.push(s.on === 'ground' ? 0 : 1);
     }
     I.push(...index.map((i) => i + first));
@@ -543,24 +507,30 @@ export function createMarks(clay: Record<(typeof SPOTS)[number]['on'], BufferGeo
   g.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3));
   g.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2));
   g.setAttribute('bob', new BufferAttribute(new Float32Array(B), 1));
+  g.setAttribute('pick', new BufferAttribute(new Float32Array(K), 4));
   g.setIndex(I);
   const map = new CanvasTexture(sheet());
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
   const column = uniform(0),
-    drawn = texture(map, uv().add(vec2(column, 0))),
+    frames = uniform(new Vector4()),
+    down = dot(attribute('pick', 'vec4'), frames).div(-FRAMES),
+    drawn = texture(map, uv().add(vec2(column, down))),
     m = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0, transparent: true, depthWrite: false });
   m.positionNode = positionLocal.add(vec3(0, attribute('bob', 'float').mul(THUD), 0)); // the ledges bob (clay.ts)
   m.colorNode = drawn.rgb;
   m.opacityNode = drawn.a;
-  m.emissiveNode = drawn.rgb.mul(0.1); // most of these faces are turned from the sun
+  m.emissiveNode = drawn.rgb.mul(0.07); // most of these faces are turned from the sun
   const mesh = new Mesh(g, m);
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   return {
     mesh,
-    update() {
+    update(w, f) {
       column.value = DEVICES.indexOf(lastInput()) / DEVICES.length;
+      // a picture held for a third of a second; the last one a little longer
+      const pose = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2][f.beat % 14];
+      frames.value.set(...(SPOTS.map((s) => (due(s.id, w) ? pose : 0)) as [number, number, number, number]));
     },
   };
 }
