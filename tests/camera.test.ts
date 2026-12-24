@@ -149,6 +149,22 @@ describe('camera', () => {
     far.run(3);
     expect(far.inside(2, 0.5), 'he comes first').toBeGreaterThan(0.8);
   });
+  it('on an upright screen keeps whoever is after him in the picture, and him', () => {
+    for (const gap of [-5, -7, 5]) {
+      const c = rig(390 / 844, 'canyon');
+      c.w.hero.u = 0;
+      c.w.company = gap;
+      c.run(4);
+      expect(c.inside(0, 0.5), `him, ${gap}`).toBeGreaterThan(0.8);
+      expect(c.inside(gap, 1), `the other, ${gap}`).toBeGreaterThan(0);
+    }
+    const wide = rig(16 / 9, 'canyon'),
+      alone = rig(16 / 9, 'canyon');
+    wide.w.company = wide.w.hero.u - 5;
+    wide.run(2);
+    alone.run(2);
+    expect(wide.state).toEqual(alone.state);
+  });
   it('jolts for a big foot, as much as the player wants', () => {
     const jolt = (shell: string, shake: number) => {
       settings.shake = shake;

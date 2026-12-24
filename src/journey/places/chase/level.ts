@@ -61,7 +61,10 @@ export function rules(w: World, dt: number) {
     isHere = h.shell === 'chase';
   if (!isSet(w, 'chase')) set(w, 'chase', BED, -1, SLEEP);
   if (!isHere) {
-    if (w.flags.chase_here) giveBack(w, 'chase');
+    if (w.flags.chase_here) {
+      giveBack(w, 'chase');
+      w.company = null;
+    }
     w.flags.chase_here = 0;
     return;
   }
@@ -73,6 +76,7 @@ export function rules(w: World, dt: number) {
     else set(w, 'chase', Math.max(LAIR.lo, h.u - 10), 1, PANT);
   }
   const b = beastOf(w, 'chase');
+  w.company = b.s === SLEEP ? null : b.u;
   if (b.s === SLEEP) {
     // it wakes when he is up on the long rock and can watch it, or has got past
     if ((h.on && h.u > -0.6 && h.y > 1) || h.u > ROCKS[0].u1) wake(w, LAIR);

@@ -244,7 +244,10 @@ export function rules(w: World, dt: number) {
   if (!isSet(w, 'crown')) set(w, 'crown', BED, -1, SLEEP);
   shots(w, dt);
   if (!isHere) {
-    if (w.flags.crown_here) giveBack(w, 'crown');
+    if (w.flags.crown_here) {
+      giveBack(w, 'crown');
+      w.company = null;
+    }
     w.flags.crown_here = 0;
     return;
   }
@@ -258,6 +261,7 @@ export function rules(w: World, dt: number) {
     if (!isDone(w)) set(w, 'crown', BED, -1, roundOf(w) ? PANT : SLEEP);
   }
   const b = beastOf(w, 'crown');
+  w.company = b.s === SLEEP || isDone(w) ? null : b.u;
   if (b.s === SLEEP) {
     if (h.u > 0 && !isDone(w)) wake(w, L);
   } else tick(w, L, dt);

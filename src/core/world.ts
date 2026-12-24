@@ -101,6 +101,8 @@ export interface World {
   front: number | null;
   /** The story has the camera: look here, showing this many units top to bottom. */
   shot: Shot | null;
+  /** Somebody he had better keep an eye on: where that one is (u), on his shell. A narrow picture makes room for both. */
+  company?: number | null;
   /** The hour: 0 deep night, 1 morning. */
   dawn: number;
   check: Spot;
