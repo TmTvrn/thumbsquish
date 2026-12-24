@@ -195,4 +195,25 @@ describe('its hood', () => {
     lay({ hi: 50, lo: -50 }, [-1, 0, 0]);
     expect(E.gape()).toBeGreaterThan(1);
   });
+  it('always has an outline of a ball on a stalk: much wider than what carries it, however it lies and however thick a stalk is asked for', () => {
+    for (const lids of all)
+      for (const neck of [
+        [-1, 0, 0],
+        [-0.7, 0.7, -0.3],
+        [-0.7, -0.7, -0.3],
+      ])
+        for (const thick of [undefined, [0.9, 0.9], [0.4, 0.27]])
+          for (const knees of [[], [new Vector3(-3, 3, 2)]]) {
+            Object.assign(E.lids, LIDS, lids);
+            E.lay({
+              from: new Vector3(-6, 1, 1),
+              to: C,
+              face: q(0.5, 0.1, 0.2),
+              neck: new Vector3(...neck),
+              knees,
+              thick,
+            } as any);
+            expect(E.headed()).toBeGreaterThan(1.7);
+          }
+  });
 });
