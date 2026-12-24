@@ -611,11 +611,19 @@ export function clay(inside = false) {
     under = isO.select(exp(o.div(0.1)), float(0)); // the brick hangs over the ochre: a soft dark along it
   // near a tunnel's lip the brick is thin and takes on the ochre's warmth
   const warm = isO.or(isX).select(float(0), inside ? float(0) : exp(more.x.max(0).div(-0.13)).mul(0.55));
+  // beside each seam the layer above stands proud by a hair, and its edge catches the light
+  const edge = min(o.max(0).add(isO.select(9, 0)), x.max(0).add(isX.or(isO).select(9, 0))),
+    lip = exp(pow(edge.sub(0.045).div(0.022), 2).negate()).mul(
+      smoothstep(-0.5, 0.3, softNoise(p.mul(2.3)))
+        .mul(0.6)
+        .add(0.4),
+    );
   let c = want.mul(mix(vec3(1), grain, 1));
   c = mix(c, lin('#c4561a').mul(grain), warm).mul(warm.mul(0.5).add(1));
   c = c
     .mul(mix(float(0.62), float(1.08), smoothstep(0.15, 0.6, t.a)))
-    .mul(float(1).sub(seam.mul(0.85).mul(inside ? 1 : float(1).sub(more.y))))
+    .mul(float(1).sub(seam.mul(0.42).mul(inside ? 1 : float(1).sub(more.y))))
+    .mul(lip.mul(inside ? 0.28 : float(0.34).mul(float(1).sub(more.y))).add(1))
     .mul(float(1).sub(under.mul(0.45)))
     .mul(float(1).sub(crack.mul(0.85)))
     .mul(k.z);
