@@ -368,7 +368,7 @@ export function small(root: Group) {
       k = exp(length(p.xy.sub(vec2(SOURCE.x - 0.7, SOURCE.y + 0.4)).mul(vec2(0.5, 0.42))).negate());
     m.colorNode = mix(
       vec3(0.85, 0.36, 0.07),
-      vec3(8, 4.4, 1.4),
+      vec3(2.4, 1.0, 0.24),
       k
         .mul(1.5)
         .clamp(0, 1)
