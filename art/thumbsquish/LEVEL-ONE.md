@@ -1,5 +1,7 @@
 # Level one · From Clay Canyon to the glowing shore
 
+> History: the brief for the first build. What the level is now: [docs/places.md](../../docs/places.md).
+
 The owner chose three looks for successive sections of one playable level. Match these images as closely as possible in the real-time build. Keep Thumbsquish small, legible and the brightest spot of lime in every shot.
 
 ## Opening · [L1 Clay Canyon](look-1/L1.png)
