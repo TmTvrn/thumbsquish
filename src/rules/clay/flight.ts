@@ -124,12 +124,14 @@ function takeHold(w: World, l: Chunk, mind: ChunkMind, R: number, say: Say): Fat
   return hold(l, mind, grip, clay, say);
 }
 
+/** How far off another chunk's middle one may land on it. Whatever may land there must also stay there (chunks.ts, topUnder). */
+export const landsWithin = (w: World) => 0.34 * (rulesOf(w).chunksMerge ? 2 : 1);
 /** The ground there is another chunk, but it would lie too far off its middle. */
 function isBesideChunk(w: World, l: Chunk, land: Ground): boolean {
   if (!land.id.startsWith('chunk')) return false;
   const s = shellOf(w, l.shell),
     other = chunkNamed(w, land.id)!;
-  return Math.abs(delta(s, l.u, other.u)) * walkR(s, l.y) > 0.34 * (rulesOf(w).chunksMerge ? 2 : 1);
+  return Math.abs(delta(s, l.u, other.u)) * walkR(s, l.y) > landsWithin(w);
 }
 function touchDown(l: Chunk, mind: ChunkMind, land: Ground, say: Say): Fate {
   l.y = land.y;
