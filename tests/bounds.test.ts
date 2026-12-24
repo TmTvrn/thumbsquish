@@ -76,7 +76,7 @@ const ENDS: Record<Id, [number, number][]> = {
   ],
   rope: [
     [-8, 0.2],
-    [12, rope.UP + 0.2],
+    [36, rope.CREST + 0.2],
   ],
   feet: [
     [-8, 0.2],
