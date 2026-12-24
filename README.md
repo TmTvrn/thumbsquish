@@ -1,6 +1,6 @@
 # Thumbsquish
 
-A platformer made of clay. Thumbsquish is a lumpy lime creature with three eyes on stalks, and everything he needs is himself: he throws pieces of his body to make steps and weights, gets smaller, and calls them back. The first level goes from a clay canyon to a glowing shore at night, through six places. It is saved at every door.
+A platformer made of clay. Thumbsquish is a lumpy lime creature with three eyes on stalks, and everything he needs is himself: he throws pieces of his body to make steps and weights, gets smaller, and calls them back. The first level goes from a clay canyon to a glowing shore at night, through eight places. It is saved at every door.
 
 ![Thumbsquish](art/thumbsquish/reference/thumbsquish.jpg)
 

@@ -4,7 +4,7 @@ import { BoxGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry } f
 import type { World } from '../../../core/world';
 import { mindOf } from '../../../rules/mind';
 import { BOUNCE, MID, WALK, kit } from '../grey-blocks';
-import { greyLight, joinStill, ledgeLine } from '../grey-place';
+import { LAMP, greyLight, joinStill, ledgeLine } from '../grey-place';
 import type { Place } from '../place';
 import * as level from './level';
 
@@ -56,11 +56,11 @@ const plant = (K, x, y, z, h, g, seed) => {
 };
 export const climb: Place = {
   ...level.level,
-  look: greyLight('#b4b4b4'),
+  look: greyLight('dusk'),
   painting: { file: '', pos: [1.6, 0.8, 21], to: [2.7, 7.9, 0], fov: 46, act: 'wonder', at: [0.2, 0] },
   camera: { back: 17.5, up: 3.2, high: -2.6, fov: 28, stop: [-7, 12, 3.4, 24.6] },
   async build({ root, rest }) {
-    const K = kit(root);
+    const K = kit(root, LAMP);
     await rest();
     K.slab(
       WALK,

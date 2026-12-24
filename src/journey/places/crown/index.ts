@@ -6,7 +6,7 @@ import type { World } from '../../../core/world';
 import { mindOf } from '../../../rules/mind';
 import { beastView } from '../../beast/draw';
 import { BOUNCE, DARK, FAR, MID, ROPE, WALK, kit } from '../grey-blocks';
-import { greyLight, joinStill } from '../grey-place';
+import { LAMP, greyLight, joinStill } from '../grey-place';
 import type { Place } from '../place';
 import * as level from './level';
 
@@ -15,11 +15,11 @@ const PULLEY = 10.4;
 
 export const crown: Place = {
   ...level.level,
-  look: greyLight('#d6d6d6'),
+  look: greyLight('night'),
   painting: { file: '', pos: [6.5, 5, 33], to: [6.5, 3.8, 0], fov: 28, act: 'run', at: [-3, 0] },
   camera: { back: 23, up: 3.4, high: 0.2, fov: 27, stop: [-9.4, 23.4, 3.6, 6] },
   async build({ root, rest }) {
-    const K = kit(root);
+    const K = kit(root, LAMP);
     const { STONE, DISH, HUMP, CAP, GATE } = level;
     // the sleeper's back: one great soft mound, and its folds
     K.slab(
@@ -133,7 +133,7 @@ export const crown: Place = {
     const moving = () => {
       const g = new Group();
       root.add(g);
-      return [g, kit(g)];
+      return [g, kit(g, LAMP)];
     };
     // the stone, lumpy and dark, with a loop to hang by
     const [stone, S] = moving();

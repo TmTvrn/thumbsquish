@@ -1,6 +1,6 @@
 // The clay: one vertex deformer (lip warp, poke, boil, then skinning) and one light model, in TSL, so the same source runs
 // on WebGPU and on WebGL2. From the acting test; the light now comes from the room (LIGHT in render/stage.ts), and glaze can creep up him.
-import { NodeMaterial, LightingModel, Vector3, Vector4 } from 'three/webgpu';
+import { Color, NodeMaterial, LightingModel, Vector3, Vector4 } from 'three/webgpu';
 import {
   Fn,
   vec2,
@@ -99,6 +99,9 @@ export const U = {
   ambI: uniform(1),
   ambC: uniform(new Vector3(1, 1, 1)),
   detail: uniform(1),
+  dirt: uniform(0), // how much of the ground he has rolled up, 0..1
+  dirtC: uniform(new Color('#8a3d22')), // and what ground that was
+  dust: uniform(0), // fine dry dust, on whatever faces up
   focus: uniform(20),
   dof: uniform(0),
 };
@@ -923,6 +926,31 @@ export function clayMaterial(detailTex, printTex) {
   );
   alb = alb.mul(mott.mul(0.05).add(1)).mul(clamp(relief, 0, 1).mul(0.1).add(1));
   alb = mix(alb, pow(alb.max(1e-4), vec3(1.3)).mul(0.62), hollow);
+  // what he has rolled over stays on him: rubbed into every hollow, wiped on in broad smears that follow no pattern of the clay itself,
+  // most of it low down, where he sits. Read off the same tile once more, three times as large, from three sides
+  const pd = V.rest.div(TILE * 3.1),
+    dx3 = texture(detailTex, pd.zy.add(vec2(0.41, 0.07))),
+    dy3 = texture(detailTex, pd.xz.add(vec2(0.19, 0.63))),
+    dz3 = texture(detailTex, pd.xy.add(vec2(0.83, 0.29))),
+    smear = dx3.zw.mul(w.x).add(dy3.zw.mul(w.y)).add(dz3.zw.mul(w.z)).toVar(), // x: strokes and grit, y: broad patches
+    skinOnly = select(is(0), inC.oneMinus(), select(is(4), 0.45, 0)), // not his eyes, not his mouth, a little on his teeth
+    low = smoothstep(0.75, 0.05, V.rise).mul(0.3),
+    q3 = V.rest.mul(1.9),
+    // where a hand or the ground has wiped: broad and soft, bent round him
+    cloud = sin(q3.x.mul(1.3).add(sin(q3.y.mul(1.7)).mul(1.4)))
+      .mul(sin(q3.y.mul(1.1).add(sin(q3.z.mul(1.3).add(1)).mul(1.6))))
+      .add(sin(q3.z.mul(2.3).add(q3.x).add(2)).mul(0.35)),
+    // its edge breaks up into strokes and grit
+    broken = height.mul(0.55).add(smear.x.sub(0.5).mul(2.4)).add(mott.mul(0.15)),
+    wiped = smoothstep(-0.1, 1.15, cloud.add(broken).add(low.mul(1.5)).add(U.dirt.mul(1.25)).sub(0.75)),
+    grit = smoothstep(0.12, 0.5, height.add(low.mul(0.6)).add(cloud.mul(0.15))),
+    soil = clamp(wiped.mul(0.55).add(hollow.mul(0.7)).add(grit.mul(0.3)), 0, 0.68)
+      .mul(smoothstep(0, 0.5, U.dirt))
+      .mul(skinOnly)
+      .toVar(),
+    dusty = smoothstep(0.35, 0.95, S.Ng.y).mul(cloud.mul(0.3).add(0.6)).mul(U.dust).mul(skinOnly).mul(0.26).toVar();
+  alb = mix(alb, U.dirtC.mul(smear.x.mul(0.5).add(0.72)).mul(mix(1, 0.6, hollow)), soil);
+  alb = mix(alb, mix(U.dirtC, vec3(0.75, 0.66, 0.55), 0.6), dusty);
   const gullet = mix(float(1), smoothstep(0.12, 0.85, V.deep), max(inC, select(is(5), 0.8, 0))).toVar();
   alb = alb.mul(mix(vec3(0.16, 0.08, 0.1), vec3(1), gullet)); // it darkens on the way down
   alb = mix(alb, mix(vec3(0.8, 0.82, 0.8), alb, dark.mul(0.6)), gl.mul(0.94)); // white as a good cup, his eyes still showing through
@@ -933,6 +961,8 @@ export function clayMaterial(detailTex, printTex) {
       .add(mott.mul(0.09))
       .add(hollow.mul(0.12))
       .sub(inP.mul(0.17))
+      .add(soil.mul(0.22))
+      .add(dusty.mul(0.3))
       .sub(dark.mul(0.12))
       .sub(select(is(2), U.wet, 0).mul(0.3)),
     0.24,

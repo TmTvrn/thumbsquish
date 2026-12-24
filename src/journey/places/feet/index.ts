@@ -40,7 +40,7 @@ function blob(root) {
 
 export const feet: Place = {
   ...level.level,
-  look: greyLight('#c2c2c2'),
+  look: greyLight('red'),
   painting: {
     file: '',
     pos: [6.1, 2.6, 20.6],

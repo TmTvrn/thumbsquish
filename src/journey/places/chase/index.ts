@@ -47,16 +47,16 @@ function coarse(root) {
 /** While he is in the hole the sun outside goes down behind the big one: low, warm, from the left. [as it is, in there] */
 const c2 = (a, b) => [new Color(a), new Color(b), new Color()],
   LIGHTS = {
-    back: c2('#c6c6c6', '#c98450'),
-    key: c2('#ffffff', '#ffb574'),
-    rim: c2('#ffffff', '#ff9a4e'),
-    up: c2('#ffffff', '#ffd9b8'),
-    down: c2('#8a8a8a', '#5c3a38'),
+    back: c2('#c9906a', '#c98450'),
+    key: c2('#ffb67c', '#ffb574'),
+    rim: c2('#ff8f52', '#ff9a4e'),
+    up: c2('#dcc0b4', '#ffd9b8'),
+    down: c2('#74483c', '#5c3a38'),
   };
 
 export const chase: Place = {
   ...level.level,
-  look: greyLight('#c6c6c6'),
+  look: greyLight('red'),
   painting: { file: '', pos: [8, 3.4, 27], to: [8, 3, 0], fov: 28, act: 'run', at: [2, 1.5] },
   camera: { back: 21, up: 2.7, high: 0.3, fov: 27, stop: [-9.4, 111, 2.7, 7] },
   async build({ root, rest, stage }) {
@@ -217,15 +217,15 @@ export const chase: Place = {
         L.fog.far = L.fog.near + mix(84, 32, k);
         L.back = L.fog.color = turn('back', k);
         L.key.color = turn('key', k);
-        L.key.dir = [mix(-0.5, -0.86, k), mix(0.75, 0.44, k), mix(0.6, 0.42, k)];
-        L.key.power = mix(3.1, 5, k);
+        L.key.dir = [-0.86, mix(0.36, 0.44, k), mix(0.5, 0.42, k)];
+        L.key.power = mix(3.9, 5, k);
         L.rim.color = turn('rim', k);
         L.rim.dir = [mix(0.6, -0.82, k), mix(0.5, 0.42, k), mix(-0.7, -0.5, k)];
-        L.rim.power = mix(1.2, 9, k);
+        L.rim.power = mix(2.6, 9, k);
         L.sky.up = turn('up', k);
         L.sky.down = turn('down', k);
-        L.sky.power = mix(1.1, 0.65, k);
-        L.vignette = mix(0.15, 0.5, k);
+        L.sky.power = mix(0.9, 0.65, k);
+        L.vignette = mix(0.2, 0.5, k);
       },
       update(w: World, f: Frame) {
         inside = damp(inside, w.flags.chase_in ? 1 : 0, 4, f.dt);

@@ -9,7 +9,7 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 - **Good enough to win a game jam, then to sell on Steam.** First one stretch of 10 to 15 minutes that is incredible. Only then an hour or more. Tight before long.
 - **Something of its own.** The look, the camera and the idea must not remind you of an existing game. Nintendo's platformers are the measure for charm and for how a level teaches, never a source of characters.
 - **Near photoreal clay and materials, in real time**, and light enough for a phone.
-- The whole direction: [docs/game.md](docs/game.md). In the owner's own words, picture by picture: [docs/owner-notes.md](docs/owner-notes.md). What is next: [docs/next.md](docs/next.md). Easy to miss: [docs/misc-considerations.md](docs/misc-considerations.md).
+- The whole direction: [docs/game.md](docs/game.md). In the owner's own words, picture by picture: [docs/owner-notes.md](docs/owner-notes.md). The first level, and who does what: [docs/level-plan.md](docs/level-plan.md). What is next: [docs/next.md](docs/next.md). Easy to miss: [docs/misc-considerations.md](docs/misc-considerations.md).
 
 ## Never
 
@@ -30,7 +30,11 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 4. **Look at it and play it before you say it works.** `npm run check` and `npm run build`, then `tools/play.mjs` on the built file. How the code is built, and the traps in it: [docs/architecture.md](docs/architecture.md).
 5. **One piece of work, one agent.** Work here only if the owner gave you something to do in *this* project. `git fetch` first. Say what you are taking on, in the first lines of what you tell the owner. Nothing goes to `main` unfinished: check, tests and build are green before you push.
 6. **Everything lives on `main`.** The owner wants no branches lying about. If your tool makes one, merge it and delete it when the piece of work is done.
-7. Say it short and plain, and say what you did not test.
+7. **Two teams of six** (A1 to A6, B1 to B6) work here beside the director, Claude. They start at [issue 4](https://github.com/TmTvrn/thumbsquish/issues/4) and take only jobs that name them. For them, and only for them:
+   - One job, one issue, one owner, and the files that job names. If it needs another file, ask there first.
+   - Work on a short branch `a3/<job>`, never on `main`. When check, tests and build are green, push it and say so in the issue. The director looks, plays and merges; whoever made the branch then deletes it.
+   - One agent of each team runs Nano Banana, for the whole team. How to ask it: [docs/level-plan.md](docs/level-plan.md#pictures-from-nano-banana). The owner picks.
+8. Say it short and plain, and say what you did not test.
 
 This repository is public. Nothing private goes in: no email addresses, no other projects of the owner, no accounts or plans.
 

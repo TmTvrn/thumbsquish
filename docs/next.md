@@ -1,6 +1,6 @@
 # What is next
 
-As of 24 December. Take things out when they are done.
+As of 24 December. Take things out when they are done. **The plan for the first level, and the two teams who work on it: [level-plan.md](level-plan.md).**
 
 ## Waiting for the owner's word
 

@@ -9,6 +9,7 @@ import { createHeroView } from '../hero/view';
 import { createFx } from '../hero/effects';
 import { journey } from './level';
 import { beginOpening } from './level/opening';
+import { createDirt } from './dirt';
 import { createTitle } from './title';
 import type { Look, Place, PlaceView } from './places/place';
 import { createSlices } from './slices';
@@ -85,7 +86,7 @@ export async function createGame(stage: JourneyStage, places: Place[], watchers:
         }
       }
   }
-  const actors = [await createHeroView(stage, w), createFx(stage, w)];
+  const actors = [await createHeroView(stage, w), createFx(stage, w), createDirt(w)];
   if (isWhole) actors.push(createTitle(stage));
   await attempt(here);
 

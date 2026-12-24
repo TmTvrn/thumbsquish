@@ -1,6 +1,6 @@
 # The places: canyon → rope lift → the feet → the chase → inside the rock → the sleeper → its top → shore
 
-One level in eight places. Three are built after paintings the owner chose; five are playable in grey blocks: three have a painting that waits for the owner's word, the land of the chase waits for one of three (`creature/E2a.png` to `E2c.png`), and the sleeper's top has none yet. The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber.
+One level in eight places. Three are built after paintings the owner chose; five are playable in grey blocks: three have a painting that waits for the owner's word, the land of the chase waits for one of three (`creature/E2a.png` to `E2c.png`), and the sleeper's top has none yet. The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber, and each grey place has the light of its hour (`HOURS` in `grey-place.ts`): the way goes from noon to night, and after the cave it is dark.
 
 It begins beside his name in clay: something big squishes him, he pops back into shape, and off he goes (`level/opening.ts`, `title.ts`). Only at the very start of a new game.
 

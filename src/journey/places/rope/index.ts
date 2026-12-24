@@ -10,7 +10,7 @@ import * as level from './level';
 
 export const rope: Place = {
   ...level.level,
-  look: greyLight('#bdbdbd'),
+  look: greyLight('late'),
   painting: {
     file: '',
     pos: [2.3, 3.7, 20.6],

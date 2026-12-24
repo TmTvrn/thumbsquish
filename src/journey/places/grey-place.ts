@@ -1,5 +1,5 @@
 /**
- * What the places that have no painting yet share: grey daylight, ground, and joining blocks that stand still into few draws.
+ * What the places that have no painting yet share: light, ground, and joining blocks that stand still into few draws.
  * They play like the finished ones; the paintings are made over pictures of exactly this (tools/look.mjs <place>).
  */
 // @ts-nocheck
@@ -10,19 +10,76 @@ import { mindOf } from '../../rules/mind';
 import { WALK } from './grey-blocks';
 import type { Look } from './place';
 
-/** Plain daylight, so that only the shapes speak. */
-export const greyLight = (back: string, key = 3.1): Look => ({
-  key: { dir: [-0.5, 0.75, 0.6], color: '#ffffff', power: key },
-  rim: { dir: [0.6, 0.5, -0.7], color: '#ffffff', power: 1.2 },
-  sky: { up: '#ffffff', down: '#8a8a8a', power: 1.1, hero: 1 },
-  env: { up: '#cfcfcf', mid: '#9a9a9a', down: '#555555', power: 0.5, cards: [] },
-  fog: { color: back, near: 26, far: 110 },
-  back,
-  focus: { near: [0, 1], far: [900, 999], size: 0.001, moves: true },
-  bloom: { power: 0, from: 2 },
-  exposure: 1,
-  vignette: 0.15,
-});
+/**
+ * The light of the places that are still grey. The level runs from noon (canyon) to night (shore), so each hour has its own sun, haze and shadows:
+ * the blocks stay grey, the light does not. `up` is the light from above, `mid` what is behind everything.
+ */
+const HOURS = {
+  /** the rope: the sun has gone over to the left and throws long shadows */
+  late: {
+    sun: [-0.72, 0.52, 0.52],
+    key: ['#ffe2b4', 3.5],
+    rim: ['#ffc98a', 1.8],
+    up: '#e9e4dc',
+    down: '#8a6a55',
+    sky: 1,
+    back: '#d3bfa6',
+    hero: 1,
+  },
+  /** the feet and the plain: red, low, thick with dust */
+  red: {
+    sun: [-0.86, 0.36, 0.5],
+    key: ['#ffb67c', 3.9],
+    rim: ['#ff8f52', 2.6],
+    up: '#dcc0b4',
+    down: '#74483c',
+    sky: 0.9,
+    back: '#c9906a',
+    hero: 1,
+  },
+  /** the sleeper: he comes out of the rock and it is dark. The last warmth lies along one side */
+  dusk: {
+    sun: [-0.8, 0.34, 0.58],
+    key: ['#e79a6c', 1.7],
+    rim: ['#7f9be0', 3],
+    up: '#54659c',
+    down: '#3a3346',
+    sky: 1.5,
+    back: '#27304f',
+    hero: 1.35,
+  },
+  /** its top: only the moon */
+  night: {
+    sun: [0.42, 0.72, 0.56],
+    key: ['#bccdf4', 2.6],
+    rim: ['#dfe6ff', 4],
+    up: '#5a6ca6',
+    down: '#3a3446',
+    sky: 2.3,
+    back: '#1f2b50',
+    hero: 1.4,
+  },
+} as const;
+/** How brightly whatever he can bounce on glows after dark. */
+export const LAMP = 0.42;
+const dark = (h: string) => h === 'dusk' || h === 'night';
+export function greyLight(hour: keyof typeof HOURS): Look {
+  const h = HOURS[hour],
+    night = dark(hour);
+  return {
+    key: { dir: [...h.sun], color: h.key[0], power: h.key[1] },
+    rim: { dir: [0.6, 0.5, -0.7], color: h.rim[0], power: h.rim[1] },
+    sky: { up: h.up, down: h.down, power: h.sky, hero: h.hero },
+    env: { up: h.up, mid: h.back, down: h.down, power: 0.5, cards: [] },
+    fog: { color: h.back, near: 26, far: night ? 90 : 105 },
+    back: h.back,
+    focus: { near: [0, 1], far: [900, 999], size: 0.001, moves: true },
+    // after dark the amber caps are lamps
+    bloom: night ? { power: 0.4, from: 0.8 } : { power: 0, from: 2 },
+    exposure: 1,
+    vignette: night ? 0.35 : 0.2,
+  };
+}
 /** The ground under a path: its top edge, and down to `to`. */
 export const ground = (K, path, to, z0 = 1.6, z1 = -2.6) => {
   const a = path[0],

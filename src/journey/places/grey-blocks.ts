@@ -34,9 +34,13 @@ export const WALK = 0.62,
   ROPE = 0.72,
   LIME = '#8fc414',
   /** Whatever he can bounce on, in every place: the one colour the grey has. */ BOUNCE = '#c98a35';
-export function kit(root) {
+/** glow: whatever he can bounce on shines by itself, this much. */
+export function kit(root, glow = 0) {
   const add = (geo, g, x = 0, y = 0, z = 0, o = {}) => {
-    const m = new Mesh(geo, mat(g, o.mat));
+    const m = new Mesh(
+      geo,
+      mat(g, glow && g === BOUNCE ? { ...o.mat, emissive: '#ff9a3c', emissiveIntensity: glow } : o.mat),
+    );
     m.position.set(x, y, z);
     if (o.r) m.rotation.set(...o.r);
     if (o.s) m.scale.set(...(Array.isArray(o.s) ? o.s : [o.s, o.s, o.s]));
