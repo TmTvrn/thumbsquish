@@ -4,7 +4,7 @@ import { clayOf, type Thing, type World } from '../../core/world';
 import type { Block } from '../../core/level';
 import type { Input } from '../../core/input';
 import { delta } from '../../core/geometry';
-import { T, scaleOf } from '../tuning';
+import { T, scaleOf, rulesOf } from '../tuning';
 import { emit, groupOf, itemOf, setMode, shellOf, waiting, type Mind, walkR } from '../mind';
 import { measuresOf, type Move } from './body';
 import { clearOf, fits, groundAt, headroom, isGone } from '../level/space';
@@ -104,6 +104,7 @@ function ringOf(w: World, id: string | null): Block | null {
 }
 /** Pressing down without moving, long enough, on the rim or on a ring: he pours over the outer lip. It is the way down from where there is no edge to step off. */
 export function pourOver(w: World, m: Mind, i: Input, dt: number) {
+  if (rulesOf(w).windsUp) return; // only the pot has an outside to pour down: on the journey there is nothing behind a rock
   const h = w.hero,
     still =
       h.on !== null &&

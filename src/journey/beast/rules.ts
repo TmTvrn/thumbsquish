@@ -341,6 +341,7 @@ export function tick(w: World, L: Lair, dt: number) {
     case PANT:
       if (!b.coughed && b.t >= 0.6) {
         b.coughed = 1;
+        if (inBelly(w, L.shell).length) b.t -= 1.5; // coughing wears it out: time for him to fetch what is his
         cough(w, L, b);
       }
       if (b.t >= L.pant) go(b, IDLE);
