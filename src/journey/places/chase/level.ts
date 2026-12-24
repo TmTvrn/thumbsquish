@@ -5,7 +5,7 @@
  * Its eye does: it comes in after him on its stalk, again and again (`nook`), and brings down what closed the way on. In the next place (../cave) it is already looking in. */
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
-import { clamp, damp, smooth } from '../../../core/math';
+import { clamp, damp } from '../../../core/math';
 import { pickUp } from '../../../rules/clay/hand';
 import { mindOf, setMode } from '../../../rules/mind';
 import { T, scaleOf } from '../../../rules/tuning';
@@ -194,15 +194,16 @@ function nook(w: World, dt: number) {
     h.vx = 0;
     h.face = -1;
   }
-  // seen from the side, with the rock cut open: it on the left, he on the right. The picture creeps up on them, and in after the eye
-  const deeper = isJammed ? smooth(heave, lunge, b.t) : 0;
+  // seen from the side, with the rock cut open: it on the left, he on the right. With every heave the picture gives a jerk nearer, and in after the eye; at the end on to where he is going
+  const t = isJammed ? b.t : 0,
+    n = [heave, again, lunge].filter((s) => t > s + 0.14).length;
   w.shot = {
     shell: 'chase',
-    u: CRACK.u + 0.95 + 0.9 * deeper + 0.6 * fallen(w), // and at the end on to where he is going
-    y: 2,
-    view: isJammed ? 18.4 - 0.45 * Math.min(b.t, end) : 18.4,
-    rate: 5,
-    keep: f.chase_eye,
+    u: CRACK.u + [0.9, 1.15, 1.4, 1.6][n] + 0.55 * fallen(w),
+    y: [2, 1.95, 1.9, 1.85][n],
+    view: [16, 15.2, 14.4, 13.7][n],
+    rate: n ? 11 : 6,
+    keep: CRACK.u - 1.6, // held upright: its face stays, its back may go
   };
 }
 /** He dares to move again. */

@@ -44,11 +44,15 @@ function coarse(root) {
     },
   };
 }
-/** While he is in the hole the grey day outside goes down, and what light there is gets warmer. [as it is, in there] */
-const DAY = new Color('#c6c6c6'),
-  DUSK = new Color('#7d7470'),
-  WHITE = new Color('#ffffff'),
-  WARM = new Color('#ffd2a2');
+/** While he is in the hole the sun outside goes down behind the big one: low, warm, from the left. [as it is, in there] */
+const c2 = (a, b) => [new Color(a), new Color(b), new Color()],
+  LIGHTS = {
+    back: c2('#c6c6c6', '#c98450'),
+    key: c2('#ffffff', '#ffb574'),
+    rim: c2('#ffffff', '#ff9a4e'),
+    up: c2('#ffffff', '#ffd9b8'),
+    down: c2('#8a8a8a', '#5c3a38'),
+  };
 
 export const chase: Place = {
   ...level.level,
@@ -58,7 +62,19 @@ export const chase: Place = {
   async build({ root, rest, stage }) {
     const K = coarse(root);
     const { ROCKS, STUMPS, CAP, CRACK } = level;
-    ground(K, [[-16, 0], ...ledgeLine(level, 'plain').slice(1, -1), [CRACK.u - 0.6, 0]], -14, 1.6, -5);
+    ground(
+      K,
+      [
+        [-16, 0],
+        ...ledgeLine(level, 'plain').slice(1, -1),
+        [CRACK.u - 6.4, 0],
+        [CRACK.u - 6.2, -0.07],
+        [CRACK.u - 1, -0.07],
+      ],
+      -14,
+      1.6,
+      -5,
+    );
     // the rocks: pale tops to stand on, soft sides
     for (const r of ROCKS.filter((q) => !STUMPS.includes(q))) {
       const h = r.top;
@@ -192,20 +208,24 @@ export const chase: Place = {
     let sq = 0,
       v = 0,
       inside = 0;
-    const back = new Color(),
-      key = new Color();
+    const turn = (k, q) => LIGHTS[k][2].lerpColors(LIGHTS[k][0], LIGHTS[k][1], q);
     return {
       relight(w, L) {
         const k = inside;
         // on an upright phone the camera stands further back: the haze begins behind him all the same
-        L.fog.near = Math.max(26, stage.camera.position.z + 4);
-        L.fog.far = L.fog.near + 84;
-        L.back = L.fog.color = back.lerpColors(DAY, DUSK, k);
-        L.key.color = key.lerpColors(WHITE, WARM, k);
-        L.key.power = mix(3.1, 2.5, k);
-        L.sky.power = mix(1.1, 0.72, k);
-        L.sky.hero = mix(1, 0.85, k);
-        L.vignette = mix(0.15, 0.6, k);
+        L.fog.near = Math.max(26 - 12 * k, stage.camera.position.z + mix(4, 1.5, k));
+        L.fog.far = L.fog.near + mix(84, 32, k);
+        L.back = L.fog.color = turn('back', k);
+        L.key.color = turn('key', k);
+        L.key.dir = [mix(-0.5, -0.86, k), mix(0.75, 0.44, k), mix(0.6, 0.42, k)];
+        L.key.power = mix(3.1, 5, k);
+        L.rim.color = turn('rim', k);
+        L.rim.dir = [mix(0.6, -0.82, k), mix(0.5, 0.42, k), mix(-0.7, -0.5, k)];
+        L.rim.power = mix(1.2, 9, k);
+        L.sky.up = turn('up', k);
+        L.sky.down = turn('down', k);
+        L.sky.power = mix(1.1, 0.65, k);
+        L.vignette = mix(0.15, 0.5, k);
       },
       update(w: World, f: Frame) {
         inside = damp(inside, w.flags.chase_in ? 1 : 0, 4, f.dt);
