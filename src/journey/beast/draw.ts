@@ -35,7 +35,7 @@ const HIDE = '#4a4642',
   BELLY = '#6a645e',
   TOOTH = '#e8e2d6',
   MAW = '#141010',
-  TONGUE = '#9a8580';
+  TONGUE = '#cdb0aa';
 /** How far behind him it is, so that it never hides him. */
 const BEHIND = -1.35;
 
@@ -110,7 +110,7 @@ export function beastView(root: Group) {
     Ti = kit(tip);
   tongue.add(tip);
   tip.position.set(0.8, 0, 0.1);
-  Ti.add(lump(6, 0.05), TONGUE, 0.35, 0, 0, { s: [0.45, 0.11, 0.34] });
+  Ti.add(lump(6, 0.05), TONGUE, 0.4, 0, 0, { s: [0.55, 0.14, 0.4] });
   tongue.position.set(0.9, -0.08, 0.2);
   // two odd small eyes, high up
   const eyes = [
@@ -378,8 +378,8 @@ export function beastView(root: Group) {
     lower.position.y = 1.35 - open * 0.3;
     maw.scale.set(0.95, 0.12 + 0.6 * open, 0.78);
     maw.visible = open > 0.08;
-    tongue.position.set(0.9 + 0.65 * loll, -0.08 - 0.1 * loll, 0.2);
-    tongue.scale.setScalar(loll > 0 || open > 0.5 ? 1 : 0.5);
+    tongue.position.set(0.9 + 0.9 * loll, -0.08 - 0.05 * loll, 0.55 * loll + 0.2);
+    tongue.scale.setScalar(loll > 0 ? 1 + 0.45 * loll : open > 0.5 ? 1 : 0.5);
     tip.rotation.z = -1.25 * loll + (b.s === PANT && n % 6 < 3 ? 0.18 : 0);
     eyes.forEach((e, i) => {
       const shut = clamp(lids + (i ? 0.08 : 0), 0, 1);

@@ -163,7 +163,7 @@ function stone(w: World, L: Lair, dt: number) {
     w.flags.cr_wait += dt;
     if (under(w) && y > 0.9) y = Math.max(0.9, y - 3 * dt);
     if (w.flags.cr_wait > 0.5) w.flags.cr_fall = 0;
-  } else {
+  } else if (!isDone(w)) {
     // armed once it is all the way up: whatever takes the weight off then lets it go
     if (w.flags.cr_armed && part < 1) {
       w.flags.cr_armed = 0;
@@ -179,13 +179,12 @@ function stone(w: World, L: Lair, dt: number) {
       const want = clamp((to - y) * 4, -2.5, 2.8);
       y += want * dt;
       v = 0;
-      if (part >= 1 && y > to - 0.15 && !isDone(w)) {
+      if (part >= 1 && y > to - 0.15) {
         w.flags.cr_armed = 1;
         say('knock', 0.5);
       }
     }
-  }
-  if (isDone(w) && w.flags.cr_fall !== 1) y = damp(y, 0.9, 1.5, dt); // and there it stays, on the flat one
+  } else y = damp(y, 0.9, 1.5, dt); // and there it stays, on the flat one
   w.flags.cr_y = y;
   w.flags.cr_v = v;
 }

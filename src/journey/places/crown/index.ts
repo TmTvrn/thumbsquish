@@ -151,8 +151,8 @@ export const crown: Place = {
     D.add(new TorusGeometry(DISH.w / 2, 0.1, 8, 40), MID, 0, -0.02, 0, { r: [Math.PI / 2, 0, 0], s: [1, 0.75, 1] });
     const cups = Array.from({ length: 5 }, () => {
       const [g, C] = moving();
-      C.add(new TorusGeometry(0.17, 0.07, 8, 20), DARK, 0, 0, 0);
-      const full = C.add(new SphereGeometry(0.15, 16, 10), 0.9, 0, 0, 0);
+      C.add(new TorusGeometry(0.27, 0.1, 8, 24), DARK, 0, 0, 0);
+      const full = C.add(new SphereGeometry(0.24, 16, 10), 0.92, 0, 0, 0);
       return { g, full };
     });
     // the two ends of the rope
@@ -174,6 +174,8 @@ export const crown: Place = {
     F.boulder(MID, mid + 0.1, 6.4, -0.6, [wide + 0.1, 2.4, 1.3], 7, 0.12);
     F.boulder(MID, mid - 0.2, 10, -0.8, [wide, 2.6, 1.1], 9, 0.12);
     F.add(new TorusGeometry(0.34, 0.11, 8, 24), ROPE, mid, 5.4, 0.9);
+    // (what only ever moves as one is one)
+    for (const g of [stone, dish, fold, cap]) await joinStill(g, rest);
     const beast = beastView(root);
     let beat = -1,
       sq = 0,
@@ -217,7 +219,7 @@ export const crown: Place = {
         beat = f.beat;
         cups.forEach(({ g, full }, i) => {
           g.visible = i < need;
-          g.position.set(DISH.u + (i - (need - 1) / 2) * 0.48, dishY - 0.7, 0.75);
+          g.position.set(DISH.u + (i - (need - 1) / 2) * 0.7, dishY - 0.68, 0.8);
           full.visible = i < load;
         });
       },
