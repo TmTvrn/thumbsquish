@@ -335,6 +335,8 @@ const rimAt = (mid, slant, bow, x) => mid + slant * x + bow * x * x;
  *
  * The skin's material gets three attributes that stay with the clay however it is bent: `rest` (where it was, lying straight), `restN` (which way it looked then) and `lid` (0 stalk .. 1 lid).
  */
+/** The stalk's radius at the most, for a ball of 1. */
+const THICKEST = 0.44;
 export function hooded(skin, lit = null) {
   const M = 72,
     TUBE = 84,
@@ -431,7 +433,7 @@ export function hooded(skin, lit = null) {
     gaze = face,
     neck,
     knees = [],
-    thick = [0.66, 0.54],
+    thick = [0.46, 0.38],
     folds = 0.5,
     run = 0,
     beat = 0,
@@ -459,7 +461,10 @@ export function hooded(skin, lit = null) {
     dirOf(K, pk, sk);
     es.set(Math.sin(Math.PI * sk), Math.cos(Math.PI * sk) * Math.sin(pk), Math.cos(Math.PI * sk) * Math.cos(pk));
     ep.set(0, Math.cos(pk), -Math.sin(pk));
-    /** a thin stalk joins it with a thinner neck */ const girth = clamp(thick[1] + 0.32, 0.55, 0.9),
+    // The head has to read as a ball on a stalk, in black as well: it is always much wider than what carries it, and the stalk is nipped in where it joins.
+    // (With a thick straight stalk and shut lids the outline turns rude. Do not take these limits away.)
+    const slim = Math.min(thick[1], THICKEST),
+      girth = Math.min(slim * 0.86, 0.36),
       off = 1.12,
       hole = girth * 0.87;
     // the stalk's line, evenly spaced
@@ -540,8 +545,8 @@ export function hooded(skin, lit = null) {
       const step = line[Math.min(TUBE - 1, i + 2)].distanceTo(line[Math.max(0, i - 2)]) / 2 || 1,
         full = i > 1 && i < TUBE - 2 ? 1 : 0;
       bend.addScaledVector(T, -bend.dot(T)).multiplyScalar(full / (step * step));
-      const mid = thick[0] + (thick[1] - thick[0]) * soft(0, 0.5, t),
-        r0 = mid + (girth - mid) * soft(0.6, 1, t);
+      const mid = thick[0] + (slim - thick[0]) * soft(0, 0.5, t),
+        r0 = mid + (girth - mid) * soft(0.75, 0.1, (long * (1 - t)) / size);
       for (let j = 0; j < M; j++) {
         const q = i * M + j,
           l = lump[q],
@@ -557,7 +562,7 @@ export function hooded(skin, lit = null) {
             r0 *
             (1 +
               0.05 * l +
-              0.05 * folds * Math.sin(line1 * Math.PI) -
+              (0.05 + 0.13 * folds) * Math.sin(line1 * Math.PI) -
               (0.045 + 0.09 * folds) * ring +
               0.02 * fine[q] +
               run * 0.07 * Math.sin(t * 24 - beat * 2.1)),
@@ -580,7 +585,12 @@ export function hooded(skin, lit = null) {
       }
     }
     // the hood
-    const openHi = (72 - L.hi) * D,
+    /** how hard it is squeezed shut: the closer the rims, the more its face screws up */ const crush =
+        1 - soft(4, 34, L.hi - L.lo),
+      jut = Math.max(L.jut, 0.85 * crush),
+      pout = Math.max(L.pout, 0.9 * crush),
+      knit = Math.max(L.knit, crush),
+      openHi = (72 - L.hi) * D,
       openLo = (L.lo + 74) * D;
     for (let j = 0; j < M; j++) {
       const c = cols[j],
@@ -589,14 +599,17 @@ export function hooded(skin, lit = null) {
         thin = 0.72 + 0.28 * q1;
       let hi = rimAt(L.hi, L.hiSlant, L.hiBow, x) * D,
         lo = rimAt(L.lo, L.loSlant, L.loBow, x) * D;
-      const tu = (0.17 + 0.08 * L.jut * q1) * thin,
-        tl = (0.15 + 0.07 * L.pout * q1) * thin,
+      const wave = crush * q1 * (7 * Math.sin(x * 5.2 + 0.7) + 3.5 * Math.sin(x * 12.5)) * D,
+        tu = (0.17 + 0.08 * jut * q1) * thin,
+        tl = (0.15 + 0.07 * pout * q1) * thin,
         gap = (tu + tl) * 0.46;
       if (hi - lo < gap) {
         const m = hi * 0.35 + lo * 0.65;
         hi = m + gap * 0.55;
         lo = m - gap * 0.45;
       } // they meet, and press on each other
+      hi += wave;
+      lo += wave;
       hi = Math.min(hi, 84 * D);
       lo = Math.max(lo, -84 * D);
       const end = c.low
@@ -633,11 +646,19 @@ export function hooded(skin, lit = null) {
           fold * (0.13 * soft(dc - 0.05, dc + 0.12, d) * bell(Math.max(0, d - dc), 0.6) - 0.15 * bell(d - dc, 0.06)) +
           // the skin bunches where it is pushed back
           fold * bunch * 0.02 * Math.sin((d - dc) * 21 + 1.5 * lump[q]) * soft(dc, dc + 0.15, d) * bell(d - dc, 0.55) +
-          (upper ? 0.3 * L.jut * bell(d, 0.6) : c.low ? 0.26 * L.pout * bell(d, 0.5) : 0) * q1 ** 0.8 +
+          (upper ? 0.3 * jut * bell(d, 0.6) : c.low ? 0.26 * pout * bell(d, 0.5) : 0) * q1 ** 0.8 +
+          // squeezed: the lower lip crumples, and thick folds lie round the line, one behind the other
+          crush *
+            far *
+            ((c.low ? 0.07 * bell(d - 0.1, 0.16) * Math.sin(c.s * 31 + 3 * fine[q]) : 0) -
+              0.17 * bell(d - 0.36 - 0.05 * Math.sin(c.s * 11), 0.06) -
+              0.21 * bell(d - 0.66 - 0.08 * Math.sin(c.s * 8 + 1), 0.075) -
+              0.16 * bell(d - 1 + 0.08 * Math.sin(c.s * 7), 0.08) +
+              0.09 * soft(0.1, 0.3, d) * soft(1.3, 0.9, d)) +
           0.075 * lump[q] * soft(0.05, 0.4, d) +
           0.02 * fine[q] +
           // and wrinkles run away from the rim
-          (0.012 + 0.07 * L.knit) *
+          (0.012 + 0.07 * knit + 0.04 * crush) *
             far *
             bell(d - 0.42, 0.42) *
             Math.sin(c.s * 58 + 5 * lump[q] + d * 2) *
@@ -706,6 +727,29 @@ export function hooded(skin, lit = null) {
       q = Math.cos((x * Math.PI) / 2);
     return out(o.set(Math.sin((x * Math.PI) / 2), q * Math.sin(p), q * Math.cos(p)).multiplyScalar(r));
   };
+  /** Its outline: how many times wider than the stalk close behind it the head is, across the stalk, as laid. */
+  const headed = () => {
+    const wide = (a, b) => {
+      let least = 1e9,
+        most = -1e9;
+      for (let i = a * M; i < b * M; i++) {
+        const y = w.fromArray(pos, i * 3).dot(v);
+        least = Math.min(least, y);
+        most = Math.max(most, y);
+      }
+      return most - least;
+    };
+    // square to the stalk, in the plane of the picture
+    v.subVectors(C, line[TUBE - 9]);
+    v.set(-v.y, v.x, 0).normalize();
+    const head = wide(TUBE + HEAD / 2, TUBE + HEAD);
+    // the thickest ring of the last stretch: a bend cannot flatter it
+    let neck = 0;
+    for (let i = TUBE - 14; i < TUBE; i++)
+      for (let j = 0; j < M / 2; j++)
+        neck = Math.max(neck, w.fromArray(pos, (i * M + j) * 3).distanceTo(T.fromArray(pos, (i * M + j + M / 2) * 3)));
+    return head / neck;
+  };
   /** How far apart the two edges really are in the middle, as laid. */
   const gape = () => {
     const row = (TUBE + HEAD + ROLL / 2 - 1) * M;
@@ -721,6 +765,7 @@ export function hooded(skin, lit = null) {
     lay,
     rim,
     gape,
+    headed,
     /** columns, and how many points lie outside */ around: M,
     outside: (TUBE + HEAD) * M,
   };

@@ -66,6 +66,8 @@ const STEPS = [0.05, 0.3],
   HIT = 0.65,
   AWAY = -2.7;
 
+/** Lids closer together than this (degrees) are as good as shut. */
+const SLIT = 30;
 /** The heaves of STRAIN, in beats: it gathers itself, goes, slips, and the next one. */
 const HEAVES = [
   [0, 4, 13, 18],
@@ -128,13 +130,13 @@ const FACES = {
     jut: 0.3,
     lo: -54,
     knit: 0.35,
-    big: 0.6,
-    up: 0.95,
-    neck: 38,
-    ax: -0.9,
-    ay: 0,
-    bx: 2.9,
-    by: 0.05,
+    big: 0.66,
+    up: 0.1,
+    neck: 106,
+    ax: -2.8,
+    ay: 0.3,
+    bx: -1.1,
+    by: 1,
     folds: 0.6,
   },
   /** up on its neck, everything open */
@@ -148,7 +150,7 @@ const FACES = {
     lo: -56,
     jut: 0,
     knit: 0.1,
-    big: 0.62,
+    big: 0.68,
     up: 1,
     neck: 238,
     ax: -0.2,
@@ -163,7 +165,7 @@ const FACES = {
     gy: 32,
     yaw: 28,
     pitch: 5,
-    roll: 6,
+    roll: 16,
     pupil: 0.85,
     hi: 54,
     lo: -20,
@@ -172,13 +174,13 @@ const FACES = {
     pout: 0.75,
     jut: 0.1,
     knit: 1,
-    big: 0.6,
-    up: 0.6,
-    neck: 192,
-    ax: -5,
-    ay: 0.4,
-    bx: -2.4,
-    by: 0.25,
+    big: 0.7,
+    up: 0.9,
+    neck: 226,
+    ax: -4.2,
+    ay: 0.5,
+    bx: -1.7,
+    by: 0,
     thin: 0.7,
     folds: 0.05,
   },
@@ -195,12 +197,12 @@ const FACES = {
     lo: -52,
     pout: 0.1,
     knit: 0.9,
-    big: 0.68,
+    big: 0.72,
     up: 0.55,
-    neck: 152,
+    neck: 132,
     ax: -4.4,
     ay: 0.45,
-    bx: -2.7,
+    bx: -1.9,
     by: 1,
     folds: 0.9,
     pitch: -2,
@@ -221,7 +223,7 @@ const FACES = {
     loBow: 10,
     pout: 0.7,
     knit: 0.5,
-    big: 0.58,
+    big: 0.66,
     up: 1,
     neck: 230,
     ax: -0.4,
@@ -238,7 +240,7 @@ const FACES = {
     pitch: -5,
     roll: -14,
     pupil: 1.1,
-    hi: 18,
+    hi: 20,
     hiSlant: -4,
     hiBow: -10,
     jut: 0.5,
@@ -246,7 +248,7 @@ const FACES = {
     loBow: 12,
     pout: 0.35,
     knit: 0.4,
-    big: 0.54,
+    big: 0.62,
     up: 0.95,
     neck: 118,
     ax: -3,
@@ -263,7 +265,7 @@ const FACES = {
     pitch: 4,
     roll: -26,
     pupil: 1.2,
-    hi: 10,
+    hi: 16,
     hiBow: -14,
     jut: 0.4,
     lo: -34,
@@ -271,14 +273,14 @@ const FACES = {
     loBow: 10,
     pout: 0.5,
     knit: 0.3,
-    big: 0.66,
+    big: 0.7,
     up: 0,
-    heave: -0.16,
-    neck: 176,
+    heave: -0.1,
+    neck: 142,
     ax: -4.4,
     ay: 0,
-    bx: -2.6,
-    by: 0,
+    bx: -1.9,
+    by: 0.9,
     folds: 0.15,
   },
   /** wound up like a fist */
@@ -293,15 +295,15 @@ const FACES = {
     lo: -18,
     pout: 0.4,
     knit: 1,
-    big: 0.62,
-    up: 0.2,
-    heave: -0.1,
+    big: 0.7,
+    up: 0.7,
+    heave: 0,
     dx: -0.7,
-    neck: 165,
-    ax: -1.4,
-    ay: 0,
-    bx: -2.2,
-    by: 1,
+    neck: 230,
+    ax: -2.6,
+    ay: 1,
+    bx: -1.5,
+    by: 0,
     folds: 1,
   },
   /** gone past what it can: nothing but wanting */
@@ -309,20 +311,20 @@ const FACES = {
     gx: 52,
     gy: -2,
     yaw: 42,
-    roll: 0,
+    roll: 12,
     pupil: 1.5,
     hi: 70,
     lo: -62,
     jut: 0,
     knit: 0,
-    big: 0.6,
-    up: 0.5,
-    heave: -0.1,
-    neck: 180,
-    ax: -5.5,
-    ay: 0.5,
-    bx: -2.6,
-    by: 0.5,
+    big: 0.7,
+    up: 0.9,
+    heave: 0,
+    neck: 222,
+    ax: -4.6,
+    ay: 0.6,
+    bx: -1.8,
+    by: 0,
     thin: 1,
     folds: 0,
   },
@@ -341,14 +343,14 @@ const FACES = {
     loBow: 40,
     pout: 0.9,
     knit: 0.1,
-    big: 0.6,
-    up: 0.7,
+    big: 0.7,
+    up: 0.85,
     heave: 0.1,
-    neck: 172,
-    ax: -5,
-    ay: 0.4,
-    bx: -2.4,
-    by: 0.7,
+    neck: 226,
+    ax: -3.2,
+    ay: 0.9,
+    bx: -1.7,
+    by: 0,
     thin: 0.3,
     folds: 0.5,
   },
@@ -357,23 +359,23 @@ const FACES = {
     gx: 50,
     gy: -14,
     yaw: 24,
-    roll: -6,
+    roll: -20,
     pupil: 0.8,
-    hi: -16,
-    hiBow: 26,
-    lo: -16,
-    loBow: 26,
+    hi: -4,
+    hiBow: 8,
+    lo: -6,
+    loBow: 8,
     jut: 0.9,
     pout: 1,
     knit: 0.08,
-    big: 0.62,
-    up: 0.3,
-    heave: -0.12,
-    neck: 184,
-    ax: -5,
-    ay: 0.4,
-    bx: -2.6,
-    by: 0.4,
+    big: 0.7,
+    up: 0.8,
+    heave: 0.04,
+    neck: 222,
+    ax: -4.4,
+    ay: 0.6,
+    bx: -1.8,
+    by: 0,
     thin: 0.9,
     folds: 0,
   },
@@ -384,22 +386,24 @@ const FACES = {
     yaw: 28,
     roll: -10,
     pupil: 0.7,
-    hi: 0,
-    hiBow: 14,
-    jut: 0.5,
-    lo: -8,
-    loBow: 14,
+    hi: 15,
+    hiBow: 0,
+    jut: 0.9,
+    lo: -20,
+    loBow: 6,
     pout: 0.5,
-    knit: 0.4,
-    big: 0.66,
-    up: 0.25,
-    long: 0.96,
-    neck: 170,
-    ax: -3.2,
-    ay: 0.2,
-    bx: -1.9,
-    by: 1,
+    knit: 1,
+    big: 0.72,
+    up: 0.75,
+    long: 0.94,
+    neck: 228,
+    ax: -2.7,
+    ay: 1,
+    bx: -1.6,
+    by: 0,
     folds: 1,
+    hiSlant: -8,
+    heave: 0.04,
   },
   /** never wanted him anyway */
   hmph: {
@@ -409,19 +413,19 @@ const FACES = {
     pitch: 10,
     roll: -4,
     pupil: 0.85,
-    hi: 14,
+    hi: 18,
     hiSlant: 6,
     jut: 0.6,
     lo: -30,
     loSlant: -14,
     pout: 0.6,
     knit: 0.5,
-    big: 0.6,
+    big: 0.66,
     up: 1,
-    neck: 330,
-    ax: -0.6,
+    neck: 258,
+    ax: -2.4,
     ay: 0,
-    bx: 2.5,
+    bx: -0.5,
     by: 0,
     folds: 0.6,
   },
@@ -681,14 +685,14 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         if (q < 2) {
           // (the lids are blown back by it)
           pose(F.reach, {
-            dx: 0.5,
+            dx: 0.42,
             thin: 1.15,
-            long: q ? 1.12 : 1.3,
-            heave: -0.24,
+            long: q ? 1 : 1.08,
+            heave: q ? 0.02 : -0.06,
             pupil: 0.6,
             hi: 78,
             lo: -66,
-            roll: [0, -8, 10][k],
+            roll: [14, 22, -16][k],
           });
           now(n);
         } else {
@@ -696,10 +700,10 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
           pose(F.strain, k && lidsOf(hold), {
             dx: 0.22 + 0.24 * (Math.floor(m * 4) / 4),
             thin: 1.05,
-            long: 1.06 + 0.08 * m,
-            heave: -0.12 - 0.06 * m,
+            long: 0.98,
+            heave: 0.03 * m,
             shake: [0.035, 0.06, 0.03][k],
-            roll: [5, -14, 12][k] + (q % 2 ? 1.5 : 0),
+            roll: [14, -18, 20][k] + (q % 2 ? 1.5 : 0),
             pupil: [0.85, 0.6, 1.35][k],
           });
           if (k === 1) Object.assign(T, { gx: 46, gy: -2, lo: -26, hi: 26 });
@@ -711,12 +715,12 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
           dx: -0.6,
           thin: 0.3,
           folds: 0.8,
-          long: 0.86,
-          heave: 0.14,
+          long: 0.92,
+          heave: 0.08,
           hi: 30,
-          lo: -20,
+          lo: -26,
           loSlant: 0,
-          up: 0.15,
+          up: 0.3,
           roll: -10,
         });
         if (n === slip) P.shut = 1;
@@ -737,7 +741,7 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         });
         him(52);
         if (n === slip + 3) Object.assign(T, { gx: 48, gy: -32, hi: 20 });
-      } else pose(F.sad, { dx: -0.55, up: 0.3, gx: 46, gy: -6, hi: 26 });
+      } else pose(F.sad, { dx: -0.55, up: 0.7, gx: 46, gy: -6, hi: 26, neck: 226, ax: -3.2, ay: 0.8, bx: -1.7, by: 0 });
     } else if (mood === SNAP) {
       // lids like jaws: a grin, clap; and out through a slit: has it got him? No. Again
       const q = n % 9;
@@ -745,7 +749,7 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         pose(F.gape, { dx: -0.3 - 0.05 * q });
         if (!q) now(n);
       } else if (q < 5) {
-        pose(F.bitten, { dx: q < 4 ? 0.42 : 0.34, long: q < 4 ? 1.12 : 1, heave: q < 4 ? -0.2 : -0.08 });
+        pose(F.bitten, { dx: q < 4 ? 0.42 : 0.34, heave: q < 4 ? 0 : 0.05, roll: q < 4 ? -22 : -16 });
         now(n);
       } else {
         // the lower lid lets go first, the ball rolls down to see
@@ -775,16 +779,17 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
           pose(F.bitten, {
             dx: 0.2,
             up: 0,
-            heave: -0.24,
-            roll: -26,
-            big: 0.68,
-            neck: 140,
-            bx: -2.6,
+            heave: q < 4 ? -0.14 : -0.04,
+            roll: -30,
+            big: 0.74,
+            neck: 118,
+            bx: -1.8,
             by: 1,
             ax: -3,
             ay: 0.4,
             thin: 0,
-            folds: 0.5,
+            folds: 0.7,
+            ...(q > 3 && { hi: 14, lo: -22, hiBow: 0, loBow: 8 }),
           });
           now(n);
           if (S.hit !== Math.floor(n / 5)) {
@@ -833,11 +838,12 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
       const side = n > 13 && n < 21;
       pose(
         F.hmph,
-        n < 3 && { hi: 4, heave: -0.08, up: 0.4 },
+        n < 3 && { hi: 12, heave: -0.08, up: 0.4 },
         side && { gx: 16, gy: -6, yaw: -16, hi: 22, pupil: 1.05 },
       );
-      if (n > 22) Object.assign(T, { pitch: 16, hi: -4, lo: -14, up: 1, heave: n % 12 < 5 ? 0.04 : -0.03 });
-      blink(21, 22);
+      if (n > 22)
+        Object.assign(T, { pitch: 12, hi: n > 30 ? 6 : 12, lo: -26, up: 1, heave: n % 12 < 5 ? 0.04 : -0.03 });
+      blink(21);
     }
   };
   const act = (w, dt) => {
@@ -1026,11 +1032,19 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         L.jut = P.jut;
         L.pout = P.pout;
         L.knit = clamp(P.knit + 0.6 * shut, 0, 1);
+        // it never keeps them quite shut for longer than three beats: after that a bit of eye looks out
+        S.dark = L.hi - L.lo < SLIT ? (S.dark ?? 0) + 1 : 0;
+        if (S.dark > 3) {
+          const c = (L.hi + L.lo) / 2;
+          L.hi = c + SLIT / 2;
+          L.lo = c - SLIT / 2;
+        }
         E.pupil.value = P.pupil;
         tilt.setFromAxisAngle(Z, P.roll * DEG);
         face.setFromEuler(turn.set(-P.pitch * DEG, P.yaw * DEG, 0, 'YXZ')).premultiply(tilt);
         gaze.setFromEuler(turn.set(-(P.gy - 9 * shut) * DEG, P.gx * DEG, 0, 'YXZ'));
-        scale.set(Math.min(1.45, P.long / Math.sqrt(sq)), sq, 1);
+        // never drawn out along the stalk: rather a smaller ball than a long one
+        scale.set(Math.min(P.long / Math.sqrt(sq), sq * 1.12), sq, 1);
         const y = mix(
           HOME.y + 0.02 * Math.max(0, P.shift) * s,
           tight.low + half + P.up * Math.max(0, high - 2 * half),
@@ -1038,7 +1052,7 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         );
         where.set(x + P.shift + shake * 0.6, y + shake, HOME.z);
         // the stalk, between floor and roof as well
-        const thick = mix(mix(0.56, 0.36, P.thin), 0.8, 1 - into) * big;
+        const thick = mix(mix(0.42, 0.27, P.thin), 0.44, 1 - into) * big;
         const knee = (o, kx, ky, z) => {
           o.x = where.x + kx * big;
           const r = room(o.x),
@@ -1054,7 +1068,7 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
           gaze,
           neck: neck.set(Math.cos(P.neck * DEG), Math.sin(P.neck * DEG), P.back),
           knees: into > 0 ? [knee(a, P.ax, P.ay, -0.6), knee(b, P.bx, P.by, -0.35)] : [],
-          thick: [0.8, thick / big],
+          thick: [mix(0.8, 0.44, into), thick / big],
           folds: P.folds,
           run: P.shake * 14,
           beat,
