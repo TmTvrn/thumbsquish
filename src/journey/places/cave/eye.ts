@@ -43,7 +43,7 @@ import {
 } from './level';
 const { exp, float, mix: mixn, normalView, positionLocal, smoothstep, uniform, vec3 } = TSL as any;
 /** Where its stalk comes from, outside. */
-const ROOT = new Vector3(-11.6, 1.0, -1.9);
+const ROOT = new Vector3(-11.6, 1.0, -0.5);
 const [ex, ey] = at(95, 492, -0.12),
   HOME = new Vector3(ex, ey, -0.12),
   DEG = Math.PI / 180,
@@ -519,6 +519,17 @@ function flood() {
   const mesh = new Mesh(new PlaneGeometry(4.4, 3.8), m);
   mesh.position.set(SOURCE.x - 0.02, SOURCE.y - 0.28, -1.12);
   mesh.renderOrder = 2;
+  // and the dark of the corner it comes round, so that the stalk goes into it
+  const d = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: '#0c0302' });
+  d.opacityNode = smoothstep(0.55, -0.45, v.x)
+    .mul(smoothstep(-0.85, -0.6, v.x))
+    .mul(smoothstep(1, 0.4, v.y.abs()))
+    .mul(0.93)
+    .mul(how);
+  const dark = new Mesh(new PlaneGeometry(1.8, 2), d);
+  dark.position.set(-7.95, 0.95, 0.5);
+  dark.renderOrder = 3;
+  mesh.attach(dark);
   return { mesh, how };
 }
 /** thud: the ground gives (0..1). */
@@ -1054,7 +1065,7 @@ export function eye(root: Group, thud: (power: number) => void = () => {}) {
         const cries = w.hero.shell === 'cave' && w.flags.eye === BORED && w.flags.mood === DESPAIR;
         cry(cries ? w.flags.moodT : -1, tight.low);
         S.reach = reach + P.shift;
-        glow.how.value = into;
+        glow.how.value = Math.min(1, into * 3);
         glow.mesh.visible = into > 0.01;
       }
       U.open.value = damp(
