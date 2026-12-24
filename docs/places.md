@@ -1,6 +1,8 @@
-# The places: canyon → rope lift → the feet → inside the rock → the sleeper → shore
+# The places: canyon → rope lift → the feet → the chase → inside the rock → the sleeper → its top → shore
 
-One level in six places. Three are built after paintings the owner chose; three are playable in grey blocks, and their paintings wait for the owner's word.
+One level in eight places. Three are built after paintings the owner chose; five are playable in grey blocks: three have a painting that waits for the owner's word, the chase and the sleeper's top have none yet. In grey, whatever throws him up is amber.
+
+It begins beside his name in clay: something big squishes him, he pops back into shape, and off he goes (`level/opening.ts`, `title.ts`). Only at the very start of a new game.
 
 **The goal: the real-time picture looks like the painting.** Same shapes, colours, materials, light, softness and mood, and alive.
 
@@ -9,8 +11,10 @@ One level in six places. Three are built after paintings the owner chose; three 
 | Canyon | `L1.png` | `canyon/` |
 | Rope lift | `L8.png`, waiting | `rope/` |
 | Under the feet | `L9b.png`, waiting | `feet/` |
+| The chase | none yet | `chase/` |
 | Inside the rock | `L5.png` | `cave/` |
 | Up the sleeper | `L10.png`, waiting | `climb/` |
+| On top of the sleeper | none yet | `crown/` |
 | Shore at night | `L7.png` | `shore/` |
 
 What lives there (creatures, plants, moss) is in `src/journey/life/`. The layouts the paintings were made over are drawn by `tools/pot/grey-scenes.ts`; its numbers are the layout. How a place is put together: [architecture.md](architecture.md).
@@ -20,11 +24,13 @@ What lives there (creatures, plants, moss) is in `src/journey/life/`. The layout
 | Place | What he needs | Where he met it |
 |---|---|---|
 | Canyon | The amber cap: hold jump to get up. The stone before the hollow hangs on the same rope as the dish: clay in the dish, or he himself, lifts it for good | here, in safety |
-| Rope lift | Throw clay up ahead, be lighter, ride up, call it back. All of him cannot jump the cliff | canyon: throw, weight, call |
-| Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print, and there they stick: go back, wait for that foot to stamp once more and shake them loose, and fetch them before it falls again | new |
+| Rope lift | Throw clay up ahead, be lighter, ride up, call it back: it lifts ten, and he is thirteen. Then the same rope the other way round: seven pinches left in a little dish lift a bridge, and the small rest of him crosses and jumps high. Then two dishes on one rope: throw into the other until it outweighs him | canyon: throw, weight, call |
+| Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print, and there they stick: go back, wait for that foot to stamp once more and shake them loose, and fetch them before it falls again. Then three out of step, and one that helps: it stamps on one end of an amber bladder, and the other end throws him up onto a shelf | new |
+| The chase | The one that gets tired wakes and hunts him. It is faster than he is but has to stop and pant: from rock to rock, wait for it to pant, or throw it a pinch, which it stops to eat. Calling brings that pinch back out of it. A bite costs two pinches, and it coughs them up when it pants. At the end a bounce into a crack where it does not fit | feet: watch, then go; throw, call |
 | Inside the rock | Keep still while the big one looks in: its lid droops, and it loses interest. Seen moving, he is bumped back towards the crack; nothing is taken | feet: watch, then go |
-| Up the sleeper | Three big bounces | canyon: the cap |
-| Shore | A stone lid shuts the cup and hangs on the same rope as the half moon. Come down on the half moon out of a big bounce off the jelly: its knot flies off. Leave a piece of him lying in it, and the lid stays up. (As one last pinch he holds it himself.) Then the cup: the stalks light and the chimes ring by how much of him he brought: 1 to 5 pinches one, 6 to 10 two, more all three. After that the hole in the end rock leads back to the canyon, for a new round | canyon: the cap, and clay in the dish lifts the stone |
+| Up the sleeper | Three big bounces. Then the sleeper breathes: a terrace on its chest is a lift, a pore blows him up when he is light, and the cap on its brow reaches only at the top of a breath | canyon: the cap; rope: be lighter |
+| On top of the sleeper | The one that gets tired once more. A stone hangs on the same rope as a dish: load the dish, lure the thing under the stone (stand on the hump, or throw a pinch there), and call. Three times: one pinch, three, five, and the last time the dish hangs high | chase, and every rope before it |
+| Shore | A stone lid shuts the cup and hangs on the same rope as the half moon. Come down on the half moon out of a big bounce off the jelly: its knot flies off. Leave a piece of him lying in it, and the lid stays up. (As one last pinch he holds it himself.) Then the cup: the stalks light and the chimes ring by how much of him he brought: up to 8 pinches one, 9 to 12 two, all of him all three. After that the hole in the end rock leads back to the canyon, for a new round | canyon: the cap, and clay in the dish lifts the stone |
 
 How he is played is scratched into the clay of the canyon, four drawings where each move is first of use (`canyon/marks.ts`). They show the buttons of whatever he is being played with: keys, pad or thumbs. Pressing flat is not among them.
 
