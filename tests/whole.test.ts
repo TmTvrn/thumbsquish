@@ -21,6 +21,8 @@ it('can be done from end to end', async () => {
     took.push(`${id} ${(w.t - t).toFixed(0)}`);
   }
   console.log(took.join(', '), '- all', w.t.toFixed(0));
+  if (process.env.TOOK)
+    (await import('node:fs')).writeFileSync(process.env.TOOK, took.join(', ') + ' all ' + w.t.toFixed(0));
   expect(homeOf(w)).toBe(1);
   expect(w.flags.brought).toBe(JOURNEY_PINCHES);
 });

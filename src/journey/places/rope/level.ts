@@ -67,7 +67,7 @@ export const shell: Shell = land('rope', {
     },
     flat('deck', DECK[0], DECK[1], UP, 'deck'),
     flat('pan', PAN[0], PAN[1], PAN_Y, 'pan'),
-    flat('bank', 21.5, 26.5, BANK),
+    flat('overthere', 21.5, 26.5, BANK),
     flat('hollow', 26.5, 32.4, BANK - 1.3),
     flat('seat', SEAT[0], SEAT[1], BANK, 'seat'),
     flat('counter', COUNTER[0], COUNTER[1], COUNTER_Y, 'counter'),

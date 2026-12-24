@@ -65,7 +65,7 @@ export const rope: Place = {
     // further right: the chasm, the bank beyond it, the hollow under the two dishes and the last step up
     const J = level.BANK,
       { LIP, CREST, DECK } = level;
-    ground(K, ledgeLine(level, 'bank'), -7);
+    ground(K, ledgeLine(level, 'overthere'), -7);
     ground(
       K,
       [

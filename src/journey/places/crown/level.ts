@@ -51,12 +51,12 @@ export const shell: Shell = land('crown', {
       [24, 0],
     ]),
     ledge(
-      'dish',
+      'seesaw',
       [
         [DISH.u - DISH.w / 2, DISH.y],
         [DISH.u + DISH.w / 2, DISH.y],
       ],
-      { group: 'dish' },
+      { group: 'seesaw' },
     ),
   ],
   blocks: [
@@ -69,7 +69,7 @@ export const shell: Shell = land('crown', {
 export const things: ThingDef[] = [
   check('crown', -5),
   // (`need`: throws are bent into it until it holds this many)
-  { id: 'crownscale', kind: 'plate', shell: 'crown', u: DISH.u, y: DISH.y, w: DISH.w, need: 5, group: 'dish' },
+  { id: 'crownscale', kind: 'plate', shell: 'crown', u: DISH.u, y: DISH.y, w: DISH.w, need: 5, group: 'seesaw' },
   { id: 'crowncap', kind: 'sponge', shell: 'crown', u: CAP.u, y: -9, w: CAP.w },
 ];
 export const from = { u: -7.2, y: 0.02 },
@@ -107,7 +107,7 @@ export const lairOf = (w: World): Lair => {
 
 /** The stone on its rope, and the dish on the other end. */
 function stone(w: World, L: Lair, dt: number) {
-  const D = w.groups.dish,
+  const D = w.groups.seesaw,
     h = w.hero;
   if (!D) return;
   const r = roundOf(w),

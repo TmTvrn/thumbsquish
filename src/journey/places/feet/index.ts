@@ -56,7 +56,7 @@ export const feet: Place = {
   async build({ root, rest }) {
     const K = lighter(kit(root));
     ground(K, [[-14, 0.05], ...ledgeLine(level, 'flat'), [level.SHELF + 0.1, 0]], -7);
-    ground(K, [...ledgeLine(level, 'shelf'), [62, level.TOP]], -7); // where they always tread, the ground is worn into a print
+    ground(K, [...ledgeLine(level, 'high'), [62, level.TOP]], -7); // where they always tread, the ground is worn into a print
     for (const F of level.FEET) {
       K.add(new TorusGeometry(F.half * 1.06, 0.1, 8, 40), WALK, F.u, F.y ?? 0, 0.1, {
         r: [Math.PI / 2, 0, 0],

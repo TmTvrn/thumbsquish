@@ -13,7 +13,7 @@ export const ROCKS = [
   { id: 'rock2', u0: 17, u1: 20, top: 1.5 },
   { id: 'rock3', u0: 29, u1: 32, top: 1.5 },
   { id: 'rock4', u0: 52, u1: 55, top: 1.5 },
-  /** a low one, to jump: not high enough to be safe on */ { id: 'step', u0: 59.3, u1: 60.5, top: 0.95 },
+  /** a low one, to jump: not high enough to be safe on */ { id: 'stump', u0: 59.3, u1: 60.5, top: 0.95 },
 ];
 /** The wall at the end with the crack in it, and the amber cap before it that gets him up there. */
 export const CLIFF = { u: 66, top: 3.1 },
@@ -21,7 +21,7 @@ export const CLIFF = { u: 66, top: 3.1 },
 export const shell: Shell = land('chase', {
   floor: -5,
   ledges: [
-    ledge('flat', [
+    ledge('plain', [
       [-10, 0],
       [66, 0],
     ]),
@@ -29,7 +29,7 @@ export const shell: Shell = land('chase', {
   blocks: [
     wall('left', -13, -9.6, -4, 14),
     ...ROCKS.map((r) => wall(r.id, r.u0, r.u1, -1, r.top)),
-    wall('cliff', CLIFF.u, 76, -4, CLIFF.top),
+    wall('crackwall', CLIFF.u, 76, -4, CLIFF.top),
     wall('right', 74, 79, -4, 16),
   ],
 });

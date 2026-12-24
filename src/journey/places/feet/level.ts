@@ -31,7 +31,7 @@ export const shell: Shell = land('feet', {
       clay: 'firm',
     },
     {
-      id: 'shelf',
+      id: 'high',
       path: [
         [SHELF, TOP],
         [57, TOP],

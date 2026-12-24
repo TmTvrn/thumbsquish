@@ -187,7 +187,7 @@ export const crown: Place = {
     return {
       update(w: World, f: Frame) {
         beast.update(w, f, level.lairOf(w));
-        const G = w.groups.dish,
+        const G = w.groups.seesaw,
           y = level.stoneY(w),
           dishY = DISH.y + (G?.dy ?? 0),
           need = level.isDone(w) ? 0 : level.needOf(w),

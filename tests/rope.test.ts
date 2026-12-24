@@ -92,8 +92,8 @@ describe('the bridge', () => {
     expect(said.map((e) => e.id)).toContain('knock');
     expect(w.groups.deck.dy).toBeGreaterThan(-0.05);
     go(w, 4, { x: 1 }, (q) => q.hero.u > rope.DECK[1] - 0.9);
-    go(w, 1.5, { x: 1, jump: true }, (q) => q.hero.on === 'bank');
-    expect(w.hero.on).toBe('bank');
+    go(w, 1.5, { x: 1, jump: true }, (q) => q.hero.on === 'overthere');
+    expect(w.hero.on).toBe('overthere');
     go(w, 0.3, { x: 1 });
     go(w, 0.05, { call: true });
     go(w, 3);
@@ -101,9 +101,9 @@ describe('the bridge', () => {
     expect(w.groups.deck.dy).toBeLessThan(-10);
   });
   it('is not crossed with all of him on, nor gone round', () => {
-    expect(gets('bank', rope.LIP - 1.5, rope.UP, 13, 150)).toBe(false);
+    expect(gets('overthere', rope.LIP - 1.5, rope.UP, 13, 150)).toBe(false);
     // from the little dish itself
-    expect(gets('bank', 15.2, rope.UP + 1.5, 13, 150)).toBe(false);
+    expect(gets('overthere', 15.2, rope.UP + 1.5, 13, 150)).toBe(false);
     const w = lip();
     go(w, 6, { x: 1 });
     go(w, 4);
@@ -147,9 +147,9 @@ describe('the balance', () => {
   it('leaves nobody stuck: the hollow can be got out of, and calling brings the seat down', () => {
     for (const size of [13, 5, 1]) {
       const w = start(32, rope.BANK - 1.3, size);
-      for (let n = 0; n < 12 && !(w.hero.on === 'bank'); n++) {
+      for (let n = 0; n < 12 && !(w.hero.on === 'overthere'); n++) {
         go(w, 0.5, { x: -1 });
-        go(w, 0.7, { x: -1, jump: true }, (q) => q.hero.on === 'bank');
+        go(w, 0.7, { x: -1, jump: true }, (q) => q.hero.on === 'overthere');
       }
       expect(`${size} ${w.hero.y > rope.BANK - 0.1}`).toBe(`${size} true`);
     }

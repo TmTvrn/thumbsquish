@@ -48,12 +48,12 @@ export function load(w: World) {
       toss(w);
     } else {
       // up off the cap and into the dish himself, the pinches dropped there, and down again
-      for (let k = 0; k < 6 && h.on !== 'dish'; k++) {
+      for (let k = 0; k < 6 && h.on !== 'seesaw'; k++) {
         to(w, CAP.u - 2.4);
         go(w, 0.9, { x: 1, jump: true }, () => h.vy < 0 && h.u > CAP.u - 0.6);
         go(w, 1.5, { jump: true, x: h.u < CAP.u - 0.2 ? 1 : 0 }, () => h.vy > 5);
-        go(w, 1.8, { jump: true, x: 1 }, () => h.on === 'dish' || (h.u > DISH.u - 0.2 && !h.on));
-        go(w, 0.8, {}, () => h.on === 'dish');
+        go(w, 1.8, { jump: true, x: 1 }, () => h.on === 'seesaw' || (h.u > DISH.u - 0.2 && !h.on));
+        go(w, 0.8, {}, () => h.on === 'seesaw');
       }
       for (let k = 0; k < need + 2 && w.hero.y > DISH.y && (inDish(w) ?? 0) - h.size < need; k++) toss(w, { y: -1 });
       go(w, 1);

@@ -42,7 +42,7 @@ export function newRound(w: World) {
   w.things.forEach((t, i) => Object.assign(t, fresh.things[i]));
   for (const k in w.groups) Object.assign(w.groups[k], fresh.groups[k]);
   for (const k in w.flags) delete w.flags[k];
-  Object.assign(w, { chunks: [], ridges: [], clay: {}, prints: [], friends: [], check: fresh.check, shot: null });
+  Object.assign(w, { chunks: [], ridges: [], clay: {}, prints: [], friends: [], check: fresh.check, shot: null, company: null });
   newMind(w);
 }
 

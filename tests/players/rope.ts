@@ -28,7 +28,7 @@ export const solve = (w: World) => {
     go(w, 3, {}, (q) => q.groups.deck.dy > -0.1);
     go(w, 4, { x: 1 }, () => w.hero.u > rope.DECK[1] - 0.9);
     go(w, 0.3);
-    go(w, 1.5, { x: 1, jump: true }, () => w.hero.on === 'bank');
+    go(w, 1.5, { x: 1, jump: true }, () => w.hero.on === 'overthere');
     go(w, 0.3, { x: 1 });
     callAll(w);
   }

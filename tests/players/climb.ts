@@ -29,6 +29,7 @@ export const solve = (w: World) => {
     go(w, 6, {}, () => breath(w.t) < 0.02);
     go(w, 0.5, { x: 1, jump: true });
     go(w, 1, { x: 1 }, () => h.on === 'chest' && h.u > 9.7);
+    if (h.on === 'chest') to(w, 9.35); // to the edge he jumps from
     go(w, 6, {}, () => breath(w.t) > 0.93);
     go(w, 1.5, { x: -1, jump: true }, () => h.on === 't5');
   }
@@ -46,7 +47,6 @@ export const solve = (w: World) => {
     go(w, 2, { x: -1 }, () => h.on === 't6');
   }
   callAll(w);
-  // the cap on its brow, at the top of a breath
   // the cap on its brow: get on while it is low, stay on it, and steer over when a bounce comes high up in a breath
   const c = CAPS[4],
     toward = () => (Math.abs(c.u - h.u) > 0.15 ? Math.sign(c.u - h.u) : 0);

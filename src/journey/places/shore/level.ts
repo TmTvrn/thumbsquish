@@ -67,7 +67,7 @@ export const shell: Shell = land('shore', {
 export const things: ThingDef[] = [
   check('shore', -2.6),
   { id: 'jelly', kind: 'sponge', shell: 'shore', u: 8.05, y: 0.78, w: 1.7 },
-  { id: 'scale', kind: 'plate', shell: 'shore', u: 5.8, y: 4.14, w: 2.3, need: 1, group: 'hang' },
+  { id: 'moonscale', kind: 'plate', shell: 'shore', u: 5.8, y: 4.14, w: 2.3, need: 1, group: 'hang' },
 ];
 /** The half moon: its middle, top and width, and how far down it goes. The lid goes up as far as the dish goes down, times UP / DOWN. */
 export const HANG = { u: 5.8, y: 4.14, w: 2.3 },

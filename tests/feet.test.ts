@@ -180,14 +180,14 @@ describe('the bladder', () => {
     let high = 0;
     go(w, 9, {}, (q) => {
       high = Math.max(high, q.hero.y);
-      return q.hero.on === 'shelf';
+      return q.hero.on === 'high';
     });
     return { w, high };
   };
   it('throws whoever is on its fat end up onto the shelf, the lighter the higher', () => {
     const highs = [13, 8, 5, 1].map((size) => {
       const { w, high } = on(size);
-      expect(`${size} ${w.hero.on}`).toBe(`${size} shelf`);
+      expect(`${size} ${w.hero.on}`).toBe(`${size} high`);
       return high;
     });
     for (let k = 1; k < highs.length; k++) expect(highs[k]).toBeGreaterThan(highs[k - 1]);

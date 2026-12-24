@@ -18,7 +18,7 @@ export const chase: Place = {
   async build({ root, rest }) {
     const K = kit(root);
     const { ROCKS, CLIFF, CAP } = level;
-    ground(K, [[-16, 0], ...ledgeLine(level, 'flat').slice(1), [84, 0]], -7, 1.6, -5);
+    ground(K, [[-16, 0], ...ledgeLine(level, 'plain').slice(1), [84, 0]], -7, 1.6, -5);
     // the rocks: pale tops to stand on, soft sides
     for (const r of ROCKS) {
       const h = r.top;
