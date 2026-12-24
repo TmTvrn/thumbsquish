@@ -62,6 +62,8 @@ export function act(s: Scene): Act {
       bend: 0.95,
       lead: 0,
       shiver: 0,
+      wave: 0,
+      phase: n * 1.05,
       at: 'him',
       quick: 0.6,
     },
@@ -219,7 +221,10 @@ export function act(s: Scene): Act {
         roll: at(-0.12, -0.05, 0.06, 0.12, 0.05, -0.05),
         bend: 0.42 + 0.5 * wear,
         lead: 0.12,
-        shiver: 0.8,
+        shiver: 0.35,
+        // every stride sends a wave up the stalk: the body is highest in the fifth drawing, the root of the stalk in the sixth, the eye long after
+        wave: 0.62 - 0.35 * wear,
+        phase: ((k - 5) / 6) * Math.PI * 2 + Math.PI / 2,
         quick: 0.65,
       });
       break;
@@ -269,6 +274,7 @@ export function act(s: Scene): Act {
           brow: -0.3,
           pupil: 1.4,
           bend: 0.5,
+          wave: 0.35,
         });
       else
         Object.assign(e, {
@@ -543,7 +549,8 @@ function wedge({ b, n, peep }: Scene, q: Pose, e: Look) {
       });
       q.fist = [fist(0.3 + 0.05 * k, 0, 0.15, 0.3, 0.16), fist(0.56, 0.95 + 0.05 * k, 1.15, 0.35, 0.05)];
       dig(second ? 1 : 2);
-      e.shiver = 1.2;
+      e.shiver = 0.6;
+      e.wave = 0.3;
       e.pupil = 0.8;
     } else {
       Object.assign(q, {
@@ -635,7 +642,8 @@ function wedge({ b, n, peep }: Scene, q: Pose, e: Look) {
       });
       q.fist = [fist(0.4, 0.05 * k, 0.2, 0.45, 0.24), fist(0.6, 1.0 + 0.06 * k, 1.2, 0.45, 0.1)];
       dig(1);
-      e.shiver = 1.6;
+      e.shiver = 0.8;
+      e.wave = 0.42;
       Object.assign(e, { lid: -0.3, pupil: 1.5 });
       // missed him: it winces, but never shuts it on the bare stalk
       if (t > WEDGED.end - 0.17) Object.assign(e, { lid: 0.62, low: 0.62, brow: -0.6, shiver: 0.4 });

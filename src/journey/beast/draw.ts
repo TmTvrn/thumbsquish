@@ -79,7 +79,7 @@ export function beastView(root: Group) {
   all.add(turn, head);
   head.traverse((o) => {
     o.frustumCulled = false;
-    if (o.isMesh) o.castShadow = o.receiveShadow = true;
+    if (o.isMesh) o.receiveShadow = !o.castShadow;
   });
   // what it has coughed up lies about: his own clay, so his colour
   const pats = Array.from({ length: 6 }, (_, i) => {
@@ -176,6 +176,8 @@ export function beastView(root: Group) {
     // under the edge of the crack it has to duck
     if (lair.mad && b.s !== WEDGE && b.u + e.x > lair.hi + 0.9) e.y = Math.min(e.y, 1.1);
     for (const k of ['x', 'y', 'z', 'bend', 'lead']) eye[k] += (e[k] - eye[k]) * e.quick;
+    eye.phase = e.phase;
+    eye.wave += (e.wave - eye.wave) * 0.6;
     for (const k of ['lid', 'low', 'pupil', 'brow', 'roll', 'shiver']) eye[k] += (e[k] - eye[k]) * 0.75;
     eye.yaw += (yaw - eye.yaw) * 0.7;
     eye.pitch += (pitch - eye.pitch) * 0.7;

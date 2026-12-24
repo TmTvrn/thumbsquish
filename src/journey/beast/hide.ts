@@ -24,6 +24,7 @@ import { dice } from '../sculpt';
 import { painted, SIGHT, SIGHTS, SLOPE, STALK } from './maps';
 const {
   abs,
+  exp,
   atan,
   attribute,
   cameraViewMatrix,
@@ -57,25 +58,33 @@ const lin = (h) => {
 
 /** The rolls of clay across it, by how far across the bands one is (0 the belly .. 1 the ridge of its back, and round again): the seams between them. No two as wide. */
 const SEAMS = [0, 0.15, 0.27, 0.44, 0.6, 0.77, 0.88, 1];
-/** Which clay lies where: 0 plum, a third oxblood, two thirds rust, 1 ochre. Nearly all of it is dark; one long ochre band with rust on both sides wanders from the tail to the neck, and a thin rusty one below it. */
+/** Which clay lies where: 0 plum, a third oxblood, two thirds rust, 1 ochre. The ground is plum and oxblood; three long bands wander over it from the tail to the neck and the lip, a broad ochre one with rust running along both its sides, a rusty one below it and one above. */
 const TONES = [
-  [0, 0.12],
-  [0.13, 0.34],
-  [0.24, 0.08],
-  [0.32, 0.3],
-  [0.355, 0.62],
-  [0.39, 0.3],
-  [0.47, 0.05],
-  [0.56, 0.32],
-  [0.625, 0.45],
-  [0.66, 0.9],
-  [0.725, 0.94],
-  [0.77, 0.58],
-  [0.81, 0.3],
-  [0.88, 0.05],
-  [0.95, 0.36],
-  [1, 0.12],
+  [0, 0.1],
+  [0.13, 0.32],
+  [0.22, 0.1],
+  [0.29, 0.34],
+  [0.32, 0.6],
+  [0.36, 0.6],
+  [0.4, 0.3],
+  [0.47, 0.06],
+  [0.55, 0.36],
+  [0.585, 0.62],
+  [0.63, 0.68],
+  [0.65, 0.92],
+  [0.71, 0.93],
+  [0.73, 0.66],
+  [0.765, 0.58],
+  [0.8, 0.3],
+  [0.88, 0.08],
+  [0.92, 0.34],
+  [0.94, 0.58],
+  [0.965, 0.4],
+  [1, 0.1],
 ];
+/** Where one clay begins and the last one ends: over these numbers it is rust, and ochre. There a line is pressed in. */
+export const RUST = 0.47,
+  OCHRE = 0.79;
 export const toneAt = (band: number): number => {
   const t = band - Math.floor(band);
   let i = 1;
@@ -85,21 +94,21 @@ export const toneAt = (band: number): number => {
 };
 /** Everything it is made of. The first four are the clays of the bands. */
 export const CLAY = {
-  plum: '#583033',
-  ox: '#743a36',
-  rust: '#964f30',
-  ochre: '#9c6832',
-  rose: '#7e4740',
-  belly: '#9d7a4a',
+  plum: '#6a3b3d',
+  ox: '#7f4642',
+  rust: '#935034',
+  ochre: '#a3683a',
+  rose: '#854b45',
+  belly: '#9d7a4b',
   moss: '#5c4a28',
   maw: '#5e1a1c',
   coral: '#b56e62',
-  lip: '#86453a',
-  lid: '#64343a',
+  lip: '#8b4a41',
+  lid: '#6a3a3f',
   dirt: '#241010',
-  fin: '#9c4931',
+  fin: '#a54f34',
   finEdge: '#cb7f5c',
-  finRoot: '#582826',
+  finRoot: '#6b3230',
 };
 /** 0 in a seam, 1 in the middle of a roll. body.ts swells the clay by it. */
 export function creaseAt(band: number): number {
@@ -334,23 +343,36 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     // arms: patches that follow the rolls. By where the point is, not by the bands: those jump in the fold at the shoulder
     const at = positionGeometry,
       roll = at.x.mul(0.62).sub(at.y.mul(0.4)).add(at.z.abs().mul(0.45));
+    // whole rings round the arm, wider and thinner, never blots
     patch = sin(
       roll
-        .mul(9.5)
-        .add(sin(at.y.mul(3.1).add(at.x)).mul(0.6))
-        .add(0.4),
-    ).mul(sin(at.y.mul(2.6).add(at.x.mul(1.7)).sub(at.z).add(1.1)));
+        .mul(8.2)
+        .add(sin(at.y.mul(3.1).add(at.x)).mul(0.5))
+        .add(1.2),
+    ).add(sin(at.y.mul(1.7).add(at.x.mul(2.3)).sub(at.z).add(1.1)).mul(0.22));
   } else if (part === 'stalk') {
     // rings, a little askew. The place where the ring closes is on the far side
     const a = atan(p.y, p.z.add(0.0001));
     flow = vec2(
-      p.x
-        .mul(0.46)
+      mix(sin(a.add(0.5)).mul(0.42), p.x.mul(0.46), smoothstep(0.5, 1.5, p.x))
         .add(sin(a.add(p.x.mul(0.7))).mul(0.07))
         .add(sin(a.mul(2).sub(p.x.mul(1.6))).mul(0.045)),
       a.mul(0.6366),
     );
-    patch = sin(p.x.mul(2.3).add(sin(a.add(p.x.mul(0.5))).mul(1.5))).mul(sin(a.add(p.x.mul(1.15)).add(2.4)));
+    // at the root the streaks come up out of the forehead; further on they lean over, until they lie round it
+    const up = sin(
+        a
+          .mul(2)
+          .add(sin(p.x.mul(2.2)).mul(0.5))
+          .sub(0.9),
+      ),
+      over = sin(
+        p.x
+          .mul(3.9)
+          .add(sin(a.add(p.x.mul(0.4))).mul(1.5))
+          .add(0.6),
+      ).add(sin(a.add(p.x)).mul(0.3));
+    patch = mix(up, over, smoothstep(0.9, 1.7, p.x));
     // on the lids all of it fades out into one dusty clay, and only fine wrinkles go round
     strata = float(1).sub(smoothstep(0.0, 0.4, lid));
   } else if (isFin) {
@@ -374,15 +396,21 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
   const mottle = fine.x.sub(0.5).mul(0.5).add(pull.b.sub(0.5).mul(0.35)),
     clays = (t) => {
       let q = mix(lin(CLAY.plum), lin(CLAY.ox), smoothstep(0.08, 0.36, t));
-      q = mix(q, lin(CLAY.rust), smoothstep(0.44, 0.66, t));
-      return mix(q, lin(CLAY.ochre), smoothstep(0.7, 0.92, t));
+      q = mix(q, lin(CLAY.rust), smoothstep(RUST - 0.035, RUST + 0.035, t));
+      return mix(q, lin(CLAY.ochre), smoothstep(OCHRE - 0.04, OCHRE + 0.04, t));
     };
   // tide marks: large and soft, so that no stretch of it is one colour
   const tide = sin(p.x.mul(2.1).add(p.y.mul(1.3))).mul(sin(p.y.mul(2.7).sub(p.z.mul(1.9)).add(1))),
-    own0 = float(0.2)
-      .add(tide.mul(0.14))
-      .add(smoothstep(0.18, 0.75, patch).mul(isStalk ? smoothstep(3.6, 2.4, p.x).mul(0.72) : 0.72)),
-    tone = mix(own0, clayAt.mul(tide.mul(0.3).add(0.92)), banded).add(mottle.mul(0.45));
+    own0 = float(0.22)
+      .add(tide.mul(0.1))
+      .add(smoothstep(0.2, 0.95, patch).mul(isStalk ? smoothstep(3.6, 2.6, p.x).mul(0.7) : 0.7)),
+    tone = mix(own0, clayAt.add(tide.mul(0.07)), banded)
+      .add(fine.x.sub(0.5).mul(0.12))
+      .add(pull.b.sub(0.5).mul(0.42))
+      .toVar(),
+    /** the pressed line where one clay meets the next */ line = exp(pow(tone.sub(RUST).div(0.05), 2).negate())
+      .add(exp(pow(tone.sub(OCHRE).div(0.045), 2).negate()))
+      .mul(isFin || part === 'lid' ? 0 : 1);
   let c,
     moss = float(0),
     crumbs = null;
@@ -394,6 +422,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     c = mix(c.mul(mix(float(0.55), float(1.12), rib)), lin(CLAY.finEdge), smoothstep(0.82, 0.97, uv().y).mul(0.85));
   } else if (part === 'lid') c = lin(CLAY.lid);
   else c = clays(tone);
+  c = c.mul(line.mul(-0.3).add(1));
   if (isStalk) c = mix(lin(CLAY.lid), c, strata);
   if (isBody) {
     const f = fine.x.sub(0.5);
@@ -405,9 +434,11 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     // moss is crumbs: the same grain, much smaller
     crumbs = texture(
       T.grain,
-      select(w.z.greaterThan(0.45), g.xy, select(w.y.greaterThan(w.x), g.xz, g.zy)).mul(2.3),
+      select(w.z.add(f.mul(0.9)).greaterThan(0.45), g.xy, select(w.y.sub(f.mul(0.9)).greaterThan(w.x), g.xz, g.zy)).mul(
+        2.3,
+      ),
     ).toVar();
-    moss = smoothstep(0.42, 0.55, mask.z.add(f.mul(0.8)).add(crumbs.b.sub(0.5).mul(1.1))).toVar();
+    moss = smoothstep(0.42, 0.55, mask.z.add(f.mul(1.3)).add(crumbs.b.sub(0.5).mul(0.6))).toVar();
     c = mix(c, mix(lin(CLAY.moss).mul(0.3), lin('#87754a'), smoothstep(0.3, 0.72, crumbs.b)), moss);
   }
   // where the bands are crowded together the wrinkles would turn into hair: there they fade
@@ -474,8 +505,19 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
       .mul(float(1).sub(byPaint.mul(0.5)))
       .add(slopeP ?? 0)
       .add(crumbs ? vec3(s(crumbs).mul(moss).mul(0.07), 0) : 0),
-    hx = dot(sg, Px).add(dot(sp, fx)),
-    hy = dot(sg, Py).add(dot(sp, fy)),
+    /** where the clay is pushed together hard (a folded elbow) its grain would stand up like needles */ calm = isBody
+      ? float(1.5)
+          .div(
+            dot(Px, Px)
+              .add(dot(Py, Py))
+              .div(dot(dx, dx).add(dot(dy, dy)).max(1e-9))
+              .sqrt()
+              .max(1.5),
+          )
+          .pow(2)
+      : float(1),
+    hx = dot(sg, Px).add(dot(sp, fx)).mul(calm),
+    hy = dot(sg, Py).add(dot(sp, fy)).mul(calm),
     r1 = cross(dy, normalView),
     r2 = cross(normalView, dx),
     det = dot(dx, r1),
@@ -504,7 +546,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
   m.clearcoatNode = wet
     .mul(0.85)
     .add(isStalk ? lid.mul(0.35).add(0.2) : 0.15)
-    .mul(shade);
+    .mul(isBody ? shade.mul(shade) : shade);
   m.clearcoatNormalNode = N;
   m.clearcoatRoughness = 0.17;
 
@@ -525,6 +567,16 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
       .mul(thin)
       .mul(shade)
       .mul(isFin ? 0.1 : 0.1);
+  }
+  if (!lit) {
+    // low sun from behind draws a warm line round all of it
+    const L = normalize(cameraViewMatrix.mul(vec4(sun, 0)).xyz),
+      edge = pow(float(1).sub(abs(normalView.z)).clamp(0, 1), float(2.5))
+        .mul(dot(N, L).mul(0.75).add(0.25).clamp(0, 1))
+        .mul(shade)
+        .mul(calm);
+    const rim = sunny.mul(lin('#ff9468')).mul(edge).mul(0.34);
+    glow = glow ? glow.add(rim) : rim;
   }
   if (lit) {
     const place = lit.sunOn(c, N, 0.35);
@@ -561,5 +613,20 @@ export function tooth() {
   m.roughnessNode = float(0.5).add(t.b.sub(0.5).mul(0.3));
   m.clearcoat = 0.35;
   m.clearcoatRoughness = 0.25;
+  return m;
+}
+/** Its spit: clear as glass. One looks through the middle of a drop, its rim is bright, and one spark of light sits on it. */
+export function spittle() {
+  const m = new MeshPhysicalNodeMaterial(),
+    rim = pow(float(1).sub(abs(normalView.z)), float(2)),
+    spark = smoothstep(0.92, 0.97, dot(normalView, normalize(vec3(-0.45, 0.5, 0.75))));
+  m.transparent = true;
+  m.depthWrite = false;
+  m.colorNode = lin('#c9a99a');
+  m.opacityNode = rim.mul(0.5).add(0.12).max(spark.mul(0.95));
+  m.emissiveNode = lin('#fff0e4').mul(spark.mul(0.7));
+  m.roughness = 0.06;
+  m.clearcoat = 1;
+  m.clearcoatRoughness = 0.05;
   return m;
 }

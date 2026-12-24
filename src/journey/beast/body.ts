@@ -13,6 +13,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CylinderGeometry,
   IcosahedronGeometry,
   SphereGeometry,
   Vector3,
@@ -79,18 +80,20 @@ const ell = (x, y, z, rx, ry, rz) => {
   },
   cut = (a, b, k) => -melt(-a, b, k);
 
-/** The line of its mouth, once round: a = 0 is the middle of the upper lip, a quarter on is the corner on the side of +z. It frowns: the corners hang, and the lower lip stands out further. */
+/** The corners of its mouth: how far ahead of its middle, how high. */
+const BACK = 0.72,
+  LOW = 1.42;
+/** The line of its mouth, once round: a = 0 is the middle of the upper lip, a quarter on is the corner on the side of +z. It is the biggest thing on its face, and it is sad: one wide arch above, the corners low and far back in its cheeks, and a lower lip that hangs out in front and sags to both sides. */
 export function mouth(a: number): [number, number, number] {
   const s = Math.sin(a),
     v = Math.cos(a),
-    side = Math.sign(s) * Math.abs(s) ** 0.62,
-    front = v > 0 ? 1.7 : 1.7 + 0.24 * Math.min(1, -v * 2.2),
-    z = 0.98 * side,
+    side = Math.sign(s) * Math.abs(s) ** 0.7,
+    front = v > 0 ? 1.74 : 1.74 + 0.24 * Math.min(1, -v * 2.2),
     droop = 0.045 * Math.sin(2 * a + 0.6); // no two halves alike
   return [
-    0.95 + (front - 0.95) * Math.sqrt(Math.max(0, 1 - (z / 1.0) ** 2)),
-    1.56 + (v > 0 ? 0.66 * v ** 0.75 : -0.58 * Math.sqrt(-v) + 0.3 * v * v) + droop,
-    z,
+    BACK + (front - BACK) * Math.max(0, 1 - Math.abs(side) ** 2.5) ** 0.6,
+    LOW + (v > 0 ? 0.88 * v ** 1.05 : -0.5 * Math.sqrt(-v) + 0.3 * v * v) + droop,
+    1.06 * side,
   ];
 }
 const LIPS = Array.from({ length: 56 }, (_, i) => mouth((i / 56) * Math.PI * 2));
@@ -117,7 +120,7 @@ const lips = (x, y, z) => {
   return [Math.sqrt(best), at / LIPS.length];
 };
 /** The hollow of the mouth. */
-const hollow = (x, y, z) => ell(x - 1.22, y - 1.62 + 0.1 * (x - 1.2), z, 1.0, 0.54, 0.86);
+const hollow = (x, y, z) => ell(x - 1.2, y - 1.6 + 0.08 * (x - 1.2) + 0.28 * z * z, z, 1.02, 0.62, 1.02);
 
 /** Its two fists look outwards a little, so that the furrows between the fingers show from the side. */
 const FC = Math.cos(0.5),
@@ -156,17 +159,17 @@ function skin(x: number, y: number, z: number): number {
   let d = ell(x + 0.85, y - 0.64, z, 0.95, 0.68, 1.06);
   d = melt(d, ell(x + 0.42, y - 0.92, z, 1.24, 0.9, 1.16), 0.3);
   d = melt(d, ell(x - 0.08, y - 1.42, z, 1.06, 1.12, 1.14), 0.4);
-  d = melt(d, ell(x - 0.78, y - 1.8, z, 0.96, 0.8, 1.04), 0.35); // the head
+  d = melt(d, ell(x - 0.76, y - 1.84, z, 0.98, 0.82, 1.14), 0.35); // the head
   d = melt(d, cone(x, y, z, 0.86, 2.0, 0, 1.12, 2.6, 0, 0.88, 0.47), 0.3); // and over the lip straight up into the neck
   d = melt(d, cone(x, y, z, 1.12, 2.6, 0, 1.16, 3.1, 0, 0.47, 0.12), 0.16);
-  d = melt(d, ell(x - 0.98, y - 1.12, z, 1.0, 0.36, 0.92), 0.12); // the lower jaw
+  d = melt(d, ell(x - 0.96, y - 1.06, z, 1.02, 0.36, 1.06), 0.12); // the lower jaw
   d = melt(d, ell(x - 0.72, y - 0.78, z, 1.0, 0.78, 0.94), 0.12); // the belly
   d = melt(d, cone(x, y, z, -1.4, 0.32, 0.05, -2.02, 0.17, -0.05, 0.3, 0.16), 0.25);
   part.trunk = d;
   const arm = melt(
       // sacks that hang from the shoulders
-      cone(x, y, a, 0.18, 1.34, 0.92, 0.66, 1.06, 1.42, 0.56, 0.56),
-      cone(x, y, a, 0.66, 1.06, 1.42, 1.1, 0.72, 1.64, 0.56, 0.53),
+      cone(x, y, a, 0.02, 1.26, 0.88, 0.6, 0.93, 1.42, 0.55, 0.5),
+      cone(x, y, a, 0.6, 0.93, 1.42, 1.1, 0.66, 1.64, 0.5, 0.52),
       0.12,
     ),
     fist = knuckle(x0 - 1.25, y0 - 0.48, Math.abs(z) - 1.66),
@@ -366,7 +369,7 @@ function told(x, y, z, n, o) {
     wF = Math.max(0.02, 1 - wA) * (1 - 0.75 * Math.min(1, wN)),
     sum = wA + wN + wL + wF,
     // over the upper lip runs the ochre one; down the cheeks it is lost in the plum
-    lipf = 1.08 + (q - 0.15) * 1.25 - 0.55 * smooth01(0.1, 0.3, Math.min(r, 1 - r));
+    lipf = 1.14 + (q - 0.15) * 1.0 - 0.55 * smooth01(0.1, 0.3, Math.min(r, 1 - r));
   o.band = (0.5 * (flank * wF + ring * wA + neck * wN + lipf * wL)) / sum;
   // the colours do not follow the rolls on to the arms: in the fold at the shoulder the count jumps, and they would tear
   o.hue = (0.5 * (flank * wF + neck * wN + lipf * wL)) / (sum - wA);
@@ -393,7 +396,7 @@ function told(x, y, z, n, o) {
   // ---- its bones
   const W = o.W.fill(0),
     i = side > 0 ? 0 : 1,
-    mid = 1.55 + 0.04 * (x - 1.4),
+    mid = LOW + 0.04 * (x - 0.7),
     front = smooth01(0.5, 1.05, x),
     free = 1 - isFist - isArm;
   W[bone.fist0 + i] = isFist;
@@ -414,7 +417,7 @@ let made = null;
 export function sculpt() {
   if (made) return made;
   const t0 = performance.now(),
-    [P, I] = net(0.075, [-2.55, -0.12, -2.5], [2.4, 3.6, 2.5]),
+    [P, I] = net(0.071, [-2.55, -0.12, -2.5], [2.4, 3.6, 2.5]),
     N = P.length / 3,
     flow = new Float32Array(N * 4),
     hue = new Float32Array(N),
@@ -508,15 +511,20 @@ export function sculpt() {
       const a = I[t + k];
       steep[a] = Math.max(steep[a], Math.abs(flow[a * 4] - flow[I[t + ((k + 1) % 3)] * 4]));
     }
+  let lift = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const seam = creaseAt(flow[i * 4]),
-      h =
-        swell[i] *
-        smooth01(0.075, 0.04, steep[i]) *
-        (0.13 * (seam * seam * (3 - 2 * seam) - 0.5) + 0.008 * Math.sin(flow[i * 4] * 60));
+    const seam = creaseAt(flow[i * 4]);
+    lift[i] =
+      swell[i] *
+      smooth01(0.065, 0.03, steep[i]) *
+      (0.13 * (seam * seam * (3 - 2 * seam) - 0.5) + 0.008 * Math.sin(flow[i * 4] * 60));
+    more[i * 4 + 3] = 1 - seam;
+  }
+  lift = evened(evened(lift, I), I);
+  for (let i = 0; i < N; i++) {
+    const h = lift[i];
     for (let c = 0; c < 3; c++) P[i * 3 + c] += out3[i * 3 + c] * h;
     P[i * 3 + 1] = Math.max(-0.02, P[i * 3 + 1]);
-    more[i * 4 + 3] = 1 - seam;
   }
   g.setAttribute('flow', new BufferAttribute(flow, 4));
   g.setAttribute('hue', new BufferAttribute(hue, 1));
@@ -536,6 +544,17 @@ export function sculpt() {
     ms: performance.now() - t0,
   };
   return made;
+}
+/** Half of what each point has, and half of what its neighbours have. */
+function evened(v: Float32Array, I: number[]) {
+  const sum = new Float32Array(v.length),
+    many = new Float32Array(v.length);
+  for (let t = 0; t < I.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      sum[I[t + k]] += v[I[t + ((k + 1) % 3)]];
+      many[I[t + k]]++;
+    }
+  return v.map((x, i) => (many[i] ? 0.5 * x + (0.5 * sum[i]) / many[i] : x));
 }
 /** The same body out of far fewer points: only its shadow is thrown by this one. */
 function rough(o) {
@@ -682,28 +701,24 @@ function growths(g: BufferGeometry) {
     };
   for (const [x, y, z, r] of CORAL) {
     const i = near(x, y, z * 1.3);
-    put(i, r * 0.42, r * 0.5, -1.2, [0, 0, 0, 0], [0.7, 0, 0.6, 0], 7);
-    put(i, r, r * 1.75, 0.2, [0, 0, 0, 0], [1, 0, 1, 0], 14);
+    put(i, r * 0.42, r * 0.5, -1.2, [0, 0, 0, 0], [0.7, 0, 0.6, 0], 9);
+    put(i, r, r * 1.75, 0.2, [0, 0, 0, 0], [1, 0, 1, 0], 20);
   }
-  for (const [x, y, z, r] of WARTS) put(near(x, y, z * 1.3), r, 0.0, 0.45, [0.6, 0, 0, 0], [1, 0, 0, 0], 14);
+  for (const [x, y, z, r] of WARTS) put(near(x, y, z * 1.3), r, 0.0, 0.45, [0.6, 0, 0, 0], [1, 0, 0, 0], 20);
   return list;
 }
 
-/** Blunt, uneven, a few of them: [how far round the mouth (0 above, 0.5 below), wide, high, lean, set in]. */
+/** Blunt, five of them, no two alike, with gaps, and all in the lower jaw: [how far round the mouth (0.5 is the middle below), wide, high, lean, set in]. */
 const TEETH = [
-  [0.345, 0.34, 0.42, 0.04, 0.17],
-  [0.42, 0.19, 0.2, -0.05, 0.16],
-  [0.475, 0.34, 0.4, 0.05, 0.17],
-  [0.535, 0.16, 0.2, 0.0, 0.16],
-  [0.585, 0.22, 0.52, -0.08, 0.16],
-  [0.66, 0.34, 0.38, 0.02, 0.17],
-  [0.07, 0.22, 0.3, 0.05, 0.2],
-  [0.88, 0.17, 0.26, 0.05, 0.2],
+  [0.355, 0.42, 0.42, 0.04, 0.17],
+  [0.42, 0.17, 0.16, -0.05, 0.16],
+  [0.49, 0.32, 0.44, 0.05, 0.17],
+  [0.565, 0.16, 0.2, 0.0, 0.16],
+  [0.635, 0.25, 0.56, -0.08, 0.17],
 ];
 function teeth() {
   const list = TEETH.map(([r, w, h, lean, inn], k) => {
-    const upper = r < 0.25 || r > 0.75,
-      a = r * Math.PI * 2,
+    const a = r * Math.PI * 2,
       [x, y, z] = mouth(a),
       [x1, , z1] = mouth(a + 0.05),
       face = Math.atan2(-(z1 - z), x1 - x) * 1,
@@ -730,7 +745,7 @@ function teeth() {
         q = 1 + 0.09 * noise(u * 1.3 + k * 5, v * 1.3, t * 1.3);
       u = u * w * 0.5 * thin * q + lean * top * h;
       t = t * w * 0.42 * thin * q;
-      const up = (upper ? -1 : 1) * (top * (h * 0.85 + 0.2) - 0.1);
+      const up = top * (h * 0.85 + 0.2) - 0.1;
       ao[i] = 0.35 + 0.65 * Math.min(1, top * 1.7);
       p.setXYZ(i, cx + u * c + t * s, y + up, cz - u * s + t * c);
     }
@@ -738,7 +753,7 @@ function teeth() {
     const sI = new Uint8Array(n * 4),
       sW = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
-      sI[i * 4] = upper ? bone.snout : bone.jaw;
+      sI[i * 4] = bone.jaw;
       sW[i * 4] = 1;
     }
     b.setAttribute('ao', new BufferAttribute(ao, 1));
@@ -753,15 +768,16 @@ function teeth() {
 function spit() {
   return mergeGeometries(
     [
-      [0.03, 0.3, 0.03],
-      [0.1, 0.13, 0.026],
-      [0.16, 0.24, 0.034],
-      [0.95, 0.17, 0.026],
-      [0.87, 0.27, 0.032],
+      [0.02, 0.44, 0.046],
+      [0.07, 0.17, 0.042],
+      [0.15, 0.32, 0.056],
+      [0.94, 0.2, 0.042],
+      [0.88, 0.4, 0.05],
+      [0.84, 0.18, 0.042],
     ].map(([r, long, fat]) => {
       const [x, y, z] = mouth(r * Math.PI * 2),
         len = Math.hypot(x - 0.9, z) || 1,
-        b = mergeVertices(new SphereGeometry(1, 8, 9).deleteAttribute('uv').deleteAttribute('normal')),
+        b = mergeVertices(new CylinderGeometry(1, 1, 2, 10, 26).deleteAttribute('uv').deleteAttribute('normal')),
         p = b.attributes.position,
         n = p.count;
       for (let i = 0; i < n; i++) {
@@ -770,7 +786,7 @@ function spit() {
           k =
             fat *
             (0.45 + 1.4 * Math.exp(-(((t - 0.86) / 0.12) ** 2)) + 1.1 * Math.exp(-((t / 0.16) ** 2))) *
-            Math.sqrt(1 - (2 * t - 1) ** 2 * 0.98),
+            Math.sqrt(1 - (2 * t - 1) ** 2 * 0.998),
           l = Math.hypot(p.getX(i), p.getZ(i)) || 1;
         p.setXYZ(
           i,

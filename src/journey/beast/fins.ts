@@ -16,8 +16,9 @@ export const FINS = [
   { x: -1.5, y: 0.8, size: 0.75, ribs: 7, seed: 9 },
 ];
 /** Across it, and from the root to the edge. */
-const M = 80,
-  N = 7,
+const M = 120,
+  /** how far up the rows lie: close together where the edge rolls over */ UP = [0, 0.3, 0.58, 0.8, 0.93, 1],
+  N = UP.length - 1,
   SIDE = (M + 1) * (N + 1);
 
 export interface FinPose {
@@ -40,7 +41,7 @@ export function fins() {
       for (let j = 0; j <= N; j++)
         for (let i = 0; i <= M; i++) {
           // eight ribs to a picture
-          U.set([((i / M) * ribs) / 8 + seed * 0.125, j / N], at(s, i, j) * 2);
+          U.set([((i / M) * ribs) / 8 + seed * 0.125, UP[j]], at(s, i, j) * 2);
           if (i === M || j === N) continue;
           const [a, b, c, d] = [at(s, i, j), at(s, i + 1, j), at(s, i, j + 1), at(s, i + 1, j + 1)];
           if (s) {
@@ -63,6 +64,18 @@ export function fins() {
       tri(at(1, M, j), at(1, M, j + 1), at(0, M, j + 1));
     }
   }
+  // its shadow needs a tenth of that
+  const shade = [];
+  for (let k = 0; k < sheets * 2; k++)
+    for (const [low, high] of [
+      [0, 2],
+      [2, N],
+    ])
+      for (let i = 0; i < M; i += 5) {
+        const [a, b, c, d] = [low, low, high, high].map((j, q) => k * SIDE + j * (M + 1) + i + (q % 2) * 5);
+        if (k % 2) shade.push(a, c, b, b, c, d);
+        else shade.push(a, b, c, b, d, c);
+      }
   const g = new BufferGeometry(),
     A = new BufferAttribute(P, 3);
   g.setAttribute('position', A);
@@ -78,7 +91,7 @@ export function fins() {
     fixed = FINS.map((F) =>
       Array.from({ length: SIDE }, (_, k) => {
         const u = (k % (M + 1)) / M,
-          v = Math.floor(k / (M + 1)) / N;
+          v = UP[Math.floor(k / (M + 1))];
         return [
           Math.sin(u * F.ribs * Math.PI * 2),
           noise(u * 4 + F.seed * 3 + 0.2, 0.5),
@@ -88,6 +101,7 @@ export function fins() {
     );
   return {
     geometry: g,
+    shade,
     /** move: takes a point of the resting back (and which fin) to where it is now. */
     lay(pose: FinPose[], move: (v: Vector3, fin: number) => void) {
       for (let f = 0; f < sheets; f++) {
@@ -99,7 +113,7 @@ export function fins() {
           for (let i = 0; i <= M; i++) {
             const k = j * (M + 1) + i,
               u = i / M,
-              v = j / N,
+              v = UP[j],
               [rib, wave, ruff] = fixed[f][k],
               // from one side over the ridge to the other
               w = (u * 2 - 1) * 1.62,
@@ -143,7 +157,7 @@ export function fins() {
             at(du, i + 1, j).sub(at(q, i - 1, j));
             at(dv, i, j + 1).sub(at(q, i, j - 1));
             du.cross(dv).normalize();
-            const v = j / N,
+            const v = UP[j],
               thick = 0.05 * (1 - v) + 0.022 + 0.032 * smooth(0.72, 0.92, v) * (1 - 0.7 * smooth(0.95, 1, v));
             at(p, i, j);
             for (let s = 0; s < 2; s++) {
