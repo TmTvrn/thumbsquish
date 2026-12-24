@@ -42,16 +42,18 @@ export const BONES = [
 const bone = Object.fromEntries(BONES.map((n, i) => [n, i]));
 /** Where things are at rest: what the rig turns them about. */
 export const AT = {
-  waist: [-0.5, 1.0],
-  shoulder: [-0.1, 1.28, 0.88],
-  fist: [1.2, 0.52, 1.6],
-  hinge: [0.66, 1.7],
-  brow: [0.7, 2.25],
-  neck: [0.92, 2.6],
-  /** where the stalk comes out of it */ crown: [1.12, 3.14],
-  nub: [-1.45, 0.42, 0.66],
-  tail: [-1.75, 0.45],
+  waist: [-0.6, 0.9],
+  shoulder: [0.3, 1.36, 0.92],
+  fist: [1.25, 0.48, 1.66],
+  hinge: [0.82, 1.5],
+  brow: [0.8, 2.0],
+  neck: [1.05, 2.45],
+  /** where the stalk comes out of it */ crown: [1.13, 2.78],
+  nub: [-1.25, 0.36, 0.74],
+  tail: [-1.55, 0.35],
 };
+/** How far the arms were spread to build it (rig.ts, HOME): so far in they belong. */
+export const SPREAD = 0.56;
 
 const ell = (x, y, z, rx, ry, rz) => {
     const a = x / rx,
@@ -77,17 +79,17 @@ const ell = (x, y, z, rx, ry, rz) => {
   },
   cut = (a, b, k) => -melt(-a, b, k);
 
-/** The line of its mouth, once round: a = 0 is the middle of the upper lip, a quarter on is the corner on the side of +z. The lower lip stands out further. */
+/** The line of its mouth, once round: a = 0 is the middle of the upper lip, a quarter on is the corner on the side of +z. It frowns: the corners hang, and the lower lip stands out further. */
 export function mouth(a: number): [number, number, number] {
   const s = Math.sin(a),
     v = Math.cos(a),
-    side = Math.sign(s) * Math.abs(s) ** 0.72,
-    front = v > 0 ? 1.8 : 2.06,
-    z = 1.08 * side,
-    droop = 0.05 * Math.sin(2 * a + 0.6); // no two halves alike
+    side = Math.sign(s) * Math.abs(s) ** 0.62,
+    front = v > 0 ? 1.7 : 1.7 + 0.24 * Math.min(1, -v * 2.2),
+    z = 0.98 * side,
+    droop = 0.045 * Math.sin(2 * a + 0.6); // no two halves alike
   return [
-    0.68 + (front - 0.68) * Math.sqrt(Math.max(0, 1 - (z / 1.12) ** 2)),
-    1.7 + (v > 0 ? 0.68 * v ** 0.72 : -0.5 * Math.abs(v) ** 0.7) + droop,
+    0.95 + (front - 0.95) * Math.sqrt(Math.max(0, 1 - (z / 1.0) ** 2)),
+    1.56 + (v > 0 ? 0.66 * v ** 0.75 : -0.58 * Math.sqrt(-v) + 0.3 * v * v) + droop,
     z,
   ];
 }
@@ -115,7 +117,7 @@ const lips = (x, y, z) => {
   return [Math.sqrt(best), at / LIPS.length];
 };
 /** The hollow of the mouth. */
-const hollow = (x, y, z) => ell(x - 1.32, y - 1.78 + 0.1 * (x - 1.4), z, 1.18, 0.58, 0.97);
+const hollow = (x, y, z) => ell(x - 1.22, y - 1.62 + 0.1 * (x - 1.2), z, 1.0, 0.54, 0.86);
 
 /** Its two fists look outwards a little, so that the furrows between the fingers show from the side. */
 const FC = Math.cos(0.5),
@@ -125,7 +127,7 @@ function knuckle(x, y, z) {
   const u = x * FC + z * FS,
     w = -x * FS + z * FC,
     lump = 1 + 0.05 * Math.sin(u * 3 + 1) * Math.sin(w * 4);
-  let d = ell(u, y, w, 0.66 * lump, 0.53, 0.64);
+  let d = ell(u, y, w, 0.67 * lump, 0.5, 0.64);
   // three fat fingers: furrows from the ground over the front and up
   if (d < 0.5 && d > -0.5)
     for (const [at, deep] of [
@@ -150,26 +152,27 @@ function skin(x: number, y: number, z: number): number {
   y -= 0.07 * z * clamp(y - 0.8, 0, 1);
   z -= 0.07 * Math.sin(y * 1.7);
   const a = Math.abs(z);
-  let d = ell(x + 1.12, y - 0.74, z, 1.12, 0.8, 1.06);
-  d = melt(d, ell(x + 0.42, y - 1.24, z, 1.16, 1.12, 1.16), 0.45);
-  d = melt(d, ell(x - 0.3, y - 1.86, z, 1.05, 0.98, 1.08), 0.4);
-  d = melt(d, ell(x - 0.82, y - 2.04, z, 0.9, 0.62, 1.06), 0.25); // the snout
-  d = melt(d, ell(x - 1.0, y - 2.38, z, 0.76, 0.52, 0.84), 0.3); // and how full it is above the lip
-  d = melt(d, ell(x - 0.94, y - 1.1, z, 0.98, 0.42, 0.98), 0.14); // the lower jaw
-  d = melt(d, ell(x - 0.86, y - 0.74, z, 1.1, 0.72, 0.88), 0.1); // the belly
-  d = melt(d, cone(x, y, z, -1.75, 0.45, 0.05, -2.3, 0.2, -0.05, 0.36, 0.18), 0.3);
-  d = melt(d, cone(x, y, z, 0.8, 2.36, 0, 1.06, 2.96, 0, 0.78, 0.44), 0.36);
-  d = melt(d, cone(x, y, z, 1.06, 2.96, 0, 1.14, 3.2, 0, 0.44, 0.4), 0.1);
+  // a heavy pear: the rump, the great belly just off the ground, the high shoulders, the head that is one with them
+  let d = ell(x + 0.85, y - 0.64, z, 0.95, 0.68, 1.06);
+  d = melt(d, ell(x + 0.42, y - 0.92, z, 1.24, 0.9, 1.16), 0.3);
+  d = melt(d, ell(x - 0.08, y - 1.42, z, 1.06, 1.12, 1.14), 0.4);
+  d = melt(d, ell(x - 0.78, y - 1.8, z, 0.96, 0.8, 1.04), 0.35); // the head
+  d = melt(d, cone(x, y, z, 0.86, 2.0, 0, 1.12, 2.6, 0, 0.88, 0.47), 0.3); // and over the lip straight up into the neck
+  d = melt(d, cone(x, y, z, 1.12, 2.6, 0, 1.16, 3.1, 0, 0.47, 0.12), 0.16);
+  d = melt(d, ell(x - 0.98, y - 1.12, z, 1.0, 0.36, 0.92), 0.12); // the lower jaw
+  d = melt(d, ell(x - 0.72, y - 0.78, z, 1.0, 0.78, 0.94), 0.12); // the belly
+  d = melt(d, cone(x, y, z, -1.4, 0.32, 0.05, -2.02, 0.17, -0.05, 0.3, 0.16), 0.25);
   part.trunk = d;
   const arm = melt(
-      cone(x, y, a, -0.26, 1.28, 0.84, 0.4, 0.94, 1.36, 0.62, 0.52),
-      cone(x, y, a, 0.4, 0.94, 1.36, 1.04, 0.7, 1.62, 0.52, 0.48),
+      // sacks that hang from the shoulders
+      cone(x, y, a, 0.18, 1.34, 0.92, 0.66, 1.06, 1.42, 0.56, 0.56),
+      cone(x, y, a, 0.66, 1.06, 1.42, 1.1, 0.72, 1.64, 0.56, 0.53),
       0.12,
     ),
-    fist = knuckle(x0 - 1.2, y0 - 0.52, Math.abs(z) - 1.6),
+    fist = knuckle(x0 - 1.25, y0 - 0.48, Math.abs(z) - 1.66),
     nub = melt(
-      cone(x, y, a, -1.4, 0.44, 0.72, -1.6, 0.28, 0.98, 0.28, 0.2),
-      ell(x + 1.66, y - 0.19, a - 1.05, 0.26, 0.2, 0.24),
+      cone(x, y, a, -1.2, 0.42, 0.74, -1.36, 0.25, 1.02, 0.28, 0.2),
+      ell(x + 1.4, y - 0.18, a - 1.1, 0.24, 0.19, 0.22),
       0.05,
     );
   part.arm = arm;
@@ -183,7 +186,8 @@ function skin(x: number, y: number, z: number): number {
     d = cut(d, hollow(x, y, z), 0.1);
     const [q, r] = lips(x, y, z),
       low = 0.5 - 0.5 * Math.cos(r * Math.PI * 2);
-    d = melt(d, q - (0.175 + 0.05 * low + 0.015 * Math.sin(r * 40)), 0.07);
+    // the lips are a fold of the same skin, grown out of it above, a heavier roll below
+    d = melt(d, q - (0.125 + 0.05 * low + 0.012 * Math.sin(r * 47) + 0.01 * Math.sin(r * 90 + 1)), 0.13 - 0.05 * low);
   }
   return d;
 }
@@ -293,38 +297,36 @@ function net(cell: number, lo: number[], hi: number[]) {
 
 /** Where on it the moss sits, and the coral: [x, y, z, how big]. */
 const MOSS = [
-    [-0.35, 2.02, 0.62, 0.34],
-    [-1.05, 1.32, 0.78, 0.36],
-    [-1.35, 0.5, 0.98, 0.42],
-    [-0.55, 0.42, 1.0, 0.36],
-    [0.8, 1.2, 1.72, 0.26],
-    [-0.75, 1.72, -0.72, 0.36],
-    [-1.3, 0.62, -0.96, 0.42],
-    [0.72, 1.25, -1.7, 0.28],
-    [0.1, 2.3, -0.62, 0.26],
-    [-1.75, 0.75, 0.1, 0.3],
-    [1.3, 0.7, 0.35, 0.22],
+    [-0.2, 2.2, 0.6, 0.3],
+    [-0.95, 1.45, 0.72, 0.3],
+    [-1.15, 0.42, 1.0, 0.4],
+    [-0.35, 0.36, 1.05, 0.42],
+    [0.78, 1.42, 1.78, 0.24],
+    [-0.6, 1.85, -0.75, 0.32],
+    [-1.1, 0.55, -0.98, 0.42],
+    [0.75, 1.4, -1.8, 0.26],
+    [-1.6, 0.6, 0.1, 0.28],
+    [1.28, 0.98, 0.5, 0.2],
   ],
   CORAL = [
-    [-0.72, 0.86, 1, 0.115],
-    [-0.9, 0.98, 1, 0.1],
-    [-0.62, 0.68, 1, 0.095],
-    [-0.8, 0.64, 1, 0.08],
-    [-1.75, 0.72, 0.6, 0.12],
-    [-2.0, 0.6, 0.25, 0.1],
-    [-0.1, 2.35, -0.8, 0.11],
+    [-0.42, 0.9, 1, 0.11],
+    [-0.58, 1.04, 1, 0.1],
+    [-0.3, 0.74, 1, 0.09],
+    [-0.5, 0.7, 1, 0.075],
+    [-1.5, 0.75, 0.6, 0.1],
+    [-0.1, 2.4, -0.8, 0.1],
     [-0.28, 2.2, -0.9, 0.09],
-    [-0.95, 0.75, -1, 0.11],
-    [-1.12, 0.9, -1, 0.09],
-    [-1.02, 0.6, -1, 0.08],
-    [-1.72, 0.75, -0.6, 0.1],
+    [-0.65, 0.85, -1, 0.11],
+    [-0.8, 1.0, -1, 0.09],
+    [-0.7, 0.68, -1, 0.08],
+    [-1.5, 0.78, -0.6, 0.09],
   ],
   /** flat round warts */ WARTS = [
-    [-0.78, 1.32, 1, 0.13],
-    [-0.02, 1.1, 1, 0.09],
-    [-1.3, 1.05, 1, 0.08],
-    [-0.55, 1.5, -1, 0.12],
-    [-1.25, 1.1, -1, 0.09],
+    [-0.75, 1.32, 1, 0.1],
+    [-0.12, 1.12, 1, 0.07],
+    [-1.05, 1.0, 1, 0.07],
+    [-0.45, 1.5, -1, 0.1],
+    [-1.05, 1.1, -1, 0.08],
   ];
 
 /** What a point is, by where it lies. Fills flow, mask, bones. */
@@ -336,37 +338,50 @@ function told(x, y, z, n, o) {
     isNub = smooth01(0.1, 0.0, nub) * smooth01(-0.02, 0.1, trunk),
     isArm = smooth01(0.16, -0.1, arm - trunk) * (1 - isFist),
     [q, r] = x > 0 && y > 0.5 && y < 3 ? lips(x, y, z) : [9, 0],
-    maw = x > 0.4 ? smooth01(0.05, -0.05, hollow(x, y, z) - 0.02) * smooth01(0.2, 0.3, q) : 0,
-    isNeck = smooth01(2.45, 3.05, y) * smooth01(0.1, 0.5, x),
+    maw = x > 0.4 ? smooth01(0.05, -0.05, hollow(x, y, z) - 0.02) * smooth01(0.12, 0.2, q) : 0,
+    isNeck = smooth01(2.3, 2.8, y) * smooth01(0.1, 0.5, x),
     belly =
-      smooth01(0.1, -0.1, ell(x - 1.1, y - 0.68, z, 1.05, 0.64, 0.9)) *
+      smooth01(0.1, -0.1, ell(x - 1.02, y - 0.7, z, 0.95, 0.7, 0.86)) *
       (1 - isFist) *
       (1 - isArm) *
-      smooth01(0.0, 0.5, x + 0.3);
-  // ---- the bands. Along the flank they run from the tail up to the neck, and wave; round the arms and the neck they are rings; round the mouth they follow the lips
-  const wave =
-      0.13 * Math.sin(x * 2.4 + 0.8 + 0.6 * y) +
-      0.05 * Math.sin(x * 5.3 + 2) +
-      0.12 * fbm(x * 0.8 + 3, y * 0.8, z * 0.8, 2),
-    flank = -0.64 * x + 0.77 * y + wave + 0.1 * Math.tanh(z * 3),
+      smooth01(0.1, 0.6, x + 0.2);
+  // ---- the bands. Along the flank they run from the tail up to the neck, and wander; there they stand up and go into the stalk. Round the arms they are rolls, round the mouth they follow the lips.
+  // f counts across them: 0 at the belly, 1.4 where the ochre one is, 2 on the ridge
+  const wander =
+      0.1 * Math.sin(x * 3.1 + 0.6 + 0.5 * y) +
+      0.045 * Math.sin(x * 6.3 + 2 + z) +
+      0.13 * fbm(x * 0.8 + 3, y * 0.8, z * 0.8, 2),
+    flank = -0.64 * x + 0.77 * y + wander + 0.08 * Math.tanh(z * 3),
     along = 0.77 * x + 0.64 * y,
-    ring = (x + 0.2) * 0.62 - (y - 1.3) * 0.45 + (a - 0.66) * 0.3 + 0.08 * fbm(x * 1.3, y * 1.3, z * 1.3 + 7, 2),
-    around = Math.atan2(a - 1.15, x - 0.6 + (y - 1.2) * 0.7) * 0.55,
-    neck = 0.62 * y + 0.34 * x + 0.1 * Math.sin(Math.atan2(z, x - 0.9) * 2 + 1) - 0.4,
-    nround = Math.atan2(z, x - 0.9) * 0.5,
+    ring =
+      0.75 +
+      0.85 * ((x - 0.2) * 0.62 - (y - 1.34) * 0.4 + (a - 0.9) * 0.45) +
+      0.05 * fbm(x * 1.3, y * 1.3, z * 1.3 + 7, 2),
+    around = Math.atan2(a - 1.3, x - 0.6 + (y - 1.2) * 0.7) * 0.55,
+    girth = 0.36 + 0.5 * clamp((2.75 - y) / 0.75, 0, 1) ** 1.3,
+    neck = 1.22 - (0.36 * (x - 1.06 - 0.05 * Math.sin(y * 5))) / girth + 0.07 * Math.sin(z * 6 + y * 2),
     wA = isArm + isFist,
-    wN = isNeck * (1 - wA),
-    wL = smooth01(0.62, 0.2, q) * (1 - wA) * 1.6,
-    wF = Math.max(0.02, 1 - wA) * (1 - 0.85 * wN),
-    sum = wA + wN + wL + wF;
-  o.band = (0.8 * (flank * wF + (ring + 0.3) * wA + neck * wN + (0.72 + (q - 0.15) * 1.05) * wL)) / sum - 0.06;
-  o.along = (along * wF + around * wA + nround * wN + r * 5 * wL) / sum;
-  o.lip = smooth01(0.34, 0.24, q);
-  // where rings meet bands there is a fold, not a crush of lines
+    wN = smooth01(2.1, 2.7, y) * smooth01(-0.1, 0.55, x) * (1 - wA) * 1.4,
+    wL = smooth01(0.62, 0.2, q) * (1 - wA) * 1.7,
+    wF = Math.max(0.02, 1 - wA) * (1 - 0.75 * Math.min(1, wN)),
+    sum = wA + wN + wL + wF,
+    // over the upper lip runs the ochre one; down the cheeks it is lost in the plum
+    lipf = 1.08 + (q - 0.15) * 1.25 - 0.55 * smooth01(0.1, 0.3, Math.min(r, 1 - r));
+  o.band = (0.5 * (flank * wF + ring * wA + neck * wN + lipf * wL)) / sum;
+  o.along = (along * wF + around * wA + y * wN + r * 5 * wL) / sum;
+  o.lip = smooth01(0.27, 0.17, q);
+  // where rolls meet bands there is a fold, not a crush of lines
   const meet = 4 * (wA / sum) * (1 - wA / sum),
     fold = 4 * (wL / sum) * (1 - wL / sum);
   o.strata =
-    (1 - belly) * (1 - isFist) * (1 - maw) * (1 - isNub) * (1 - 0.9 * smooth01(0.3, 0.9, meet)) * (1 - 0.5 * fold);
+    (1 - belly) * (1 - isFist) * (1 - maw) * (1 - isNub) * (1 - 0.9 * smooth01(0.3, 0.9, meet)) * (1 - 0.35 * fold);
+  // how far the colours go by the bands. On the arms they are patches
+  o.tone = (1 - belly) * (1 - isFist) * (1 - maw) * (1 - isNub) * clamp(1 - wA * 1.4, 0, 1);
+  // a crease runs round behind the lips, and a soft roll behind that
+  o.pout =
+    (wL / 1.7) *
+    (1 - maw) *
+    (-0.075 * Math.exp(-(((q - 0.27) / 0.05) ** 2)) + 0.035 * Math.exp(-(((q - 0.42) / 0.09) ** 2)));
   o.rose = Math.max(isFist, isNub, 0.55 * o.lip * (1 - maw));
   o.belly = belly;
   o.maw = maw;
@@ -376,16 +391,16 @@ function told(x, y, z, n, o) {
   // ---- its bones
   const W = o.W.fill(0),
     i = side > 0 ? 0 : 1,
-    mid = 1.7 + 0.04 * (x - 1.4),
-    front = smooth01(0.55, 1.05, x),
+    mid = 1.55 + 0.04 * (x - 1.4),
+    front = smooth01(0.5, 1.05, x),
     free = 1 - isFist - isArm;
   W[bone.fist0 + i] = isFist;
   W[bone.arm0 + i] = isArm;
   W[bone.nub0 + i] = isNub * 1.5;
-  W[bone.tail] = smooth01(-1.7, -2.15, x) * 2 * free;
-  W[bone.jaw] = free * front * smooth01(mid + 0.07, mid - 0.13, y) * smooth01(0.6, 1.0, y) * 3;
+  W[bone.tail] = smooth01(-1.5, -2.0, x) * 2 * free;
+  W[bone.jaw] = free * front * smooth01(mid + 0.07, mid - 0.13, y) * smooth01(0.6, 1.05, y) * 3;
   W[bone.snout] = free * smooth01(0.75, 1.25, x) * smooth01(mid - 0.07, mid + 0.13, y) * (1 - isNeck) * 2;
-  W[bone.neck] = smooth01(2.55, 3.0, y) * smooth01(0.0, 0.5, x) * 3;
+  W[bone.neck] = smooth01(2.3, 2.85, y) * smooth01(0.0, 0.5, x) * 3;
   W[bone.belly] = belly * 1.2 * smooth01(1.05, 0.8, y);
   const c = smooth01(-0.8, 0.45, x + 0.25 * (y - 1.2));
   W[bone.chest] = Math.max(0.001, free) * c;
@@ -397,9 +412,9 @@ let made = null;
 export function sculpt() {
   if (made) return made;
   const t0 = performance.now(),
-    [P, I] = net(0.073, [-2.75, -0.12, -2.4], [2.5, 3.6, 2.4]),
+    [P, I] = net(0.075, [-2.55, -0.12, -2.5], [2.4, 3.6, 2.5]),
     N = P.length / 3,
-    flow = new Float32Array(N * 3),
+    flow = new Float32Array(N * 4),
     mask = new Float32Array(N * 4),
     more = new Float32Array(N * 4),
     sI = new Uint8Array(N * 4),
@@ -427,25 +442,37 @@ export function sculpt() {
     ])
       shut += Math.max(0, far - skin(x + n[0] * far, y + n[1] * far, z + n[2] * far)) * k;
     told(x, y, z, n, o);
+    // where the arms hang once they are in, it is dark
+    const a = Math.abs(z),
+      under =
+        (1 - Math.min(1, o.W[bone.arm0] + o.W[bone.arm1] + o.W[bone.fist0] + o.W[bone.fist1])) *
+        smooth01(
+          0.34,
+          -0.12,
+          Math.min(
+            cone(x, y, a, 0.5, 1.0, 1.05, 1.1, 0.72, 1.64 - SPREAD, 0.5, 0.5),
+            ell(x - 1.25, y - 0.48, a - 1.66 + SPREAD, 0.66, 0.5, 0.62),
+          ),
+        );
     // ---- the bands are rolls of clay laid side by side: each swells between its seams. And thumbs have been over all of it
     const inside = 1 - o.maw,
       seam = creaseAt(o.band),
-      roll = o.strata * (0.085 * (seam ** 0.55 - 0.7)) * (1 - 0.6 * o.lip),
+      roll = o.strata * (0.12 * (seam ** 0.7 - 0.6)) * (1 - 0.8 * o.lip) + o.pout,
       rings =
-        0.013 *
-        Math.sin(o.band * 42 + 5 * noise(x * 1.6, y * 1.6, z * 1.6)) *
+        0.01 *
+        Math.sin(o.band * 60 + 5 * noise(x * 1.6, y * 1.6, z * 1.6)) *
         o.strata *
         smooth01(0.1, 0.6, part.trunk + 0.5),
       sag = 0.03 * o.belly * Math.sin(y * 21 + 2.5 * noise(x * 2, y, z * 2)),
       thumbs = 0.05 * fbm(x * 1.7 + 5, y * 1.7, z * 1.7, 3) + 0.018 * fbm(x * 5, y * 5 + 3, z * 5, 2),
-      crumbs = o.moss > 0.25 ? 0.05 * o.moss * (0.6 + noise(x * 13, y * 13, z * 13)) : 0,
+      crumbs = o.moss > 0.05 ? 0.075 * o.moss * (0.75 + 0.8 * noise(x * 9, y * 9, z * 9)) : 0,
       h = (roll + rings + sag) * inside + thumbs + crumbs;
     P[i * 3] = x + n[0] * h;
     P[i * 3 + 1] = Math.max(-0.02, y + n[1] * h);
     P[i * 3 + 2] = z + n[2] * h;
-    flow.set([o.band, o.along, o.strata], i * 3);
+    flow.set([o.band, o.along, o.strata, o.tone], i * 4);
     mask.set([o.rose, o.belly, o.moss, o.maw], i * 4);
-    more.set([clamp(1 - shut, 0.06, 1), o.lip, 0, 1 - seam], i * 4);
+    more.set([clamp(1 - shut, 0.06, 1) * (1 - 0.72 * under), o.lip, 0, 1 - seam], i * 4);
     bones(o.W, sI, sW, i);
   }
   const g = new BufferGeometry();
@@ -458,12 +485,12 @@ export function sculpt() {
       for (let k = 0; k < 3; k++) {
         const a = I[t + k],
           b = I[t + ((k + 1) % 3)];
-        sum[a] += flow[b * 3];
+        sum[a] += flow[b * 4];
         many[a]++;
       }
-    for (let i = 0; i < N; i++) if (many[i]) flow[i * 3] += (sum[i] / many[i] - flow[i * 3]) * 0.6;
+    for (let i = 0; i < N; i++) if (many[i]) flow[i * 4] += (sum[i] / many[i] - flow[i * 4]) * 0.6;
   }
-  g.setAttribute('flow', new BufferAttribute(flow, 3));
+  g.setAttribute('flow', new BufferAttribute(flow, 4));
   g.setAttribute('mask', new BufferAttribute(mask, 4));
   g.setAttribute('more', new BufferAttribute(more, 4));
   g.setAttribute('skinIndex', new BufferAttribute(sI, 4));
@@ -483,7 +510,7 @@ export function sculpt() {
 }
 /** The same body out of far fewer points: only its shadow is thrown by this one. */
 function rough(o) {
-  const [P, I] = net(0.2, [-2.75, -0.12, -2.4], [2.5, 3.6, 2.4]),
+  const [P, I] = net(0.22, [-2.6, -0.12, -2.5], [2.4, 3.6, 2.5]),
     N = P.length / 3,
     sI = new Uint8Array(N * 4),
     sW = new Float32Array(N * 4),
@@ -518,7 +545,6 @@ function bones(W, sI, sW, i) {
 function growths(g: BufferGeometry) {
   const P = g.attributes.position,
     N = g.attributes.normal,
-    M = g.attributes.mask,
     list = [],
     d = dice(12),
     near = (x, y, z) => {
@@ -559,13 +585,13 @@ function growths(g: BufferGeometry) {
         s.setAttribute(name, new BufferAttribute(a, size));
         return a;
       };
-      const f = all('flow', 3),
+      const f = all('flow', 4),
         m = all('mask', 4),
         o = all('more', 4);
       all('skinIndex', 4, Uint8Array);
       all('skinWeight', 4);
       for (let j = 0; j < n; j++) {
-        f[j * 3 + 2] = 0;
+        f[j * 4 + 2] = f[j * 4 + 3] = 0;
         m.set(mask, j * 4);
         const up =
           ((p.getX(j) - P.getX(i)) * q.x + (p.getY(j) - P.getY(i)) * q.y + (p.getZ(j) - P.getZ(i)) * q.z) / (h + r);
@@ -580,26 +606,19 @@ function growths(g: BufferGeometry) {
     put(i, r, r * 1.75, 0.2, [0, 0, 0, 0], [1, 0, 1, 0], 14);
   }
   for (const [x, y, z, r] of WARTS) put(near(x, y, z * 1.3), r, 0.0, 0.45, [0.6, 0, 0, 0], [1, 0, 0, 0], 14);
-  // crumbs, only where the moss is thick
-  for (let t = 0, k = 0; t < 9000 && k < 170; t++) {
-    const i = Math.floor(d() * P.count);
-    if (M.getZ(i) < 0.35 + 0.5 * d()) continue;
-    put(i, 0.022 + 0.03 * d(), 0.012, 0.2, [0, 0, 1, 0], [0.9, 0, 0, 0], 0);
-    k++;
-  }
   return list;
 }
 
 /** Blunt, uneven, a few of them: [how far round the mouth (0 above, 0.5 below), wide, high, lean, set in]. */
 const TEETH = [
-  [0.372, 0.36, 0.42, 0.02, 0.2],
-  [0.428, 0.2, 0.22, -0.1, 0.16],
-  [0.488, 0.3, 0.44, 0.08, 0.14],
-  [0.545, 0.19, 0.22, 0.0, 0.13],
-  [0.59, 0.24, 0.5, -0.14, 0.14],
-  [0.65, 0.36, 0.36, 0.02, 0.2],
-  [0.055, 0.22, 0.24, 0.05, 0.07],
-  [0.87, 0.16, 0.17, 0.05, 0.07],
+  [0.345, 0.34, 0.42, 0.04, 0.17],
+  [0.42, 0.19, 0.2, -0.05, 0.16],
+  [0.475, 0.34, 0.4, 0.05, 0.17],
+  [0.535, 0.16, 0.2, 0.0, 0.16],
+  [0.585, 0.22, 0.52, -0.08, 0.16],
+  [0.66, 0.34, 0.38, 0.02, 0.17],
+  [0.07, 0.19, 0.22, 0.05, 0.15],
+  [0.88, 0.14, 0.16, 0.05, 0.15],
 ];
 function teeth() {
   const list = TEETH.map(([r, w, h, lean, inn], k) => {
@@ -631,7 +650,7 @@ function teeth() {
         q = 1 + 0.09 * noise(u * 1.3 + k * 5, v * 1.3, t * 1.3);
       u = u * w * 0.5 * thin * q + lean * top * h;
       t = t * w * 0.42 * thin * q;
-      const up = (upper ? -1 : 1) * (top * h * 1.25 - 0.12);
+      const up = (upper ? -1 : 1) * (top * (h * 0.85 + 0.2) - 0.1);
       ao[i] = 0.35 + 0.65 * Math.min(1, top * 1.7);
       p.setXYZ(i, cx + u * c + t * s, y + up, cz - u * s + t * c);
     }

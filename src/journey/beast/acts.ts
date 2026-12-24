@@ -51,8 +51,8 @@ export function act(s: Scene): Act {
     t = b.t,
     q = rest(),
     e: Look = {
-      x: 2.7,
-      y: 3.5,
+      x: 2.4,
+      y: 3.05,
       z: 0.35,
       lid: 0.25,
       low: 0.2,
@@ -83,7 +83,7 @@ export function act(s: Scene): Act {
         k = two(7);
       Object.assign(q, { high: k ? 1.01 : 0.985, puff: 0.7 + 0.2 * k, belly: 0.4 * k, chest: 0.03 * k, open: 0.42 });
       q.fist = [fist(0.05), fist(-0.12, n % 40 > 33 ? 0.12 : 0)];
-      Object.assign(e, { lid: blink ? 0.95 : 0.2, low: blink ? 0.95 : 0.15, y: 3.55 + 0.08 * k });
+      Object.assign(e, { lid: blink ? 0.95 : 0.3, low: blink ? 0.95 : 0.15, x: 2.36, y: 2.9 + 0.08 * k });
       break;
     }
     case SEE:

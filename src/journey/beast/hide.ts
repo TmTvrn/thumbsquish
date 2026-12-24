@@ -20,6 +20,7 @@ import {
 import * as TSL from 'three/tsl';
 import { LIGHT } from '../../render/stage';
 import { clamp } from '../../core/math';
+import { dice } from '../sculpt';
 import { painted, SIGHT, SIGHTS, SLOPE, STALK } from './maps';
 const {
   abs,
@@ -53,42 +54,59 @@ const lin = (h) => {
   return vec3(c.r, c.g, c.b);
 };
 
-/** The bands, one after the other, over and over: how wide, and what clay. */
-export const BANDS = [
-    [0.21, '#7e4347'],
-    [0.1, '#9a5048'],
-    [0.16, '#b0733f'],
-    [0.07, '#a85a44'],
-    [0.2, '#86464a'],
-    [0.09, '#b26544'],
-    [0.17, '#944e4a'],
-  ],
-  /** Everything else it is made of. */
-  CLAY = {
-    skin: '#8a4b46',
-    rust: '#b05e44',
-    rose: '#8f5648',
-    belly: '#bb905f',
-    moss: '#755a30',
-    maw: '#58181a',
-    coral: '#c67c6c',
-    lip: '#a05846',
-    lid: '#86484d',
-    dirt: '#371714',
-    fin: '#aa5640',
-    finEdge: '#cf7654',
-    finRoot: '#6f3630',
-  };
-/** Where the seams between the bands are, 0..1. */
-const EDGES = [0];
-for (const [w] of BANDS) EDGES.push(EDGES[EDGES.length - 1] + w);
-/** 0 in a seam, 1 in the middle of a band. body.ts swells the clay by it. */
+/** The rolls of clay across it, by how far across the bands one is (0 the belly .. 1 the ridge of its back, and round again): the seams between them. No two as wide. */
+const SEAMS = [0, 0.15, 0.27, 0.44, 0.6, 0.77, 0.88, 1];
+/** Which clay lies where: 0 plum, a third oxblood, two thirds rust, 1 ochre. Nearly all of it is dark; one long ochre band with rust on both sides wanders from the tail to the neck, and a thin rusty one below it. */
+const TONES = [
+  [0, 0.12],
+  [0.13, 0.34],
+  [0.24, 0.08],
+  [0.32, 0.3],
+  [0.355, 0.62],
+  [0.39, 0.3],
+  [0.47, 0.05],
+  [0.56, 0.32],
+  [0.625, 0.45],
+  [0.66, 0.9],
+  [0.725, 0.94],
+  [0.77, 0.58],
+  [0.81, 0.3],
+  [0.88, 0.05],
+  [0.95, 0.36],
+  [1, 0.12],
+];
+export const toneAt = (band: number): number => {
+  const t = band - Math.floor(band);
+  let i = 1;
+  while (i < TONES.length - 1 && t > TONES[i][0]) i++;
+  const [a, b] = [TONES[i - 1], TONES[i]];
+  return a[1] + (b[1] - a[1]) * clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
+};
+/** Everything it is made of. The first four are the clays of the bands. */
+export const CLAY = {
+  plum: '#583033',
+  ox: '#743a36',
+  rust: '#964f30',
+  ochre: '#a87036',
+  rose: '#7e4740',
+  belly: '#9d7a4a',
+  moss: '#625029',
+  maw: '#3c0f11',
+  coral: '#b56e62',
+  lip: '#86453a',
+  lid: '#64343a',
+  dirt: '#241010',
+  fin: '#9c4931',
+  finEdge: '#cb7f5c',
+  finRoot: '#582826',
+};
+/** 0 in a seam, 1 in the middle of a roll. body.ts swells the clay by it. */
 export function creaseAt(band: number): number {
   const t = band - Math.floor(band);
   let i = 0;
-  while (i < BANDS.length - 1 && t >= EDGES[i + 1]) i++;
-  const k = (t - EDGES[i]) / BANDS[i][0];
-  return Math.sin(Math.PI * clamp(k, 0, 1)) ** 0.8;
+  while (i < SEAMS.length - 2 && t >= SEAMS[i + 1]) i++;
+  const k = (t - SEAMS[i]) / (SEAMS[i + 1] - SEAMS[i]);
+  return Math.sin(Math.PI * clamp(k, 0, 1)) ** 0.9;
 }
 
 const ready = (t, name) => {
@@ -149,50 +167,73 @@ function pictures() {
   const n1 = tiled(1),
     n2 = tiled(2),
     n3 = tiled(3);
-  // clay from close by: soft lumps, the lines of a finger here and there, pores and grit. Second: how clean it is (0 in a pore)
+  // clay from close by. Pores are pressed in one by one, round, of all sizes; crumbs and beads of water sit on it. Second: how clean it is (0 in a pore)
+  const dots = new Float32Array(SIZE * SIZE),
+    holes = new Float32Array(SIZE * SIZE),
+    d = dice(41),
+    press = (into, r, deep, shape) => {
+      const cx = d() * SIZE,
+        cy = d() * SIZE,
+        long = 1 + 0.35 * d(),
+        turn = d() * 3.14,
+        c = Math.cos(turn),
+        s = Math.sin(turn),
+        n = Math.ceil(r * 1.6);
+      for (let j = -n; j <= n; j++)
+        for (let i = -n; i <= n; i++) {
+          const u = (i * c + j * s) / long,
+            v = (j * c - i * s) * long,
+            q = Math.sqrt(u * u + v * v) / r;
+          if (q >= 1) continue;
+          const k = ((Math.floor(cy) + j) & (SIZE - 1)) * SIZE + ((Math.floor(cx) + i) & (SIZE - 1));
+          into[k] = Math.max(into[k], deep * shape(q));
+        }
+    };
+  const bowl = (q) => 1 - q * q * (3 - 2 * q),
+    bead = (q) => Math.sqrt(1 - q * q);
+  for (let i = 0; i < 950; i++) press(holes, 1.7 + 2.2 * d() ** 2, 0.35 + 0.3 * d(), bowl);
+  for (let i = 0; i < 130; i++) press(holes, 4 + 4.5 * d() ** 2, 0.55 + 0.45 * d(), bowl);
+  for (let i = 0; i < 620; i++) press(dots, 1.7 + 2 * d() ** 2, 0.45 + 0.3 * d(), bead);
+  for (let i = 0; i < 70; i++) press(dots, 3.5 + 3 * d(), 0.8, bead);
   const grain = tile('beast grain', (x, y, o) => {
-    const a = n1(x, y, 4),
+    const k = Math.floor(y * SIZE) * SIZE + Math.floor(x * SIZE),
+      a = n1(x, y, 4),
       b = n2(x, y, 9),
-      lump = 0.3 * a + 0.2 * b + 0.12 * n1(x, y, 21) + 0.07 * n2(x, y, 45),
+      lump = 0.26 * a + 0.17 * b + 0.1 * n1(x, y, 21) + 0.055 * n2(x, y, 45) + 0.03 * n3(x, y, 62),
       // prints: whorls, only where a finger has been
       px = x + 0.06 * n3(x, y, 3) + 0.02 * n1(x, y, 7),
       py = y + 0.06 * n2(x, y, 3) + 0.02 * n3(x, y, 7),
       whorl = Math.sin((4 * Math.sin(px * 6.2832) * Math.cos(py * 6.2832) + 6 * n3(x, y, 2) + 2 * n1(x, y, 5)) * 7),
-      been = clamp(n2(x + 0.3, y, 5) * 2.2 - 0.25, 0, 1),
-      pit = clamp((n3(x, y, 58) - 0.42) * 3.4, 0, 1) * clamp(n1(x, y, 6) * 1.5 + 0.7, 0, 1),
-      grit = clamp((n1(x + 0.5, y, 62) - 0.62) * 4, 0, 1);
-    o[0] = lump + 0.03 * whorl * been - 0.16 * pit + 0.1 * grit;
-    o[1] = 1 - pit * 0.95;
+      been = clamp(n2(x + 0.3, y, 5) * 2.2 - 0.25, 0, 1);
+    o[0] = lump + 0.03 * whorl * been - 0.17 * holes[k] + 0.13 * dots[k];
+    // (over a half: a bead)
+    o[1] = holes[k] > 0.02 ? 0.5 - 0.5 * holes[k] : 0.5 + 0.5 * dots[k];
   });
-  // clay that has been pulled: long wrinkles along the bands. x: across them, y: along. Second: 0 in the bottom of a wrinkle
+  // clay that has been pulled: long wrinkles along the bands, and short fine ones across. x: across the bands, y: along. Second: 0 in the bottom of a wrinkle
   const pulled = tile('beast wrinkles', (x, y, o) => {
-    const q = x + 0.035 * n1(x, y, 5, 6) + 0.012 * n2(x, y, 9, 14),
+    const q = x + 0.04 * n1(x, y, 5, 6) + 0.014 * n2(x, y, 9, 14),
+      e = y + 0.03 * n3(x, y, 6, 5) + 0.012 * n1(x, y, 15, 9),
       line = (n, seed, m) => 1 - Math.abs(seed(q, y, n, m)),
-      a = line(13, n1, 3) ** 5,
-      b = line(27, n2, 7) ** 4,
-      c = line(50, n3, 12) ** 3,
-      fade = 0.5 + 0.5 * n3(x, y, 4, 5);
-    o[0] = 0.28 * n2(q, y, 8, 3) - 0.3 * a * fade - 0.15 * b - 0.06 * c;
-    o[1] = 1 - clamp(0.9 * a * fade + 0.5 * b * (1 - fade) + 0.25 * c, 0, 1);
+      a = line(11, n1, 3) ** 7,
+      b = line(23, n2, 7) ** 5,
+      c = line(47, n3, 12) ** 3,
+      over = (1 - Math.abs(n3(x, e, 9, 26))) ** 7,
+      over2 = (1 - Math.abs(n2(x, e, 16, 44))) ** 4,
+      fade = clamp(0.5 + 0.8 * n3(x, y, 4, 5), 0, 1),
+      fade2 = clamp(0.35 + 1.1 * n1(x, y, 3, 6), 0, 1);
+    o[0] =
+      0.25 * n2(q, y, 7, 3) -
+      0.3 * a * fade -
+      0.14 * b * (0.4 + 0.6 * fade2) -
+      0.05 * c -
+      0.13 * over * fade2 -
+      0.05 * over2 * (1 - fade);
+    o[1] = 1 - clamp(0.95 * a * fade + 0.45 * b * fade2 + 0.2 * c + 0.4 * over * fade2, 0, 1);
   });
-  // the bands: colour, and 0 in a seam
+  // the bands: which clay (red), and 0 in a seam (alpha)
   const W = 1024,
-    px = new Uint8Array(W * 4),
-    c = new Color();
-  for (let i = 0; i < W; i++) {
-    const t = i / W;
-    let k = 0;
-    while (k < BANDS.length - 1 && t >= EDGES[k + 1]) k++;
-    c.set(BANDS[k][1]);
-    // a little lighter in its middle: colour is rubbed off the seams
-    const m = creaseAt(t),
-      s = 0.86 + 0.2 * m;
-    px.set(
-      [c.r, c.g, c.b].map((v) => clamp(Math.sqrt(v * s), 0, 1) * 255),
-      i * 4,
-    );
-    px[i * 4 + 3] = m * 255;
-  }
+    px = new Uint8Array(W * 4);
+  for (let i = 0; i < W; i++) px.set([toneAt(i / W) * 255, 0, 0, creaseAt(i / W) * 255], i * 4);
   return (made = { grain, pulled, bands: ready(new DataTexture(px, W, 1, RGBAFormat), 'beast bands') });
 }
 
@@ -278,11 +319,24 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     slope = vec3(sSide.x.add(sTop.x), sSide.y.add(sFront.y), sFront.x.add(sTop.y)).toVar(),
     fine = side.ba.mul(w.z).add(front.ba.mul(w.x)).add(top.ba.mul(w.y)).toVar();
   // ---- where it lies in the bands
-  let flow, strata;
+  let flow,
+    strata,
+    /** how far the colours go by the bands */ banded = float(0),
+    /** and where they do not: soft patches, -1..1 */ patch = float(0);
   if (isBody) {
-    const f = attribute('flow', 'vec3');
+    const f = attribute('flow', 'vec4');
     flow = f.xy;
     strata = f.z;
+    banded = f.w;
+    // arms: patches that follow the rolls. By where the point is, not by the bands: those jump in the fold at the shoulder
+    const at = positionGeometry,
+      roll = at.x.mul(0.62).sub(at.y.mul(0.4)).add(at.z.abs().mul(0.45));
+    patch = sin(
+      roll
+        .mul(9.5)
+        .add(sin(at.y.mul(3.1).add(at.x)).mul(0.6))
+        .add(0.4),
+    ).mul(sin(at.y.mul(2.6).add(at.x.mul(1.7)).sub(at.z).add(1.1)));
   } else if (part === 'stalk') {
     // rings, a little askew. The place where the ring closes is on the far side
     const a = atan(p.y, p.z.add(0.0001));
@@ -293,10 +347,11 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
         .add(sin(a.mul(2).sub(p.x.mul(1.6))).mul(0.045)),
       a.mul(0.6366),
     );
-    // on the lids they fade out into one dusty clay, and only fine wrinkles go round
-    strata = float(1).sub(smoothstep(0.05, 0.75, lid));
+    patch = sin(p.x.mul(2.3).add(sin(a.add(p.x.mul(0.5))).mul(1.5))).mul(sin(a.add(p.x.mul(1.15)).add(2.4)));
+    // on the lids all of it fades out into one dusty clay, and only fine wrinkles go round
+    strata = float(1).sub(smoothstep(0.0, 0.4, lid));
   } else if (isFin) {
-    flow = vec2(uv().x.mul(2.4), uv().y.mul(0.5));
+    flow = vec2(uv().x.mul(1.6), uv().y.mul(0.45));
     strata = float(0);
   } else {
     // a lid: wrinkles that run round it as its edge does
@@ -309,31 +364,43 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     soft = isBody ? float(1).sub(mask.x.max(mask.w).max(more.z)) : float(1), // knuckles are smooth, but for the pores
     band = texture(T.bands, vec2(flow.x.add(fine.x.sub(0.5).mul(0.045)).add(pull.b.sub(0.5).mul(0.03)), 0.5)).toVar();
 
-  // ---- colour
-  const own = isFin
-    ? mix(
-        mix(lin(CLAY.finRoot), lin(CLAY.fin), smoothstep(0.05, 0.7, uv().y)),
-        lin(CLAY.finEdge),
-        smoothstep(0.8, 0.97, uv().y).mul(0.7),
-      )
-    : part === 'lid'
-      ? lin(CLAY.lid)
-      : band.rgb.mul(band.rgb);
-  let c = isStalk ? mix(lin(CLAY.lid), own, strata) : own,
+  // ---- colour. Four clays, one worked into the next
+  const mottle = fine.x.sub(0.5).mul(0.5).add(pull.b.sub(0.5).mul(0.35)),
+    clays = (t) => {
+      let q = mix(lin(CLAY.plum), lin(CLAY.ox), smoothstep(0.08, 0.36, t));
+      q = mix(q, lin(CLAY.rust), smoothstep(0.44, 0.66, t));
+      return mix(q, lin(CLAY.ochre), smoothstep(0.7, 0.92, t));
+    };
+  // tide marks: large and soft, so that no stretch of it is one colour
+  const tide = sin(p.x.mul(2.1).add(p.y.mul(1.3))).mul(sin(p.y.mul(2.7).sub(p.z.mul(1.9)).add(1))),
+    own0 = float(0.2)
+      .add(tide.mul(0.14))
+      .add(smoothstep(0.18, 0.75, patch).mul(isStalk ? smoothstep(3.6, 2.4, p.x).mul(0.72) : 0.72)),
+    tone = mix(own0, band.r.mul(tide.mul(0.3).add(0.92)), banded).add(mottle.mul(0.45));
+  let c,
     moss = float(0);
+  if (isFin) {
+    const rib = sin(uv().x.mul(Math.PI * 16))
+      .mul(0.5)
+      .add(0.5);
+    c = mix(lin(CLAY.finRoot), lin(CLAY.fin), smoothstep(0.0, 0.6, uv().y.add(mottle.mul(0.3))));
+    c = mix(c.mul(mix(float(0.55), float(1.12), rib)), lin(CLAY.finEdge), smoothstep(0.82, 0.97, uv().y).mul(0.85));
+  } else if (part === 'lid') c = lin(CLAY.lid);
+  else c = clays(tone);
+  if (isStalk) c = mix(lin(CLAY.lid), c, strata);
   if (isBody) {
     const f = fine.x.sub(0.5);
-    // nowhere quite one colour: rust comes through in large soft patches
-    const patch = sin(p.x.mul(2.1).add(p.y.mul(1.3))).mul(sin(p.y.mul(2.7).sub(p.z.mul(1.9)).add(1)));
-    c = mix(lin(CLAY.skin), c, strata);
-    c = mix(c, lin(CLAY.rust), smoothstep(0.1, 0.9, patch.add(f)).mul(0.4));
-    c = mix(c, lin(CLAY.lip), more.y.mul(0.75));
+    c = mix(c, lin(CLAY.lip), more.y.mul(0.7));
     c = mix(c, lin(CLAY.rose), smoothstep(0.3, 0.75, mask.x.add(f.mul(0.8))));
-    c = mix(c, lin(CLAY.belly), smoothstep(0.3, 0.7, mask.y.add(f.mul(0.9))));
+    c = mix(c, lin(CLAY.belly).mul(mottle.mul(0.9).add(1)), smoothstep(0.3, 0.7, mask.y.add(f.mul(0.9))));
     c = mix(c, lin(CLAY.coral), more.z);
     c = mix(c, lin(CLAY.maw), mask.w);
-    moss = smoothstep(0.5, 0.75, mask.z.add(f.mul(1.8)).add(pull.b.sub(0.5).mul(0.5))).toVar();
-    c = mix(c, lin(CLAY.moss).mul(fine.x.mul(2.2).add(0.1)), moss);
+    moss = smoothstep(0.42, 0.62, mask.z.add(f.mul(1.5)).add(pull.b.sub(0.5).mul(0.4))).toVar();
+    c = mix(
+      c,
+      lin(CLAY.moss).mul(fine.x.mul(2.6).add(float(fine.y).sub(0.5).mul(1.2)).sub(0.15).clamp(0.25, 1.9)),
+      moss,
+    );
   }
   // where the bands are crowded together the wrinkles would turn into hair: there they fade
   const P = varying(p),
@@ -347,9 +414,9 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     loose = float(1.6).div(crowd.max(1.6)).toVar();
   const tint = fine.x.sub(0.5).mul(0.9).add(pull.b.sub(0.5).mul(0.7).mul(soft).mul(loose)).add(1),
     crease = mix(float(1), pull.a, soft.mul(loose).mul(isStalk ? mix(float(0.45), float(0.22), lid) : 0.62))
-      .mul(mix(float(isStalk ? 0.7 : 0.42), float(1), fine.y))
+      .mul(mix(float(isStalk ? 0.6 : 0.4), float(1), fine.y.mul(2).min(1)))
       .toVar(),
-    seam = mix(float(1), smoothstep(0.0, 0.42, band.a), strata).toVar(),
+    seam = mix(float(1), smoothstep(0.0, 0.5, band.a), isStalk ? strata.mul(0.35) : strata).toVar(),
     shade = isBody
       ? more.x.mul(float(1).sub(mask.w.mul(0.45)))
       : isFin
@@ -381,7 +448,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
 
   // ---- the slopes of all the heights together, laid on the skin as it is now
   const deepGrain = (0.02 * size) / 1.7,
-    deepPull = isFin ? 0.05 : 0.023,
+    deepPull = isFin ? 0.03 : 0.026,
     dx = dFdx(positionView),
     dy = dFdy(positionView),
     sp = pull.xy
@@ -406,15 +473,16 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     N = normalize(normalView.mul(abs(det)).sub(r1.mul(hx).add(r2.mul(hy)).mul(det.sign()))).toVar();
 
   // ---- how it shines: dry clay, but wet in the creases and on the lips, and little sparks of water on the ridges
-  let wet = float(1)
-    .sub(seam)
-    .mul(0.5)
-    .add(smoothstep(0.54, 0.64, fine.x.mul(0.6).add(pull.b.mul(0.4))).mul(0.8))
-    .add(isBody ? more.y.mul(0.35).add(mask.w.mul(0.25)) : float(0))
+  const beads = smoothstep(0.62, 0.8, fine.y).toVar();
+  let wet = beads
+    .add(float(1).sub(seam).mul(0.35))
+    .add(smoothstep(0.6, 0.68, fine.x.mul(0.6).add(pull.b.mul(0.4))).mul(0.5))
+    .add(isBody ? more.y.mul(0.3).add(mask.w.mul(0.5)) : float(0))
+    .add(isStalk ? lid.mul(0.2) : float(0))
     .mul(float(1).sub(moss))
     .clamp(0, 1)
     .toVar();
-  let rough = float(0.72)
+  let rough = float(0.78)
     .sub(fine.x.sub(0.5).mul(0.35))
     .add(moss.mul(0.25))
     .sub(isBody ? mask.w.mul(0.35) : 0)
@@ -429,7 +497,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     .add(isStalk ? lid.mul(0.35).add(0.2) : 0.15)
     .mul(shade);
   m.clearcoatNormalNode = N;
-  m.clearcoatRoughness = 0.24;
+  m.clearcoatRoughness = 0.17;
 
   // ---- light through what is thin: seen from the shaded side it glows, most of all where it is thinnest
   let glow = null;
@@ -462,7 +530,7 @@ export function wetRose() {
   const m = new MeshPhysicalNodeMaterial(),
     ao = attribute('ao', 'float'),
     t = texture(pictures().grain, uv());
-  m.colorNode = mix(lin('#4a1518'), lin('#a04a46'), ao).mul(t.b.mul(0.7).add(0.65));
+  m.colorNode = mix(lin('#4a1518'), lin('#7a2c2c'), ao).mul(t.b.mul(0.7).add(0.65));
   m.normalNode = normalize(normalView.sub(vec3(t.xy.sub(0.5).mul(STEEP * 0.07), 0)));
   m.roughness = 0.55;
   m.clearcoatNode = ao.mul(smoothstep(0.35, 0.6, t.b)).mul(0.5);

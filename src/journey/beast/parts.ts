@@ -37,6 +37,7 @@ const {
   normalize,
   positionLocal,
   pow,
+  sin,
   smoothstep,
   uniform,
   vec2,
@@ -183,22 +184,22 @@ export function eyeball(lit = null, lids = null) {
       .mul(mix(float(0.5), float(1.08), smoothstep(0.2, 0.6, t2.a)))
       .mul(float(1).sub(ring.mul(0.4)))
       .mul(float(1).sub(exp(a.max(0).div(-0.09)).mul(0.16)));
-  const blackC = mix(lin('#0a0504'), lin('#3a1a0c'), smoothstep(-0.13, -0.01, a).mul(0.55)),
+  // the pupil is clay as well: dark, dull, thumbed. One small wet spot is all that shines in it
+  const blackC = lin('#3d2c22').mul(mix(float(0.45), float(1.25), smoothstep(0.25, 0.65, t2.a))),
     dim = under(lids).toVar(),
     c = mix(clayC, blackC, hole).mul(dim).toVar(),
-    N = normalize(
-      mix(bumpy(positionLocal.div(1.1), normalLocal, float(LAYERS.indexOf('eye')), 0.05), normalView, hole.mul(0.96)),
-    ).toVar();
+    N = bumpy(positionLocal.div(1.1), normalLocal, float(LAYERS.indexOf('eye')), 0.05).toVar(),
+    dry = float(1).sub(hole);
   m.colorNode = c;
   m.normalNode = N;
-  m.roughnessNode = mix(float(0.5), float(0.16), hole).add(float(1).sub(dim).mul(0.4));
-  m.clearcoatNode = mix(float(0.2), float(1), hole).mul(dim);
-  m.aoNode = m.specularIntensityNode = dim;
+  m.roughnessNode = mix(float(0.5), float(0.82), hole).add(float(1).sub(dim).mul(0.3)).min(1);
+  m.clearcoatNode = dry.mul(0.2).mul(dim);
+  m.aoNode = dim;
+  m.specularIntensityNode = dim.mul(hole.mul(-0.65).add(1));
   m.clearcoatNormalNode = N;
   m.clearcoatRoughness = 0.3;
-  const glint = (x, y, z, k) => smoothstep(k, k + 0.007, dot(normalView, normalize(vec3(x, y, z)))); // the wet spots stay where the light is, however it turns
   const place = lit
-    ? lit.sunOn(c.mul(0.35), N, 0.2).add(
+    ? lit.sunOn(c.mul(0.35), N, dry.mul(0.2)).add(
         c
           .mul(lit.sun)
           .mul(pow(float(1).sub(normalView.z.max(0)), 2.5))
@@ -206,31 +207,17 @@ export function eyeball(lit = null, lids = null) {
           .mul(1.6),
       )
     : vec3(0);
-  m.emissiveNode = place
-    .add(
-      vec3(1, 0.86, 0.66)
-        .mul(
-          glint(0.3, 0.2, 0.93, 0.992)
-            .mul(0.5)
-            .add(glint(0.62, -0.24, 0.74, 0.9985).mul(0.18)),
-        )
-        .mul(hole.mul(0.8).add(0.2))
-        .mul(dim),
-    )
-    .add(
-      (() => {
-        const v = normalize(positionLocal).xy.div(pupil.mul(0.36)),
-          at = (x, y, r) => exp(pow(v.sub(vec2(x, y)).length().div(r), 2).negate());
-        return vec3(0.1, 0.11, 0.15)
-          .mul(at(-0.5, 0.42, 0.28))
-          .add(
-            vec3(0.5, 0.17, 0.03)
-              .mul(smoothstep(0.55, 0.85, v.length()))
-              .mul(at(0.5, -0.65, 0.4)),
-          )
-          .mul(hole);
-      })(),
-    ); // a pale patch of sky in it, and an amber edge below
+  // the wet spot sits high in the pupil and goes where it goes, a little out of round
+  const v = normalize(positionLocal).xy.div(sin(pupil.mul(0.36))),
+    spot = v.sub(vec2(-0.3, 0.46)).mul(vec2(0.85, 1.15)).length().add(ragged.mul(0.4)),
+    front = smoothstep(0, 0.1, positionLocal.z);
+  m.emissiveNode = place.add(
+    vec3(1, 0.93, 0.84)
+      .mul(smoothstep(0.17, 0.12, spot))
+      .mul(front)
+      .mul(0.8)
+      .mul(dim),
+  );
   return { material: m, pupil };
 }
 /** The stalk: a thick wrinkled tube from outside to the back of the ball. Pushed together it is fat and full of folds, pulled out it is thin and smooth. */

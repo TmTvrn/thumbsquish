@@ -12,7 +12,7 @@ await page.goto(server.url);
 const made = await page.evaluate(async () => {
   const { sculpt } = await import('/src/journey/beast/body.ts'),
     { look, SIGHTS } = await import('/src/journey/beast/maps.ts'),
-    { BANDS, CLAY } = await import('/src/journey/beast/hide.ts'),
+    { CLAY, toneAt } = await import('/src/journey/beast/hide.ts'),
     { skin } = sculpt(),
     rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
     mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, t))),
@@ -23,11 +23,11 @@ const made = await page.evaluate(async () => {
       c.height = h;
       return [c, c.getContext('2d')];
     },
-    band = (t) => {
-      t -= Math.floor(t);
-      for (const [w, c] of BANDS) if ((t -= w) < 0) return rgb(c);
-      return rgb(BANDS[0][1]);
+    clays = (t) => {
+      const q = mix(rgb(CLAY.plum), rgb(CLAY.ox), step(0.08, 0.36, t));
+      return mix(mix(q, rgb(CLAY.rust), step(0.44, 0.66, t)), rgb(CLAY.ochre), step(0.7, 0.92, t));
     },
+    patches = (v) => 0.2 + 0.72 * step(0.18, 0.75, v),
     H = 1024;
   skin.computeVertexNormals();
   const A = skin.attributes,
@@ -41,7 +41,7 @@ const made = await page.evaluate(async () => {
     for (let i = 0; i < H * H; i++) {
       one.data.set([128, 128, 128, 255], i * 4);
       two.data.set(
-        CLAY.skin.match(/\w\w/g).map((x) => parseInt(x, 16)),
+        CLAY.plum.match(/\w\w/g).map((x) => parseInt(x, 16)),
         i * 4,
       );
       two.data[i * 4 + 3] = 255;
@@ -54,7 +54,9 @@ const made = await page.evaluate(async () => {
         m = [0, 1, 2, 3].map((i) => get(A.mask, i, ...at)),
         o = [0, 1, 2].map((i) => get(A.more, i, ...at));
       one.data.set([0, 0, 0].fill(235 * light * (0.35 + 0.65 * o[0])), k * 4);
-      let c = mix(rgb(CLAY.skin), band(get(A.flow, 0, ...at)), get(A.flow, 2, ...at));
+      const f = [0, 1, 2, 3].map((i) => get(A.flow, i, ...at)),
+        loose = patches(Math.sin(f[0] * 17 + Math.sin(f[1] * 2.6 + 1) * 1.7) * Math.sin(f[1] * 3.4 + f[0] * 8 + 2.2));
+      let c = clays(loose + (toneAt(f[0]) - loose) * f[3]);
       c = mix(c, rgb(CLAY.lip), o[1] * 0.75);
       c = mix(c, rgb(CLAY.rose), step(0.3, 0.75, m[0]));
       c = mix(c, rgb(CLAY.belly), step(0.3, 0.7, m[1]));
@@ -72,7 +74,7 @@ const made = await page.evaluate(async () => {
     const v = 1 - y / 1024,
       c = mix(mix(rgb(CLAY.finRoot), rgb(CLAY.fin), step(0.05, 0.7, v)), rgb(CLAY.finEdge), step(0.8, 0.97, v) * 0.7);
     for (let x = 0; x < 1024; x += 4) {
-      const rib = Math.cos((x / 1024) * 22 * Math.PI) * v * 0.16 + 0.92;
+      const rib = Math.cos((x / 1024) * 16 * Math.PI) * v * 0.16 + 0.92;
       fin[1].fillStyle = `rgb(${c.map((q) => q * rib)})`;
       fin[1].fillRect(x, y, 4, 1);
     }

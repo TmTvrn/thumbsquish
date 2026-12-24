@@ -19,12 +19,12 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { clamp } from '../../core/math';
-import { AT, BONES, sculpt } from './body';
+import { AT, BONES, SPREAD, sculpt } from './body';
 import { FINS, fins } from './fins';
 import { hide, tooth, wetRose } from './hide';
 import { hooded } from './parts';
 /** Where its fists stand when it just stands: so far from where they were built (body.ts). */
-const HOME = [-0.1, -0.44];
+const HOME = [0, -SPREAD];
 
 export interface Pose {
   /** the whole of it: ahead, up, nose up (+) or down, and how high, long and wide it is squeezed */ x: number;
@@ -100,7 +100,7 @@ export interface EyePose {
 }
 
 /** How big its eye is. */
-const EYE = 0.6;
+const EYE = 0.52;
 /** The hooded eye out of parts.ts, driven by the few numbers of an EyePose. All of it is in here: put another one in its place and nothing else has to change. */
 function eyeOn() {
   const E = hooded(hide({ rest: true })),
@@ -156,7 +156,7 @@ function eyeOn() {
         gaze,
         neck,
         knees,
-        thick: [0.78 - 0.1 * pulled, 0.62 - 0.12 * pulled],
+        thick: [0.82 - 0.14 * pulled, 0.56 - 0.12 * pulled],
         folds: 0.75 - 0.6 * pulled,
         run: e.shiver,
         beat,
@@ -188,15 +188,15 @@ function tongue() {
   g.setAttribute('normal', new BufferAttribute(new Float32Array(P.length), 3));
   g.setIndex(I);
   const way = [
-      [0.55, 1.36],
-      [1.1, 1.42],
-      [1.7, 1.42],
-      [2.14, 1.4],
-      [2.44, 1.12],
-      [2.6, 0.72],
-      [2.72, 0.34],
-      [3.0, 0.14],
-      [3.6, 0.1],
+      [0.4, 1.3],
+      [0.9, 1.42],
+      [1.4, 1.42],
+      [1.8, 1.36],
+      [2.1, 1.2],
+      [2.24, 0.86],
+      [2.32, 0.46],
+      [2.5, 0.16],
+      [3.2, 0.1],
     ].map((p) => new Vector3(...p, 0)),
     L = [0];
   for (let i = 1; i < way.length; i++) L.push(L[i - 1] + way[i].distanceTo(way[i - 1]));
