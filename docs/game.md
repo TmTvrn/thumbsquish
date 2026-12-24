@@ -13,7 +13,7 @@ The owner's direction, from 22 December on. The notes it comes from, card by car
 - **Ideas to try:** growing bigger and heavier than whole, and clays of other colours that become part of him with qualities of their own (see [owner-notes.md](owner-notes.md)).
 - **Everybody wants to squish him.** Tiny guy, big world, big creatures who want to squish and splat him.
 - **A level is a journey**, and winding up around something huge is one part of it, with a boss at the top.
-- **Level one is chosen:** the clay canyon by day (`L1`), hiding inside the rock (`L5`), then the glowing shore at night (`L4`). How it's built: [places.md](places.md).
+- **Level one is chosen:** the clay canyon by day (`L1`), hiding inside the rock (`L5`), then the glowing shore at night (`L7`). How it's built: [places.md](places.md).
 - **The owner's idea for the heart of the game, to be tried: he brings his mass home.** A big spotted lump of himself that he pushes through the whole stage, taking clay from it for puzzles and fights. The goal is to get it to the finish. How it is scored, and whether there is a least amount, is open. (Now he is one big body of 13 pinches instead, and the clay he throws is his own mass: `src/rules/tuning.ts`.)
 - **Open:** why he is made of clay, and whether everybody else is too or only he is.
 - **Rope, pulleys and levers**, and more materials with as much feel as rope.

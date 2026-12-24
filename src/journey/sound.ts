@@ -21,7 +21,9 @@ const TINS: Record<string, number> = { feet: 0.35, chase: 0.8, crown: 1 },
   SIXTEENTH = 60 / 92 / 4,
   /** 16 to the bar: how hard */ KICK = [9, 0, 0, 0, 0, 0, 4, 0, 8, 0, 0, 3, 0, 0, 0, 0],
   TIN = [0, 0, 5, 0, 7, 0, 3, 2, 0, 0, 5, 0, 8, 0, 3, 4],
-  /** the pan's notes, in the tune's key; 0: rest */ PAN = [50, 0, 0, 57, 0, 0, 62, 0, 0, 57, 0, 0, 64, 0, 62, 0];
+  /** the pan's notes, G and D, which sit with every chord of the tune; 0: rest */ PAN = [
+    50, 0, 0, 55, 0, 0, 62, 0, 0, 55, 0, 0, 67, 0, 62, 0,
+  ];
 /** At home: a chime for every few pinches he brought, the last two only for all of him. When the first rings, and from one to the next. */
 const CHIMES = [67, 74, 79, 83, 86],
   FIRST_CHIME = 0.9,
@@ -175,7 +177,7 @@ export function createSound() {
         s.connect(far);
         s.start(at);
         next = at + ROUND;
-        if (!began) began = at;
+        if (!began) began = at + 0.2; // (it has so much silence before its first bar)
       }
       if (h.shell !== seen) {
         seen = h.shell;
@@ -299,8 +301,7 @@ export function createSound() {
             at = began + sixteenth * SIXTEENTH;
           if (KICK[k]) b.play('low', { gain: 0.05 * KICK[k] * tins, at, k: 0, tag: 'tins', music: true });
           if (TIN[k]) b.play('tap', { gain: 0.03 * TIN[k] * tins, rate: 1.5, at, k: k % 3, tag: 'tins', music: true });
-          if (PAN[k] && tins > 0.5)
-            b.note('rim', PAN[k] + (Math.floor(sixteenth / 16) % 4 === 3 ? 5 : 0), at, 0.1 * tins);
+          if (PAN[k] && tins > 0.5) b.note('rim', PAN[k], at, 0.1 * tins);
         }
       }
       b.hum('slip', seen === 'shore' ? 0.09 : 0, 0.55, b.amb); // the sea

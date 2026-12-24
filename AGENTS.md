@@ -28,8 +28,9 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 2. **Looks are settled with pictures first.** Grey blocks that can be played → a painting over a picture of them (ChatGPT, [the brief](art/thumbsquish/START-HERE.md)) → the owner picks → the place is built in 3D to match, side by side with the painting (`npm run look`).
 3. **ChatGPT paints**, into `art/thumbsquish/`, and says so in [issue 2](https://github.com/TmTvrn/thumbsquish/issues/2). Everybody else leaves the pictures there as they are.
 4. **Look at it and play it before you say it works.** `npm run check` and `npm run build`, then `tools/play.mjs` on the built file. How the code is built, and the traps in it: [docs/architecture.md](docs/architecture.md).
-5. **Everything lives on `main`.** The owner wants no branches lying about. If your tool makes one, merge it and delete it when the piece of work is done.
-6. Say it short and plain, and say what you did not test.
+5. **One piece of work, one agent.** Work here only if the owner gave you something to do in *this* project. `git fetch` first. Say what you are taking on, in the first lines of what you tell the owner. Nothing goes to `main` unfinished: check, tests and build are green before you push.
+6. **Everything lives on `main`.** The owner wants no branches lying about. If your tool makes one, merge it and delete it when the piece of work is done.
+7. Say it short and plain, and say what you did not test.
 
 This repository is public. Nothing private goes in: no email addresses, no other projects of the owner, no accounts or plans.
 
