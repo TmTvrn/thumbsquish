@@ -287,7 +287,7 @@ export function rig() {
     fan = new Mesh(bellows.geometry, hide({ part: 'fin' })),
     lick = tongue(),
     tongueMesh = new Mesh(lick.geometry, wetRose());
-  fan.castShadow = tongueMesh.castShadow = true;
+  fan.castShadow = true;
   for (const m of [fan, tongueMesh]) {
     m.receiveShadow = true;
     m.frustumCulled = false;

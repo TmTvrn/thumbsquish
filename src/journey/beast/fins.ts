@@ -16,8 +16,8 @@ export const FINS = [
   { x: -1.5, y: 0.8, size: 0.75, ribs: 7, seed: 9 },
 ];
 /** Across it, and from the root to the edge. */
-const M = 92,
-  N = 10,
+const M = 80,
+  N = 7,
   SIDE = (M + 1) * (N + 1);
 
 export interface FinPose {
