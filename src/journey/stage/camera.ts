@@ -115,6 +115,9 @@ export function createCamera() {
         // a shot shows as much across as up and down, however the screen is held
         const at = { a: shot.u, y: shot.y, view: shot.view * Math.max(further, Math.min(2.2, 1 / camera.aspect)) };
         if (shot.keep !== undefined) {
+          // too narrow for the two of them: a little further off
+          const both = (Math.abs(shot.keep - h.u) / 2 + INSIDE) / halfHeight(c.fov, 1) / camera.aspect;
+          at.view = clamp(both, at.view, at.view * 1.3);
           const half = Math.max(0, halfHeight(c.fov, at.view) * camera.aspect - INSIDE);
           at.a = clamp(clamp(at.a, shot.keep - half, shot.keep + half), h.u - half, h.u + half); // he comes first
         }
