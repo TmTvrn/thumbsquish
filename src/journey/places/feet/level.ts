@@ -1,9 +1,16 @@
-/** Under the big ones' feet, as the rules see it (built in grey: index.ts). They march; they do not even know he is there. He gets across between two steps, or goes along on a sole for a bit. */
+/** Under the big ones' feet, as the rules see it (built in grey: index.ts). They march; they do not even know he is there. He gets across between two steps, or goes along on a sole for a bit.
+ * First three of them, one at a time. Then three that are out of step, with narrow gaps between their prints. Then one that helps without knowing it: it comes down on one end of a long bladder, and the other end throws whoever stands there up onto a high shelf. Up there, two more, out of step again. */
 import { clamp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
+import { mindOf, setMode } from '../../../rules/mind';
+import { DT, gravityFor, jumpOf, launch } from '../../../rules/tuning';
 import { pickUp, STAMPED, stampOff } from '../../../rules/clay/hand';
 import { check, land, wall, type Stretch } from '../../level/stretch';
+/** How high the shelf is that only the bladder reaches, and where it begins. */
+export const TOP = 6.2,
+  SHELF = 35.2,
+  /** The fat end of the bladder, and how wide. */ BULB = { u: 33.5, w: 1.4 };
 export const shell: Shell = land('feet', {
   floor: -5,
   ledges: [
@@ -17,23 +24,54 @@ export const shell: Shell = land('feet', {
         [6.8, 0],
         [11.4, 0],
         [16, 0.02],
-        [20, 0.05],
+        [18, 0],
+        [SHELF, 0],
+      ],
+      depth: 2,
+      clay: 'firm',
+    },
+    {
+      id: 'shelf',
+      path: [
+        [SHELF, TOP],
+        [57, TOP],
       ],
       depth: 2,
       clay: 'firm',
     },
   ],
-  blocks: [wall('left', -13, -9.6, -4, 14), wall('right', 18.4, 22, -4, 14)],
+  blocks: [
+    wall('left', -13, -9.6, -4, 20),
+    wall('right', 50, 54, -4, 20),
+    // its face ends the way: nothing to cling to or haul himself up by
+    { ...wall('step', SHELF, 50, -4, TOP - 0.04), end: true },
+  ],
 });
-export const things: ThingDef[] = [check('feet', -4)];
+export const things: ThingDef[] = [
+  check('feet', -4),
+  check('feet', 16.4, 0, '2'),
+  check('feet', 37, TOP, '3'),
+  { id: 'bladder', kind: 'sponge', shell: 'feet', u: BULB.u, y: 0, w: BULB.w },
+];
 export const from = { u: -7.2, y: 0.02 },
-  out = { u: 17, y: 0.03 };
-/** Where each one comes down, how wide it is, and when in the march. */
-export const FEET = [
+  out = { u: 47.4, y: TOP };
+/** Where each one comes down, how wide it is, when in the march, and on what height. */
+export const FEET: { u: number; half: number; at: number; y?: number }[] = [
     { u: 2.2, half: 1.5, at: 0 },
     { u: 9.2, half: 1.5, at: 2.1 },
     { u: 13.6, half: 1.35, at: 3.6 },
+    // out of step with each other, and between two of them room for one
+    { u: 19.4, half: 1.2, at: 1.4 },
+    { u: 23.2, half: 1.2, at: 3.5 },
+    { u: 27, half: 1.2, at: 1.4 },
+    // the one that stands on the bladder
+    { u: 30.8, half: 1.2, at: 2.9 },
+    // up on the shelf
+    { u: 39.6, half: 1.2, at: 0.3, y: TOP },
+    { u: 43.4, half: 1.2, at: 2.4, y: TOP },
   ],
+  /** Which of them presses the bladder. */ PRESSES = 6,
+  /** When in its step a foot is down. */ DOWN = 1.66,
   MARCH = 4.2,
   HIGH = 5.6,
   /** From here in its step it gathers itself (up, by so much), and at FALL it comes down. */
@@ -61,6 +99,46 @@ export const soleY = (w: World, i: number) => {
           ? HIGH * (0.5 - 0.5 * Math.cos((Math.PI * (p - 2.5)) / 1.2))
           : HIGH;
 };
+/** How high it throws: the lighter, the higher. */
+export const tossOf = (size: number) => 8.2 - 0.15 * (size - 5);
+/** The foot has come down on its end: whoever is on the fat end goes up. */
+function toss(w: World) {
+  const h = w.hero,
+    m = mindOf(w),
+    // on it, in it, or in a small bounce just above it
+    on =
+      h.on === 'bladder' ||
+      m.spring?.id === 'bladder' ||
+      (!h.on && Math.abs(h.u - BULB.u) < BULB.w / 2 + 0.2 && h.y > 0 && h.y < 1.8);
+  if (h.shell !== 'feet') return;
+  w.events.push({ type: 'gear', id: 'snap', shell: 'feet', u: BULB.u, y: 0.4, power: 1 });
+  if (!on || h.mode === 'held' || h.mode === 'lost' || h.mode === 'door') return;
+  m.spring = null;
+  h.on = null;
+  h.vx = 0;
+  h.vy = launch(gravityFor(jumpOf(h.size)), tossOf(h.size) - Math.max(0, h.y - 0.35));
+  m.fullRise = m.wentUp = true;
+  m.jumping = false;
+  m.jumpBuffer = m.coyote = 0;
+  m.jumpedFrom = m.highest = h.y;
+  setMode(h, 'air');
+  w.flags.toss = 1;
+  w.events.push({ type: 'bounce', shell: 'feet', u: h.u, y: h.y, id: 'bladder', power: 1 });
+}
+/** Once, while he waits in the gap and the next stamp is near: the picture goes to the bladder, so that he sees it happen before he is there. */
+export const SHOW = 2.2;
+function show(w: World) {
+  const h = w.hero,
+    t = w.flags.shown ?? 0,
+    p = step(w, PRESSES),
+    stands = h.on === 'flat' && h.u > 24.4 && h.u < 25.8 && Math.abs(h.vx) < 0.5 && !h.aim;
+  if (t >= SHOW) return;
+  if (!t && !(stands && p > 0.9 && p < 1.1)) return;
+  if (!stands) w.flags.shown = SHOW;
+  else w.flags.shown = t + DT;
+  if (w.flags.shown >= SHOW) w.shot = null;
+  else w.shot = { shell: 'feet', u: 31.5, y: 3.4, view: 25, keep: h.u };
+}
 export function rules(w: World, dt: number) {
   const h = w.hero,
     isHere = h.shell === 'feet';
@@ -68,14 +146,17 @@ export function rules(w: World, dt: number) {
   w.flags.here = isHere ? 1 : 0;
   for (let i = 0; i < FEET.length; i++) {
     const F = FEET[i],
+      base = F.y ?? 0,
       y = soleY(w, i),
       p = step(w, i),
-      falls = p >= FALL && p < 1.7;
+      falls = p >= FALL && p < 1.7,
+      level = Math.abs(h.y - base) < 1.5;
     if (isHere && p >= WARN && p - dt < WARN)
-      w.events.push({ type: 'creak', shell: 'feet', u: F.u, y: 0, id: 'giant-warn' });
+      w.events.push({ type: 'creak', shell: 'feet', u: F.u, y: base, id: 'giant-warn' });
     if (isHere && p >= 1.66 && p - dt < 1.66) {
       w.flags.thump = (w.flags.thump ?? 0) + 1;
-      w.events.push({ type: 'thump', shell: 'feet', u: F.u, y: 0, id: 'giant', power: 1 });
+      w.events.push({ type: 'thump', shell: 'feet', u: F.u, y: base, id: 'giant', power: 1 });
+      if (i === PRESSES) toss(w);
     }
     if (isHere)
       for (const l of w.chunks) {
@@ -87,7 +168,7 @@ export function rules(w: World, dt: number) {
       }
     if (w.flags.sole === i + 1) {
       h.u = clamp(h.u, F.u - F.half, F.u + F.half);
-      h.y = Math.max(0, y - 0.4); // under the sole, not in it
+      h.y = base + Math.max(0, y - 0.4); // under the sole, not in it
       h.vx = h.vy = 0;
       if (y === 0 && !w.flags.stamped) {
         w.flags.stamped = 1;
@@ -98,7 +179,7 @@ export function rules(w: World, dt: number) {
         h.mode = 'air';
         h.modeT = 0;
         h.act = null;
-        h.vx = -5;
+        h.vx = base ? -3 : -5;
         h.vy = 1.5;
         h.on = null;
         w.flags.flung = 1;
@@ -108,8 +189,9 @@ export function rules(w: World, dt: number) {
       falls &&
       isHere &&
       !w.flags.sole &&
+      level &&
       Math.abs(h.u - F.u) < F.half &&
-      y < h.y + 0.8 &&
+      base + y < h.y + 0.8 &&
       h.mode !== 'door' &&
       h.mode !== 'lost'
     ) {
@@ -119,7 +201,7 @@ export function rules(w: World, dt: number) {
       h.act = 'pressed';
       h.wind = 0;
       h.aim = null;
-      w.events.push({ type: 'splat', shell: 'feet', u: h.u, y: 0, power: 1 });
+      w.events.push({ type: 'splat', shell: 'feet', u: h.u, y: base, power: 1 });
     }
   }
   // a foot that stands there is in his way
@@ -128,15 +210,22 @@ export function rules(w: World, dt: number) {
       const y = soleY(w, i),
         d = h.u - F.u,
         room = F.half + 0.45;
-      if (step(w, i) < 1.7 || y > 0.8 || Math.abs(d) >= room) return;
+      if (step(w, i) < 1.7 || y > 0.8 || Math.abs(d) >= room || Math.abs(h.y - (F.y ?? 0)) > 1.5) return;
       h.u = F.u + Math.sign(d || -1) * room;
       if (h.vx * d < 0) h.vx = 0;
     });
   // flung clear of the print, whatever he steers: his clay in it has to be gone back for
   if (w.flags.flung) {
-    if (isHere && h.mode === 'air' && !h.on) h.vx = -5;
+    if (isHere && h.mode === 'air' && !h.on) h.vx = h.y > 4 ? -3 : -5;
     else w.flags.flung = 0;
   }
+  // thrown by the bladder: straight up past the face of the shelf, and then over onto it
+  if (w.flags.toss) {
+    if (isHere && h.mode === 'air' && !h.on) {
+      if (h.y > TOP + 0.05) h.vx = 4.5;
+    } else w.flags.toss = 0;
+  }
+  if (isHere) show(w);
   if (isHere && h.mode !== 'held' && h.mode !== 'lost' && h.mode !== 'door') pickUp(w);
 }
 export const level: Stretch = {
