@@ -36,7 +36,9 @@
     .panel h1 { margin-bottom: 4px; font-size: 18px; }
     .panel .col { gap: 4px; margin-bottom: 2px; }
   }
-  #wait { position: fixed; inset: 0; display: grid; place-items: center; color: #d9a26a; font: 16px system-ui, sans-serif; pointer-events: none; }
+  #wait { position: fixed; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; gap: 22px; background: #1a1210; color: #d9a26a; font: 16px system-ui, sans-serif; pointer-events: none; }
+  #wait::before { content: ''; width: 74px; height: 66px; border-radius: 48% 52% 55% 45% / 56% 52% 48% 44%; background: radial-gradient(circle at 34% 26%, #c98d6c, #a06b50 34%, #6b4433 80%); transform-origin: 50% 100%; animation: lump 1.33s steps(1) infinite; }
+  @keyframes lump { 0%, 100% { transform: none } 12% { transform: scale(1.05, .94) } 25% { transform: scale(1.12, .84) } 37% { transform: scale(1.03, .97) } 50% { transform: scale(.94, 1.1) } 62% { transform: scale(.97, 1.05) } 75% { transform: scale(1.02, .98) } }
 </style>
 </head>
 <body><canvas id="c"></canvas><div id="wait">One moment…</div><div id="busy" role="status" aria-label="Building the next place" hidden></div><script type="module" src="/src/journey/main.ts"></script></body>

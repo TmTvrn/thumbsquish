@@ -23,6 +23,7 @@ export const KEYS: Record<string, Key> = {
   KeyE: 'throw',
   ControlRight: 'throw',
   KeyZ: 'call',
+  /** where Z is on a German keyboard */ KeyY: 'call',
   KeyK: 'call',
   KeyQ: 'call',
   Slash: 'call',

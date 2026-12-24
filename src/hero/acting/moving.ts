@@ -200,10 +200,15 @@ export function createMoving(a: Actor, look: Looking['look']) {
       G.sy -= 0.03 * g;
       G.belly += 0.05 * g;
       if (t < 0.34 || h.look) return;
-      lids([26, mix(44, 12, g), 22], [30, 30, 26], -0.5);
+      lids([40, mix(50, 34, g), 38], [36, 36, 34], -0.5);
       eyes({ s: 0.92 });
       if (cake) lids([60, mix(72, 40, g), 56], [56, 56, 52], -0.5);
-    } // wound up like a spring
+      // wound up like a spring, and it shows: he swells, and everything on him stands up and trembles
+      G.belly += 0.1;
+      G.sy *= 1.1 + 0.05 * Math.sin(S.clock * 26);
+      stalks({ len: cake ? 1.75 : 1.1, fz: [-0.3, 0, 0.3] });
+      shake(S.clock, 1.6);
+    }
   }
   function airborne(w: World, dt: number, k: number) {
     if (ago.pour < 0.47) return pouring(ago.pour);
@@ -363,7 +368,7 @@ export function createMoving(a: Actor, look: Looking['look']) {
     put(0, handAt(0, -1.5, 3.7, 0.7, [-0.3, 0.95, 0], [0, 0, 1]));
     put(1, handAt(1, 1.6, 3.9, 0.8, [0.3, 0.95, 0], [0, 0, 1]));
     stalks({ len: [1.7, 1.9, 1.8], fz: [-0.1, 0, 0.12], fx: -0.1 });
-    lids(10, 8, -0.7);
+    lids([34, 40, 34], [30, 34, 30], -0.7); // a slit: shut they are only three purple balls
     mouth(M.clamp);
     G.tailUp = 0.9;
     G.stiff = 0.7;

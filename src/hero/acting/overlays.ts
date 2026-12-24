@@ -47,7 +47,7 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
     if (l < 0.09) {
       S.snap = true;
       stalks({ len: 0.62, fx: 0.5 });
-      lids([20, 30, 18], [34, 44, 30], -0.3);
+      lids([38, 46, 36], [40, 48, 38], -0.3);
       mouth(M.press);
       if (!moving) {
         pin(0, -2.1, 0.27, 1.1, [-0.6, -0.4, 0.5], [0, -1, 0]);
@@ -262,7 +262,7 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
     G.yaw = f * 0.2;
     G.arm[0].pin = G.arm[1].pin = 0;
     for (const q of [0, 1])
-      put(q, handAt(q, (q ? 1 : -1) * 2.3 + f * 0.9, 2.0 + 0.8 * e * b, 1.1, [f * 0.9, 0.3, 0.3], [0, -1, 0]));
+      put(q, handAt(q, (q ? 1 : -1) * 2.0 + f * 0.35, 0.9 + 0.5 * e * b, 1.0, [q ? 0.8 : -0.8, -0.2, 0.3], [0, -1, 0])); // low and to the sides: never across his face
     fingers(0, OPEN, 0.55);
     fingers(1, OPEN, 0.55);
     stalks({ len: 1 + 0.3 * e, fz: [-0.2, 0, 0.2].map((z) => z + f * 0.9 * e * b) });
@@ -270,6 +270,19 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
     lids(92, 88);
     eyes({ pupil: -0.35 * e });
     mouth(M.oh);
+  }
+  /** Setting off, a big one first sits down behind himself; then all of it goes. */
+  function bigGo(w: World) {
+    const go = ago.go,
+      f = w.hero.face,
+      sits = go < 0.09;
+    S.snap ||= sits;
+    S.shear = f * (sits ? -0.34 : 0.24);
+    G.sy *= sits ? 0.76 : 1.1;
+    stalks({ len: 1.25, fz: [-0.1, 0, 0.1].map((z) => z - f * (sits ? 0.7 : 0.3)) });
+    allGaze(f * 0.8, 0);
+    lids(88, 84);
+    mouth(M.press);
   }
   /** Which moving group each ledge and block rides on. */
   const rides = new Map<string | null, string | null>();
@@ -483,6 +496,7 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
     if (S.bulk > 0.25 && h.mode === 'ground' && h.on) {
       if (ago.turn < 0.3) bigTurn(w);
       else if (ago.stop < 0.5 && Math.abs(h.vx) < 2.8) bigStop();
+      else if (ago.go < 0.17) bigGo(w);
     }
     if (S.bulk <= 0.25 && h.mode === 'ground') {
       if (ago.turn < 0.26 && h.on) turning(w);

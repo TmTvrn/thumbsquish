@@ -10,6 +10,9 @@ import type { Stretch } from './stretch';
 /** The order he comes through them. */
 export const ORDER = ['canyon', 'rope', 'feet', 'chase', 'cave', 'climb', 'crown', 'shore'] as const;
 
+/** What the places note down while something has hold of him. */
+const HELD_BY = ['sole', 'stamped', 'flung', 'knock', 'again'];
+
 /** A hole out of one stretch into the next. */
 const doorway = (a: Stretch, b: Stretch): Door[] =>
   a.out && b.from
@@ -52,6 +55,8 @@ export const journey = (stretches: Stretch[]): Level => ({
   doors: stretches.slice(1).flatMap((b, i) => doorway(stretches[i], b)),
   rules: JOURNEY_RULES,
   script(w, dt) {
+    // called back to the stamp: nothing that had hold of him has him any more
+    if (w.events.some((e) => e.type === 'back')) for (const k of HELD_BY) w.flags[k] = 0;
     for (const s of stretches) {
       sink(s, w, dt);
       s.rules?.(w, dt);

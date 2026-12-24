@@ -13,6 +13,9 @@ const halfHeight = (fov: number, back: number) => Math.tan((fov * Math.PI) / 360
 const INSIDE = 1.1,
   /** how fast it may be hurried to keep him there: faster than he ever goes, so only a jump of his place is glided to */ HURRY = 20;
 
+/** Falling, he keeps this much picture under his feet, in units. */
+const UNDER = 1.6;
+
 /** A jolt that dies away. */
 function createShake() {
   let power = 0,
@@ -83,8 +86,7 @@ export function createCamera() {
       lead = clamp(snap ? h.face * 1.2 : damp(lead, ahead, wind ? 3.4 : 1.7, dt), -room, room);
       const stopped = clamp(h.u + lead, left + side, Math.max(left + side, right - side)),
         x = clamp(stopped, h.u - room, h.u + room),
-        /** held upright, the extra height goes to the sky, not to the dirt */ tall = upright * 0.3 * up,
-        y = clamp(h.y + c.up, low, high) + tall;
+        y = clamp(h.y + c.up, low, high);
       him.view = view;
       if (snap) Object.assign(him, { a: x, y });
       else {
@@ -92,6 +94,7 @@ export function createCamera() {
         const out = him.a - clamp(him.a, h.u - room, h.u + room);
         him.a -= clamp(out, -HURRY * dt, HURRY * dt);
         him.y = damp(him.y, y, lift(h), dt);
+        him.y = Math.min(him.y, Math.max(y, h.y + up - UNDER)); // however fast he falls, there is ground to be seen under him
       }
       if (snap) to.lean = to.over = shot?.keep === undefined ? 0 : 1; // what he has to see is there from the first picture
       if (shot) {

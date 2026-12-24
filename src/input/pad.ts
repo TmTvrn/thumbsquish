@@ -69,6 +69,10 @@ export function createPad(used: () => void) {
     }
   };
   return {
+    /** B is down: back, in a menu. */
+    get back() {
+      return pads().some((gp) => !!gp?.connected && pressed(gp.buttons[1]));
+    },
     menu(): boolean {
       watch();
       const m = start;

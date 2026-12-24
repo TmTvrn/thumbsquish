@@ -166,7 +166,7 @@ export function createFx(stage: Stage, w0: World) {
   /** A dent in soft ground. r: how wide, deep 0..1. */
   function mark(w: World, at: any, r: number, deep: number, long = 1) {
     const s = sh(at.shell);
-    if (s.flat || deep < 0.08) return;
+    if (deep < 0.08 || (s.flat && !w.level.rules?.windsUp)) return; // (the shelf in the pot is wood)
     const g = groundAt(w, at.shell, at.u, 0.05, at.y - 0.3, at.y + 0.3);
     if (!g || g.id.startsWith('chunk') || g.clay === 'fired' || g.clay === 'glazed') return;
     const near = marks.find(
@@ -689,11 +689,13 @@ export function createFx(stage: Stage, w0: World) {
           u = m.u + (gr ? gr.du - m.du : 0),
           y = m.y + (gr ? gr.dy - m.dy : 0),
           a = u * s.side,
-          c = place(s, u, y + 0.012, wallR(s, y) + s.side * (WALK + m.z)),
+          c = s.flat
+            ? [s.flat.x + u, y + 0.012, s.flat.z + WALK + m.z]
+            : place(s, u, y + 0.012, wallR(s, y) + s.side * (WALK + m.z)),
           fade = m.deep * (1 - Math.max(0, m.t / m.life - 0.5) * 2) * (m.t < 0.1 ? 1.15 : 1),
           o = n++ * 4,
-          X = [Math.cos(a) * s.side, m.slope, -Math.sin(a) * s.side],
-          Z = [Math.sin(a) * s.side, 0, Math.cos(a) * s.side];
+          X = s.flat ? [1, m.slope, 0] : [Math.cos(a) * s.side, m.slope, -Math.sin(a) * s.side],
+          Z = s.flat ? [0, 0, 1] : [Math.sin(a) * s.side, 0, Math.cos(a) * s.side];
         for (let r = 0; r < 3; r++) {
           const b = mk.B[r].array as Float32Array;
           b[o] = X[r] * m.r * m.long;

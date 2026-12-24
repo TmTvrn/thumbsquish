@@ -190,6 +190,7 @@ export function createActor() {
     else if (h.on === null || h.mode === 'lost') airborne(w, dt, k);
     else if (!isStill) run(w, dt, k, Math.abs(h.vx) / FULL_GALLOP);
     else idle(w, dt, k);
+    if (h.size === 1 && isStill && h.on && h.mode === 'ground' && !h.aim) nearlyGone();
     if (!['held', 'hurt', 'lost', 'door'].includes(h.mode)) hands(w);
     overlays(w, dt, k);
     // bigger eyes on a smaller him need elbow room
@@ -197,6 +198,18 @@ export function createActor() {
     G.stalk[2].fz += (G.eyeK - 1) * 0.42;
     G.stalk[1].len += (G.eyeK - 1) * 0.4;
     G.yaw += -REF_YAW;
+  }
+
+  /** One pinch left: he is nearly all eyes, and they swim. */
+  function nearlyGone() {
+    const t = S.clock;
+    a.lids([92, 96, 92], [80, 84, 80], 0.75);
+    a.eyes({ ball: 1.2, pupil: 0.34 + 0.05 * Math.sin(t * 19) });
+    a.gaze(0, 0.12, 0.35);
+    a.gaze(1, 0, 0.4);
+    a.gaze(2, -0.12, 0.35);
+    a.mouth(M.fret);
+    a.shake(t, 0.55);
   }
 
   function moveSprings(w: World, dt: number, k: number) {
@@ -260,6 +273,11 @@ export function createActor() {
       S.stretch = clamp(1 + Math.max(0, P.sy - 1) * (h.vy < 0 ? 1.9 : 1.15), 1, 1.55);
       S.tip = h.vy > 0 ? 0.34 * clamp(h.vy / 8, 0, 1) : -0.34 * clamp(-h.vy / 8, 0, 1);
     }
+    // off the ground in one long drawing; and down again he gives, and comes back up once, too far
+    if (h.on === null && ago.jump < 0.17) S.stretch = Math.max(S.stretch, S.isSprung ? 1.6 : 1.38);
+    if (h.on && h.mode === 'ground' && ago.land > 0.12 && ago.land < 0.4)
+      S.stretch = 1 + 0.34 * S.impact * Math.sin(((ago.land - 0.12) / 0.28) * Math.PI);
+    if (h.mode === 'slam') S.stretch = 1.3;
     const left = 1 - 0.88 * clamp(S.bulk * 5, 0, 1);
     P.sy = 1 + (P.sy - 1) * left;
     for (const name of BY_BULK) P[name] *= name === 'side' || name === 'lean' ? 0.3 + 0.7 * left : left;

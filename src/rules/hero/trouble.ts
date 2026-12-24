@@ -69,7 +69,11 @@ export function comeBack(w: World, m: Mind) {
     squash: 0,
     safe: 1.2,
     aim: null,
+    wind: 0,
+    act: null,
+    look: null,
   });
+  m.door = m.way = m.spring = null; // from the menu he can be called back out of anything
   m.tearing = -1;
   arrive(m, h);
   setMode(h, 'air');

@@ -125,7 +125,7 @@ export const WATCH = {
   /** Past this he is down over the sill, out of its sight. */ sill: 2.6,
   /** Seconds from its first step until it looks. */ comes: 0.8,
   /** It has to see him move for this long: time to stop. */ notice: 0.3,
-  /** Lying still this long, it loses interest. */ calm: 1.4,
+  /** Lying still this long, it loses interest. Short enough that somebody who stops for a second is let through. */ calm: 0.8,
   /** After a bump it only stares for so long. */ after: 0.6,
   /** Where a bump shakes him back to: in the light, and clear of the crack he came by. */ back: -3.6,
 };
@@ -137,6 +137,8 @@ const become = (w: World, what: number) => {
   w.flags.eye = what;
   w.flags.eyeAt = w.t;
   w.flags.eyeSeen = w.flags.eyeCalm = 0;
+  if (what === LOOKING || what === BORED)
+    w.events.push({ type: 'eye', id: what === LOOKING ? 'look' : 'bored', shell: 'cave', u: EYE_AT, y: 1 });
 };
 /** Its eye on him. Nothing is taken from him: being seen costs the way back, no more. */
 export function rules(w: World, dt: number) {
@@ -192,7 +194,7 @@ function bump(w: World) {
   f.bumps = (f.bumps ?? 0) + 1;
   f.eyeSeen = f.eyeCalm = 0;
   f.eyeSafe = f.knock + WATCH.after;
-  w.events.push({ type: 'hurt', shell: 'cave', u: h.u, y: h.y, power: 0.6 });
+  w.events.push({ type: 'hurt', id: 'bump', shell: 'cave', u: h.u, y: h.y, power: 0.6 });
   w.events.push({ type: 'land', shell: 'cave', u: -7, y: 0, id: 'giant', power: 1 });
 }
 export const level: Stretch = {

@@ -66,19 +66,18 @@ export function resume(w: World, places: Stretch[], { place, stamped }: Save) {
   if (k > 0) mindOf(w).doorLock = `${places[k - 1].id}-${p.id}`; // or the hole he stands in would take him back
   if (!stamped) return;
   h.size = h.max - stamped;
-  // under the feet it sticks in the first print again, as it was left; a level without them has it lying by the way in
-  const under = places.find((q) => q.id === 'feet'),
-    at = under ?? p;
+  // under the feet it sticks in the first print again, as it was left; anywhere else it lies by the way in
+  const isPrint = p.id === 'feet';
   w.chunks.push({
     id: -1,
-    shell: at.id,
-    u: under ? FEET[0].u : (at.from ?? at.start).u + 3,
-    y: 0,
+    shell: p.id,
+    u: isPrint ? FEET[0].u : u + 3,
+    y: isPrint ? 0 : y,
     r: 0.3,
     vx: 0,
     vy: 0,
     state: 'taken',
-    t: under ? STUCK : 0,
+    t: isPrint ? STUCK : 0,
     on: null,
     n: stamped,
   });

@@ -6,7 +6,7 @@ import { bulkOf } from '../rules/tuning';
 import { clamp, damp } from '../core/math';
 import { settings } from '../core/settings';
 import type { Frame } from '../core/frame';
-import type { World } from '../core/world';
+import type { Ev, World } from '../core/world';
 import { EVENTS } from '../audio/events';
 import { Band, type Say } from '../audio/band';
 import { Kiln } from '../audio/kiln';
@@ -22,6 +22,48 @@ const CHIMES = [67, 74, 79, 83, 86],
   APART = 0.45;
 /** A browser may say no to a context; asking again later is all there is to do. */
 const quiet = (p: Promise<void>) => void p.catch(() => {});
+/** What hangs on ropes, and what shuts holes: old rope and heavy clay. `nod`: it gives a little, and no. */
+function gear(b: Band, e: Ev, o: Say, t: number) {
+  const g = (o.gain ?? 1) * (0.6 + 0.4 * (e.power ?? 1));
+  if (e.id === 'creak') {
+    b.play('creak', { ...o, gain: 0.9 * g, rate: 0.72, k: 0 });
+    b.play('creak', { ...o, gain: 0.6 * g, rate: 0.85, k: 1, at: t + 0.35 });
+  } else if (e.id === 'knock') {
+    b.play('knock', { ...o, gain: 0.9 * g, rate: 0.55 });
+    b.play('land', { ...o, gain: 0.5 * g, rate: 0.6 });
+    b.note('cup', 62, t + 0.06, 0.3 * g, 0, o.pan);
+    b.note('cup', 69, t + 0.17, 0.32 * g, 0, o.pan);
+  } else if (e.id === 'snap') {
+    b.play('crack', { ...o, gain: 0.8 * g, rate: 1.2 });
+    b.play('zip', { ...o, gain: 0.5 * g, rate: 0.9, at: t + 0.04 });
+  } else if (e.id === 'nod') b.play('creak', { ...o, gain: 0.55 * g, rate: 1.05, k: 2 });
+}
+/** The one that gets tired. Big, wet and out of breath. */
+function beast(b: Band, e: Ev, o: Say, t: number) {
+  const g = o.gain ?? 1,
+    big: Say = { pan: o.pan, tag: 'giant' };
+  if (e.id === 'see') {
+    b.play('oh', { ...big, gain: 1.1 * g, rate: 0.36 });
+    b.play('creak', { ...big, gain: 1.2 * g, rate: 0.5, at: t + 0.1 });
+    b.dip(0.5, 1.2);
+  } else if (e.id === 'stride') {
+    b.play('land', { ...big, gain: 0.75 * g, rate: 0.55 });
+    b.play('knock', { ...big, gain: 0.5 * g, rate: 0.45 });
+  } else if (e.id === 'skid') b.play('squash', { ...big, gain: 0.9 * g, rate: 0.42 });
+  else if (e.id === 'pant') b.play('oh', { ...big, gain: 0.5 * g, rate: 0.62 });
+  else if (e.id === 'bite') {
+    b.play('gulp', { ...big, gain: 1 * g, rate: 0.5 });
+    b.play('tear', { ...big, gain: 0.8 * g, rate: 0.8 });
+  } else if (e.id === 'cough') {
+    b.play('oof', { ...big, gain: 0.9 * g, rate: 0.5 });
+    b.play('pop', { ...big, gain: 0.8 * g, rate: 0.7, at: t + 0.1 });
+  } else if (e.id === 'squished') {
+    b.play('slam', { ...big, gain: 1 * g, rate: 0.6 });
+    b.play('splat', { ...big, gain: 1.1 * g, rate: 0.6 });
+    b.play('oof', { ...big, gain: 0.8 * g, rate: 0.42, at: t + 0.25 });
+    b.dip(0.3, 1);
+  } else if (e.id === 'peel') b.play('peel', { ...big, gain: 0.9 * g, rate: 0.6 });
+}
 export function createSound() {
   const kiln = new Kiln();
   let ctx: AudioContext | null = null,
@@ -166,6 +208,21 @@ export function createSound() {
             b.play('squash', { ...big, gain: 0.4 * near, rate: 0.38 });
             if (Math.abs(e.u - h.u) < CLOSE) b.dip(0.5, 1.6); // the tune makes room until it is down, but not for every foot: there is always one falling somewhere
           }
+        } else if (e.type === 'gear') gear(b, e, o, t);
+        else if (e.type === 'beast') {
+          if (e.shell === h.shell) beast(b, e, o, t);
+        } else if (e.type === 'eye') {
+          // the big one at the crack: a low "hm?" when it begins to look, a long breath when it has lost interest
+          if (e.id === 'look') {
+            b.play('hmm', { ...o, gain: 1, rate: 0.42 });
+            b.dip(0.55, 1.4);
+          } else {
+            b.play('oh', { ...o, gain: 0.7, rate: 0.4 });
+            b.play('rub', { ...o, gain: 0.3, rate: 0.5 });
+          }
+        } else if (e.type === 'hurt' && e.id === 'bump') {
+          b.play('oh', { ...o, gain: 0.6 }); // shaken, but nothing is torn off him
+          b.play('squash', { ...o, gain: 0.5, rate: 0.8 });
         } else if (e.type === 'slosh') {
           const p = e.power ?? 0.5;
           b.play('squash', { ...o, gain: 0.5 * p, rate: 0.5 });

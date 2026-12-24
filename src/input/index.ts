@@ -77,6 +77,8 @@ export function createInput(target: Window) {
         p = pad.menu();
       return k || p;
     },
+    /** B on a pad is down: back, in a menu. */
+    back: () => pad.back,
     /** What just happened, as a shake in the hand. him: where he is, for what shakes the ground (without it, that is not felt). */
     feel(events: Ev[], him?: Spot) {
       for (const e of events) {

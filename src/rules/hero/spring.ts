@@ -45,7 +45,8 @@ export function springing(w: World, m: Mind, i: Input, dt: number) {
   const h = w.hero,
     q = m.spring!,
     S = T.springy,
-    held = i.jump;
+    /** held, or tapped in time: while he is in it, or a moment before he landed */ held =
+      i.jump || m.jumpAge < q.t + T.jumpBuffer;
   q.t += dt;
   q.hard = damp(q.hard, held ? 1 : 0.45, 22, dt);
   const T1 = held ? S.long : S.short,

@@ -46,6 +46,8 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     keep = (more: Partial<Save>) => options.save && writeSave(more);
   let then = performance.now(),
     place = w.hero.shell,
+    stamped = stampedOff(w),
+    backHeld = true,
     ended = false,
     begun = false,
     lost = false,
@@ -74,7 +76,7 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
   function pause() {
     if (menu.kind || lost) return;
     sound.pause(true);
-    redraw = true;
+    redraw = backHeld = true;
     menu.pause();
   }
   function goOn() {
@@ -126,7 +128,10 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     if (menu.kind) {
       const i = input.read();
       if (input.last === 'pad' && i.jump) sound.unlock();
-      if (input.menu() && menu.kind === 'pause') goOn();
+      const isBack = input.back(),
+        goesBack = isBack && !backHeld;
+      backHeld = isBack;
+      if ((input.menu() || goesBack) && menu.kind === 'pause') goOn();
       else menu.pad(i);
       // building draws other places on this canvas, so ours has to be painted over them again
       if (menu.kind && (redraw || !built)) {
@@ -143,8 +148,9 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     meter?.(dt);
     if (w.hero.shell !== place) {
       place = w.hero.shell;
-      keep({ place, stamped: stampedOff(w), settings });
-    }
+      stamped = stampedOff(w);
+      keep({ place, stamped, settings });
+    } else if (stampedOff(w) !== stamped) keep({ stamped: (stamped = stampedOff(w)) });
     if (homeOf(w) < 1) ended = false;
     else if (!ended) {
       ended = true;
