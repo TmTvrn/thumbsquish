@@ -230,6 +230,54 @@ export class Band {
     return this.score.memory(nth, all, after);
   }
 
+  /** Four clay instrument voices that join "The long view" (92 BPM, 4/4, G major) as friends are helped. */
+  static readonly FRIEND_VOICES = ['jug', 'cup', 'ocarina', 'chime'] as const;
+  /** Play one sixteenth step of the helped friends' clay band, synced to the journey tune. */
+  stepFriends(step: number, at: number, gain = 1, all = false) {
+    const count = all ? Band.FRIEND_VOICES.length : Math.min(Band.FRIEND_VOICES.length, this.players.size);
+    if (count <= 0 || gain < 0.01) return;
+    const bar = Math.floor(step / 16) % 4,
+      k = step % 16;
+    // 1. Clay jug: warm low bass pulse on beats 1 & 3 (+ pickup on bar 2/4)
+    if (count >= 1) {
+      const jugBass = [43, 50, 43, 47][bar];
+      if (k === 0) this.note('jug', jugBass, at, 0.28 * gain, 0.45, -0.35);
+      else if (k === 8) this.note('jug', bar % 2 ? 43 : 50, at, 0.22 * gain, 0.38, -0.35);
+      else if (k === 14 && bar % 2 === 1) this.note('jug', 50, at, 0.16 * gain, 0.25, -0.35);
+    }
+    // 2. Clay cup: lilting hollow clay marimba ostinato
+    if (count >= 2) {
+      const cupPat = [62, 0, 0, 67, 0, 0, 69, 0, 71, 0, 67, 0, 74, 0, 69, 0],
+        m = cupPat[k];
+      if (m) this.note('cup', m + (bar === 2 ? -5 : 0), at, 0.22 * gain, 0, 0.32);
+    }
+    // 3. Clay ocarina: gentle breathy counter-melody over 4 bars
+    if (count >= 3) {
+      const leadBar: Record<number, [number, number]> = {
+        0: [74, 0.72],
+        4: [79, 0.65],
+        8: [71, 0.75],
+        12: [69, 0.6],
+      };
+      if (bar === 0 || bar === 2) {
+        const hit = leadBar[k];
+        if (hit) this.note('ocarina', hit[0] + (bar === 2 ? 0 : 0), at, 0.19 * gain, hit[1], -0.22);
+      } else if (bar === 1 && (k === 0 || k === 6 || k === 10)) {
+        const m = k === 0 ? 76 : k === 6 ? 74 : 71;
+        this.note('ocarina', m, at, 0.18 * gain, 0.65, -0.22);
+      } else if (bar === 3 && (k === 0 || k === 8)) {
+        this.note('ocarina', k === 0 ? 69 : 67, at, 0.19 * gain, 0.85, -0.22);
+      }
+    }
+    // 4. Clay chime, ting & soft rattle: bright ceramic sparkle
+    if (count >= 4) {
+      const chimePat = [0, 0, 79, 0, 0, 0, 83, 0, 0, 0, 86, 0, 0, 0, 79, 0],
+        m = chimePat[k];
+      if (m) this.note('chime', m, at, 0.15 * gain, 0, 0.42);
+      if (k === 6 && bar % 2 === 1) this.note('ting', 91, at, 0.11 * gain, 0, 0.48);
+      if (k === 4 || k === 12) this.play('rattle', { gain: 0.09 * gain, rate: 1.1, at, k: bar % 3, pan: 0.38, tag: 'friends', music: true });
+    }
+  }
   /** Call often. Writes the music `ahead` seconds ahead of now. */
   update(ahead = 0.45) {
     if (!this.hasEchoes) this.hangEchoes();

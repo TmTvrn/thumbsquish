@@ -202,4 +202,82 @@ describe('the sound of the journey', () => {
     expect(home(12)).toEqual([4, 0]);
     expect(home(13)).toEqual([5, 1]);
   });
+
+  it('answers previously silent events and distinguishes heavy stone, rope, bladder and friends', () => {
+    const { s } = master(),
+      hear = (ev: Ev) => {
+        played = [];
+        s.update(world(), frame([ev]));
+        return played.map((p) => p[0]);
+      };
+    expect(hear({ type: 'lip', shell: 'canyon', u: 0, y: 0 })).toEqual(['lip']);
+    expect(hear({ type: 'regrow', shell: 'canyon', u: 0, y: 0 })).toEqual(['regrow']);
+    expect(hear({ type: 'clink', shell: 'canyon', u: 0, y: 0, power: 0.5 })).toEqual(['clink']);
+    expect(hear({ type: 'friend', shell: 'rope', u: 0, y: 0 })).toEqual(['friendChirp']);
+    expect(hear({ type: 'bounce', id: 'bladder', shell: 'feet', u: 0, y: 0, power: 1 })).toEqual(['bladder', 'fling']);
+    expect(hear({ type: 'gear', id: 'creak', shell: 'crown', u: 0, y: 0, power: 1 })[0]).toBe('stoneDrag');
+    expect(hear({ type: 'gear', id: 'knock', shell: 'crown', u: 0, y: 0, power: 1 })[0]).toBe('stoneDrop');
+    expect(hear({ type: 'gear', id: 'creak', shell: 'rope', u: 0, y: 0, power: 1 })[0]).toBe('ropeRun');
+  });
+
+  it('gives every place its own quiet background while keeping cave echo and slow piece intact', () => {
+    const hum = vi.spyOn(Band.prototype, 'hum'),
+      { s, band } = master(),
+      checkPlace = (shell: string, expectedLoop: string) => {
+        hum.mockClear();
+        const w = world();
+        w.hero.shell = shell;
+        s.update(w, frame());
+        const active = hum.mock.calls.filter(([, gain]) => gain > 0).map(([name]) => name);
+        expect(active).toContain(expectedLoop);
+      };
+    checkPlace('canyon', 'canyonWind');
+    checkPlace('rope', 'canyonWind');
+    checkPlace('feet', 'dustHaze');
+    checkPlace('chase', 'dustHaze');
+    checkPlace('cave', 'caveAir');
+    expect(band.scene).toBe('deep');
+    checkPlace('climb', 'giantSleep');
+    checkPlace('crown', 'giantSleep');
+    checkPlace('shore', 'slip');
+  });
+
+  it('adds one clay instrument per helped friend, plays all together at shore, and stays quiet in cave', () => {
+    const collect = (shell: string, friends: string[]) => {
+      const seenNotes = new Set<string>(),
+        gains: number[] = [];
+      vi.spyOn(Band.prototype, 'note').mockImplementation((who, _m, _at, g) => {
+        seenNotes.add(who);
+        gains.push(g);
+      });
+      const { s } = master(),
+        w = world();
+      w.hero.shell = shell;
+      w.hero.act = 'idle';
+      w.friends = friends;
+      for (let i = 0; i < 360; i++) {
+        Card.last.currentTime += 1 / 60;
+        s.update(w, frame());
+      }
+      for (const g of gains) expect(Number.isFinite(g) && g >= 0 && g <= 1).toBe(true);
+      return seenNotes;
+    };
+
+    expect(collect('canyon', []).size).toBe(0);
+    const two = collect('rope', ['pip', 'lump']);
+    expect(two.has('jug')).toBe(true);
+    expect(two.has('cup')).toBe(true);
+    expect(two.has('ocarina')).toBe(false);
+    expect(two.has('chime')).toBe(false);
+
+    const all = collect('shore', []);
+    expect(all.has('jug')).toBe(true);
+    expect(all.has('cup')).toBe(true);
+    expect(all.has('ocarina')).toBe(true);
+    expect(all.has('chime')).toBe(true);
+
+    const stepSpy = vi.spyOn(Band.prototype, 'stepFriends');
+    collect('cave', ['pip', 'lump', 'nib', 'dot']);
+    expect(stepSpy).not.toHaveBeenCalled();
+  });
 });

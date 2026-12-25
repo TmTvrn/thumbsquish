@@ -237,4 +237,128 @@ export const LOOPS: Record<string, () => Snd> = {
     for (let i = 0; i < 40; i++) p.push([ring(0.01, [[1500 + 2500 * r(), 1, 0.004]]), 0.2 * r() ** 2, 5.3 * r()]);
     return loop(done(mix(...p), 0.16));
   },
+  /** Open terracotta canyon breeze through clay hollows (canyon & rope). */
+  canyonWind: () =>
+    loop(
+      done(
+        mix(
+          [
+            hiss(
+              4.4,
+              (t) => 420 + 110 * Math.sin((t / 4.4) * Math.PI * 2),
+              (t) => 0.72 + 0.28 * Math.sin((t / 4.4) * Math.PI * 2 + 0.6),
+              1.8,
+              1,
+              461,
+            ),
+            0.75,
+          ],
+          [
+            hiss(
+              4.4,
+              (t) => 170 + 30 * Math.sin((t / 4.4) * Math.PI * 2),
+              () => 1,
+              0.8,
+              0,
+              462,
+            ),
+            0.55,
+          ],
+        ),
+        0.34,
+      ),
+      0.4,
+    ),
+  /** Warm evening dust haze and distant low earth murmur (feet & chase). */
+  dustHaze: () =>
+    loop(
+      done(
+        mix(
+          [
+            hiss(
+              4.4,
+              (t) => 125 + 25 * Math.sin((t / 4.4) * Math.PI * 2),
+              (t) => 0.75 + 0.25 * Math.sin((t / 4.4) * Math.PI * 4),
+              1.1,
+              0,
+              471,
+            ),
+            0.95,
+          ],
+          [
+            hiss(
+              4.4,
+              (t) => 980 + 180 * Math.sin((t / 4.4) * Math.PI * 2 + 1.2),
+              () => 1,
+              1.4,
+              1,
+              472,
+            ),
+            0.22,
+          ],
+        ),
+        0.32,
+      ),
+      0.4,
+    ),
+  /** Very quiet damp subterranean air draft under the cave's slow piece and echo. */
+  caveAir: () =>
+    loop(
+      done(
+        mix(
+          [
+            hiss(
+              4.4,
+              (t) => 210 + 40 * Math.sin((t / 4.4) * Math.PI * 2),
+              (t) => 0.8 + 0.2 * Math.sin((t / 4.4) * Math.PI * 2),
+              2.2,
+              1,
+              481,
+            ),
+            0.7,
+          ],
+          [
+            tone(
+              4.4,
+              () => 92,
+              (t) => 0.65 + 0.35 * Math.sin((t / 4.4) * Math.PI * 2),
+              [1, 0.2],
+            ),
+            0.14,
+          ],
+        ),
+        0.26,
+      ),
+      0.4,
+    ),
+  /** Slow, deep sleeping-giant chest resonance (climb & crown, ~5.2s breath cycle). */
+  giantSleep: () =>
+    loop(
+      done(
+        mix(
+          [
+            hiss(
+              5.6,
+              (t) => 145 + 65 * Math.sin((t / 5.6) * Math.PI * 2),
+              (t) => 0.45 + 0.55 * Math.max(0, Math.sin((t / 5.6) * Math.PI * 2)),
+              1.7,
+              1,
+              491,
+            ),
+            0.85,
+          ],
+          [
+            tone(
+              5.6,
+              (t) => 56 + 6 * Math.sin((t / 5.6) * Math.PI * 2),
+              (t) => 0.6 + 0.4 * Math.sin((t / 5.6) * Math.PI * 2),
+              [1, 0.35, 0.1],
+            ),
+            0.32,
+          ],
+        ),
+        0.34,
+      ),
+      0.4,
+    ),
 };
