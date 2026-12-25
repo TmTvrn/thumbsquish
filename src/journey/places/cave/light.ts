@@ -73,7 +73,7 @@ export const beam = Fn(([p]) => {
   const q = p.xy.sub(S.xy),
     t = dot(q, D),
     a = dot(q, vec2(D.y.negate(), D.x)).div(t.max(0).add(1.1)),
-    band = (lo, hi, e) => smoothstep(lo - e, lo + e, a).mul(smoothstep(hi + e, hi - e, a)),
+    band = (lo, hi, e) => smoothstep(lo - e, lo + e, a).mul(smoothstep(hi - e, hi + e, a).oneMinus()),
     body = band(-0.045, 0.085, 0.016)
       .add(band(-0.155, -0.085, 0.014).mul(0.5))
       .add(band(-0.33, -0.21, 0.02).mul(0.3))
@@ -148,7 +148,7 @@ export const hot = (p) =>
 /** Where the wet ledge throws the daylight straight back: a fifth of the picture, then it is over. */
 export const glare = (p) =>
   U.sun
-    .mul(smoothstep(-3.7, -6.1, p.x))
+    .mul(smoothstep(-6.1, -3.7, p.x).oneMinus())
     .mul(smoothstep(-0.6, -0.3, p.y))
     .mul(U.open)
     .mul(shadow(p, vec3(-0.85, 0.52, -0.1), U.hero))
@@ -182,7 +182,7 @@ export function shaft() {
     glow = exp(length(p.xy.sub(S.xy)).div(-0.45)).mul(0.5),
     front = smoothstep(0.3, 0.6, p.z),
     soft = smoothstep(-0.05, 0.35, p.y)
-      .mul(smoothstep(2.4, 0.6, p.x))
+      .mul(smoothstep(0.6, 2.4, p.x).oneMinus())
       .mul(smoothstep(-6.6, -6.1, p.x)); // it thins out just above the floor, so no sheet shows where it stops
   m.colorNode = vec4(
     U.sun
