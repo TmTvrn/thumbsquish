@@ -9,7 +9,7 @@
 import { clamp } from '../../../core/math';
 
 export type SmallKind = 'stack' | 'flyer' | 'jumper' | 'glow';
-export type SmallPhase = 'rest' | 'notice' | 'act' | 'after';
+export type SmallPhase = 'rest' | 'notice' | 'act' | 'after' | 'dodge';
 
 export interface SmallSpot {
   x: number;
@@ -27,6 +27,8 @@ export interface LumpState {
   homeX: number;
   homeY: number;
   z: number;
+  /** Sideways Z offset when dodging out of the beast's lane (B-19) */
+  zOff: number;
   toX: number;
   toY: number;
   x: number;
@@ -45,11 +47,21 @@ export interface LumpState {
   seed: number;
 }
 
+export interface ThreatProbe {
+  x: number;
+  y: number;
+  /** +1 charging right, -1 charging left */
+  dir: number;
+  charging: boolean;
+}
+
 export interface HeroProbe {
   x: number;
   y: number;
   vx: number;
   chunks: { x: number; y: number; vx: number; vy: number }[];
+  /** Optional charging beast in the chase (B-19) */
+  threat?: ThreatProbe;
 }
 
 export function createSmallState(spots: SmallSpot[]): LumpState[] {
@@ -65,6 +77,7 @@ export function createSmallState(spots: SmallSpot[]): LumpState[] {
         homeX: s.x,
         homeY: s.y,
         z: s.z,
+        zOff: 0,
         toX: s.toX ?? s.x + 3.2,
         toY: s.toY ?? s.y + 0.9,
         x: s.x,
@@ -88,6 +101,7 @@ export function createSmallState(spots: SmallSpot[]): LumpState[] {
 
 /** Step one beat (1/12s on twos) of all small creatures. */
 export function stepSmallBeat(items: LumpState[], probe: HeroProbe, dt = 1 / 12) {
+  const th = probe.threat?.charging ? probe.threat : null;
   for (const c of items) {
     c.t += dt;
     const dx = probe.x - c.x,
@@ -101,6 +115,114 @@ export function stepSmallBeat(items: LumpState[], probe: HeroProbe, dt = 1 / 12)
         chunkDir = Math.sign(ch.vx) || Math.sign(c.x - ch.x) || 1;
         break;
       }
+    }
+
+    // B-19: Late comedic dodge when the charging beast barrels down the lane
+    const ahead = th ? (c.x - th.x) * (th.dir || 1) : 999;
+    const threatClose = !!th && ahead > -1.2 && ahead < (c.kind === 'stack' ? 2.3 : c.kind === 'jumper' ? 2.6 : 3.0);
+    const threatWarn = !!th && !threatClose && ahead >= 2.3 && ahead < 6.2;
+
+    if (c.phase === 'dodge') {
+      if (c.kind === 'stack') {
+        const baseY = c.homeY + c.tier * 0.24;
+        c.vy -= 12 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.rot += c.vx * dt * 3.1;
+        c.zOff += (-1.35 - c.tier * 0.22 - c.zOff) * 0.35;
+        if (c.y <= c.homeY) {
+          c.y = c.homeY;
+          c.vy = 0;
+          c.vx *= 0.55;
+        }
+        c.sx = 1.16;
+        c.sy = 0.82;
+        c.sz = 1.16;
+        if (c.t > 1.35 && !threatClose) {
+          c.phase = 'after';
+          c.t = 0;
+          c.zOff = 0;
+          c.y = Math.max(c.y, baseY * 0.3);
+        }
+      } else if (c.kind === 'flyer') {
+        const lift = c.homeY + 3.6 + Math.sin(c.t * 16) * 0.14;
+        c.y += (lift - c.y) * 0.42;
+        c.zOff += (-0.9 - c.zOff) * 0.35;
+        c.rot = Math.sin(c.t * 22) * 0.45;
+        c.sx = 1.24;
+        c.sy = 0.76;
+        c.sz = 1.1;
+        if (c.t > 1.15 && !threatClose) {
+          c.phase = 'after';
+          c.t = 0;
+        }
+      } else if (c.kind === 'jumper') {
+        c.vy -= 14 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.zOff += (-1.25 - c.zOff) * 0.38;
+        c.sx = 0.72;
+        c.sy = 1.44;
+        c.sz = 0.72;
+        c.rot = c.vx * 0.22;
+        if (c.y <= c.homeY && c.vy < 0) {
+          c.y = c.homeY;
+          c.vy = 0;
+          c.vx = 0;
+          c.phase = 'after';
+          c.t = 0;
+        }
+      } else {
+        // glow: pancake-flat, lights completely out, scooted back pretending to be a stone
+        c.glow = 0.02;
+        c.sx = 1.48;
+        c.sy = 0.28;
+        c.sz = 1.48;
+        c.zOff += (-1.15 - c.zOff) * 0.4;
+        c.rot = 0;
+        if (c.t > 1.1 && !threatClose) {
+          c.phase = 'after';
+          c.t = 0;
+        }
+      }
+      continue;
+    }
+
+    if (threatClose) {
+      c.phase = 'dodge';
+      c.t = 0;
+      const push = th!.dir || 1;
+      if (c.kind === 'stack') {
+        // Explodes apart at the last possible beat
+        c.vx = (c.tier === 1 ? -push : push) * (2.6 + c.tier * 1.1);
+        c.vy = 2.4 + c.tier * 1.5;
+      } else if (c.kind === 'jumper') {
+        // Comically huge panicked vault out of the lane
+        c.vy = 8.2;
+        c.vx = push * 1.6;
+      } else if (c.kind === 'glow') {
+        c.glow = 0.02;
+        c.sx = 1.48;
+        c.sy = 0.28;
+        c.sz = 1.48;
+      }
+      continue;
+    }
+
+    // Gently ease zOff back to 0 when not dodging
+    c.zOff *= 0.75;
+    if (Math.abs(c.zOff) < 0.01) c.zOff = 0;
+
+    if (threatWarn && (c.phase === 'rest' || c.phase === 'notice')) {
+      // Freeze stiff & tremble while the beast closes in — waiting almost too long!
+      c.phase = 'notice';
+      const trem = Math.sin(c.t * 28 + c.seed) * 0.06;
+      c.rot = trem * 2.2;
+      c.sx = 1.12;
+      c.sy = 0.84;
+      c.sz = 1.12;
+      if (c.kind === 'glow') c.glow = 0.35;
+      continue;
     }
 
     if (c.kind === 'stack') {
