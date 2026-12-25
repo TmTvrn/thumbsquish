@@ -29,6 +29,7 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 | The flyer | halo-bobbin, the ring, of [level/b27](../art/thumbsquish/level/b27/flyers.jpg) | the scrolls are a rose, and roses grow on Earth |
 | Four plants again | ocarina-lumps; pore-pillars **one by one**, never as a gate of three stones; echo-clacks with the ball grown in, not tied | the chains are iron, not grown: soft uneven loops instead |
 | Under the feet, the side roads | [level/a14](../art/thumbsquish/level/a14): the roost 1, bone with teal crust; the print 1, a dark wet seep | the rim of the print stays low, he must be seen lying in it |
+| How it begins, how it ends | [begin-1](../art/thumbsquish/level/a33/begin-1.jpg), he lies squished flat and peels himself up; [end-3](../art/thumbsquish/level/a33/end-3.jpg), home in the warm cup | whoever presses a key is playing at once: nothing has to be watched |
 | The top of the sleeper | [crown-2](../art/thumbsquish/level/a4/crown-2.jpg), pale chalk by moonlight | the cracked stone of `places/climb/clay.ts`, so that one sees it is the sleeper's head; the glowing cracks of crown-1 where the fight has been |
 | Rope and feet, far halves | as built | from the paintings of [level/a4](../art/thumbsquish/level/a4), later: dark seams with a glint in the cliffs |
 | The cave below | the wet oxblood of [pool-1 and sap-niche-1](../art/thumbsquish/level/a14) | it stays one rock with the cave above; the drip rings of version 2 |
@@ -67,6 +68,8 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 - **A-32 The cave below, third go (done by the director, 25 December).** Its front, the bank, the back wall and the way out, in the rock of the cave above.
 - **A-33 How it begins and how it ends (A5).** Three quite different ideas for the first ten seconds and three for the last ten, each as a strip of four grey pictures from the game. No writing over the world, no menu. The owner picks. Files: `art/thumbsquish/level/a33/`.
 - **A-34 Something close to the eye (A4).** In each place two or three big soft shapes between the camera and the way, out of focus, dark, at the edges only: they make the picture deep. Never in front of him or of a jump. At most two draws a place.
+- **A-35 The beginning and the end for real (A5)**, after the working picks begin-1 and end-3. Any key cuts them short. The first ten seconds use the acting that is there (flat, peel, blink). Files: `canyon/start.ts`, `shore/ending.ts`, one call in each `index.ts`, tests.
+- **A-36 Can a beginner do it (A1).** The clumsy players still fail at the rope (8%), the climb (5%) and on top. First find out whether they are too clumsy or the level is too hard: film three of them at the worst spot and look. Then change the spot, not the player.
 - **A-24 Play it again** with the clock stopped, on `a1/together`. Is each of the ten worst things gone? Name ten new ones. This one comes back each round.
 
 ## Team B
