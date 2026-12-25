@@ -655,7 +655,7 @@ export const canyon: Place = {
         { size: [0.12, 0.22], seed: 3 },
       ),
     ];
-    const life = [beast, plants, seeds, ...greens];
+    const life = [beast, plants, seeds, ...greens, lowHollow()];
     for (const b of life) root.add(b.root);
     for (const g of greens)
       g.root.traverse((q) => {
@@ -663,7 +663,6 @@ export const canyon: Place = {
       }); // its own dark feet are shadow enough
     const air = sky(k.stage.renderer);
     root.add(...air.root);
-    root.add(lowHollow());
     let dip = 0,
       was = [0, 0];
     return {
