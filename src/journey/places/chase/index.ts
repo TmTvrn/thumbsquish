@@ -13,9 +13,11 @@ import { sky } from '../canyon/sky';
 import type { Look, Place } from '../place';
 import { pebble } from '../rope/clay';
 import {
+  chuteGlaze,
   crumb,
   far,
   front,
+  glaze,
   ground,
   hole,
   honey,
@@ -112,6 +114,7 @@ export const chase: Place = {
     const tops = lumps();
     for (const g of tops) put(g, C);
     for (const g of overhead()) put(g, C);
+    put(chuteGlaze(), glaze(), root, false);
     const den = hole();
     put(den, C);
     put(new PlaneGeometry(2.6, 2.8), new MeshBasicNodeMaterial({ color: '#0c0605' }), root, false).position.set(
