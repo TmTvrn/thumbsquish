@@ -13,27 +13,27 @@ import { bone, near } from './clay';
 import { HIGH, UP } from './level';
 
 /** Hand-pressed banded terracotta shelf matching `tongue` in gear.ts, exact walkable top at `y`. */
-function clayShelf(a: number, b: number, y: number, seed: number, backZ: number) {
+function clayShelf(a: number, b: number, y: number, seed: number, frontZ: number, backZ: number, belly = 0.5) {
   const m = (a + b) / 2,
     w = b - a;
   const g = settle(
     slab({
       edge: [
-        [a + 0.02, y - 0.16],
+        [a + 0.02, y - 0.14],
         [a + 0.12, y - 0.02],
         [a + 0.42, y],
         [m, y],
         [b - 0.42, y],
         [b - 0.12, y - 0.02],
-        [b - 0.02, y - 0.16],
-        [b - 0.28, y - 0.4],
-        [m + w * 0.14, y - 0.52],
-        [m - w * 0.16, y - 0.48],
-        [a + 0.3, y - 0.38],
+        [b - 0.02, y - 0.14],
+        [b - 0.28, y - belly * 0.78],
+        [m + w * 0.14, y - belly],
+        [m - w * 0.16, y - belly * 0.94],
+        [a + 0.3, y - belly * 0.74],
       ],
-      front: 0.68,
+      front: frontZ,
       back: backZ,
-      round: 0.24,
+      round: 0.22,
       cell: 0.14,
       dents: 0.032,
       dent: 0.48,
@@ -53,15 +53,17 @@ export function highRoad(): Group {
   const root = new Group();
 
   // ---- 1. Three sculpted banded terracotta clay shelves (merged into 1 draw, exact HIGH y-heights)
-  // high3 sits slightly forward (backZ = -0.48) so it clears the wooden pulley wheels at z = -0.75 / -0.95.
-  const shelves = HIGH.map(([, a, b, y], i) => clayShelf(a, b, y, 21 + i * 9, i === 2 ? -0.48 : -0.68));
+  // high3 sits slimmer & forward (front 0.44, back -0.18) so it clears the pulley cross-rope & clay banner at z = -0.75 cleanly.
+  const shelves = HIGH.map(([, a, b, y], i) =>
+    i === 2 ? clayShelf(a, b, y, 21 + i * 9, 0.44, -0.18, 0.34) : clayShelf(a, b, y, 21 + i * 9, 0.68, -0.68, 0.5),
+  );
   const shelfMesh = new Mesh(join(shelves), near());
   shelfMesh.castShadow = false;
   shelfMesh.receiveShadow = true;
   shelfMesh.frustumCulled = false;
   root.add(shelfMesh);
 
-  // ---- 2. Organic tapered clay/bone clinging brackets + curved hint stalk (merged into 1 draw)
+  // ---- 2. Anchored curved bone/clay brackets + curved hint stalk (merged into 1 draw)
   const accents = [];
 
   // Curved terracotta-ochre hint stalk rooted on the top bank pointing up toward high1
@@ -90,27 +92,38 @@ export function highRoad(): Group {
     ]),
   );
 
-  // Small tapered bone/clay underside ribs curving back from each shelf toward the horns behind
-  const ribs: [number, number, number, number][] = [
-    [9.45, HIGH[0][3] - 0.38, -0.32, -0.92],
-    [12.85, HIGH[1][3] - 0.4, -0.36, -1.1],
-    [17.0, HIGH[2][3] - 0.4, -0.26, -0.82],
+  // Solid bone-clay cantilever struts anchoring every perch into real geometry behind (zero dangling stubs):
+  // - high1 -> right arching bone horn ([9.7, 5.2, -2.3])
+  // - high2 -> red clay shoulder dome behind it ([14.4, 0.4, -7.2], front face at z ≈ -4.8)
+  // - high3 -> twin outer struts into the two bridge bone horns (straddling the ochre banner at x = 16.82 cleanly)
+  const struts: [number, number, number][][] = [
+    [
+      [9.65, HIGH[0][3] - 0.36, -0.35],
+      [9.68, HIGH[0][3] - 0.58, -1.25],
+      [9.65, HIGH[0][3] - 0.92, -2.25],
+    ],
+    [
+      [12.85, HIGH[1][3] - 0.36, -0.4],
+      [13.35, HIGH[1][3] - 0.85, -2.4],
+      [13.9, HIGH[1][3] - 1.75, -4.95],
+    ],
+    [
+      [15.9, HIGH[2][3] - 0.24, -0.14],
+      [15.72, HIGH[2][3] - 0.46, -1.05],
+      [15.55, HIGH[2][3] - 0.72, -1.98],
+    ],
+    [
+      [18.12, HIGH[2][3] - 0.24, -0.14],
+      [18.55, HIGH[2][3] - 0.46, -1.05],
+      [18.92, HIGH[2][3] - 0.72, -1.98],
+    ],
   ];
-  for (let i = 0; i < ribs.length; i++) {
-    const [rx, ry, z0, z1] = ribs[i];
+  for (let i = 0; i < struts.length; i++) {
     accents.push(
       tone(
-        strand(
-          [
-            [rx, ry, z0],
-            [rx + (i === 0 ? -0.18 : 0.12), ry - 0.24, (z0 + z1) / 2],
-            [rx + (i === 0 ? -0.35 : 0.22), ry - 0.56, z1],
-          ],
-          (t) => 0.12 * (1 - 0.35 * t),
-          { sides: 7, step: 0.14, bark: 0.08, seed: 13 + i * 4 },
-        ),
+        strand(struts[i], (t) => 0.13 * (0.85 + 0.3 * t), { sides: 7, step: 0.22, bark: 0.08, seed: 13 + i * 4 }),
         (_x, _y, z) => {
-          const s = 0.72 + 0.22 * Math.min(1, Math.max(0, (z + 1.1) / 0.9));
+          const s = 0.68 + 0.26 * Math.min(1, Math.max(0, (z + 2.4) / 2.2));
           return [0.85 * s, 0.66 * s, 0.52 * s];
         },
       ),
