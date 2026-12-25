@@ -1,6 +1,6 @@
 /** The top of the sleeper: its brow in folds, its three closed eyes behind, the hump, the hole at the end, crumbs, lanterns, a moon, far ridges and clouds. After level/a4/crown-2.jpg, in the stone and the night of L10. */
 // @ts-nocheck
-import { BufferAttribute } from 'three/webgpu';
+import { BufferAttribute, RingGeometry } from 'three/webgpu';
 import { boulder, dice, join, noise, slab, strand } from '../../sculpt';
 import { eye, weather } from '../climb/giant';
 import { stone } from '../canyon/shapes';
@@ -26,7 +26,7 @@ export const MOON_NIGHT = {
   sun: [0.35, 0.72, 0.03],
   sunColor: '#aab6d0',
 };
-/** The moon, close up here: a ball of pale clay with thumb prints in it. It lights itself. */
+/** The moon, close up here: a ball of pale clay with thumb prints and a soft luminous halo melting into the midnight sky. */
 export function moon(r) {
   const d = dice(5),
     dents = Array.from({ length: 26 }, () => {
@@ -34,11 +34,15 @@ export function moon(r) {
         q = Math.sqrt(d()) * 0.95;
       return [Math.cos(a) * q, Math.sin(a) * q, 0.07 + 0.2 * d() ** 2];
     }),
-    g = boulder([r, r, r * 0.6], { seed: 3, rough: 0.012, scale: 0.6, detail: 64 });
-  return clean(
-    tone(g, (x, y, z) => {
+    g = boulder([r, r, r * 0.6], { seed: 3, rough: 0.012, scale: 0.6, detail: 64 }),
+    skyR = 0.008,
+    skyG = 0.013,
+    skyB = 0.043;
+  const disc = clean(
+    tone(g, (x, y) => {
       const X = x / r,
-        Y = y / r;
+        Y = y / r,
+        rr = Math.hypot(X, Y);
       let s = 0.8 + 0.1 * noise(X * 2.2, Y * 2.2, 3) + 0.05 * noise(X * 9, Y * 9, 1);
       for (const [cx, cy, q] of dents) {
         const u = (X - cx) / q,
@@ -49,21 +53,50 @@ export function moon(r) {
             (l < 1 ? -0.13 + 0.16 * (v * 0.7 - u * 0.4) * -l : 0.1 * (v * 0.6 - u * 0.4)) * Math.min(1, (1.25 - l) * 4);
       }
       s *= 0.5 + 0.55 * Math.min(1, Math.max(0, 0.75 - 0.42 * X + 0.42 * Y));
-      return [s * 0.62, s * 0.55, s * 0.47];
+      // soften the outer limb so the moon melts gently into its luminous halo
+      const limb = Math.max(0, Math.min(1, (rr - 0.82) / 0.19)),
+        f = limb * limb * (3 - 2 * limb),
+        mr = s * 0.62,
+        mg = s * 0.55,
+        mb = s * 0.47;
+      return [mr + (0.24 - mr) * f * 0.65, mg + (0.25 - mg) * f * 0.65, mb + (0.34 - mb) * f * 0.65];
     }),
   );
+  // soft concentric moonlight halo fading seamlessly into the midnight sky (+0 draws)
+  const halo = new RingGeometry(r * 0.92, r * 1.68, 64, 8);
+  halo.translate(0, 0, -0.35);
+  const haloMesh = clean(
+    tone(halo, (x, y) => {
+      const t = Math.max(0, Math.min(1, (Math.hypot(x, y) - r * 0.92) / (r * 0.76))),
+        glow = (1 - t) * (1 - t) * (1 - t * 0.4);
+      return [skyR + 0.18 * glow, skyG + 0.19 * glow, skyB + 0.25 * glow];
+    }),
+  );
+  return join([disc, haloMesh]);
 }
-/** Its three closed eyes, seen from behind the brow: [x, y, how big, tilt of the lid, z]. */
+/** Its three closed eyes, pushed deeper behind the brow so they read as colossal and distant: [x, y, how big, tilt of the lid, z]. */
 export const LIDS = [
-  [-7.4, 1.5, 2.5, -0.2, -6.4],
-  [5.9, 2.9, 3.3, 0.04, -8.2],
-  [18.6, 1.7, 2.6, 0.22, -6.6],
+  [-7.8, 1.7, 2.85, -0.2, -11.5],
+  [6.1, 3.3, 3.85, 0.04, -14.8],
+  [19.2, 1.9, 2.95, 0.22, -11.8],
 ];
+/** Cool indigo-blue night-haze recession over vertex colours so the colossal shut eyes sit behind the foreground brow. */
+const nightHaze = (g) => {
+  const C = g.attributes.color;
+  if (!C) return g;
+  for (let i = 0; i < C.count; i++) {
+    const r = C.getX(i),
+      gr = C.getY(i),
+      b = C.getZ(i);
+    C.setXYZ(i, r * 0.46 + 0.14, gr * 0.5 + 0.18, b * 0.62 + 0.3);
+  }
+  return g;
+};
 export const lids = () =>
   LIDS.map(([x, y, r, tilt]) => {
     const stalk = strand(
       [
-        [0, -r - 3, -0.6],
+        [0, -r - 3.4, -0.6],
         [0, -r * 0.9, -0.3],
         [0, -r * 0.4, 0],
       ],
@@ -71,8 +104,8 @@ export const lids = () =>
       { sides: 24, step: 0.24, bark: 0.02, seed: 2 },
     );
     return join([
-      clean(eye([0, 0, r, tilt, 0], 56)),
-      clean(tone(stalk, (X, Y, Z, ny) => weather(X + x, Y, Z, ny, 0.8))),
+      nightHaze(clean(eye([0, 0, r, tilt, 0], 56))),
+      nightHaze(clean(tone(stalk, (X, Y, Z, ny) => weather(X + x, Y, Z, ny, 0.8)))),
     ]);
   });
 /** Lanterns that have grown up here: [x, y, z, how high, seed] */
