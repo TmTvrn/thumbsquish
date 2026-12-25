@@ -458,3 +458,77 @@ export function life(tops, humpsG, holeG) {
     ),
   ];
 }
+/** The overhanging perch after the second rock, and the long smooth slide over the bare stretch. Each lies on a waist of the same clay, set back, so that the big one is seen running through underneath. */
+export function overhead() {
+  const { BREATH, CHUTE } = level,
+    m = (BREATH.u0 + BREATH.u1) / 2,
+    shelf = (path, thick, seed) => {
+      const a = path[0],
+        b = path[path.length - 1],
+        top = (x) => {
+          let i = 0;
+          while (i < path.length - 2 && x > path[i + 1][0]) i++;
+          const [p, q] = [path[i], path[i + 1]];
+          return p[1] + ((x - p[0]) / (q[0] - p[0])) * (q[1] - p[1]);
+        },
+        g = slab({
+          edge: [
+            [a[0], a[1] - thick * 0.45],
+            [a[0] + 0.06, a[1] - 0.04],
+            [a[0] + 0.24, top(a[0] + 0.24)],
+            ...path.slice(1, -1),
+            [b[0] - 0.24, top(b[0] - 0.24)],
+            [b[0] - 0.06, b[1] - 0.04],
+            [b[0], b[1] - thick * 0.45],
+            [b[0] - 0.4, b[1] - thick],
+            ...path
+              .slice(1, -1)
+              .reverse()
+              .map(([x, y]) => [x, y - thick]),
+            [a[0] + 0.4, a[1] - thick],
+          ],
+          front: 0.95,
+          back: -1.1,
+          round: 0.26,
+          cell: 0.1,
+          heave: 0.05,
+          wave: 1.5,
+          dents: 0.04,
+          dent: 0.6,
+          seed,
+          band: (x, y) => {
+            const d = max(0, top(x) - y);
+            return d < 0.13 ? d * 0.6 : 0.09 + (d - 0.13) * 3.2;
+          },
+        });
+      settle(g, path);
+      return tone(g, (x, y, z, ny) => (ny > 0.5 ? 1.08 : ny < -0.4 ? 0.55 : 0.85));
+    },
+    waist = (x, y, r, seed) => {
+      const g = skin(
+        22,
+        16,
+        (u, t) => {
+          const a = u * 2 * PI,
+            k = r * (1 + 0.7 * (2 * t - 1) ** 2) * (1 + 0.1 * noise(cos(a) * 1.5, sin(a) * 1.5 + t * 2, seed));
+          return [x + cos(a) * k, -0.3 + t * (y + 0.3), -1.45 + sin(a) * k * 0.8, AT.rock + 0.3 + (1 - t) * y * 1.4];
+        },
+        { shut: true, flip: true },
+      );
+      return tone(g, (X, Y) => 0.6 + 0.25 * smooth(y, 0, Y));
+    };
+  return [
+    shelf(
+      [
+        [BREATH.u0, BREATH.y],
+        [BREATH.u1, BREATH.y],
+      ],
+      0.5,
+      21,
+    ),
+    waist(m, BREATH.y - 0.3, 0.42, 3),
+    shelf(CHUTE, 0.42, 22),
+    waist(34.8, 2.45, 0.42, 5),
+    waist(48.2, 1.3, 0.4, 7),
+  ];
+}

@@ -24,6 +24,7 @@ import {
   lump,
   lumps,
   near,
+  overhead,
   pebbles,
   plain,
   pools,
@@ -110,6 +111,7 @@ export const chase: Place = {
     await rest();
     const tops = lumps();
     for (const g of tops) put(g, C);
+    for (const g of overhead()) put(g, C);
     const den = hole();
     put(den, C);
     put(new PlaneGeometry(2.6, 2.8), new MeshBasicNodeMaterial({ color: '#0c0605' }), root, false).position.set(

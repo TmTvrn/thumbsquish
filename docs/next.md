@@ -4,7 +4,7 @@ As of 24 December. Take things out when they are done. **The plan for the first 
 
 ## Waiting for the owner's word
 
-- **The rope lift, the feet, the sleeper and the land of the chase are built** after `look-1/L8.png`, `L9b.png`, `L10.png` and `creature/E2a.png` (25 December). Still grey: **the top of the sleeper** and the side roads in the canyon and at the rope.
+- **The rope lift, the feet, the sleeper and the land of the chase are built** after `look-1/L8.png`, `L9b.png`, `L10.png` and `creature/E2a.png` (25 December). The top of the sleeper is built too and gets a second go. Still grey: the side roads in the canyon, at the rope and under the feet.
 - **His big body**, from the pose sheet `reference/whole.png`, also there: above all the arm that pulls like taffy, and the roll with an eyestalk popping out from under him. In pose five he has little feet; he has none.
 - Also there: `textures/tiles/sky-canyon-loop.webp` (its edges meet) and `textures/tiles/shorestone-wet`.
 - **What to carry over from the old game** (below).

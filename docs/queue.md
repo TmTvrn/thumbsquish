@@ -60,6 +60,8 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 - **A-22 The shore at the end.** Whoever he has helped is there and does its one thing as he comes home. He sees himself in the wet stone. Grey stand-ins until the real ones are merged. Files: new ones in `places/shore/`, one call in its `index.ts`.
 - **A-23 Friends in the band.** Whoever he helps plays along from then on, each with one clay instrument, and all of them at the shore. `src/audio/band.ts` can do most of it already. Render the tune with none, two and all as WAV into `art/thumbsquish/level/a23/`.
 - **A-26 Life in the cave.** The cave has the eye and nobody else. Three small things that live there and do one thing each: something that hides when the eye opens and comes out before he dares to, drips that answer his steps, a light that goes ahead of him and waits. Files: new ones in `places/cave/`, one call in its `index.ts`. `eye.ts` stays as it is.
+- **A-29 The side roads for real**, one after the other: the canyon's low road (that is A-25), the rope's high road, under the feet the roost and the print to hide in. Files: `canyon/hollow.ts`, `rope/high.ts`, `feet/side.ts`.
+- **A-30 The top, second go (the director does this one).** The sleeper's cracked stone and its sky with the moon, so that one sees whose head this is; twisted ropes, lanterns, cracks that glow where the fight has been.
 - **A-24 Play it again** with the clock stopped, on `a1/together`. Is each of the ten worst things gone? Name ten new ones. This one comes back each round.
 
 ## Team B

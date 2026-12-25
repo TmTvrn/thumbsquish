@@ -1,6 +1,6 @@
 # The places: canyon → rope lift → the feet → the chase → inside the rock → the sleeper → its top → shore
 
-One level in eight places. Seven are built after paintings; the sleeper's top is still in grey blocks (working pick: `level/a4/crown-2.jpg`). The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber, and each grey place has the light of its hour (`HOURS` in `grey-place.ts`): the way goes from noon to night, and after the cave it is dark.
+One level in eight places. All eight are built after paintings; the sleeper's top gets a second go. The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber, and each grey place has the light of its hour (`HOURS` in `grey-place.ts`): the way goes from noon to night, and after the cave it is dark.
 
 It begins beside his name in clay: something big squishes him, he pops back into shape, and off he goes (`level/opening.ts`, `title.ts`). Only at the very start of a new game.
 
@@ -14,7 +14,7 @@ It begins beside his name in clay: something big squishes him, he pops back into
 | The chase | `../creature/E2a.png`, built (working pick) | `chase/` |
 | Inside the rock | `L5.png` | `cave/` |
 | Up the sleeper | `L10.png`, built | `climb/` |
-| On top of the sleeper | none yet | `crown/` |
+| On top of the sleeper | `../level/a4/crown-2.jpg`, built, second go to come | `crown/` |
 | Shore at night | `L7.png` | `shore/` |
 
 What lives there (creatures, plants, moss) is in `src/journey/life/`. The layouts the paintings were made over are drawn by `tools/pot/grey-scenes.ts`; its numbers are the layout. How a place is put together: [architecture.md](architecture.md).

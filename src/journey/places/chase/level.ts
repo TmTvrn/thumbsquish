@@ -11,10 +11,15 @@ import { mindOf, setMode } from '../../../rules/mind';
 import { T, scaleOf } from '../../../rules/tuning';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 import {
+  FLAT,
   FRONT,
   PANT,
+  PEEL,
+  RUN,
   SEE,
+  SKID,
   SLEEP,
+  SNAP,
   WEDGE,
   WEDGED,
   beastOf,
@@ -23,6 +28,7 @@ import {
   jam,
   restore,
   set,
+  squash,
   tick,
   wake,
   type Lair,
@@ -43,6 +49,14 @@ export const ROCKS = [
   { id: 'stump5', u0: 93.6, u1: 94.6, top: 0.95 },
 ];
 export const STUMPS = ROCKS.filter((r) => r.top < 1.12);
+/** After the second rock: an overhanging perch where he is safe for a breath while it bonks itself flat underneath. */
+export const BREATH = { u0: 23.0, u1: 25.6, y: 1.65 };
+/** Over the long bare stretch: a smooth downhill chute for whoever has learnt to roll. */
+export const CHUTE: [number, number][] = [
+  [33.4, 3.05],
+  [38.0, 2.05],
+  [49.8, 1.45],
+];
 /** The amber cap: whoever takes it flies right over the big one behind it. */
 export const CAP = { u: 63.6, w: 1.8 };
 /** The rock at the end, how high the crack in it is, and how far in it goes: there a plug of loose clay (as thick as `plug`) shuts the way on. */
@@ -54,6 +68,11 @@ export const shell: Shell = land('chase', {
       [-10, 0],
       [114, 0],
     ]),
+    ledge('breath', [
+      [BREATH.u0, BREATH.y],
+      [BREATH.u1, BREATH.y],
+    ]),
+    ledge('chute', CHUTE, { clay: 'glazed' }),
   ],
   blocks: [
     wall('left', -13, -9.6, -4, 14),
@@ -242,6 +261,7 @@ export function rules(w: World, dt: number) {
   if (w.events.some((e) => e.type === 'back' && e.shell === 'chase')) {
     restore(w, 'chase');
     w.flags.chase_mad = 0;
+    w.flags.chase_bonk = 0;
     w.shot = null;
     leaveNook(w);
     shutPlug(w, true);
@@ -267,6 +287,22 @@ export function rules(w: World, dt: number) {
       return;
     }
     tick(w, lairOf(w), dt);
+    // one breath: safe on the overhang after the second rock, it charges underneath and bonks itself flat (FLAT -> PEEL)
+    if (!isMad(w)) {
+      const now = beastOf(w, 'chase');
+      if (
+        h.on === 'breath' &&
+        !w.flags.chase_bonk &&
+        (now.s === RUN || now.s === SNAP || now.s === SKID) &&
+        now.u > BREATH.u0 - FRONT - 0.6 &&
+        now.u < BREATH.u1 + FRONT + 0.6
+      ) {
+        squash(w, LAIR);
+        w.flags.chase_bonk = 1;
+      } else if (h.on !== 'breath' && now.s !== FLAT && now.s !== PEEL) {
+        w.flags.chase_bonk = 0;
+      }
+    }
     if (isMad(w)) {
       // the picture runs along with the two of them: it on the left, he in the middle, and room ahead to see what is coming
       w.shot = {
