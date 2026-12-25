@@ -146,3 +146,191 @@ This version is Damp Slate-Indigo and Burnt-Rust Mineral Sap: below the warm red
 
 No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
 ```
+
+---
+
+## Batch 2: A-1 Side roads (`canyon-low-road`, `rope-high-road`) & A-3 Sleeper (`bouncy-stretch`, `behind-ear`)
+
+Eight clay stop-motion paint-overs (2 disagreeing versions × 4 corners, 1344×756, all < 240 KB, single run each — no retries needed) in the family of `L1.png`, `L8.png`, and `L10.png`. Every prompt begins with the exact opening paragraph and ends with the exact closing paragraph from `docs/level-plan.md#pictures-from-nano-banana`.
+
+Contact sheets:
+- `canyon-low-road-sheet.jpg` (1976×424, 231.4 KB)
+- `rope-high-road-sheet.jpg` (1976×424, 184.8 KB)
+- `bouncy-stretch-sheet.jpg` (1976×424, 159.6 KB)
+- `behind-ear-sheet.jpg` (1976×424, 128.5 KB)
+
+---
+
+### `canyon-low-road-1.jpg` (family of `L1.png`)
+**Bold idea:** Cool shaded pale-limestone hollow beneath the terracotta bridge, fringed with velvety petrol-teal moss tufts, holding a banded slate river-pebble and a glowing translucent honey-amber bounce-pad.
+
+- **Size:** 1344×756, 233.8 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a1/canyon-low-road.jpg` (from `origin/a3/side-roads`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to `canyon-low-road.jpg`; the cool shaded limestone shelf immediately reads as a hidden lower nook tucked out of the warm noon canyon sun, and the translucent honey pad + petrol-teal moss tie directly into `L1.png`.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the white/grey low-road ledge beneath the rope bridge, the small smooth grey stone on it, and the flat yellow pad become physical hand-pressed modeling clay material seamlessly matching the warm terracotta-and-ochre noon canyon around them (do not add any text or extra symbols; keep the existing carved cliff markings, rope bridge, hanging dish, cave boulder, and background hills exactly as they are). Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact pose on the rope bridge; he is the brightest and most saturated thing in the frame. Every walkable top edge—especially the hidden low-road shelf beneath the bridge—has a cleaner, paler walkable top edge.
+
+This version is a Cool Shaded Limestone Hollow with Petrol-Teal Moss: tucked beneath the warm terracotta bridge, the hidden low road is a cool, shaded pale-limestone and dusty-chalk clay shelf with a crisp sun-bleached ivory walkable top crust, fringed along its inner seam with tiny velvety tufts of dusty petrol-teal moss. Resting on the shelf in their exact positions are a smooth banded grey-slate clay river-pebble and a glowing translucent honey-amber resin bounce-pad catching the noon bounce light under the bridge.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `canyon-low-road-2.jpg` (family of `L1.png`)
+**Bold idea:** Carved deep-oxblood and burnt-sienna clay arch-shelf capped with a sun-baked warm-ochre crust, speckled bone-ivory egg-stone, and matte burnt-tangerine rubbery bounce cushion.
+
+- **Size:** 1344×756, 236.4 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a1/canyon-low-road.jpg` (from `origin/a3/side-roads`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Seamless match to `L1.png`'s terracotta-and-ochre clay layers so the low road feels naturally carved out of the exact same canyon rock; clean pale ochre crust and crisp matte tangerine pad.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the white/grey low-road ledge beneath the rope bridge, the small smooth grey stone on it, and the flat yellow pad become physical hand-pressed modeling clay material seamlessly matching the warm terracotta-and-ochre noon canyon around them (keep the existing rope bridge, hanging dish, cave boulder, and background hills exactly as they are). Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact pose on the rope bridge; he is the brightest and most saturated thing in the frame. Every walkable top edge—especially the hidden low-road shelf beneath the bridge—has a cleaner, paler walkable top edge.
+
+This version is Cracked Deep-Oxblood Shelving with Sun-Baked Ochre Crust: tucked beneath the bridge, the hidden low road is a carved deep-oxblood and burnt-sienna clay arch-shelf capped with a clean pale warm-ochre trodden crust and tiny terracotta crumbs in the shaded corners, accented by unexpected powdery chalk-blue mineral dust tucked into the cool shadow seam under the cliff. Resting on the shelf in their exact positions are a speckled bone-ivory clay egg-stone and a plump matte burnt-tangerine rubbery-clay bounce cushion.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `rope-high-road-1.jpg` (family of `L8.png`)
+**Bold idea:** Sun-bleached porous bone-shell stepping discs matching the giant horn arches, supported on the left by a gnarled pale bone-clay stem, with dusty turquoise-verdigris lichen crusted along their shadowed undersides.
+
+- **Size:** 1344×756, 203.7 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a1/rope-high-road.jpg` (from `origin/a3/side-roads`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to `rope-high-road.jpg`; the porous bone-ivory discs feel grown out of the exact same world material as `L8.png`'s bone-horn arches, with subtle verdigris lichen on the undersides keeping them distinct from the bright walkable tops.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the three white/grey high-road oval stepping platforms and the thin left stem supporting the lowest one become physical hand-pressed modeling clay material matching the late-afternoon rope-lift canyon around them (keep the ribbed bone-horn arches, wooden pulley wheels, braided ropes, hanging dish, red-bulb stalks, banded cliffs, and late-afternoon sky exactly as they are). Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact mid-jump pose beside the hanging dish; he is the brightest and most saturated thing in the frame. All three high-road platforms have a cleaner, paler walkable top edge.
+
+This version is Sun-Bleached Bone-Shell Pads with Verdigris Lichen: the three high-road stepping platforms are thick, hand-pressed porous bone-ivory clay discs matching the weathered horn arches, with clean pale cream-ochre trodden top crusts, rough weathered umber undersides, and the lower-left pad supported by a gnarled pale bone-clay stem. The one unexpected color is dusty turquoise-verdigris mineral lichen crusted lightly along the shadowed undersides of the bone pads and where the top pad rests between the wooden pulley wheels. Warm late-afternoon sunlight from the upper left catches the pale bone edges.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `rope-high-road-2.jpg` (family of `L8.png`)
+**Bold idea:** Plump hand-pinched burnt-terracotta clay cushions capped with crisp chalk-white gypsum tops and glinting copper rim bands, supported on the left by a dark twisted walnut-clay root stalk.
+
+- **Size:** 1344×756, 174.4 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a1/rope-high-road.jpg` (from `origin/a3/side-roads`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to `rope-high-road.jpg`; the thick white gypsum crusts over warm terracotta cushions make the high-road stepping stones read instantaneously at a glance mid-jump.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the three white/grey high-road oval stepping platforms and the thin left stem supporting the lowest one become physical hand-pressed modeling clay material matching the late-afternoon rope-lift canyon around them (keep the ribbed bone-horn arches, wooden pulley wheels, braided ropes, hanging dish, red-bulb stalks, banded cliffs, and late-afternoon sky exactly as they are). Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact mid-jump pose beside the hanging dish; he is the brightest and most saturated thing in the frame. All three high-road platforms have a cleaner, paler walkable top edge.
+
+This version is Plump Terracotta Clay Cushions with Chalk-White Gypsum Tops: the three high-road stepping platforms are puffy, hand-pinched burnt-terracotta and rust-sienna clay cushions capped with crisp, thick chalk-white gypsum crusts on every top surface so the high road pops cleanly against the warm dusk sky; the lower-left cushion is supported by a dark twisted walnut-clay root stalk. The one unexpected color is glinting oxidized burnished-copper mineral bands tucked along the rims of the three terracotta cushions catching the low golden sun from the upper left.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `bouncy-stretch-1.jpg` (family of `L10.png`)
+**Bold idea:** Cracked smoky-slate stone-clay sleeper with pale bone-ivory trodden ledge lips, muted olive-grey fold moss, and glowing translucent honey-amber jelly bounce caps on dark clay stalks.
+
+- **Size:** 1344×756, 192.7 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a3/bouncy-stretch.jpg` (from `origin/a5/sleeper`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Dead-on match to `L10.png`'s dusk sleeping-mountain material language — translucent amber jelly caps glow warmly against the thumbprinted smoky-slate clay ledges and pale ivory walkable tops. (Minor note: added soft low clouds and distant dusk mountain silhouettes in the lower-right sky.)
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the smooth grey mountain body, curved ledges, orange bouncy domes/stalks and distant dark shapes become physical hand-pressed modeling clay material in the family of a dusk sleeping stone-clay mountain. Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact position sitting on the lower curved ledge between the bouncy caps; he is the brightest and most saturated thing in the frame. Every curved ledge top that he can stand on has a cleaner, paler bone-ivory trodden top edge.
+
+This version is Cracked Smoky-Slate Skin and Translucent Honey-Jelly Domes at dusk: the colossal sleeping mountain on the left and its curving fold-ledges are weathered, deeply cracked smoky-slate and muted plum-grey stone-clay skin with visible thumbprints, fine dry hairline fissures, and sparse patches of muted olive-grey moss in the folds, topped with clean pale bone-ivory trodden lips. The bouncy caps on the lower ledge and the glowing little twin-bulbs on the upper ledges are warm, glowing translucent honey-amber resin-jelly cushions on rough dark clay stalks, casting soft golden bounce light onto the hero and pale ledge edges against a deep twilight indigo sky with soft low dusk clouds.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `bouncy-stretch-2.jpg` (family of `L10.png`)
+**Bold idea:** Rough pitted charcoal-basalt sleeper dusted with pale silver-ash on every walkable top lip, streaked with powdery dusty-teal night lichen in the folds, and matte saffron-ochre clay bounce cushions on pale-tan stalks.
+
+- **Size:** 1344×756, 200.6 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a3/bouncy-stretch.jpg` (from `origin/a5/sleeper`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to `bouncy-stretch.jpg` (even the empty deep dusk-navy sky stays clean). The matte cracked saffron-ochre clay caps offer a super tactile non-translucent alternative to `bouncy-stretch-1`, and the dusty-teal fold lichen adds a cool dusk accent.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the smooth grey mountain body, curved ledges, orange bouncy domes/stalks and distant dark shapes become physical hand-pressed modeling clay material in the family of a dusk sleeping stone-clay mountain. Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact position sitting on the lower curved ledge between the bouncy caps; he is the brightest and most saturated thing in the frame. Every curved ledge top that he can stand on has a cleaner, paler silver-ash trodden top edge.
+
+This version is Charcoal-Basalt Clay and Matte Saffron-Ochre Lantern Cushions at dusk: the colossal sleeping mountain on the left and its curving fold-ledges are rough, dark charcoal-basalt clay pitted with craters and dusted with pale silver-ash along every walkable top lip. The one unexpected color is powdery dusty-teal night lichen streaked along the shadowed undersides of the curved ledges and deep mountain creases. The bouncy caps on the lower ledge and small bulbs on the upper ledges are matte, velvety burnt-apricot and saffron-ochre clay cushions glowing warmly from tiny cracks underneath, on gnarled pale-tan clay stalks, throwing warm amber rim light against the deep dusk-navy sky.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `behind-ear-1.jpg` (family of `L10.png`)
+**Bold idea:** Cracked smoky-slate sleeping mountain with chalky bone-ivory buck teeth, olive-grey crease moss, pale bone-ivory secret ledge lip, and glowing translucent honey-amber jelly bulb clusters.
+
+- **Size:** 1344×756, 154.3 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a3/behind-ear.jpg` (from `origin/a5/sleeper`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to `behind-ear.jpg`, seamlessly matching `L10.png` and `bouncy-stretch-1`. Warm honey-amber bulbs inside the sleeper's open mouth and beside Thumbsquish's cheering pose make the secret perch feel cozy and earned.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the smooth grey sleeping mountain's closed stone eyestalks, open buck-toothed stone mouth, curved secret ledge behind the right eyestalk, glowing orange bulb clusters and distant small silhouettes become physical hand-pressed modeling clay material in the family of a dusk sleeping stone-clay mountain. Keep the small lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact cheering arms-out pose on the secret ledge behind the eyestalk; he is the brightest and most saturated thing in the frame. The curved secret ledge top where he stands has a cleaner, paler bone-ivory trodden top edge.
+
+This version is Cracked Smoky-Slate Sleeper and Translucent Honey-Amber Bulbs at dusk: the sleeping mountain's giant round closed eyestalks (each with a deep horizontal shut-lid crease) and round mouth rim are weathered, cracked smoky-slate and muted plum-grey stone-clay skin with tiny tufts of olive-grey moss in the crevices; the two big square buck teeth inside the open mouth are chalky weathered bone-ivory clay. The small bulb clusters inside the mouth and flanking the hero on the secret ledge are glowing translucent honey-amber jelly spheres on thin dark clay stems, casting warm golden light onto the hero and the pale bone-ivory ledge top against a deep dusk-indigo sky.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `behind-ear-2.jpg` (family of `L10.png`)
+**Bold idea:** Frost-dusted dark charcoal-basalt sleeper with pale silver-ash on top of the closed eyestalks and secret ledge, powdery dusty-teal lichen tucked in the ear crease, and warm burnt-copper amber spore bulbs.
+
+- **Size:** 1344×756, 167.2 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a3/behind-ear.jpg` (from `origin/a5/sleeper`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to `behind-ear.jpg`; the crisp silver-ash frost dusting the top of the dark basalt eyestalks and secret perch creates a gorgeous high-altitude twilight atmosphere while making the lime hero and copper-amber bulbs pop sharply.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the smooth grey sleeping mountain's closed stone eyestalks, open buck-toothed stone mouth, curved secret ledge behind the right eyestalk, glowing orange bulb clusters and distant small silhouettes become physical hand-pressed modeling clay material in the family of a dusk sleeping stone-clay mountain. Keep the small lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact cheering arms-out pose on the secret ledge behind the eyestalk; he is the brightest and most saturated thing in the frame. The curved secret ledge top where he stands has a cleaner, paler silver-ash trodden top edge.
+
+This version is Moon-Dusted Charcoal-Basalt Sleeper with Copper-Amber Spores at dusk: the sleeping mountain's giant round closed eyestalks and mouth rim are rough, dark charcoal-basalt clay dusted lightly on their upper curves with pale silver-ash frost, with two chipped pale-ochre square clay teeth in the dark mouth. The one unexpected color is powdery dusty-teal mineral lichen tucked into the creases beneath the closed eyestalks and along the underside of the secret ledge. The glowing clusters inside the mouth and beside the hero are warm burnt-copper amber spore bulbs on dark woody-clay stalks, throwing a crisp warm glow across the pale silver-ash secret perch against a deep midnight-dusk sky.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
