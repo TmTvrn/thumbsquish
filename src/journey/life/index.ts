@@ -22,3 +22,5 @@ export { drifters } from './drifters';
 export { moss, type MossLook } from './moss';
 /** Four small creatures as grey lumps (B-8): stack, flyer, jumper, glow. */
 export { smallLumps, type SmallKind, type SmallSpot } from './small';
+/** Four reactive grey plants (B-9): puff, ring, cling, spit. */
+export { reactivePlants, type PlantKind, type PlantSpot } from './plants';
