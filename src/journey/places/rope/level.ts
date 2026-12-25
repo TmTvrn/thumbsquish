@@ -29,6 +29,12 @@ export const UP = 3.8,
   RISE = 4.6,
   SINK = 2.2,
   CREST = BANK + RISE;
+/** The high road over the second machine: reached only with a full spring jump from `top`, then across to `overthere`. */
+export const HIGH: [string, number, number, number][] = [
+  ['high1', 8.6, 10.6, UP + 2.25],
+  ['high2', 11.8, 14.0, UP + 4.25],
+  ['high3', 15.6, 18.4, UP + 5.55],
+];
 const flat = (id: string, a: number, b: number, y: number, group?: string) => ({
   id,
   path: [
@@ -65,6 +71,7 @@ export const shell: Shell = land('rope', {
       depth: 2,
       clay: 'firm',
     },
+    ...HIGH.map(([id, a, b, y]) => flat(id, a, b, y)),
     flat('deck', DECK[0], DECK[1], UP, 'deck'),
     flat('pan', PAN[0], PAN[1], PAN_Y, 'pan'),
     flat('overthere', 21.5, 26.5, BANK),

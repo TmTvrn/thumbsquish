@@ -13,6 +13,7 @@ import type { Look, Place } from '../place';
 import { bone, far, near, pebble } from './clay';
 import { dress, FEET, stones } from './dress';
 import { gear } from './gear';
+import { highRoad } from './high';
 import { clay, hills, mountain, rocks, shoulder, thorns } from './land';
 import * as level from './level';
 
@@ -119,6 +120,7 @@ export const rope: Place = {
     for (const b of life) root.add(b.root);
     const air = sky(k.stage.renderer);
     root.add(...air.root);
+    root.add(highRoad());
     return {
       // the haze begins behind where he walks, however far back the eye stands
       relight(w, l) {

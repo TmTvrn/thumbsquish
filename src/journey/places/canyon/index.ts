@@ -19,6 +19,7 @@ import { createMarks } from './marks';
 import { ground, hanging, hill, peak, plate, rock, seamLine, settle, STANDS, stone, tone, tunnel } from './shapes';
 import { sky } from './sky';
 import { way } from './way';
+import { lowHollow } from './hollow';
 import { at, EYE } from './trace';
 
 const { attribute, mix, positionWorld, smoothstep, vec3 } = TSL as any;
@@ -662,6 +663,7 @@ export const canyon: Place = {
       }); // its own dark feet are shadow enough
     const air = sky(k.stage.renderer);
     root.add(...air.root);
+    root.add(lowHollow());
     let dip = 0,
       was = [0, 0];
     return {
@@ -684,8 +686,8 @@ export const canyon: Place = {
         dish.position.y = (w.groups.dish?.dy ?? 0) + thud + hollow.update(w, f);
         for (const b of life) b.update(w, f);
         [
-          [h.on === 'bridge', h.u],
-          [m?.on === 'bridge', m?.x ?? 0],
+          [h.on === 'bridge' || h.on === 'bridgeEntry', h.u],
+          [m?.on === 'bridge' || m?.on === 'bridgeEntry', m?.x ?? 0],
         ].forEach(([on, x], i) => {
           was[i] = damp(was[i], on ? (i ? 0.01 : 0.012 + 0.0022 * h.size) : 0, 9, dt);
           LOAD[i].value.set(x, was[i]);
@@ -701,7 +703,7 @@ export const canyon: Place = {
                     const v =
                       p[i][1] +
                       ((x - p[i][0]) / (p[i + 1][0] - p[i][0])) * (p[i + 1][1] - p[i][1]) +
-                      (l.group ? dish.position.y : 0);
+                      (l.group === 'dish' ? dish.position.y : 0);
                     if (v < y + 0.25) g = Math.max(g, v);
                     break;
                   }

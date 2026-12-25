@@ -136,3 +136,52 @@ describe('the stone, heard and seen', () => {
     expect(heard).toEqual(['creak', 'knock']);
   });
 });
+
+describe('the low road under the bridge', () => {
+  it('leaves the main way untouched at size 13 and size 1', () => {
+    for (const size of [JOURNEY_PINCHES, 1]) {
+      const w = at(0.5, 0.1, size);
+      let low = 0;
+      go(w, 6, { x: 1 }, (q) => {
+        low = Math.min(low, q.hero.y);
+        return q.hero.u > 7.5;
+      });
+      expect(w.hero.u, `size ${size}`).toBeGreaterThan(7.5);
+      expect(low, `size ${size}`).toBeGreaterThan(-0.45);
+    }
+  });
+  it('drops in when pressed flat, passes the lump, and lets him out onto the far bank at size 13 and size 1', () => {
+    for (const size of [JOURNEY_PINCHES, 1]) {
+      const w = at(3.25, 0.1, size);
+      expect(w.hero.on).toBe('bridgeEntry');
+      go(w, 0.3, { squash: true });
+      go(w, 1, {}, (q) => q.hero.on === 'lowroad');
+      expect(w.hero.on, `size ${size}`).toBe('lowroad');
+      go(w, 3, { x: 1, squash: size > 1 }, (q) => q.hero.u > 5.1);
+      expect(w.hero.u, `size ${size}`).toBeGreaterThan(5.1);
+      go(w, 2, { x: 1 }, (q) => q.hero.on === 'lowCap');
+      go(w, 3, { x: 1, jump: true }, (q) => q.hero.on === 'far');
+      expect(w.hero.on, `size ${size}`).toBe('far');
+      expect(clay(w), `size ${size}`).toBe(size);
+    }
+  });
+  it('blocks a standing mid-size body at the low roof, but lets him under pressed flat or small', () => {
+    const mid = at(3.2, canyon.LOW_FLOOR + 0.1, 5);
+    go(mid, 1.5, { x: 1 });
+    expect(mid.hero.u).toBeLessThan(3.85);
+    go(mid, 2.5, { x: 1, squash: true }, (q) => q.hero.u > 5.0);
+    expect(mid.hero.u).toBeGreaterThan(5.0);
+
+    const small = at(3.2, canyon.LOW_FLOOR + 0.1, 1);
+    go(small, 2, { x: 1 }, (q) => q.hero.u > 5.0);
+    expect(small.hero.u).toBeGreaterThan(5.0);
+  });
+  it('never locks him in: from the entry pocket he can jump back up to the walk', () => {
+    for (const size of [JOURNEY_PINCHES, 1]) {
+      const w = at(3.0, canyon.LOW_FLOOR + 0.1, size);
+      go(w, 1.5, { x: -1, jump: true }, (q) => q.hero.on === 'ground' || q.hero.on === 'bridgeEntry');
+      expect(['ground', 'bridgeEntry']).toContain(w.hero.on);
+    }
+  });
+});
+
