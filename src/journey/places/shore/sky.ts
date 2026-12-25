@@ -63,7 +63,7 @@ export async function sky(renderer) {
     sea = hump('moss', q.div(17).add(0.31))
       .mul(0.5)
       .add(hump('skin', q.div(30).add(0.7)).mul(0.5)),
-    disc = smoothstep(1.02, 0.95, d),
+    disc = smoothstep(0.95, 1.02, d).oneMinus(),
     halo = exp(d.mul(d).mul(-0.32))
       .mul(0.03)
       .add(exp(d.mul(-0.62)).mul(0.035)); // pale and dim: he is what shines here
@@ -73,7 +73,7 @@ export async function sky(renderer) {
   const night = base.add(vec3(0.6, 0.86, 1.35).mul(veil.mul(1.35))).add(
     rgb('#8fa6d2').mul(
       disc
-        .mul(smoothstep(1.3, -1.1, q.y.div(6)).mul(0.75).add(0.3))
+        .mul(smoothstep(-1.1, 1.3, q.y.div(6)).oneMinus().mul(0.75).add(0.3))
         .mul(smoothstep(0.3, 0.62, sea).mul(0.2).add(0.04))
         .mul(float(1).sub(veil.mul(6)).max(0.4))
         .mul(cloud.mul(0.35).oneMinus())
@@ -107,7 +107,7 @@ export async function sky(renderer) {
   const V = normalize(positionView.negate()),
     rim = pow(clamp(dot(normalView, V), 0, 1).oneMinus(), 1.7).mul(smoothstep(0.25, 0.95, normalWorld.y)),
     deep = smoothstep(40, 110, positionView.z.negate()),
-    low = smoothstep(5.5, -1, P.y);
+    low = smoothstep(-1, 5.5, P.y).oneMinus();
   hm.colorNode = mix(rgb('#182134'), rgb('#1d283d'), deep.mul(0.7).add(low.mul(0.5)).min(1)).add(
     rgb('#7d9bd0')
       .mul(rim)
@@ -160,7 +160,7 @@ export async function sky(renderer) {
     ),
     up = varying(f.x);
   mm.colorNode = rgb('#28344b');
-  mm.opacityNode = smoothstep(1, 0.1, up)
+  mm.opacityNode = smoothstep(0.1, 1, up).oneMinus()
     .mul(smoothstep(0, 0.1, up).mul(0.6).add(0.4))
     .mul(n)
     .mul(varying(f.y))

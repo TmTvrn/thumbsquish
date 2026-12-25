@@ -110,16 +110,16 @@ export function stony(o = {}) {
     sum = w.x.add(w.y).add(w.z),
     c = texture(T, p.zy).x.mul(w.x).add(texture(T, p.xz).x.mul(w.y)).add(texture(T, p.xy).x.mul(w.z)).div(sum).toVar(),
     deep = o.crack ?? 1,
-    line = smoothstep(0.17, 0.02, c).mul(deep),
+    line = smoothstep(0.02, 0.17, c).oneMinus().mul(deep),
     // far off the cracks are only drawn, not dug: they would glitter
     dip = smoothstep(0.0, 0.4, c)
       .mul(0.06 * deep)
-      .mul(smoothstep(0.045, 0.012, positionView.dFdx().length()));
+      .mul(smoothstep(0.012, 0.045, positionView.dFdx().length()).oneMinus());
   m.colorNode = m.colorNode
     .mul(float(1).sub(line.mul(0.82)))
     .mul(
       smoothstep(0.1, 0.24, c)
-        .mul(smoothstep(0.42, 0.24, c))
+        .mul(smoothstep(0.24, 0.42, c).oneMinus())
         .mul(0.22 * deep)
         .add(0.94),
     )
@@ -130,7 +130,7 @@ export function stony(o = {}) {
   if (o.ember)
     m.emissiveNode = m.emissiveNode.add(
       rgb('#ff7a22')
-        .mul(smoothstep(0.17, 0.02, c))
+        .mul(smoothstep(0.02, 0.17, c).oneMinus())
         .mul(o.ember),
     );
   return m;

@@ -43,7 +43,7 @@ export function mist(root, at) {
     rag = softNoise(vec3(q.mul(2), how.y))
       .mul(0.42)
       .add(softNoise(vec3(q.mul(4.6), how.y.add(4))).mul(0.16));
-  m.opacityNode = smoothstep(1, 0.05, length(q).add(rag)).mul(how.x);
+  m.opacityNode = smoothstep(0.05, 1, length(q).add(rag)).oneMinus().mul(how.x);
   m.colorNode = mix(rgb('#66708c'), rgb('#c9aaa6'), q.y.sub(q.x).mul(0.4).add(0.4).add(rag).clamp(0, 1));
   const it = new InstancedMesh(g, m, n),
     M = new Matrix4();

@@ -150,7 +150,7 @@ function material(o: MossLook, him) {
     blade = clamp(tuft.div(px.max(0.03)).add(0.6), 0, 1),
     far = smoothstep(0.5, 1.4, px);
   const fray = clamp(float(1.02).sub(y).add(t.a.sub(0.5).mul(1.1)).mul(3.2), 0, 1),
-    alpha = comb.select(mix(blade, smoothstep(1, 0.35, y.div(high.mul(0.4).add(0.6))), far), fray);
+    alpha = comb.select(mix(blade, smoothstep(0.35, 1, y.div(high.mul(0.4).add(0.6))).oneMinus(), far), fray);
   const lit = comb
       .select(
         y.mul(0.8).add(chance.mul(0.25)),
@@ -177,7 +177,7 @@ function material(o: MossLook, him) {
   m.maskShadowNode = alpha.greaterThan(0.5);
   // it lies down where he stands and leans away from him
   const away = positionLocal.sub(him),
-    near = smoothstep(0.75, 0.1, length(away.mul(vec3(1, 0.8, 0.8)))).mul(clamp(positionGeometry.y.add(0.1), 0, 1));
+    near = smoothstep(0.1, 0.75, length(away.mul(vec3(1, 0.8, 0.8)))).oneMinus().mul(clamp(positionGeometry.y.add(0.1), 0, 1));
   m.positionNode = positionLocal.add(vec3(away.x.sign().mul(0.07), -0.06, 0).mul(near));
   return m;
 }

@@ -157,7 +157,7 @@ export function eyeball(lit = null, lids = null) {
   const ang = acos(clampn(normalize(positionLocal).z, -1, 1)),
     ragged = t2.a.sub(0.5).mul(0.075).add(t.a.sub(0.5).mul(0.1)),
     a = ang.add(ragged).sub(pupil.mul(0.36)).toVar(),
-    hole = smoothstep(0.008, -0.012, a),
+    hole = smoothstep(-0.012, 0.008, a).oneMinus(),
     ring = exp(pow(a.div(0.025), 2).negate()),
     clayC = lin('#ffdcb8')
       .mul(1.25)
@@ -213,7 +213,7 @@ export function eyeball(lit = null, lids = null) {
     front = smoothstep(0, 0.1, positionLocal.z);
   m.emissiveNode = place.add(
     vec3(1, 0.93, 0.84)
-      .mul(smoothstep(0.17, 0.12, spot))
+      .mul(smoothstep(0.12, 0.17, spot).oneMinus())
       .mul(front)
       .mul(0.8)
       .mul(dim),
