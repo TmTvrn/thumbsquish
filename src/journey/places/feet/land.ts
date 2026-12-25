@@ -121,13 +121,13 @@ export function ground(feet) {
   const flat = path('flat'),
     high = path('high');
   return [
-    ...cut(stamped(ledge(flat, -19, SHELF + 0.15, -5.2, 2, feet, { cell: 0.125, back: -5 })), [4, 17]),
-    stamped(ledge(high, SHELF, 60, -5, 5, feet, { cell: 0.14 })),
+    ...cut(stamped(ledge(flat, -19, SHELF + 0.15, -5.2, 2, feet, { cell: 0.165, back: -5 })), [4, 17]),
+    stamped(ledge(high, SHELF, 60, -5, 5, feet, { cell: 0.19 })),
   ];
 }
 /** The plain goes on behind, to where the dust takes it. */
 export function plain() {
-  const g = new PlaneGeometry(190, 92, 150, 60);
+  const g = new PlaneGeometry(190, 92, 84, 34);
   g.rotateX(-Math.PI / 2);
   g.translate(12, 0, -50);
   const P = g.attributes.position,
@@ -216,7 +216,7 @@ export function stones() {
   const d = dice(33),
     out = [],
     lay = (r, x, y, z, seed) => {
-      const g = stone(r, seed, r > 0.14 ? 18 : r > 0.06 ? 9 : 5);
+      const g = stone(r, seed, r > 0.14 ? 12 : r > 0.06 ? 7 : 4);
       g.translate(x, y, z);
       const c = [
         [1.3, 0.94, 0.8],
@@ -225,7 +225,7 @@ export function stones() {
       ][seed % 3];
       out.push(tone(g, (X, Y) => c.map((v) => v * (0.5 + 0.5 * min(1, max(0, (Y - y + r * 0.6) / r))))));
     };
-  for (let i = 0; i < 330; i++) {
+  for (let i = 0; i < 240; i++) {
     const x = -14 + d() * 62,
       up = x > SHELF ? TOP : 0;
     if (abs(x - SHELF) < 0.6) continue;
@@ -255,7 +255,7 @@ export function stones() {
 }
 /** close to the lens, soft: a hump of the same ground */
 export const hump = () => {
-  const g = boulder([2.4, 1.3, 1], { seed: 5, rough: 0.08, scale: 0.7, detail: 26 });
+  const g = boulder([2.4, 1.3, 1], { seed: 5, rough: 0.08, scale: 0.7, detail: 14 });
   g.translate(-0.6, -1.7, 6);
   return tone(g, () => 0.4);
 };
