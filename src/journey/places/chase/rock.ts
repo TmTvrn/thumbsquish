@@ -790,7 +790,13 @@ export function clay({ breaks = false, moves = false } = {}) {
     .mul(k.z);
   const gap = breaks ? cracks(p).toVar() : float(9);
   if (breaks) c = c.mul(smoothstep(0, 0.07, gap).mul(0.85).add(0.15));
-  c = c.toVar();
+  // dry ochre dust settled on upward-facing clay surfaces for a parched desert feel
+  const dust = smoothstep(0.38, 0.86, n.y)
+    .mul(smoothstep(-0.35, 0.45, crumb))
+    .mul(0.32)
+    .mul(k.z.min(1))
+    .mul(float(1).sub(grey));
+  c = mix(c, lin('#d99b64').mul(grain).mul(k.z.min(1)), dust).toVar();
   m.colorNode = mix(c, lin('#dba070').mul(grain).mul(k.z.min(1)), grey);
   const N0 = bumpy(p.div(1.7), n, layer, float(0.075).mul(float(1).sub(grey))),
     N = ridges(streak.mul(0.014).add(thin.mul(0.006)).add(crumb.mul(0.02)).mul(float(1).sub(grey)), N0).toVar();
@@ -798,23 +804,22 @@ export function clay({ breaks = false, moves = false } = {}) {
   m.clearcoatNormalNode = N;
   const wet = smoothstep(-0.25, 0.4, some.negate()).mul(rolled).toVar();
   m.roughnessNode = mix(
-    clamp(float(0.68).add(float(1).sub(rolled).mul(0.3)).sub(wet.mul(0.26)).add(t.a.sub(0.5).mul(0.3)), 0.2, 1),
-    float(0.95),
+    clamp(float(0.86).add(float(1).sub(rolled).mul(0.1)).sub(wet.mul(0.08)).add(t.a.sub(0.5).mul(0.14)), 0.74, 0.98),
+    float(0.96),
     grey,
   );
   m.clearcoatNode = wet
-    .mul(0.45)
-    .mul(smoothstep(0.4, 0.65, fine.a))
-    .add(0.03)
+    .mul(0.05)
+    .mul(smoothstep(0.45, 0.7, fine.a))
     .mul(k.z.min(1))
     .mul(float(1).sub(grey));
-  m.clearcoatRoughness = 0.24;
-  // small wet glints: they belong to the picture, not to a lamp
+  m.clearcoatRoughness = 0.68;
+  // subtle dry mineral specks rather than plastic-wet specular glints
   const glint = pow(dot(N, vec3(-0.42, 0.55, 0.72).normalize()).max(0), 70)
-    .mul(smoothstep(0.45, 0.68, fine.a))
-    .mul(wet.mul(1.1).add(0.12))
+    .mul(smoothstep(0.48, 0.72, fine.a))
+    .mul(wet.mul(0.14).add(0.02))
     .mul(k.z)
-    .mul(vec3(1, 0.74, 0.58));
+    .mul(vec3(1, 0.76, 0.58));
   // the sun at the mouth: warm on the edge all round it, and a way in along floor and wall
   const DAY = vec3(1, 0.5, 0.17),
     inn = here.x.sub(M),
