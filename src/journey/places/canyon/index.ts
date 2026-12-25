@@ -24,6 +24,7 @@ import { startBeat } from './start';
 import { buildCrust } from '../../friends/crust';
 import { LADY, ladyOf } from './lady';
 import { at, EYE } from './trace';
+import { foreground } from '../../life/foreground';
 
 const { attribute, mix, positionWorld, smoothstep, vec3 } = TSL as any;
 const look: Look = {
@@ -664,7 +665,7 @@ export const canyon: Place = {
         q.castShadow = false;
       }); // its own dark feet are shadow enough
     const air = sky(k.stage.renderer);
-    root.add(...air.root);
+    root.add(...air.root, foreground('canyon'));
     let dip = 0,
       was = [0, 0];
     return {
