@@ -85,7 +85,7 @@ const sunGlow = () => {
         .mul(0.95)
         .add(exp(d.mul(d).div(-1.1)).mul(1.5))
         .mul(inside)
-        .mul(smoothstep(15, 9, d)),
+        .mul(smoothstep(9, 15, d).oneMinus()),
     );
   },
   shafts = () => {
@@ -101,7 +101,7 @@ const sunGlow = () => {
       vec3(1, 0.5, 0.17),
       rays
         .mul(exp(q.x.div(-2.4)))
-        .mul(smoothstep(0.05, -0.12, a))
+        .mul(smoothstep(-0.12, 0.05, a).oneMinus())
         .mul(smoothstep(-1.5, -0.7, a))
         .mul(smoothstep(0.9, 1.7, q.x))
         .mul(U.open)
@@ -128,7 +128,7 @@ const sunGlow = () => {
       n = softNoise(vec3(q.x.mul(3.4).add(a.y), q.y.mul(3.4), a.y))
         .mul(0.5)
         .add(softNoise(vec3(q.x.mul(8).sub(a.y), q.y.mul(8), a.y)).mul(0.22)),
-      thick = smoothstep(0.98, 0.15, length(q).mul(2).add(n.mul(0.9)).add(a.x.mul(0.45)));
+      thick = smoothstep(0.15, 0.98, length(q).mul(2).add(n.mul(0.9)).add(a.x.mul(0.45))).oneMinus();
     m.colorNode = mix(
       vec3(0.42, 0.2, 0.12),
       vec3(0.95, 0.6, 0.36),
@@ -137,7 +137,7 @@ const sunGlow = () => {
     m.opacityNode = thick
       .mul(float(1).sub(a.x).pow(1.1))
       .mul(0.62)
-      .mul(smoothstep(1, 0.8, length(q).mul(2)));
+      .mul(smoothstep(0.8, 1, length(q).mul(2)).oneMinus());
     return m;
   };
 
@@ -256,7 +256,7 @@ export async function nook(root: Group, rest: () => Promise<void>) {
   wet.roughness = 0.06;
   wet.emissiveNode = vec3(0.55, 0.2, 0.06)
     .mul(
-      smoothstep(0.1, -0.75, normalView.y)
+      smoothstep(-0.75, 0.1, normalView.y).oneMinus()
         .mul(0.6)
         .add(pow(float(1).sub(f0), 2).mul(0.35)),
     )

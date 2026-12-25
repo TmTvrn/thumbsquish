@@ -23,7 +23,7 @@ const giving = (g, f) => {
 export const stiff = (g) => giving(g, () => [0, 0, 0]);
 const sagging = (m) => {
   const a = attribute('give', 'vec3'),
-    end = smoothstep(2.45, 3.1, a.x).mul(smoothstep(6.85, 6.2, a.x));
+    end = smoothstep(2.45, 3.1, a.x).mul(smoothstep(6.2, 6.85, a.x).oneMinus());
   let y = float(0),
     tilt = float(0);
   for (const L of LOAD) {

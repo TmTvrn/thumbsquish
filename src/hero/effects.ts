@@ -108,7 +108,7 @@ export function createFx(stage: Stage, w0: World) {
         r = length(q).mul(wob.add(1));
       return exp(r.sub(0.86).div(0.15).pow2().negate())
         .mul(0.075)
-        .sub(smoothstep(0.85, 0.35, r).mul(0.0));
+        .sub(smoothstep(0.35, 0.85, r).oneMinus().mul(0.0));
     });
     m.positionNode = Fn(() => {
       const p = positionGeometry,
@@ -122,7 +122,7 @@ export function createFx(stage: Stage, w0: World) {
         put = (v) => vec3(dot(rows[0].xyz, v), dot(rows[1].xyz, v), dot(rows[2].xyz, v));
       // the bowl cannot sink through the ground, so it is told by its slopes: the light does the digging
       const r = length(q),
-        bowl = smoothstep(0.95, 0.5, r)
+        bowl = smoothstep(0.5, 0.95, r).oneMinus()
           .mul(smoothstep(0.0, 0.5, r))
           .mul(1.5)
           .mul(deep),
@@ -144,8 +144,8 @@ export function createFx(stage: Stage, w0: World) {
     const tx = texture(detail(), vQ.xy.mul(0.16));
     m.normalNode = transformNormalToView(normalize(normalize(vN).sub(vec3(tx.x.sub(0.5), 0, tx.y.sub(0.5)).mul(0.5))));
     m.colorNode = vec4(
-      col.xyz.mul(smoothstep(0.75, 0.2, vQ.z).mul(vQ.w).mul(0.42).oneMinus()),
-      smoothstep(1.2, 0.92, vQ.z)
+      col.xyz.mul(smoothstep(0.2, 0.75, vQ.z).oneMinus().mul(vQ.w).mul(0.42).oneMinus()),
+      smoothstep(0.92, 1.2, vQ.z).oneMinus()
         .mul(smoothstep(0, 0.25, vQ.w))
         .mul(0.92),
     );

@@ -176,7 +176,7 @@ export function sky(renderer, o = {}) {
         .mul(vec2(16 / 9, 1))
         .length()
         .div(o.sun[2]);
-    col = mix(col, vec3(S.r, S.g, S.b), smoothstep(1.06, 0.9, d)).add(
+    col = mix(col, vec3(S.r, S.g, S.b), smoothstep(0.9, 1.06, d).oneMinus()).add(
       vec3(S.r, S.g, S.b).mul(exp(d.mul(-0.42)).mul(0.3)),
     );
   }

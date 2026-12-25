@@ -52,7 +52,7 @@ function material() {
     relief = tx.z.mul(2).sub(1),
     mott = tx.w.mul(2).sub(1),
     d = A.w.add(relief.mul(0.005)),
-    inlay = smoothstep(0.004, -0.004, d).toVar(),
+    inlay = smoothstep(-0.004, 0.004, d).oneMinus().toVar(),
     seam = d.div(0.008).pow2().negate().exp(),
     hole = B.x,
     print = sin(
@@ -64,7 +64,7 @@ function material() {
   const hollow = clamp(
     hole
       .mul(0.45)
-      .add(smoothstep(0.1, -0.9, relief).mul(0.5))
+      .add(smoothstep(-0.9, 0.1, relief).oneMinus().mul(0.5))
       .add(seam.mul(0.55)),
     0,
     1,
