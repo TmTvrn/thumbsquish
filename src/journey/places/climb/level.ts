@@ -19,6 +19,18 @@ export const breath = (t: number) => {
 export const phase = (t: number) => (t / BREATH) % 1;
 /** How far what rides on the breath goes up: the lift terrace on its chest, and the cap on its brow. */
 export const RISE = { chest: 2.3, flank: 2 };
+/** Once, near the brow: the breath stops, a lid lifts a crack, and it sinks back into sleep. */
+export const WAKE = { pause: 0.15, open: 0.65, hold: 1.9, shut: 2.75, end: 3.2 };
+/** Effective breath 0..1: pauses while it nearly wakes, then eases back into sleep. */
+export const wakeBreath = (w: World) => {
+  const b = breath(w.t),
+    wk = w.flags.wake;
+  if (!wk || wk >= WAKE.end) return b;
+  const held = w.flags.wakeB ?? b;
+  if (wk < WAKE.hold) return held;
+  const k = smooth(WAKE.hold, WAKE.end, wk);
+  return held + (b - held) * k;
+};
 
 export const shell: Shell = land('climb', {
   floor: -5,
@@ -29,6 +41,7 @@ export const shell: Shell = land('climb', {
         [-9, 0.02],
         [0, 0],
         [14, 0],
+        [22, 0.04],
       ],
       depth: 2,
       clay: 'firm',
@@ -104,8 +117,25 @@ export const shell: Shell = land('climb', {
       [7.6, 17.2],
       [10.6, 17.2],
     ]),
+    // upper terrace under the bouncy stretch so a missed hop never drops him far, and a high lookout at the end
+    ledge('bounce_bed', [
+      [10.4, 16.6],
+      [14.5, 16.6],
+      [18.2, 16.6],
+    ]),
+    ledge('high_perch', [
+      [18.0, 20.4],
+      [20.6, 20.4],
+    ]),
+    // behind its right eyestalk: a side road found by whoever wonders why a light is there
+    ledge('ear', [
+      [6.0, 23.5],
+      [7.6, 23.8],
+      [9.4, 24.0],
+      [11.0, 24.0],
+    ]),
   ],
-  blocks: [wall('left', -12, -7.2, -4, 32), wall('right', 12.2, 16, -4, 32)],
+  blocks: [wall('left', -12, -7.2, -4, 32), wall('right', 21.2, 24, -4, 32)],
 });
 /** The caps: where, and how high their tops are. cap5 goes up and down with the breath (`group`). */
 export const CAPS: { id: string; u: number; y: number; on: number; group?: string }[] = [
@@ -115,6 +145,23 @@ export const CAPS: { id: string; u: number; y: number; on: number; group?: strin
   { id: 'cap4', u: 6.4, y: 14.9, on: 14.2 },
   { id: 'cap5', u: -4.3, y: 18.3, on: 17.6, group: 'flank' },
 ];
+/** Soft, round, amber cushions on the upper terrace: first alone on the perch, then three with a rhythm. */
+export const BOUNCES: {
+  id: string;
+  u: number;
+  y: number;
+  on: number;
+  w: number;
+  group?: string;
+  kind: 'still' | 'give' | 'roll';
+}[] = [
+  { id: 'b1', u: 9.4, y: 17.85, on: 17.2, w: 1.65, kind: 'still' },
+  { id: 'b2', u: 11.8, y: 18.2, on: 16.6, w: 1.6, group: 'b2', kind: 'give' },
+  { id: 'b3', u: 14.3, y: 18.7, on: 16.6, w: 1.6, group: 'b3', kind: 'roll' },
+  { id: 'b4', u: 16.8, y: 19.2, on: 16.6, w: 1.6, group: 'b4', kind: 'give' },
+];
+/** How far the rolling cushion rolls, and how fast. */
+export const ROLL = { amp: 0.55, speed: 1.45 };
 /** The pore it breathes out of. Standing on it as it does, he is blown up: as high as he is light. */
 export const PORE = { u: 1.7, y: 14.2, half: 0.75, from: 0.55, to: 0.72 };
 /** How high the breath throws him with so many pinches on. The high shoulder is 3.4 above the pore. */
@@ -132,6 +179,15 @@ export const things: ThingDef[] = [
     w: 1.7,
     group: c.group,
   })),
+  ...BOUNCES.map((b): ThingDef => ({
+    id: b.id,
+    kind: 'sponge',
+    shell: 'climb',
+    u: b.u,
+    y: b.y - 0.35,
+    w: b.w,
+    group: b.group,
+  })),
 ];
 export const from = { u: -5.4, y: 0.02 },
   out = { u: 2.4, y: 23 };
@@ -141,12 +197,43 @@ export const LOOK = { u: 2.5, y: 13, view: 56, secs: 2.4 };
 export const VIEW = { u: 8, y: 15.5, view: 34, secs: 2.4 };
 export function rules(w: World, dt: number) {
   const h = w.hero,
-    b = breath(w.t),
-    before = breath(w.t - dt);
+    m = mindOf(w);
+  // nearly wakes once, when he steps onto the brow: breath pauses, lid lifts a crack, never punishes
+  if (h.shell === 'climb') {
+    if (w.flags.wake === undefined && h.on === 'brow') {
+      w.flags.wake = 0.001;
+      w.flags.wakeB = breath(w.t);
+      w.events.push({ type: 'gear', id: 'creak', shell: 'climb', u: h.u, y: h.y, power: 0.45 });
+    } else if (w.flags.wake !== undefined && w.flags.wake < WAKE.end) {
+      w.flags.wake = Math.min(WAKE.end, w.flags.wake + dt);
+    }
+  }
+  const b = wakeBreath(w);
   for (const k of ['chest', 'flank'] as const) {
-    const G = (w.groups[k] ??= { du: 0, dy: 0, vu: 0, vy: 0 });
-    G.vy = (RISE[k] * (b - before)) / dt;
-    G.dy = RISE[k] * b;
+    const G = (w.groups[k] ??= { du: 0, dy: 0, vu: 0, vy: 0 }),
+      next = RISE[k] * b;
+    G.vy = (next - G.dy) / dt;
+    G.dy = next;
+  }
+  // bouncy stretch: two give way sideways under him, one rolls gently back and forth
+  for (const bnc of BOUNCES) {
+    if (!bnc.group) continue;
+    const G = (w.groups[bnc.group] ??= { du: 0, dy: 0, vu: 0, vy: 0 });
+    if (bnc.kind === 'roll') {
+      G.du = ROLL.amp * Math.sin(w.t * ROLL.speed);
+      G.vu = ROLL.amp * ROLL.speed * Math.cos(w.t * ROLL.speed);
+    } else if (bnc.kind === 'give') {
+      let du = w.flags[`${bnc.id}u`] ?? 0,
+        vu = w.flags[`${bnc.id}v`] ?? 0;
+      const hit = h.shell === 'climb' && (m.spring?.id === bnc.id || h.on === bnc.id);
+      if (hit) vu += (h.vx ? Math.sign(h.vx) : h.face || 1) * 14 * dt;
+      vu += (-18 * du - 5.5 * vu) * dt;
+      du = clamp(du + vu * dt, -0.55, 0.55);
+      w.flags[`${bnc.id}u`] = du;
+      w.flags[`${bnc.id}v`] = vu;
+      G.du = du;
+      G.vu = vu;
+    }
   }
   const end = () => {
     if (w.shot?.shell === 'climb') w.shot = null;
@@ -154,11 +241,18 @@ export function rules(w: World, dt: number) {
   if (h.shell !== 'climb') {
     delete w.flags.seen; // (deleted, not nought: a new round leaves no flags behind)
     delete w.flags.view;
+    delete w.flags.wake;
+    delete w.flags.wakeB;
+    delete w.flags.b2u;
+    delete w.flags.b2v;
+    delete w.flags.b4u;
+    delete w.flags.b4v;
     return end();
   }
   blow(w);
-  // the sleeper is heard drawing breath, by whoever is up where that matters
-  if (h.y > 9 && phase(w.t) < phase(w.t - dt))
+  // the sleeper is heard drawing breath, by whoever is up where that matters (silent while breath stops)
+  const paused = !!w.flags.wake && w.flags.wake < WAKE.shut;
+  if (!paused && h.y > 9 && phase(w.t) < phase(w.t - dt))
     w.events.push({ type: 'gear', id: 'creak', shell: 'climb', u: h.u, y: h.y, power: 0.3 });
   if (perched(w, dt) || arrival(w, dt)) return;
   end();

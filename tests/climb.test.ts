@@ -153,3 +153,89 @@ describe('the sleeper breathes', () => {
     expect(Math.abs(w.groups.chest.dy - climb.RISE.chest * climb.breath(w.t))).toBeLessThan(0.05);
   });
 });
+
+describe('the bouncy stretch, behind its ear, and nearly waking', () => {
+  it('lets him bounce across the upper stretch to the high perch and back, at size 13 and size 1', () => {
+    for (const size of [JOURNEY_PINCHES, 1]) {
+      const w = at(8.2, 17.2, size),
+        h = w.hero;
+      let gave = false,
+        rolled = false;
+      const bounceTo = (targetU: number, land: string) => {
+        for (let k = 0; k < 10 * 120 && h.on !== land; k++) {
+          const x = Math.abs(targetU - h.u) > 0.25 ? Math.sign(targetU - h.u) : 0;
+          go(w, 1 / 120, { x, jump: true }, () => {
+            if (Math.abs(w.groups.b2?.du ?? 0) > 0.05 || Math.abs(w.groups.b4?.du ?? 0) > 0.05) gave = true;
+            if (Math.abs(w.groups.b3?.du ?? 0) > 0.25) rolled = true;
+          });
+        }
+      };
+      // bounce right across b1 -> b2 -> b3 -> b4 -> high_perch
+      bounceTo(19.2, 'high_perch');
+      expect(h.on).toBe('high_perch');
+      expect(gave).toBe(true);
+      expect(rolled).toBe(true);
+      expect(h.size).toBe(size);
+      // return safely to perch or bounce_bed (never locked in or lost)
+      for (let k = 0; k < 5 * 120 && h.on !== 'bounce_bed' && h.on !== 'perch'; k++)
+        go(w, 1 / 120, { x: h.u > 14 ? -1 : 0 });
+      expect(['bounce_bed', 'perch']).toContain(h.on);
+      expect(h.mode).not.toBe('lost');
+    }
+  });
+
+  it('goes higher when jump is held on the amber cushions', () => {
+    const peak = (hold: boolean) => {
+      const b = climb.BOUNCES[0],
+        w = at(b.u, b.y + 0.6, JOURNEY_PINCHES);
+      let high = 0,
+        up = false;
+      go(w, 1.4, { jump: hold }, () => {
+        up ||= w.hero.vy > 5;
+        if (up) high = Math.max(high, w.hero.y);
+      });
+      return high;
+    };
+    expect(peak(true)).toBeGreaterThan(peak(false) + 0.8);
+  });
+
+  it('has a side road behind its ear reachable from the brow and back, at size 13 and size 1', () => {
+    for (const size of [JOURNEY_PINCHES, 1]) {
+      const w = at(4.4, 23, size),
+        h = w.hero;
+      // hop from right edge of brow onto ear, then walk behind the right eyestalk to the lit nook
+      for (let k = 0; k < 4 * 120 && h.on !== 'ear'; k++)
+        go(w, 1 / 120, { x: 1, jump: h.u > 4.9 });
+      expect(h.on).toBe('ear');
+      for (let k = 0; k < 3 * 120 && h.u < 9.8; k++) go(w, 1 / 120, { x: 1 });
+      expect(h.on).toBe('ear');
+      expect(h.u).toBeGreaterThan(9.5);
+      // walk and hop back left to the brow
+      for (let k = 0; k < 5 * 120 && h.on !== 'brow'; k++)
+        go(w, 1 / 120, { x: -1, jump: h.u < 6.4 });
+      expect(h.on).toBe('brow');
+      expect(h.size).toBe(size);
+      expect(h.mode).not.toBe('lost');
+    }
+  });
+
+  it('nearly wakes once near the brow: breath pauses, never punishes or blocks him, then sleeps again', () => {
+    const w = at(-1.5, 23, JOURNEY_PINCHES, 1.0);
+    // already stepped onto brow during at() -> wake started
+    expect(w.flags.wake).toBeGreaterThan(0);
+    const heldB = climb.wakeBreath(w);
+    // keep walking right across the brow while it nearly wakes: breath stays paused, hero is unpunished
+    go(w, 1.1, { x: 1 }, () => {
+      expect(w.hero.mode).not.toBe('hurt');
+      expect(w.hero.mode).not.toBe('lost');
+    });
+    expect(Math.abs(climb.wakeBreath(w) - heldB)).toBeLessThan(0.01);
+    expect(w.hero.u).toBeGreaterThan(1.5);
+    expect(w.hero.size).toBe(JOURNEY_PINCHES);
+    // after WAKE.end, breath resumes normally and wake does not re-trigger
+    go(w, 3.2);
+    expect(w.flags.wake).toBeGreaterThanOrEqual(climb.WAKE.end);
+    expect(Math.abs(climb.wakeBreath(w) - climb.breath(w.t))).toBeLessThan(0.01);
+  });
+});
+
