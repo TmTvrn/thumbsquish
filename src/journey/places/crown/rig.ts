@@ -204,8 +204,19 @@ export function buildRig(root, put) {
   );
   put(panRim, AMB_RIM, dish, false);
 
-  // ---- moving: 5 thumb-deep clay cup rings under the dish, filling with glowing amber pips
-  const ringGeo = tone(strip(new TorusGeometry(0.27, 0.095, 8, 20)), () => 0.76);
+  // ---- moving: 5 thumb-deep clay cup rings under the dish, hung from its rim and filling with glowing amber pips
+  const ringStem = strip(
+    strand(
+      [
+        [0, 0.24, 0],
+        [0, 0.48, -0.25],
+        [0, 0.72, -0.55],
+      ],
+      0.065,
+      { sides: 7, step: 0.1, bark: 0.04, seed: 11 },
+    ),
+  );
+  const ringGeo = tone(join([strip(new TorusGeometry(0.27, 0.095, 8, 20)), ringStem]), () => 0.76);
   const pipGeo = boulder(0.22, { seed: 5, rough: 0.08, detail: 10 });
   const cups = Array.from({ length: 5 }, () => {
     const g = new Group();
@@ -215,7 +226,7 @@ export function buildRig(root, put) {
     return { g, full };
   });
 
-  // ---- moving: vertical braided hemp ropes (dish side + stone side)
+  // ---- moving: vertical braided hemp ropes (dish side V-bridle to left pulley + stone side to right pulley)
   const ropeA = new Group(),
     ropeB = new Group();
   root.add(ropeA, ropeB);
@@ -225,9 +236,45 @@ export function buildRig(root, put) {
       [0, 3, 6, 9.4].map((y, i) => [0.012 * (i % 2), y, 0]),
       r,
     );
-  const rGeoA = twist(0.075);
-  for (const k of [-1, 1]) put(rGeoA, RP_CLIP, ropeA).position.set(k * (DISH.w / 2 - 0.16), 0, -0.45);
-  put(twist(0.12), RP_CLIP, ropeB).position.set(0, 0, -0.8);
+  const span = DISH.w / 2 - 0.16,
+    knotY = 1.55;
+  const bridle = join([
+    longRope(
+      [
+        [-span, 0, -0.08],
+        [-span * 0.5, knotY * 0.5, -0.49],
+        [0, knotY, -0.9],
+      ],
+      0.068,
+    ),
+    longRope(
+      [
+        [span, 0, -0.08],
+        [span * 0.5, knotY * 0.5, -0.49],
+        [0, knotY, -0.9],
+      ],
+      0.068,
+    ),
+    longRope(
+      [
+        [0, knotY - 0.12, -0.9],
+        [0, knotY, -0.9],
+        [0, knotY + 0.12, -0.9],
+      ],
+      0.125,
+    ),
+    longRope(
+      [
+        [0, knotY, -0.9],
+        [0.012, 4.2, -0.9],
+        [0, 6.8, -0.9],
+        [0.012, 9.4, -0.9],
+      ],
+      0.095,
+    ),
+  ]);
+  put(bridle, RP_CLIP, ropeA);
+  put(twist(0.12), RP_CLIP, ropeB).position.set(0, 0, -0.9);
 
   // ---- moving: the glowing amber cap that rises in round 3 (same translucent amber as climb/lamps.ts)
   const cap = new Group();
