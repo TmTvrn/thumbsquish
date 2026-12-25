@@ -12,10 +12,10 @@ import { amber, dome, stalk } from './lamps';
 import * as level from './level';
 const { mix, normalLocal, positionLocal, smoothstep } = TSL as any;
 
-/** The crag that carries the row of caps: a few old stones, one on the other. */
+/** The crag that carries the row of caps, plus weathered cracked-stone collar boulders integrating the lower-left cave arch into the sleeper's base. */
 const crag = () =>
-  join(
-    [
+  join([
+    ...[
       [15.6, 1.6, -7.2, 5.6, 5.2, 3.6],
       [15.0, 8.0, -6.9, 4.4, 5.0, 3.3],
       [14.8, 13.4, -6.3, 3.9, 3.4, 3.0],
@@ -25,7 +25,19 @@ const crag = () =>
         weather(X, Y, Z, ny, 0.75),
       ),
     ),
-  );
+    // Cracked-stone mantle stones bridging the lower-left cave arch (`mouth` at x=-9.6..-3.8, opening x=-6.6..-4.6) into the sleeper
+    ...[
+      [-8.9, 1.35, -1.75, 1.65, 1.85, 1.15],
+      [-7.55, 2.95, -1.9, 1.7, 1.15, 1.1],
+      [-5.65, 3.15, -2.05, 1.65, 0.95, 1.1],
+      [-3.95, 1.45, -1.85, 1.15, 1.65, 1.05],
+      [-3.45, 0.35, -1.45, 0.85, 0.65, 0.75],
+    ].map(([x, y, z, a, b, c], i) =>
+      tone(boulder([a, b, c], { seed: 72 + i, rough: 0.12, scale: 0.85, detail: 18 }).translate(x, y, z), (X, Y, Z, ny) =>
+        weather(X, Y, Z, ny, 0.78),
+      ),
+    ),
+  ]);
 /** The middle eye with its lids apart. Shown only while it nearly wakes: wet, glossy living eye inside dry cracked-stone lids. */
 function wakingEye(put, stone) {
   const [x, y, r] = EYES[1],
