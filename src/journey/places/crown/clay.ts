@@ -16,7 +16,7 @@ export const EMBER = uniform(0);
 export function old(o: Record<string, any> = {}) {
   const n = softNoise(positionWorld.mul(2.3).add(7.1)),
     grown = smoothstep(0.14, 0.44, softNoise(positionWorld.mul(0.62)).mul(0.8).add(n.mul(0.42)))
-      .mul(smoothstep(0.86, 0.4, normalWorld.y))
+      .mul(smoothstep(0.4, 0.86, normalWorld.y).oneMinus())
       .mul(0.7 * (o.lichen ?? 1)),
     away = positionWorld
       .sub(vec3(STONE.u, 0, 0))
@@ -28,7 +28,7 @@ export function old(o: Record<string, any> = {}) {
     crack: 0.6,
     coat: (c) => mix(c, mix(rgb('#3f6f6b'), rgb('#74a89d'), n.mul(0.5).add(0.5).clamp(0, 1)), grown),
     ...o,
-    ...(o.ember ? { ember: smoothstep(EMBER.mul(5.2).add(0.6), 0.3, away).mul(EMBER).mul(3.2) } : {}),
+    ...(o.ember ? { ember: smoothstep(0.3, EMBER.mul(5.2).add(0.6), away).oneMinus().mul(EMBER).mul(3.2) } : {}),
   });
 }
 
@@ -36,7 +36,7 @@ export function old(o: Record<string, any> = {}) {
 export function slate(o: Record<string, any> = {}) {
   const m = matter({
     layer: 'shorestone',
-    tint: '#4d5560',
+    tint: '#5e6876',
     size: 1.8,
     by: 'local',
     bump: 1.65,
@@ -50,10 +50,11 @@ export function slate(o: Record<string, any> = {}) {
   if (lichenAmt > 0) {
     const n = softNoise(positionWorld.mul(1.6).add(3.3)),
       k = smoothstep(0.34, 0.68, n).mul(lichenAmt);
-    m.colorNode = mix(m.colorNode, rgb('#4d837d'), k);
+    m.colorNode = mix(m.colorNode, rgb('#539088'), k);
   }
+  const rim = pow(facing().oneMinus(), 2.3).mul(smoothstep(-0.25, 0.85, normalWorld.y).mul(0.72).add(0.28));
   m.colorNode = m.colorNode.mul(contact());
-  m.emissiveNode = m.colorNode.mul(lampLight()).mul(1.6);
+  m.emissiveNode = m.colorNode.mul(lampLight()).mul(1.6).add(rgb('#8ea9d8').mul(rim).mul(0.28));
   return m;
 }
 
