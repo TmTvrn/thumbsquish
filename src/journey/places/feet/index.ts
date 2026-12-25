@@ -1,7 +1,7 @@
 /** Under the big ones' feet, after L9b: a red plain thick with dust, and feet like nobody's that come down out of the sky. A long amber bladder that one of them presses, and a shelf above.
  * What may be stood on is in level.ts, a foot in foot.ts, the land in land.ts, the dust in dust.ts. */
 // @ts-nocheck
-import { Group, Mesh, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import { DoubleSide, Group, Mesh, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import { float, length, mix as blend, positionLocal, pow, smoothstep, uniform, uv } from 'three/tsl';
 import type { Frame } from '../../../core/frame';
 import { clamp, mix } from '../../../core/math';
@@ -63,16 +63,30 @@ const DUSK = {
   sun: [0.07, 0.34, 0.036],
   sunColor: '#ffd071',
 };
-/** The shadow under one foot, on the ground: faint and wide while it is high, small, dark and sharp just before and while it falls. */
+/** The shadow under one foot, on the ground: wide and soft while it is high, darker and tighter just before and while it falls. */
 function blob(root) {
   const dark = uniform(0),
     edge = uniform(0),
-    m = new MeshBasicNodeMaterial({ color: '#1c0806', transparent: true, depthWrite: false });
-  m.opacityNode = smoothstep(1, edge, length(uv().sub(0.5).mul(2))).mul(dark);
-  const q = new Mesh(new PlaneGeometry(2, 2), m);
-  q.rotation.x = -Math.PI / 2;
-  q.position.set(0, 0.2, 0.1);
+    m = new MeshBasicNodeMaterial({ color: '#100302', transparent: true, depthWrite: false, side: DoubleSide });
+  const d = length(uv().sub(0.5).mul(2));
+  // smoothstep requires edge0 < edge1 in WGSL/GLSL; invert via (1 - smoothstep(edge, 1, d))
+  const core = float(1).sub(smoothstep(edge, float(1), d));
+  const rim = float(1).sub(smoothstep(float(0.55), float(1), d)).mul(0.55);
+  m.opacityNode = core.add(rim).clamp(0, 1).mul(dark);
+  // Covers the full ground crust (y = 0.19, z = -1.2..1.62) and wraps gently over the bright front lip
+  const g = new PlaneGeometry(2, 2, 1, 2);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      v = pos.getY(i); // +1 back, 0 front-top edge, -1 front-lip drop
+    if (v > 0.5) pos.setXYZ(i, x, 0.19, -1.2);
+    else if (v > -0.5) pos.setXYZ(i, x, 0.19, 1.62);
+    else pos.setXYZ(i, x, -0.12, 1.66);
+  }
+  const q = new Mesh(g, m);
+  q.position.set(0, 0, 0);
   q.renderOrder = 3;
+  q.frustumCulled = false;
   root.add(q);
   return { q, dark, edge };
 }
@@ -311,16 +325,15 @@ export const feet: Place = {
             // how near the fall is: it grows through the warning, and lasts until the foot goes up again
             near = p < level.FALL ? clamp((p - level.WARN) / (level.FALL - level.WARN), 0, 1) : p < 2.5 ? 1 : 0,
             { q: m, dark, edge } = shade[i],
-            r = q.half * mix(1.45, 1, near);
+            r = q.half * mix(1.32, 0.98, near);
           if (isNew) pose(w, i);
           const base = q.y ?? 0;
           g.position.set(q.u + (g.userData.wob ?? 0), base + y, 0);
-          m.position.y = base + 0.2;
+          m.position.set(q.u, base, 0);
           g.rotation.z = 0.05 * clamp(y / 3, 0, 1);
-          m.position.x = q.u;
-          m.scale.set(r, 1.15, 1);
-          dark.value = mix(0.3, 0.85, near * near);
-          edge.value = mix(0.1, 0.9, near);
+          m.scale.set(r, 1, 1);
+          dark.value = mix(0.62, 0.94, near);
+          edge.value = mix(0.22, 0.76, near);
         });
         if (isNew) {
           bladder(w, f);
