@@ -132,20 +132,25 @@ const paint = ['L7', file]
   .find((f, i) => existsSync(f) && (i || area === 'shore'));
 if (hold && paint) {
   const c = crop ? `crop=iw*${crop[2]}:ih*${crop[2]}:iw*${crop[0]}:ih*${crop[1]},` : '';
-  execFileSync('ffmpeg', [
-    '-y',
-    '-loglevel',
-    'error',
-    '-i',
-    paint,
-    '-i',
-    out,
-    '-filter_complex',
-    `[0]${c}scale=${W}:${H}[a];[1]scale=${W}:${H}[b];[a][b]vstack`,
-    '-q:v',
-    '3',
-    out.replace(/\.png$/, '-vs.jpg'),
-  ]);
-  console.log(out.replace(/\.png$/, '-vs.jpg'));
+  try {
+    execFileSync('ffmpeg', [
+      '-y',
+      '-loglevel',
+      'error',
+      '-i',
+      paint,
+      '-i',
+      out,
+      '-filter_complex',
+      `[0]${c}scale=${W}:${H}[a];[1]scale=${W}:${H}[b];[a][b]vstack`,
+      '-q:v',
+      '3',
+      out.replace(/\.png$/, '-vs.jpg'),
+    ]);
+    console.log(out.replace(/\.png$/, '-vs.jpg'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    console.log('no ffmpeg here, so no picture beside the painting');
+  }
 }
 process.exit(bad ? 1 : 0);

@@ -136,7 +136,16 @@ const tilt = (p, high, more) =>
     return normalize(N.mul(abs(det)).sub(r1.mul(hx).add(r2.mul(hy)).mul(det.sign())));
   })();
 
-export function clays(list: Clay[], o: { pits?: number; seam?: number; far?: boolean; top?: string } = {}) {
+export function clays(
+  list: Clay[],
+  o: {
+    pits?: number;
+    seam?: number;
+    far?: boolean;
+    top?: string;
+    /** the shadow under him, where another place keeps its own (materials/contact.ts) */ under?: () => any;
+  } = {},
+) {
   const m = new MeshStandardNodeMaterial(),
     p = positionWorld,
     n = normalWorld,
@@ -285,9 +294,9 @@ export function clays(list: Clay[], o: { pits?: number; seam?: number; far?: boo
     .mul(attribute('color', 'vec3'));
   if (!o.far) {
     // a face turned to him instead of the sun stays in the deep part of its colour: that is what gives the clay its weight
-    c = c.mul(mix(float(1.12), float(0.76), smoothstep(0.45, 0.95, n.z))).mul(contact());
+    c = c.mul(mix(float(1.12), float(0.76), smoothstep(0.45, 0.95, n.z))).mul((o.under ?? contact)());
     // the rock's round holes: dark inside with a crisp, crumbled rim, a little light on the lower one
-    for (const [x, y, z, r] of craters) {
+    for (const [x, y, z, r] of o.under ? [] : craters) {
       const v = p
           .sub(vec3(x, y, z))
           .mul(vec3(1, 1, 0.4))
