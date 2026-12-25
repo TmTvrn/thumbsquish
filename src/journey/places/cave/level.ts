@@ -156,6 +156,8 @@ export const shell: Shell = land('cave', {
     wall('up', 8.3, 10.5, 2.1, 9),
     wall('low-left', -9, -3.7, -7, -1.3),
     wall('low-right', 8.15, 10.5, -7, -1.0),
+    // the bank between the water and the floor on the right: solid
+    wall('pool-bank', 2.15, 8.2, -7, BELOW.niche.y - 0.06),
     wall('niche-roof', BELOW.nicheRoof.u0, BELOW.nicheRoof.u1, BELOW.nicheRoof.y0, BELOW.nicheRoof.y1),
     ...roof.slice(1).map(([x, y], i) => {
       const low = (y + roof[i][1]) / 2;

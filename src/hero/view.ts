@@ -172,8 +172,9 @@ export async function createHeroView(stage: Stage, w: World) {
       y: h.y,
       vx: h.vx,
       vy: h.vy,
-      on: h.on || home,
-      calm: !!h.aim || home || h.mode === 'held' || h.squash > 0.3 || !!actor.S.shear,
+      // afloat he rests on nothing: without this his body looked for a floor that is not there and sagged
+      on: (h.on && !actor.S.wet) || home,
+      calm: !!h.aim || home || actor.S.wet > 0 || h.mode === 'held' || h.squash > 0.3 || !!actor.S.shear,
       skid: !!actor.S.shear,
       press: Math.min(actor.S.press ?? 1, 1 - 0.6 * h.squash),
       around: { ground, left, right, he: null },

@@ -126,7 +126,7 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
       t = S.clock;
     const crown = 2.1 + (G.sy - 1) * 2,
       over = S.wet / (MODEL * k) - crown;
-    S.float = clamp(over - 0.75, 0, 3) * sstep(0.15, 0.45, S.wet);
+    S.float = clamp(over - 0.75, 0, 3) * sstep(0.15, 0.45, S.wet) + 0.35 * sstep(0.4, 0.8, S.wet);
     const need = over - S.float,
       sw = Math.sin(t * 5);
     for (let i = 0; i < 3; i++) {

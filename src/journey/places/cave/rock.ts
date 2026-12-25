@@ -5,12 +5,12 @@
 // @ts-nocheck
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshPhysicalNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { dice, fbm, noise } from '../../sculpt';
+import { dice, fbm, noise, slab } from '../../sculpt';
 import { MEAN, LAYERS } from '../../materials/textures';
 import { tri } from '../../materials/matter';
 import { softNoise } from '../../materials/noise';
 import { FACE, at, folds, holes, ochre, oxblood } from './draw';
-import { floors, out } from './level';
+import { BELOW, floors, out } from './level';
 import { U, beam, coolOn, glare, haze, hot, sunOn } from './light';
 import { bumpy } from '../../materials/fine-relief';
 import { grounded } from '../../materials/contact';
@@ -180,6 +180,57 @@ const slap = (x, y) => {
     }
   return s / (w + 1e-4);
 };
+/** A shelf of the same clay that grows out of the wall behind: ochre on top, brick below. */
+function shelf({ u0, u1, y }, seed) {
+  const m = (u0 + u1) / 2,
+    g = slab({
+      edge: [
+        [u0, y - 0.09],
+        [u0 + 0.05, y - 0.02],
+        [u0 + 0.16, y],
+        [u1 - 0.16, y],
+        [u1 - 0.05, y - 0.02],
+        [u1, y - 0.09],
+        [u1 - 0.12, y - 0.22],
+        [m + 0.2, y - 0.33],
+        [m - 0.25, y - 0.31],
+        [u0 + 0.13, y - 0.2],
+      ],
+      front: 0.62,
+      back: -2.3,
+      round: 0.1,
+      cell: 0.065,
+      heave: 0.035,
+      wave: 0.8,
+      dents: 0.02,
+      dent: 0.25,
+      seed,
+    }),
+    p = g.attributes.position,
+    n = p.count,
+    K = [],
+    Q = [],
+    C = [];
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i),
+      Y = p.getY(i),
+      z = p.getZ(i),
+      up = g.attributes.normal.getY(i) > 0.6 ? 0.5 : 0;
+    K.push(y - 0.1 + 0.03 * noise(x * 3, z * 3, seed) - Y, 0.4, 0.55 * ss(-2.1, 0.2, z) + 0.2 * (up ? 1 : 0), 0.6);
+    Q.push(0.4, up, wetAt(x, Y, z), spotAt(x, Y, z));
+    C.push(1, 1);
+  }
+  const q = finish(
+    Array.from(p.array),
+    g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, i) => i),
+    K,
+    Q,
+    C,
+  );
+  q.setAttribute('normal', g.attributes.normal);
+  return q;
+}
+export const shelves = () => BELOW.fly.slice(1).map((l, i) => shelf(l, 31 + i * 5));
 export async function face(rest) {
   const { O, X, H, F } = LINES(),
     hole = (x, y) => least(H, x, y),
@@ -195,7 +246,7 @@ export async function face(rest) {
       return v;
     },
     xs = axis(-15, 16, -8.5, 8.7),
-    ys = axis(-9, 13, -3.4, 6.1),
+    ys = axis(-9, 13, -3.95, 6.1),
     nx = xs.length,
     ny = ys.length,
     D = new Float32Array(nx * ny),
@@ -742,6 +793,14 @@ export function clay(inside = false) {
         : vec3(0),
     )
     .mul(cool);
+  // the sap below glows, and what is near it is warm
+  m.emissiveNode = m.emissiveNode.add(
+    c
+      .mul(vec3(1, 0.5, 0.16))
+      .mul(exp(length(p.sub(vec3(BELOW.sap.u, -1.9, 0.6)).mul(vec3(0.8, 1, 0.8))).mul(-1.15)))
+      .mul(smoothstep(-0.9, -1.4, p.y))
+      .mul(float(2.2).add(fine.a.mul(2))),
+  );
   if (!inside)
     // the night lies on the floor, coming out of the throat toward him
     m.emissiveNode = m.emissiveNode.add(

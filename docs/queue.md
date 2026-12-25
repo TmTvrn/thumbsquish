@@ -64,7 +64,7 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 - **A-29 The side roads for real**, one after the other: the canyon's low road (that is A-25), the rope's high road, under the feet the roost and the print to hide in. Files: `canyon/hollow.ts`, `rope/high.ts`, `feet/side.ts`.
 - **A-30 The top, second go (done by the director, 25 December).** The sleeper's cracked stone and its sky with the moon, so that one sees whose head this is; twisted ropes, lanterns, cracks that glow where the fight has been.
 - **A-31 One notch better (A2).** A picture of each of the eight places as it is now, painted over once: same view, same things, only light, material and depth as they should be. Under each, the three differences that matter most, so that somebody can build them. Files: `art/thumbsquish/level/a31/`.
-- **A-32 The cave below, third go (the director does this one).** Its front, the bank, the back wall and the way out, in the rock of the cave above.
+- **A-32 The cave below, third go (done by the director, 25 December).** Its front, the bank, the back wall and the way out, in the rock of the cave above.
 - **A-33 How it begins and how it ends (A5).** Three quite different ideas for the first ten seconds and three for the last ten, each as a strip of four grey pictures from the game. No writing over the world, no menu. The owner picks. Files: `art/thumbsquish/level/a33/`.
 - **A-24 Play it again** with the clock stopped, on `a1/together`. Is each of the ten worst things gone? Name ten new ones. This one comes back each round.
 

@@ -259,6 +259,12 @@ export function small(root: Group) {
   ]) {
     const [x] = at(px, 0, z),
       g = spike(h, r * 0.95, up.length + 40, 0.3).rotateX(Math.PI);
+    {
+      // nothing of them below the water: its front is clear at the top
+      const p = g.attributes.position,
+        foot = -2.37 - (floors.low(x) - 0.02);
+      for (let i = 0; i < p.count; i++) p.setY(i, Math.max(foot, p.getY(i)));
+    }
     up.push([g, [x, floors.low(x) - 0.02, z]]);
   }
   add(join(up), damp1('ochre', '#96552a', { size: 0.6, bump: 1.4, rough: 0.4, wet: 0.7 }));

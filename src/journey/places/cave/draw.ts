@@ -4,7 +4,7 @@
  */
 // @ts-nocheck
 import { curve } from '../../sculpt';
-import { floors, lift } from './level';
+import { BELOW, floors, lift } from './level';
 /** The painting's camera. */
 export const EYE = { pos: [-0.7, 1.32, 17.2], to: [-0.7, 1.12, 0], fov: 28 } as const;
 /** The z of the cut face, before anything bulges. */
@@ -72,9 +72,11 @@ const upRoof = w([
   [1960, -10],
   [2090, -20],
 ]);
+/** The cave below, cut open: a basin on the left, full of water; and on the right a floor the height of the water, with a bank between them. */
 const lowRoof = [
+  [-3.92, -3.6],
+  [-4.0, -2.9],
   ...w([
-    [452, 930],
     [452, 868],
     [488, 815],
     [545, 783],
@@ -87,24 +89,31 @@ const lowRoof = [
   [1.95, -0.58],
   [2.65, -0.62],
   [3.35, -1.1],
-  [4.45, -1.35],
-  [6.2, -1.4],
-  [8.1, -1.48],
-  [8.45, -2.0],
-  [8.45, -3.75],
+  [4.45, -1.36],
+  [6.2, -1.42],
+  [7.7, -1.44],
+  [8.2, -1.6],
+  [8.36, -1.95],
 ];
-const lowRightFloor = [
-  [8.1, -3.85],
-  [4.2, -3.85],
-  [2.1, -3.75],
-  [1.45, -2.75],
+const lowFloor = [
+  ...floor((x) => BELOW.niche.y + 0.004 * Math.sin(x * 7), 8.3, 2.02, 60),
+  [1.88, -2.31],
+  [1.82, -2.45],
+  [1.8, -2.8],
+  [1.74, -3.3],
+  [1.55, -3.68],
+  [1.2, BELOW.bedY],
+  [0, BELOW.bedY - 0.02],
+  [-1.5, BELOW.bedY],
+  [-3.3, BELOW.bedY],
+  [-3.75, -3.78],
 ];
 export const roofLine = curve(wayRoof.slice(1, -2), 0.1, false);
 const closeUp = (roof, f, a, b) => [...curve(roof, 0.09, false), ...floor(f, a, b)];
 export const holes = {
   way: closeUp(wayRoof, floors.way, 10.0, -8.1),
   up: closeUp(upRoof, floors.up, 10.1, 1.0),
-  low: [...curve(lowRoof, 0.11, false), ...lowRightFloor, ...floor(floors.low, 1.2, -3.9)],
+  low: [...curve(lowRoof, 0.11, false), ...lowFloor],
 };
 
 /** Bands of ochre. They may run into a tunnel: the hole wins. */

@@ -4,14 +4,14 @@ import { Color, Mesh } from 'three/webgpu';
 import type { Place, Look } from '../place';
 import { level, shell, isWatched } from './level';
 import { EYE } from './draw';
-import { face, deep, clay } from './rock';
+import { face, deep, clay, shelves } from './rock';
 import { U, SOURCE, LEAN, shaft, dust, beamAt } from './light';
 import { eye } from './eye';
 import { small } from './small';
 import { below } from './below';
 import { caveLife } from './life';
-import { exitAlcove } from './exit';
 import { biggestChunk } from '../../level/cup';
+import { join } from '../../sculpt';
 import { stand } from '../../materials/contact';
 import { bulkOf } from '../../../rules/tuning';
 const look: Look = {
@@ -48,7 +48,9 @@ export const cave: Place = {
       k.root.add(q);
       return q;
     };
-    add(await face(k.rest), clay());
+    const C = clay();
+    add(await face(k.rest), C);
+    add(join(shelves()), C);
     await k.rest();
     add(deep(), clay(true));
     await k.rest();
@@ -58,7 +60,6 @@ export const cave: Place = {
       B = below(k.root),
       CL = caveLife(k.root),
       said = [];
-    exitAlcove(k.root);
     await k.rest();
     let shake = 9,
       beat = -1;

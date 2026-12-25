@@ -151,7 +151,7 @@ const FACES = {
     lo: -56,
     jut: 0,
     knit: 0.1,
-    big: 0.90,
+    big: 0.9,
     up: 1,
     neck: 238,
     ax: -0.2,
