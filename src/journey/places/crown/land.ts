@@ -132,32 +132,61 @@ export function mounds() {
   return join(parts);
 }
 
-/** The hump beside the stone: hand-carved moon-chalk block with soft thumb-pressed corners and pale walkable top. */
+/** The hump beside the stone: an organic moon-chalk sleeper-ridge with flared base roots, thumb-pressed hollows, and a clean pale trodden top. */
 export function hump() {
-  const { HUMP } = level;
-  const g = slab({
+  const { HUMP } = level,
+    mid = (HUMP.u0 + HUMP.u1) / 2,
+    top = HUMP.top;
+  // organic curved ridge profile: flared roots gripping the sleeper's back, pinched shoulders, flat trodden top matching HUMP collision
+  const main = slab({
     edge: [
-      [HUMP.u0, -0.35],
-      [HUMP.u0, HUMP.top],
-      [HUMP.u1, HUMP.top],
-      [HUMP.u1, -0.35],
+      [HUMP.u0 - 0.34, -0.35],
+      [HUMP.u0 - 0.16, 0.28],
+      [HUMP.u0 - 0.04, 0.88],
+      [HUMP.u0 + 0.04, top - 0.04],
+      [HUMP.u0 + 0.32, top],
+      [mid, top + 0.02],
+      [HUMP.u1 - 0.32, top],
+      [HUMP.u1 - 0.04, top - 0.04],
+      [HUMP.u1 + 0.05, 0.86],
+      [HUMP.u1 + 0.18, 0.26],
+      [HUMP.u1 + 0.36, -0.35],
     ],
-    sharp: true,
-    front: 0.96,
-    back: -1.02,
-    round: 0.22,
-    cell: 0.14,
-    dents: 0.045,
+    sharp: false,
+    front: 0.98,
+    back: -1.04,
+    round: 0.28,
+    cell: 0.12,
+    dents: 0.07,
     dent: 0.55,
-    heave: 0.04,
-    wave: 1.8,
+    heave: 0.06,
+    wave: 1.7,
     seed: 29,
+    carve: (x, y, z) => {
+      // subtle thumb-pressed crater on the front face + organic pinch near the waist
+      let d = 0;
+      if (z > 0.45) {
+        const c1 = Math.hypot(x - (mid - 0.32), y - 0.72) / 0.44,
+          c2 = Math.hypot(x - (mid + 0.55), y - 0.52) / 0.34;
+        if (c1 < 1) d -= 0.11 * (1 - c1 * c1);
+        if (c2 < 1) d -= 0.08 * (1 - c2 * c2);
+      }
+      return d;
+    },
   });
-  return clean(
-    tone(g, (x, y, z, ny) => {
-      const s = (ny > 0.72 ? 1.05 : 0.92) + 0.07 * noise(x * 1.4, y * 1.4, z * 1.4);
-      return [s, s, s * 0.98];
-    }),
+  // two nestled clay root-nodules anchoring the ridge into the sleeper's back
+  const rootL = boulder([0.52, 0.34, 0.56], { seed: 33, rough: 0.12, detail: 12 }).translate(HUMP.u0 - 0.18, 0.16, 0.56);
+  const rootR = boulder([0.48, 0.3, 0.52], { seed: 47, rough: 0.12, detail: 12 }).translate(HUMP.u1 + 0.16, 0.14, 0.48);
+  return join(
+    [main, rootL, rootR].map((g) =>
+      clean(
+        tone(g, (x, y, z, ny) => {
+          const base = y < 0.35 ? 0.84 + 0.16 * Math.max(0, y / 0.35) : 1,
+            s = (ny > 0.74 ? 1.07 : 0.91) * base + 0.07 * noise(x * 1.5, y * 1.5, z * 1.5);
+          return [s, s, s * 0.98];
+        }),
+      ),
+    ),
   );
 }
 
