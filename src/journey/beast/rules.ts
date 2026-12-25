@@ -314,6 +314,10 @@ export function tick(w: World, L: Lair, dt: number) {
       if ((!up(w, L) && h.u > L.lo - BACK - 0.7 && h.u < L.hi + FRONT + 0.5) || (up(w, L) && far > 4.6)) {
         go(b, SEE);
         say(w, L, b, 'see');
+      } else if (up(w, L) && b.t >= 0.9 && h.u > L.lo - FRONT - 3 && h.u < L.hi + FRONT + 3) {
+        // he is perched right above it: after a beat it snaps up at him again and pants, never stalling in IDLE
+        say(w, L, b, 'skid', 0.6);
+        go(b, SNAP);
       }
       break;
     }
