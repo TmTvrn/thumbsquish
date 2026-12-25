@@ -134,6 +134,116 @@ describe('inside the rock, something looks in', () => {
   });
 });
 
+describe('the cave below', () => {
+  const { BELOW } = cave;
+  const steer = (w: World, to: number, extra: Partial<Input> = {}): Partial<Input> => ({
+    x: Math.abs(w.hero.u - to) < 0.12 ? 0 : Math.sign(to - w.hero.u),
+    ...extra,
+  });
+  /** Hop onto a target ledge (or past it to `also`): walk to launchU, then jump until clearing targetY. */
+  const hopTo = (w: World, id: string, launchU: number, aimU: number, targetY: number, also: string[] = [], secs = 5) => {
+    const ok = () => w.hero.on === id || also.includes(w.hero.on ?? '');
+    run(
+      w,
+      2.5,
+      (q) => steer(q, launchU),
+      () => ok() || (Math.abs(w.hero.u - launchU) < 0.22 && Math.abs(w.hero.vx) < 1.2),
+    );
+    let k = 0;
+    run(
+      w,
+      secs,
+      (q) => {
+        k++;
+        const grounded = !!q.hero.on && !ok(),
+          big = q.hero.size > 4;
+        return {
+          x: ok() ? 0 : Math.sign(aimU - q.hero.u),
+          jump: big ? (grounded ? k % 60 < 20 : q.hero.vy > 0 && q.hero.y < targetY + 0.35) : grounded && k % 60 === 1,
+        };
+      },
+      ok,
+    );
+  };
+
+  for (const size of [13, 1]) {
+    it(`walks pool -> sap niche -> flyer ledges back up to the shore at size ${size}`, () => {
+      const w = come(size);
+      // 1. Cross the eye cleanly and stop over the drop-in crevice on `way`
+      run(
+        w,
+        10,
+        (q) => (cave.isWatched(q) ? {} : steer(q, 1.1)),
+        () => w.hero.on === 'way' && Math.abs(w.hero.u - 1.1) < 0.2 && Math.abs(w.hero.vx) < 0.5,
+      );
+      expect(w.hero.on).toBe('way');
+
+      // 2. Duck down through the crevice into the dark pool
+      run(
+        w,
+        3,
+        () => ({ squash: true }),
+        () => w.hero.on === 'pool',
+      );
+      expect(w.hero.on).toBe('pool');
+      expect(w.hero.y).toBeLessThan(BELOW.poolY);
+
+      // Swim left into the pocket and hide in the dark water without dying
+      run(
+        w,
+        4,
+        () => ({ x: -1 }),
+        () => w.hero.u < -0.5,
+      );
+      const floatY = w.hero.y;
+      run(w, 1.5, () => ({ squash: true }));
+      expect(w.hero.on).toBe('pool');
+      expect(w.hero.y).toBeLessThan(floatY - 0.1);
+      expect(w.hero.mode).not.toBe('lost');
+      expect(clay(w)).toBe(size);
+
+      // 3. Jump out of the pool onto fly1, then duck behind the slow sap fall into the niche
+      hopTo(w, 'fly1', 1.6, 2.5, BELOW.fly[0].y, ['niche'], 6);
+      expect(['fly1', 'niche']).toContain(w.hero.on);
+
+      run(
+        w,
+        7,
+        () => ({ x: 1, squash: true }),
+        () => !!w.flags.nicheFound && w.hero.u > 6.8,
+      );
+      expect(w.flags.nicheFound).toBe(1);
+
+      // Duck back out of the niche past the sap fall onto fly1
+      run(
+        w,
+        7,
+        () => ({ x: -1, squash: true }),
+        () => w.hero.on === 'fly1' && w.hero.u < 3.4,
+      );
+      expect(w.hero.on).toBe('fly1');
+
+      // 4. Climb the flyer's ledges back up onto `way`
+      hopTo(w, 'fly2', 3.0, 3.85, BELOW.fly[1].y, ['fly3', 'fly4', 'way'], 5);
+      if (w.hero.on !== 'way') hopTo(w, 'fly3', 3.4, 2.3, BELOW.fly[2].y, ['fly4', 'way'], 5);
+      if (w.hero.on !== 'way') hopTo(w, 'fly4', 2.4, 2.55, BELOW.fly[3].y, ['way'], 5);
+      if (w.hero.on !== 'way') hopTo(w, 'way', 2.45, 2.55, -0.2, [], 5);
+      expect(w.hero.on).toBe('way');
+
+      // 5. Walk out to the shore with all clay intact
+      run(
+        w,
+        8,
+        () => ({ x: 1 }),
+        () => gone(w),
+      );
+      expect(w.hero.shell).toBe('shore');
+      expect(w.hero.size).toBe(size);
+      expect(clay(w)).toBe(size);
+    });
+  }
+});
+
 describe('its hood', () => {
   Object.assign(MEAN, { eye: [0.5, 0.5, 0.5] }); // known once the pictures are loaded; here nothing is painted
   const E = hooded(new MeshBasicMaterial() as never),
