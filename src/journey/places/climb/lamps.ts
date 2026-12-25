@@ -7,29 +7,30 @@ import { softNoise } from '../../materials/noise';
 import { boulder, join, noise, strand } from '../../sculpt';
 import { tone } from './giant';
 const { float, mix, positionLocal, pow, smoothstep } = TSL as any;
-/** Clear amber with a light low in the middle. high: how tall the thing is */
+/** Clear amber honey-jelly with a warm light low in the middle and fine suspended bubbles. high: how tall the thing is */
 export function amber(high = 0.6, power = 1) {
   const m = new MeshPhysicalNodeMaterial(),
     f = facing(),
     y = positionLocal.y.div(high),
-    // bubbles and grains that hang in it
-    b = smoothstep(0.32, 0.6, softNoise(positionLocal.mul(4.2)).add(softNoise(positionLocal.mul(11)).mul(0.4)));
-  m.colorNode = mix(rgb('#8a3f0c'), rgb('#b5651c'), y.clamp(0, 1));
-  m.roughness = 0.2;
-  m.clearcoat = 1;
-  m.clearcoatRoughness = 0.1;
-  m.emissiveNode = mix(rgb('#ff7a1c'), rgb('#ffc266'), pow(f, 3).mul(smoothstep(1.1, 0, y)))
-    .mul(
-      pow(f, 1.5)
-        .mul(smoothstep(1.25, 0.05, y))
-        .mul(0.95)
-        .add(0.13),
-    )
-    .mul(b.mul(0.55).add(0.8))
+    low = float(1).sub(smoothstep(0.0, 1.1, y)),
+    heart = float(1).sub(smoothstep(0.04, 1.22, y)),
+    // suspended honey bubbles & fine golden flecks inside the translucent cap
+    vein = softNoise(positionLocal.mul(4.0)).mul(0.22).add(0.88),
+    b1 = smoothstep(0.24, 0.56, softNoise(positionLocal.mul(9.2).add(1.3))),
+    b2 = smoothstep(0.32, 0.62, softNoise(positionLocal.mul(22.5).add(4.7))),
+    bubbles = b1.mul(0.28).add(b2.mul(0.48));
+  m.colorNode = mix(rgb('#783108'), rgb('#b86416'), y.clamp(0, 1)).mul(vein);
+  m.roughness = 0.24;
+  m.clearcoat = 0.9;
+  m.clearcoatRoughness = 0.16;
+  m.emissiveNode = mix(rgb('#c85210'), rgb('#ffd478'), pow(f, 2.2).mul(low))
+    .mul(pow(f, 1.25).mul(heart).mul(1.05).add(0.14))
+    .mul(vein)
+    .add(rgb('#ffe299').mul(bubbles).mul(heart.mul(0.65).add(0.35)))
     .add(
-      rgb('#ffb072')
-        .mul(pow(float(1).sub(f), 2.6))
-        .mul(0.28),
+      rgb('#ffaa4c')
+        .mul(pow(float(1).sub(f), 2.4))
+        .mul(0.38),
     )
     .mul(power);
   return m;
@@ -54,7 +55,7 @@ export const stalk = () => {
     { sides: 14, step: 0.1, bark: 0.06, seed: 3 },
   );
   g.deleteAttribute('uv');
-  return tone(g, () => [1.0, 0.85, 0.75]);
+  return tone(g, (_x, y) => [0.68 + 0.42 * y, 0.52 + 0.3 * y, 0.44 + 0.2 * y]);
 };
 const sin01 = (t) => Math.sin(Math.PI * t);
 /** Lanterns that grow: a few thin stalks, a clear ball on each. at: [x, y, z, how high, seed] */
