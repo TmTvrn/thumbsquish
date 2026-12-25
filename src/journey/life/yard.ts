@@ -7,7 +7,7 @@ import { canyon as day } from '../places/canyon';
 import { shore } from '../places/shore';
 import { boulder, slab, spots, noise } from '../sculpt';
 import { matter } from '../materials/matter';
-import { bigOne, drifters, moss, sprouts } from '.';
+import { bigOne, drifters, moss, reactivePlants, sprouts } from '.';
 const Y = (globalThis as any).__yard ?? {},
   night = Y.light === 'shore',
   from = night ? shore : day,
@@ -97,6 +97,14 @@ export const canyon: Place = {
         ],
         night ? 'glow' : 'seed',
       ),
+    );
+    add(
+      reactivePlants([
+        { x: -1.6, y: 0, z: -0.5, kind: 'puff', seed: 1 },
+        { x: 0.8, y: 0, z: -0.6, kind: 'ring', seed: 2 },
+        { x: 3.1, y: 0, z: -0.35, kind: 'cling', seed: 3 },
+        { x: 5.0, y: 0, z: -0.45, kind: 'spit', aim: [3.6, 8.8], seed: 4 },
+      ]),
     );
     const b = add(bigOne({ skin: night ? 'jelly' : 'clay' })),
       g = new Group();
