@@ -340,7 +340,8 @@ export function gear(root) {
     ),
     lump = hanging(-5.6, 4.32, 1.42, 0.95, 0.92, 3);
   lump.translate(0, 0, -1.1);
-  put(join([DECK[0] + 0.7, DECK[1] - 0.7].map((x) => knot(x, UP - 0.12, -0.85, 0.16, 5, 0.3))), R, deck);
+  const leftTie = level.PAN[1] + 0.55; // clears the terracotta dish (PAN) cleanly at every height
+  put(join([leftTie, DECK[1] - 0.7].map((x) => knot(x, UP - 0.12, -0.85, 0.16, 5, 0.3))), R, deck);
   for (const [to, [l, h], y, apex] of [
     [pan, level.PAN, level.PAN_Y, 2.2],
     [seat, level.SEAT, J, 1.3],
@@ -359,7 +360,7 @@ export function gear(root) {
     );
   }
   const toPan = line(px - 0.55, high, -0.6, 2.4),
-    toLeft = line(bx - 0.6, high, -0.9, 6),
+    toLeft = line(bx - 0.65, high, -0.9, 6),
     toRight = line(bx + 0.7, high, -0.9, 6),
     toSeat = line(mx - 0.5, top - 0.1, -0.45, 3),
     toCounter = line(cx2 + 0.5, top - 0.1, -0.45, 4);
@@ -381,7 +382,7 @@ export function gear(root) {
       seat.position.y = s;
       counter.position.y = c;
       toPan(px, level.PAN_Y + p + 2.2);
-      toLeft(DECK[0] + 0.7, UP + low);
+      toLeft(leftTie, UP + low);
       toRight(DECK[1] - 0.7, UP + low);
       toSeat(mx, J + s + 1.3);
       toCounter(cx2, level.COUNTER_Y + c + 1.3);
