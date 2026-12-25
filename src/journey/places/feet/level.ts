@@ -10,7 +10,7 @@ import { check, land, wall, type Stretch } from '../../level/stretch';
 /** How high the shelf is that only the bladder reaches, and where it begins. */
 export const TOP = 6.2,
   SHELF = 35.2,
-  /** The fat end of the bladder, and how wide. */ BULB = { u: 33.5, w: 1.4 },
+  /** The fat end of the bladder, and how wide. */ BULB = { u: 33.25, w: 1.9 },
   /** The foot he can jump on top of and ride up, its pad height, and the perch only reachable from it. */
   RIDE_FOOT = 1,
   RIDE_TOP = 1.25,
