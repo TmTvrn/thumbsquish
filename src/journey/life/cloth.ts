@@ -7,7 +7,7 @@
  * Palette stays in warm earth / clay tones (never lime or strong purple).
  */
 // @ts-nocheck
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import type { Frame } from '../../core/frame';
 import { clamp } from '../../core/math';
 import type { World } from '../../core/world';
@@ -29,6 +29,8 @@ export interface ClothSpot {
   tint?: string;
   /** If true, curls and turns away when he faces it nearby, then peeks back when he looks away. */
   shy?: boolean;
+  /** Optional torn lower corner ('left' | 'right') for a ragged missing clay chunk. */
+  torn?: 'left' | 'right';
   seed?: number;
 }
 
@@ -40,6 +42,7 @@ export interface ClothState {
   h: number;
   tint: string;
   shy: boolean;
+  torn?: 'left' | 'right';
   seed: number;
   phase: ClothPhase;
   /** Wind wave clock (advances on twos). */
@@ -79,6 +82,7 @@ export function createClothState(spots: ClothSpot[]): ClothState[] {
       h: s.h ?? 1.55,
       tint: s.tint ?? TINTS[(seed - 1) % TINTS.length],
       shy: !!s.shy,
+      torn: s.torn,
       seed,
       phase: 'wave',
       wave: seed * 1.37,
@@ -139,31 +143,107 @@ export function stepClothBeat(items: ClothState[], hero: HeroCue, dt = 1 / 12) {
   }
 }
 
-/** Builds a sculpted hanging sheet geometry pinned at y = 0, hanging to y = -h, with gently ragged clay hem and top gathers. */
-function sheetGeometry(w: number, h: number, seed: number, cols = 10, rows = 14) {
-  const count = (cols + 1) * (rows + 1),
+/** Builds a sculpted, closed volumetric clay cloth slab:
+ *  - thicker rolled clay edge all around the perimeter and hem
+ *  - draped over-fold where it hangs over a rope or horn at the top
+ *  - two or three thumbprint dents pressed into the clay face
+ *  - optional torn lower corner */
+function sheetGeometry(w: number, h: number, seed: number, torn?: 'left' | 'right', cols = 9, rows = 13) {
+  const faceCount = (cols + 1) * (rows + 1),
+    count = faceCount * 2,
     base = new Float32Array(count * 3),
     uvs = new Float32Array(count * 2),
+    colors = new Float32Array(count * 3),
     idx: number[] = [];
+
+  // Deterministic thumbprint dents [u, v, radius, depth]
+  const dents: [number, number, number, number][] = [
+    [0.34 + 0.16 * noise(seed, 1.3), 0.44 + 0.1 * noise(seed, 2.1), 0.16, 0.048],
+    [0.64 + 0.14 * noise(seed, 3.7), 0.68 + 0.08 * noise(seed, 4.9), 0.15, 0.042],
+  ];
+
   for (let j = 0; j <= rows; j++) {
     const v = j / rows;
     for (let i = 0; i <= cols; i++) {
       const u = i / cols,
         k = j * (cols + 1) + i,
-        // subtle hand-rolled taper and scalloped hem
-        taper = 1 - 0.08 * v + 0.06 * Math.sin(v * Math.PI),
-        hem = 0.06 * noise(u * 5.2, seed * 3.1) * v * v,
-        x = (u - 0.5) * w * taper,
+        // subtle hand-rolled taper and organic clay hem
+        taper = 1 - 0.07 * v + 0.06 * Math.sin(v * Math.PI),
+        hem = 0.065 * noise(u * 5.2, seed * 3.1) * v * v;
+
+      let x = (u - 0.5) * w * taper,
         y = -(v * h + hem),
-        // soft folds pinched at the top where it hangs from a rope/horn
-        fold = 0.045 * Math.sin(u * Math.PI * 3 + seed) * (1 - 0.5 * v) + 0.018 * noise(u * 6, v * 6, seed);
+        tearShade = 1;
+
+      // Draped top fold wrapping backward over the horn/rope with a pinched crease just underneath
+      const wrap = Math.max(0, 1 - v / 0.17),
+        wrapAngle = wrap * Math.PI * 0.9,
+        yWrap = 0.15 * Math.sin(wrapAngle),
+        crease = Math.exp(-(((v - 0.18) / 0.055) ** 2)),
+        zWrap = -0.22 * (1 - Math.cos(wrapAngle)) - 0.055 * crease;
+      y += yWrap;
+
+      // Optional torn lower corner: diagonal jagged missing clay chunk
+      if (torn) {
+        const cornerU = torn === 'right' ? u : 1 - u,
+          tear = cornerU * 0.9 + v * 1.05 - 1.56 + 0.07 * noise(u * 9, v * 9, seed + 11);
+        if (tear > 0) {
+          const pull = Math.min(0.45, tear * 1.15);
+          x += (torn === 'right' ? -1 : 1) * pull * w * 0.72;
+          y += pull * h * 0.68;
+          tearShade = 1 - 0.22 * Math.min(1, tear * 3);
+        }
+      }
+
+      // Soft vertical folds pinched at the top wrap + clay unevenness
+      const fold =
+        0.045 * Math.sin(u * Math.PI * 3 + seed) * (1 - 0.4 * v) + 0.022 * noise(u * 5.5, v * 5.5, seed);
+
+      // Thumbprint dents pressed into the clay face
+      let dent = 0;
+      for (const [du, dv, dr, depth] of dents) {
+        const d2 = ((u - du) / dr) ** 2 + ((v - dv) / (dr * 1.15)) ** 2;
+        if (d2 < 3.5) dent += depth * Math.exp(-d2);
+      }
+
+      // Thicker rolled perimeter edge & hem so it reads as sculpted clay rather than paper
+      const edgeU = Math.abs(u - 0.5) * 2,
+        edgeV = Math.max(0, (v - 0.12) / 0.88),
+        border = Math.max(edgeU, edgeV > 0.7 ? (edgeV - 0.7) / 0.3 : 0),
+        rim = Math.max(0, (border - 0.56) / 0.44),
+        halfT = 0.02 + 0.042 * rim * rim + 0.01 * noise(u * 7, v * 7, seed + 5),
+        zMid = fold + zWrap;
+
+      // Front vertex (k) and back vertex (k + faceCount)
+      const zFront = zMid + halfT - dent,
+        zBack = zMid - halfT - dent * 0.35;
+
       base[k * 3] = x;
       base[k * 3 + 1] = y;
-      base[k * 3 + 2] = fold;
+      base[k * 3 + 2] = zFront;
       uvs[k * 2] = u;
       uvs[k * 2 + 1] = 1 - v;
+
+      const bk = k + faceCount;
+      base[bk * 3] = x;
+      base[bk * 3 + 1] = y;
+      base[bk * 3 + 2] = zBack;
+      uvs[bk * 2] = u;
+      uvs[bk * 2 + 1] = 1 - v;
+
+      // Subtle clay shading: darker in thumbprint dents, top crease & torn edge; slightly lighter on rolled rim
+      const shadeFront = clamp(
+          (0.95 + 0.09 * rim - 2.6 * dent - 0.14 * crease + 0.06 * noise(u * 8, v * 8, seed + 2)) * tearShade,
+          0.62,
+          1.12,
+        ),
+        shadeBack = clamp(shadeFront * 0.84, 0.55, 1.0);
+      colors[k * 3] = colors[k * 3 + 1] = colors[k * 3 + 2] = shadeFront;
+      colors[bk * 3] = colors[bk * 3 + 1] = colors[bk * 3 + 2] = shadeBack;
     }
   }
+
+  // Front face triangles
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       const a = j * (cols + 1) + i,
@@ -173,9 +253,31 @@ function sheetGeometry(w: number, h: number, seed: number, cols = 10, rows = 14)
       idx.push(a, c, b, b, c, d);
     }
   }
+  // Back face triangles (reversed winding)
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const a = faceCount + j * (cols + 1) + i,
+        b = a + 1,
+        c = a + (cols + 1),
+        d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  // Closed perimeter edge strips (thick clay rim)
+  const stitch = (f0: number, f1: number) => {
+    const b0 = f0 + faceCount,
+      b1 = f1 + faceCount;
+    idx.push(f0, f1, b0, f1, b1, b0);
+  };
+  for (let i = 0; i < cols; i++) stitch(i, i + 1); // top wrap edge
+  for (let i = 0; i < cols; i++) stitch(rows * (cols + 1) + i + 1, rows * (cols + 1) + i); // bottom hem
+  for (let j = 0; j < rows; j++) stitch((j + 1) * (cols + 1), j * (cols + 1)); // left edge
+  for (let j = 0; j < rows; j++) stitch(j * (cols + 1) + cols, (j + 1) * (cols + 1) + cols); // right edge
+
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(base), 3));
   g.setAttribute('uv', new BufferAttribute(uvs, 2));
+  g.setAttribute('color', new BufferAttribute(colors, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
   return { g, base };
@@ -192,7 +294,7 @@ export function deformCloth(base: Float32Array, pos: Float32Array, c: ClothState
       z0 = base[i * 3 + 2],
       t = clamp(-y0 * invH, 0, 1),
       pin = t * t;
-    // travelling cloth wave down the sheet (top pinned at t = 0)
+    // travelling cloth wave down the sheet (top wrap pinned at t = 0)
     const w1 = Math.sin(c.wave - t * 4.2 + x0 * 1.4) * waveAmp * pin,
       w2 = Math.cos(c.wave * 1.65 - t * 6.5 + c.seed) * 0.04 * pin,
       // sideways billow when hero runs past
@@ -215,8 +317,8 @@ export function clayCloth(spots: ClothSpot[]): Being & { items: ClothState[] } {
     sheets = items.map((c) => {
       const holder = new Group();
       holder.position.set(c.x, c.y, c.z);
-      const { g, base } = sheetGeometry(c.w, c.h, c.seed),
-        mat = new MeshStandardNodeMaterial({ color: c.tint, roughness: 0.86, metalness: 0, side: DoubleSide });
+      const { g, base } = sheetGeometry(c.w, c.h, c.seed, c.torn),
+        mat = new MeshStandardNodeMaterial({ color: c.tint, roughness: 0.88, metalness: 0, vertexColors: true });
       const mesh = new Mesh(g, mat);
       mesh.castShadow = false;
       mesh.receiveShadow = true;
