@@ -6,18 +6,31 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 |---|---|---|---|---|---|
 | **A1** | A-6 | A-10 all together | A-11 the wave | A-12 every place at every size | review |
 | **A2** | A-4 | B-4's pictures | B-3's pictures | A-13 seamless materials | A-14 the new corners |
-| **A3** | A-1 | A-8 | **A-15 the rope for real** | A-16 the cloth | polish |
+| **A3** | A-1 | A-8 | A-16 the cloth | A-25 the canyon's secret for real | polish |
 | **A4** | A-2 | A-17 the cave below for real | **A-18 the feet for real** | A-19 the land of the chase | polish |
 | **A5** | A-3 | **A-20 the sleeper for real** | **A-21 its top for real** | A-22 the shore at the end | polish |
 | **A6** | A-5 | A-7 | A-23 friends in the band | A-24 play it again | polish |
 | **B1** | B-7 | B-10 wear on the creature | B-11 the splat | B-12 dust and air | review |
-| **B2** | B-5, B-2, B-1's pictures | B-13 turnarounds | B-14 the picture that sells it | B-15 small things to hold | second goes |
+| **B2** | the flyer again, four plants again (B-27) | B-13 turnarounds | B-14 the picture that sells it | B-15 small things to hold | second goes |
 | **B3** | B-2 | B-4 | B-16 the rock lady lives | B-17 the helper lives | B-18 the white creeps |
 | **B4** | B-1 | B-8 | B-19 they jump out of the way | B-20 the flyer | B-21 four of them for real |
 | **B5** | B-3 | B-9 | B-22 the ground at his feet | B-23 a family of plants for real | polish |
 | **B6** | B-6 | B-24 four more faces | B-25 the spring and the slam | B-26 a joke for each place | polish |
 
 **Polish, when your column is empty, and it never is:** draw every screen of a place as a strip, find the weakest one, and make exactly one thing on it better: something to do, something to laugh at, something to find, or something nicer to look at. Hand in before and after. Then the next one.
+
+## Working picks (the director, 25 December; the owner may overturn any of them)
+
+| What | Pick | Take along, and leave out |
+|---|---|---|
+| His faces | all eight of [level/b5](../art/thumbsquish/level/b5) | the pose and the lids, not the coarser skin |
+| The rock lady | [crust-b](../art/thumbsquish/level/b2/crust-b.jpg), three cushions | set them more askew, so that nobody thinks of a snowman; the cracks and the pride of crust-a |
+| The helper | [helper-c](../art/thumbsquish/level/b2/helper-c.jpg), the frilled dumpling | in the drawing **his** hand with three fingers, no human one. helper-a is out: a bear with rabbit's ears |
+| What brings the white | [idea 1](../art/thumbsquish/level/b4/idea1-after.jpg), the Polisher | no face, no base like a chess piece; it glides, everything else here hops on twos |
+| Small creatures | stack-pucks, pebble-nodders, nudge-pegs, wick-lumps; then tide-tumbles, fold-puffs, chalk-ticks | wick-lumps without arms. Out, because somebody would have had to make them: spools, bells, sacks, obelisks |
+| The flyer | what the drifter-veil **does** | its shape is a manta ray: draw three new ones |
+| Plants | cup-spitters, puff-cairns, whip-reeds, crust-scales, burs, chime-spindles, blush-knobs, drip-threads, slick-beads, dew-cups, snap-bladders | Out, because they grow on Earth: the bamboo, both bellflowers, the fronds with a middle rib. Nothing violet at night |
+| Ground | all four close-ups | the ground of `dust-ground` is the measure for the feet and the chase |
 
 ## Team A
 
@@ -28,7 +41,8 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 - **A-12 Every place at every size.** Players that do each place with 13, 8, 4 and 1 pinches. Nobody gets locked in, small or big. Files: `tests/sizes.test.ts`, `tests/players/sizes/`.
 - **A-13 Seamless materials** for the rope, the feet and the sleeper: bone horn, banded clay, dusty wrinkled skin, cracked dark stone skin, pale trodden ledge. One square tile each, flat light, no shadows, then its height. Look at `art/thumbsquish/textures/README.md` and use its tools. Show each tile repeated 3 by 3: no seam and no spot that one recognises.
 - **A-14 The new corners.** Paint over the grey pictures of what A-1, A-2, A-3 and A-8 have added, two ways each, in the family of the place's painting.
-- **A-15 The rope lift for real**, after [L8.png](../art/thumbsquish/look-1/L8.png), late afternoon: banded horns, wooden wheels, twisted rope, dishes with trodden rims, banded cliffs with dusty moss. The far half has no painting; continue in the same spirit (A-4 brings ideas). Files: `places/rope/` except `level.ts`.
+- **A-25 The canyon's low road for real**, once A-1 is merged: the hollow in the canyon's own rock, clay and moss. Files: new ones in `places/canyon/`, one call in its `index.ts`.
+- **A-15 The rope lift for real (the director does this one)**, after [L8.png](../art/thumbsquish/look-1/L8.png), late afternoon: banded horns, wooden wheels, twisted rope, dishes with trodden rims, banded cliffs with dusty moss. The far half has no painting; continue in the same spirit (A-4 brings ideas). Files: `places/rope/` except `level.ts`.
 - **A-16 Clay cloth in the wind.** Sheets of it hung on the ropes and the horns, waving on twos. They lean when he runs past. One is shy and turns away when he looks at it. Files: `src/journey/life/cloth.ts`, `tests/cloth.test.ts`. Try it in the yard.
 - **A-17 The cave below for real.** The black water (only his three eyes above it, rings around them, drips), the thick slow sap with light in it, wet stone. It must belong to the rock that is there. Files: new ones in `places/cave/`, and `small.ts`, `index.ts`. `eye.ts` stays as it is.
 - **A-18 The feet for real**, after [L9b.png](../art/thumbsquish/look-1/L9b.png), red dust and low sun. The legs are **not an elephant's**: no wrinkled grey trunk with toenails. Look for a foot that no animal has (A-4 brings three). Weight: the ground gives, dust jumps, his eyes go up. Files: `places/feet/` except `level.ts`, after A-8 is handed in.
@@ -45,6 +59,7 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 - **B-11 The splat.** When he lands hard or is squished: bits fly off, wet and heavy, stick to things, slide down, and crawl back to him. A ring of dust. Never more than the budget. Files: `src/hero/effects.ts`.
 - **B-12 Dust and air.** Each hour of the day has its own: seeds at noon, long motes in the late sun, red dust under the feet, drops in the cave, mist at dusk, sparks at night. Thin; it never hides him. Files: `src/journey/life/air.ts`, tried in the yard.
 - **B-13 Turnarounds** of the working picks: the rock lady, the helper, four creatures. Side, front, back, three-quarter; one scale, one ground line, very long lens, flat light, plain grey.
+- **B-27 Again, without the Earth.** Three shapes for the flyer that no animal has, and new shapes for the four plants that are out (see the picks above). What they do stays.
 - **B-14 The picture that sells it.** Five quite different ideas for the one picture on the shop's page: him, tiny and worried, and something enormous that is about to squish him. No writing. They should make one laugh and be sorry for him at the same time.
 - **B-15 Small things to hold.** What marks how far he has come (a leaf that he stamps, which then flutters after him), the shell cup, what lies about in secrets. One sheet, eight things, each something that somebody would want to touch.
 - **B-16 The rock lady lives**, in grey: she sits there cracked and proud. He puts a pinch into the hole in her back, lime runs through all her cracks to her eyes and mouth, she wakes, is a little offended, and does one thing for him. What she does and how she moves counts, not how she looks. Files: `src/journey/friends/crust/`, `tests/crust.test.ts`. Tried in the canyon through a stretch of its own.
