@@ -102,6 +102,8 @@ export const U = {
   dirt: uniform(0), // how much of the ground he has rolled up, 0..1
   dirtC: uniform(new Color('#8a3d22')), // and what ground that was
   dust: uniform(0), // fine dry dust, on whatever faces up
+  scratch: uniform(0), // thin sparse drag scratches, 0..1
+  rub: uniform(0.65), // places rubbed smooth by sliding and handling, 0..1
   focus: uniform(20),
   dof: uniform(0),
 };
@@ -951,11 +953,41 @@ export function clayMaterial(detailTex, printTex) {
     dusty = smoothstep(0.35, 0.95, S.Ng.y).mul(cloud.mul(0.3).add(0.6)).mul(U.dust).mul(skinOnly).mul(0.26).toVar();
   alb = mix(alb, U.dirtC.mul(smear.x.mul(0.5).add(0.72)).mul(mix(1, 0.6, hollow)), soil);
   alb = mix(alb, mix(U.dirtC, vec3(0.75, 0.66, 0.55), 0.6), dusty);
+  // thin sparse drag scratches in small parallel groups (none on eyes or teeth): mostly roughness, a little height, hardly colour
+  const clayOnly = select(is(0), inC.oneMinus(), 0),
+    scCoordA = V.rest.x.mul(0.84).add(V.rest.y.mul(0.54)).add(V.rest.z.mul(0.22)),
+    scAlongA = V.rest.y.mul(0.84).sub(V.rest.x.mul(0.54)),
+    scBandA = smoothstep(0.56, 0.92, sin(scAlongA.mul(1.7).add(sin(V.rest.z.mul(2.1)))).mul(sin(V.rest.z.mul(1.3).add(0.8)))),
+    scLineA = pow(clamp(abs(sin(scCoordA.mul(26).add(smear.x.mul(1.4)))).oneMinus(), 0, 1), 14),
+    scCoordB = V.rest.z.mul(0.78).sub(V.rest.y.mul(0.62)).add(V.rest.x.mul(0.31)),
+    scAlongB = V.rest.y.mul(0.78).add(V.rest.z.mul(0.62)),
+    scBandB = smoothstep(0.62, 0.95, sin(scAlongB.mul(1.4).add(2.1)).mul(sin(V.rest.x.mul(1.9).sub(0.6)))),
+    scLineB = pow(clamp(abs(sin(scCoordB.mul(31).sub(mott.mul(1.1)))).oneMinus(), 0, 1), 16),
+    scratched = clamp(scLineA.mul(scBandA).add(scLineB.mul(scBandB).mul(0.85)), 0, 1)
+      .mul(U.scratch)
+      .mul(clayOnly)
+      .mul(gl.mul(0.9).oneMinus())
+      .toVar();
+  // subtle height slope for scratches via screen-space derivatives
+  const scSlope = q1.mul(dFdx(scratched)).add(q2.mul(dFdy(scratched))).mul(sign(det)).div(abs(det).max(1e-9)).mul(0.065),
+    N2 = normalize(N.sub(scSlope.mul(U.detail).mul(near.mul(0.6).add(0.4)))).toVar();
+  // rubbed places: a touch shinier where he slides and where hands go (belly, knuckles/sides, crown of head)
+  const rubBelly = smoothstep(0.46, 0.08, V.rise).mul(smoothstep(-0.25, 0.45, V.rest.z)),
+    rubCrown = smoothstep(0.64, 0.94, S.Ng.y).mul(smoothstep(0.34, 0.68, V.rise)),
+    rubSides = smoothstep(0.36, 0.56, V.rise).mul(smoothstep(0.72, 0.3, abs(S.Ng.y))),
+    rubbed = clamp(rubBelly.mul(0.85).add(rubCrown.mul(0.75)).add(rubSides.mul(0.55)), 0, 1)
+      .mul(mott.mul(0.22).add(0.82))
+      .mul(U.rub)
+      .mul(clayOnly)
+      .mul(soil.mul(0.75).oneMinus())
+      .mul(dusty.mul(1.4).oneMinus().max(0))
+      .toVar();
+  alb = mix(alb, alb.mul(1.06).add(vec3(0.014, 0.015, 0.01)), scratched.mul(0.22));
   const gullet = mix(float(1), smoothstep(0.12, 0.85, V.deep), max(inC, select(is(5), 0.8, 0))).toVar();
   alb = alb.mul(mix(vec3(0.16, 0.08, 0.1), vec3(1), gullet)); // it darkens on the way down
   alb = mix(alb, mix(vec3(0.8, 0.82, 0.8), alb, dark.mul(0.6)), gl.mul(0.94)); // white as a good cup, his eyes still showing through
   S.alb = clamp(alb, 0, 1).toVar('clayAlbedo');
-  S.N = N;
+  S.N = N2;
   S.rough = clamp(
     float(0.7)
       .add(mott.mul(0.09))
@@ -963,6 +995,8 @@ export function clayMaterial(detailTex, printTex) {
       .sub(inP.mul(0.17))
       .add(soil.mul(0.22))
       .add(dusty.mul(0.3))
+      .add(scratched.mul(0.24))
+      .sub(rubbed.mul(0.16))
       .sub(dark.mul(0.12))
       .sub(select(is(2), U.wet, 0).mul(0.3)),
     0.24,
