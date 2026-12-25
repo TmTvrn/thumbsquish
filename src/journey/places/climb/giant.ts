@@ -39,7 +39,7 @@ const girth = (y) => {
 export const MID = 2.5,
   TOP = 25.35;
 /** Moss colour runs down from every ledge; the weather side is paler. */
-const weather = (x, y, z, ny, fold) => {
+export const weather = (x, y, z, ny, fold) => {
   const n = 0.94 + 0.3 * fbm(x * 0.35, y * 0.35, z * 0.35) + 0.12 * noise(x * 1.4, y * 1.4, z),
     s = n * fold,
     green = smooth(0.35, 0.85, ny + 0.5 * fbm(x * 0.5, y * 0.5, z * 0.5 + 4)) * 0.75,
@@ -96,10 +96,11 @@ export function arms() {
 export const EYES = [
   [MID - 4.9, 25.4, 1.55, -0.22],
   [MID + 0.1, 28.3, 1.9, 0.04],
-  [MID + 4.9, 25.6, 1.55, 0.24],
+  // the right one hangs forward: behind it there is room for him
+  [MID + 4.9, 25.6, 1.45, 0.24, 1.15],
 ];
 /** A ball under a heavy lid: the upper half lies over the lower one, and the line between is dark. */
-function eye([x, y, r, tilt], n) {
+export function eye([x, y, r, tilt, z = -4.7], n) {
   const line = (c) => -0.2 + tilt * c;
   const g = skin(
     n,
@@ -114,7 +115,7 @@ function eye([x, y, r, tilt], n) {
         k =
           (over > 0 ? 1.075 - 0.02 * smooth(0, 0.3, over) : 0.97 - 0.2 * exp(over / 0.07)) +
           0.02 * noise(X * 2, Y * 2, Z * 2 + r);
-      return [x + X * r * k, y + Y * r * k, -4.7 + Z * r * k, over];
+      return [x + X * r * k, y + Y * r * k, z + Z * r * k, over];
     },
     { shut: true, flip: true },
   );
@@ -125,18 +126,25 @@ function eye([x, y, r, tilt], n) {
 export function eyes(n = 54) {
   return join(
     EYES.flatMap((e) => {
-      const [x, y, r] = e,
+      const [x, y, r, , z] = e,
         s = strand(
-          [
-            [MID + (x - MID) * 0.5, 22.4, -5.2],
-            [MID + (x - MID) * 0.8, 23.8, -5],
-            [x, y - r * 0.7, -4.8],
-          ],
-          (t) => 1.05 - 0.45 * t + 0.07 * sin(t * 24),
+          z
+            ? [
+                [5.2, 22.6, -3],
+                [6.5, 23.5, 0.1],
+                [7.2, 24.2, z],
+                [x, y - r * 0.6, z],
+              ]
+            : [
+                [MID + (x - MID) * 0.5, 22.4, -5.2],
+                [MID + (x - MID) * 0.8, 23.8, -5],
+                [x, y - r * 0.7, -4.8],
+              ],
+          (t) => (z ? 0.66 : 1.05) - (z ? 0.14 : 0.45) * t + 0.07 * sin(t * 24),
           { sides: 18, step: 0.2, bark: 0.02, seed: 2 },
         );
       s.deleteAttribute('uv');
-      return [eye(e, n), tone(s, (X, Y, Z, ny) => weather(X, Y, Z, ny, 0.85))];
+      return [...(e === EYES[1] ? [] : [eye(e, n)]), tone(s, (X, Y, Z, ny) => weather(X, Y, Z, ny, 0.85))];
     }),
   );
 }

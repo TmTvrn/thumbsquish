@@ -70,7 +70,7 @@ function cracks() {
   return tile;
 }
 /** Every lamp: where it is, and how bright (x, y, z, power). lamps.ts fills this in; the light it throws on stone is worked out here, without a real light. */
-export const LAMPS = Array.from({ length: 6 }, () => new Vector4(0, -99, 0, 0));
+export const LAMPS = Array.from({ length: 9 }, () => new Vector4(0, -99, 0, 0));
 const lamps = LAMPS.map((v) => uniform(v));
 export const lampLight = () => {
   let sum = float(0);

@@ -15,10 +15,11 @@ import { string } from '../rope/clay';
 import type { Look, Place } from '../place';
 import { mist, NIGHT } from './air';
 import { LAMPS, stony } from './clay';
-import { arms, body, eyes, lips, pathOf, teeth, terrace, YAWN } from './giant';
+import { arms, body, eye, EYES, eyes, lips, pathOf, teeth, terrace, YAWN } from './giant';
 import { amber, dome, lanterns, stalk } from './lamps';
 import { far, ground, hills, life, mouth, near, stones } from './land';
 import * as level from './level';
+import { night } from './night';
 
 /** The last warm light along one side, blue everywhere else. */
 const look: Look = {
@@ -46,7 +47,7 @@ export const climb: Place = {
   ...level.level,
   look,
   painting: { file: 'L10', pos: [1.6, 0.8, 21], to: [2.7, 7.9, 0], fov: 46, act: 'wonder', at: [0.2, 0] },
-  camera: { back: 17.5, up: 3.2, high: -2.6, fov: 28, stop: [-7, 12, 3.4, 24.6] },
+  camera: { back: 17.5, up: 3.2, high: -2.6, fov: 28, stop: [-7, 19.5, 3.4, 25.8] },
   async build({ root, rest, stage }) {
     const put = (g, m, to = root, cast = true, whole = false) => {
         const q = new Mesh(g, m);
@@ -68,6 +69,7 @@ export const climb: Place = {
     put(belly, S, chest);
     put(limbs, S, chest);
     put(join([eyes(), lips(), teeth()]), S, chest);
+    const asleep = put(eye(EYES[1], 54), S, chest);
     await rest();
     // deep in its throat there is a light
     const throat = new MeshBasicNodeMaterial();
@@ -88,6 +90,9 @@ export const climb: Place = {
       ['t6', 16.6],
       ['brow', 21.8],
       ['perch', 16.35],
+      ['bounce_bed', 15.7],
+      ['high_perch', 19.4],
+      ['ear', 22.7],
       ['road', 6.7],
     ]) {
       const p = pathOf(id);
@@ -95,15 +100,15 @@ export const climb: Place = {
         terrace(
           p,
           id === 'road' ? p[0][1] - 1.0 : to,
-          id === 't4' ? 1.1 : id === 'brow' ? 1.3 : 1.5,
+          { t4: 1.1, brow: 1.3, ear: 0.55 }[id] ?? 1.5,
           -3.4,
           shelves.length + 1,
         ),
       );
       await rest();
     }
-    const low = join(shelves.slice(0, 3).concat(shelves[7])),
-      high = join(shelves.slice(3, 7));
+    const low = join(shelves.slice(0, 3).concat(shelves.at(-1))),
+      high = join(shelves.slice(3, -1));
     put(low, T);
     put(high, T);
     // the lift on its chest, thin, so that what is under it is never much hidden
@@ -202,13 +207,17 @@ export const climb: Place = {
         [-15, 0, -6, 3.4, 5],
         [-7.0, 14.6, -4.4, 1.3, 1],
         [11.4, 13.2, -4.0, 1.2, 4],
-        [9.7, 17.2, -1.7, 0.8, 1],
+        [7.9, 17.2, -1.7, 0.8, 1],
+        [19.9, 20.4, -1.6, 1.2, 5],
+        [9.9, 24.0, -1.4, 1.1, 6],
         [-2.2, 22.9, -1.6, 0.9, 3],
         [-3.6, -1.7, 6.4, 1.2, 6],
       ],
       T,
       root,
     );
+    await rest();
+    const more = night({ root, chest, put, stone: S, shelf: T, asleep });
     await rest();
     const alive = life(belly, limbs, join([low, high]), soil);
     // the moss breathes with what it grows on
@@ -250,16 +259,19 @@ export const climb: Place = {
           LAMPS[q.i].set(q.c.u, q.c.y + dy + 0.1, 0.1, 1);
         }
         // the breath: what he stands on moves smoothly, the pore and its puffs on twos
-        const b = level.breath(w.t);
+        const b = level.wakeBreath(w),
+          wk = w.flags.wake ?? 0,
+          still = wk > 0 && wk < level.WAKE.shut;
         lift.position.y = w.groups.chest?.dy ?? 0;
         chest.scale.set(1 + 0.012 * b, 1 + 0.018 * b, 1 + 0.05 * b);
         chest.position.set(-2.5 * 0.012 * b, 0, 5 * 0.05 * b);
         const t = Math.floor(w.t * 12) / 12,
           p = level.phase(t),
-          gathering = p > 0.38 && p < P.from ? (p - 0.38) / (P.from - 0.38) : 0,
-          blowing = p >= P.from && p < P.to + 0.12;
+          gathering = !still && p > 0.38 && p < P.from ? (p - 0.38) / (P.from - 0.38) : 0,
+          blowing = !still && p >= P.from && p < P.to + 0.12;
         pore.scale.setScalar(1 + 0.28 * gathering - (blowing ? 0.12 : 0));
         LAMPS[5].set(P.u, P.y + 0.3, 0, 0.7 + 0.8 * gathering + (blowing ? 0.9 : 0));
+        more(w, f);
         air.update(stage.camera.position, f.t);
         stand(level.shell, w);
         for (const b of alive) b.update(w, f);

@@ -128,7 +128,7 @@ export function stones() {
   lay(g, 0.45);
   const crumbs = [
     [-14, 22, 0],
-    ...['t1', 't2', 't4', 't5', 't6', 'brow', 'perch'].map((id) => {
+    ...['t1', 't2', 't4', 't5', 't6', 'brow', 'perch', 'bounce_bed', 'high_perch', 'ear'].map((id) => {
       const p = pathOf(id);
       return [p[0][0] + 0.3, p[p.length - 1][0] - 0.3, p[0][1]];
     }),

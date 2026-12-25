@@ -4,12 +4,12 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 
 | | First | Second | Third | Fourth | Fifth |
 |---|---|---|---|---|---|
-| **A1** | A-6 | A-10 all together | A-11 the wave | A-12 every place at every size | review |
+| **A1** | A-6, done | **A-11 the wave, with the changes named below** | A-10 all together | A-12 every place at every size | review |
 | **A2** | A-4 | B-4's pictures | B-3's pictures | A-13 seamless materials | A-14 the new corners |
 | **A3** | A-1 | A-8 | A-16 the cloth | A-25 the canyon's secret for real | polish |
-| **A4** | A-2 | A-17 the cave below for real | A-26 life in the cave | polish | polish |
+| **A4** | A-2 | A-17 the cave below for real | A-26 life in the cave | **A-28 the cave below, second go** | polish |
 | **A5** | A-3 | the director took A-20; A-21 next | **A-21 its top for real** | A-22 the shore at the end | polish |
-| **A6** | A-5 | A-7 | A-23 friends in the band | A-24 play it again | polish |
+| **A6** | A-5, done | A-7 | **A-27 what must be seen** | A-24 play it again | polish |
 | **B1** | B-7 | B-10 wear on the creature | B-11 the splat | B-12 dust and air | review |
 | **B2** | the flyer again, four plants again (B-27) | B-13 turnarounds | B-14 the picture that sells it | B-15 small things to hold | second goes |
 | **B3** | B-2 | B-4 | B-16 the rock lady lives | B-17 the helper lives | B-18 the white creeps |
@@ -30,6 +30,7 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 | Four plants again | ocarina-lumps; pore-pillars **one by one**, never as a gate of three stones; echo-clacks with the ball grown in, not tied | the chains are iron, not grown: soft uneven loops instead |
 | The top of the sleeper | [crown-2](../art/thumbsquish/level/a4/crown-2.jpg), pale chalk by moonlight | the cracked stone of `places/climb/clay.ts`, so that one sees it is the sleeper's head; the glowing cracks of crown-1 where the fight has been |
 | Rope and feet, far halves | as built | from the paintings of [level/a4](../art/thumbsquish/level/a4), later: dark seams with a glint in the cliffs |
+| The cave below | the wet oxblood of [pool-1 and sap-niche-1](../art/thumbsquish/level/a14) | it stays one rock with the cave above; the drip rings of version 2 |
 | What brings the white | [idea 1](../art/thumbsquish/level/b4/idea1-after.jpg), the Polisher | no face, no base like a chess piece; it glides, everything else here hops on twos |
 | Small creatures | stack-pucks, pebble-nodders, nudge-pegs, wick-lumps; then tide-tumbles, fold-puffs, chalk-ticks | wick-lumps without arms. Out, because somebody would have had to make them: spools, bells, sacks, obelisks |
 | The flyer | what the drifter-veil **does** | its shape is a manta ray: draw three new ones |
@@ -41,7 +42,10 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 **Building "for real"** means: the grey blocks become the painting. [canyon/](../src/journey/places/canyon) is the example, `sculpt.ts` makes the shapes, `materials/` the clay. The painting's own camera is set in the place's `painting`, and `npm run look` puts the painting and the build one above the other: go again until they agree in layout, light, colour and material. The level itself (`level.ts`) does not change. Whatever he can stand on has a pale, clean upper edge. At most 600,000 triangles and 110 draws. Split it into files, as the canyon does.
 
 - **A-10 All of it together.** Keep a branch `a1/together`: the newest `main` and every branch that is handed in, both teams. Merge them, repair what does not fit, run everything, walk all eight places. Report which branch breaks which. It never goes to `main` itself; it tells the director in which order to merge.
-- **A-11 The wave.** With the numbers of A-6: draw how hard and how full the level is, place by place, minute by minute. Compare it with how a great first level breathes (new thing, safe try, twist, rest, all of it together). Propose the three changes that help most, and make them once the owners of those files have handed in.
+- **A-11 The wave, go ahead (25 December).** The changes of A-6 and A-5 that are to be made now, each tried with the clumsy players before and after: the door back into the cave stays shut for a while after he arrives at the sleeper; the last jump at the rope is a little easier; round three on top gives him more time; the dish in the canyon catches a little wider; the bladder at the feet is wider. The perfect players must stay green. Goal: at least 60 of 100 clumsy ones get through every place. Files: the `level.ts` of `canyon`, `rope`, `feet`, `climb`, and of `crown` after A5 has handed in A-21. Ask before touching a file somebody else holds.
+- **A-27 What must be seen.** In the rope lift and on top, the wheels are cut off above, so one does not see what hangs on what. Let the camera go back or up at the dishes. At the feet a soft dark patch grows under each foot before it lands. Upright on a phone he must see further ahead. Files: `camera` in `rope/` and `crown/`, `feet/dust.ts`; upright: `src/journey/` where the camera is.
+- **A-28 The cave below, second go.** The water is a flat grey plate and its front is a black box beside an orange box; the ledges and the back wall are plain. Shape the bank and the basin like the rock above it, with a curved edge, and let the water mirror the light. Files: `places/cave/below.ts`.
+- **The first text of A-11:** With the numbers of A-6: draw how hard and how full the level is, place by place, minute by minute. Compare it with how a great first level breathes (new thing, safe try, twist, rest, all of it together). Propose the three changes that help most, and make them once the owners of those files have handed in.
 - **A-12 Every place at every size.** Players that do each place with 13, 8, 4 and 1 pinches. Nobody gets locked in, small or big. Files: `tests/sizes.test.ts`, `tests/players/sizes/`.
 - **A-13 Seamless materials** for the rope, the feet and the sleeper: bone horn, banded clay, dusty wrinkled skin, cracked dark stone skin, pale trodden ledge. One square tile each, flat light, no shadows, then its height. Look at `art/thumbsquish/textures/README.md` and use its tools. Show each tile repeated 3 by 3: no seam and no spot that one recognises.
 - **A-14 The new corners.** Paint over the grey pictures of what A-1, A-2, A-3 and A-8 have added, two ways each, in the family of the place's painting.
