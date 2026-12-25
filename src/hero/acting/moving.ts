@@ -478,7 +478,14 @@ export function createMoving(a: Actor, look: Looking['look']) {
     fingers(0, OPEN, 0.6);
     fingers(1, OPEN, 0.6);
     stalks({ len: [1.55, 1.38, 1.65], fz: [-0.88, 0.18, 0.78].map((q) => q - s * 0.25), fx: [-0.12, 0.22, -0.08] });
-    eyes({ ball: [1.72, 1.58, 1.76], pupil: -0.84, up: 92, lo: 88, yaw: [-0.28, 0.06, 0.32], pitch: [0.22, 0.3, -0.12] });
+    eyes({
+      ball: [1.72, 1.58, 1.76],
+      pupil: -0.84,
+      up: 92,
+      lo: 88,
+      yaw: [-0.28, 0.06, 0.32],
+      pitch: [0.22, 0.3, -0.12],
+    });
     mouth(M.ow);
     G.stiff = 1;
     G.tailUp = 0.45;

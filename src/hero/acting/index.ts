@@ -116,7 +116,9 @@ export function createActor() {
           S.highest = -1e9;
           break;
         case 'gear':
-          if (e.id === 'snap' || e.id === 'knock') ago.sly = 0;
+          // only what he brought about himself: at the feet the bladder snaps at every step of the march, and in the cave it is the eye that snaps
+          if ((e.id === 'snap' && e.shell !== 'cave' && (e.shell !== 'feet' || w.flags.toss)) || e.id === 'knock')
+            ago.sly = 0;
           break;
         case 'beast':
           if (e.id === 'slam' || e.id === 'hit' || e.id === 'down') ago.sly = 0;
