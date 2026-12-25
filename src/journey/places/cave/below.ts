@@ -1,15 +1,17 @@
 /**
- * The cave below, built for real (A-17):
- * - Still glossy black water in `low` where only his three eyes show, with concentric surface rings
- *   around him and from ceiling drips (on twos).
- * - Thick slow translucent amber/rust sap with internal warm light and slow oozing blobs (on twos)
- *   in front of a wet stone niche.
- * - Sculpted wet clay stone ledges matching the cave's brick/oxblood/ochre palette, with pale walkable
- *   top edges. The flyer stays a simple pale stand-in (B-20 replaces it later).
+ * The cave below, second go (A-28):
+ * - Curved, hand-pressed clay basin & sloping rock bank shaped like cave/rock.ts (zero flat boxes).
+ * - Glossy ink-black water that mirrors the warm sunbeam, ceiling rock, and glowing amber sap,
+ *   with concentric surface ripples around Thumbsquish's three eyes and ceiling drips (on twos).
+ * - Irregular, cantilevered wet clay rock ledges with trodden ochre tops and a deeply folded,
+ *   craggy clay back wall.
+ * - Thick slow glowing amber/rust sap with internal warm light and oozing blobs on twos.
  */
 // @ts-nocheck
 import {
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
   Color,
   Group,
   InstancedMesh,
@@ -20,7 +22,7 @@ import {
   SphereGeometry,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { fbm, join } from '../../sculpt';
+import { fbm, join, noise } from '../../sculpt';
 import { damp1 } from './small';
 import { BELOW } from './level';
 
@@ -31,11 +33,10 @@ const {
   exp,
   float,
   length,
-  max,
   mix,
   normalView,
+  normalWorld,
   normalize,
-  positionLocal,
   positionWorld,
   pow,
   sin,
@@ -44,7 +45,6 @@ const {
   uv,
   vec2,
   vec3,
-  vec4,
 } = TSL as any;
 
 const lin = (h: string) => {
@@ -68,8 +68,11 @@ const DRIPS: [number, number, number, number, number][] = [
   [0.95, -1.52, -0.1, 3.7, 0.82],
 ];
 
-/** Hand-pressed clay slab: rounded edges and thumb-dented sides, keeping the walkable top flat at +h/2. */
-function claySlab(w: number, h: number, d: number, seed: number, flatTop = false, sx = 10, sy = 4, sz = 4) {
+/**
+ * Organic cantilevered rock shelf: flat walkable ochre cap (top at +h/2) or tapered,
+ * pinched, thumb-dented clay rock underside (curved ends, irregular silhouette, no box corners).
+ */
+function rockLedge(w: number, h: number, d: number, seed: number, cap = false, sx = 12, sy = 4, sz = 4) {
   const g = new BoxGeometry(w, h, d, sx, sy, sz),
     pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -79,24 +82,29 @@ function claySlab(w: number, h: number, d: number, seed: number, flatTop = false
     const nx = x / (w * 0.5 || 1),
       ny = y / (h * 0.5 || 1),
       nz = z / (d * 0.5 || 1);
-    // Softly bevel corners so nothing looks like a sharp box
-    const edge = Math.max(0, Math.hypot(nx, ny, nz) - 1.0);
-    const shrink = 1 - Math.min(0.22, edge * 0.18);
+    // Taper underside inward like a real cantilevered clay shelf; round ends smoothly
+    const underTaper = cap ? 1 - Math.max(0, -ny) * 0.14 : 1 - Math.max(0, -ny) * 0.34;
+    const endRound = 1 - 0.16 * nx * nx * nz * nz;
+    const corner = Math.max(0, Math.hypot(nx * 0.92, ny * 0.88, nz * 0.92) - 0.92);
+    const shrink = Math.max(0.62, (1 - corner * 0.28) * underTaper * endRound);
     x *= shrink;
     z *= shrink;
-    if (!flatTop || ny < 0.85) y *= shrink;
-    // Hand-pressed fbm relief
-    const n1 = fbm(x * 1.4 + seed * 3.1, y * 2.1 + seed, z * 1.6, 2),
-      n2 = fbm(x * 3.2 + seed, y * 3.0, z * 2.7 + seed * 1.7, 2);
-    const bump = 0.055 * n1 + 0.018 * n2;
-    x += bump * nx;
-    z += bump * (0.6 + 0.4 * Math.abs(nz));
-    if (flatTop && ny > 0.85) {
-      // Keep top surface level for walking, with tiny natural clay undulation
-      y = h * 0.5 + 0.012 * n1;
+    if (!cap || ny < 0.82) y *= Math.max(0.68, 1 - corner * 0.22);
+
+    // Hand-pressed clay lumps & thumb dents
+    const n1 = fbm(x * 1.55 + seed * 3.1, y * 2.2 + seed, z * 1.7, 2),
+      n2 = noise(x * 3.8 + seed, y * 3.4, z * 3.2 + seed * 2.1);
+    const frontWave = Math.sin(nx * 2.6 + seed) * 0.08 * (nz > 0 ? 1 : 0.4);
+    x += (0.07 * n1 + 0.02 * n2) * nx;
+    z += 0.08 * n1 + 0.025 * n2 + frontWave;
+    if (cap && ny > 0.82) {
+      // Flat walkable top with gentle natural clay roll at the very rim
+      const lipRoll = Math.max(0, Math.hypot(nx * 0.9, nz * 0.9) - 0.78) * 0.14;
+      y = h * 0.5 + 0.014 * n1 - lipRoll;
     } else {
-      // Underside hangs slightly organic like pressed clay
-      y += bump * (ny < -0.5 ? 1.4 : 0.7);
+      // Lumpy hanging lobes on underside
+      const lobe = ny < -0.3 ? (0.09 * n1 + 0.04 * Math.sin(x * 2.7 + seed)) : 0.04 * n1;
+      y += lobe;
     }
     pos.setXYZ(i, x, y, z);
   }
@@ -104,12 +112,94 @@ function claySlab(w: number, h: number, d: number, seed: number, flatTop = false
   return g;
 }
 
-/** Add warm amber bounce light from the slow sap fall onto a damp clay material. */
-function withSapBounce(m: any) {
-  const sapPos = vec3(BELOW.sap.u, -1.85, 0.25),
-    dist = length(positionWorld.sub(sapPos)),
-    glow = exp(dist.mul(-0.72)).mul(smoothstep(-0.95, -1.35, positionWorld.y));
-  m.emissiveNode = m.emissiveNode.add(lin('#ff8d28').mul(glow.mul(0.55)));
+/**
+ * Curved, sloping clay basin & bank beneath fly1 and the sap niche (x = 1.1..8.45, y = -3.95..-2.25).
+ * Replaces the old hard vertical black/orange box seam with a sweeping, thumb-dented clay bank
+ * that curves naturally down into the dark pool basin on the left.
+ */
+function curvedBank(x0: number, x1: number, yTop: number, yBot: number, zFront: number, zBack: number) {
+  const nx = 26,
+    ny = 10,
+    nz = 5,
+    g = new BoxGeometry(x1 - x0, yTop - yBot, zFront - zBack, nx, ny, nz),
+    pos = g.attributes.position,
+    cx = (x0 + x1) / 2,
+    cy = (yTop + yBot) / 2,
+    cz = (zFront + zBack) / 2;
+  for (let i = 0; i < pos.count; i++) {
+    let lx = pos.getX(i),
+      ly = pos.getY(i),
+      lz = pos.getZ(i);
+    const u = (lx + (x1 - x0) / 2) / (x1 - x0), // 0 (pool edge) .. 1 (right end)
+      v = (ly + (yTop - yBot) / 2) / (yTop - yBot), // 0 (bottom) .. 1 (top)
+      w = (lz + (zFront - zBack) / 2) / (zFront - zBack); // 0 (back) .. 1 (front)
+
+    // Smooth, rounded clay rock shoulder curving down into the dark water basin on the left (u = 0..0.30)
+    const tL = Math.max(0, 1 - u / 0.3);
+    const sL = tL * tL * (3 - 2 * tL);
+    const wx = cx + lx,
+      wy = cy + ly,
+      wz = cz + lz;
+    const fold = fbm(wx * 0.9 + 4, wy * 1.35, wz * 0.9, 3) * 0.14;
+    const dent = noise(wx * 2.4 + 11, wy * 2.6, wz * 2.0) * 0.04;
+    // Softly bulge front face like hand-pressed clay, tapering back into the pool on the left
+    const frontBulge = Math.sin(v * Math.PI) * 0.14 * w - sL * 0.35 * w;
+
+    let x = wx + sL * (1 - v) * 0.22 + dent * 0.4;
+    let y = wy - sL * (yTop - yBot) * 0.78 * v + (v > 0.92 ? 0.015 * fold : fold * 0.65 + dent);
+    let z = wz + frontBulge + fold * (0.4 + 0.55 * w) + dent;
+
+    if (v > 0.94 && x > 1.95) {
+      const edgeDrop = Math.max(0, w - 0.8) * 0.26;
+      y = yTop - edgeDrop + 0.012 * noise(x * 2.5, z * 2.5, 3);
+    }
+    pos.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Craggy, folded clay back wall behind the right-hand lower cavern (x = 1.0..8.6, y = -4.0..-1.15).
+ * Deep vertical ridges, swelling clay ribs, and recessed crevices matching cave/rock.ts's deep().
+ */
+function craggyBackWall() {
+  const nx = 28,
+    ny = 12,
+    g = new PlaneGeometry(7.8, 2.9, nx, ny),
+    pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const lx = pos.getX(i),
+      ly = pos.getY(i),
+      x = 4.8 + lx,
+      y = -2.55 + ly;
+    // Bold clay ribs & folded crevices
+    const r1 = 1 - Math.abs(fbm(x * 0.65 + 0.3 * y, y * 0.9, 5, 3)) * 2.2,
+      r2 = fbm(x * 1.5 + 3, y * 1.8, 2, 2),
+      arch = Math.exp(-(((x - BELOW.sap.u) / 1.45) ** 2)) * 0.42; // recessed hollow behind the sap fall
+    const z = -1.85 + 0.34 * (r1 - 0.35) + 0.14 * r2 - arch;
+    pos.setXYZ(i, x, y, Math.min(-1.25, z));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Add warm amber bounce light from the slow sap fall + depth crevice darkening to damp clay. */
+function withCaveLight(m: any, darkDeep = 0.0) {
+  const pw = positionWorld,
+    sapPos = vec3(BELOW.sap.u, -1.85, 0.22),
+    dist = length(pw.sub(sapPos)),
+    sapGlow = exp(dist.mul(-0.72)).mul(smoothstep(-0.92, -1.35, pw.y)),
+    // Warm sunbeam bounce spilling faintly into the left side of the lower pocket
+    sunSpill = exp(pow(pw.x.add(0.8).div(2.4), 2).negate()).mul(smoothstep(-3.6, -1.6, pw.y)).mul(0.08);
+  if (darkDeep > 0) {
+    // Deepen recessed crevices on the back wall & lower basin like cave/rock.ts
+    const crevice = smoothstep(-2.35, -1.45, pw.z).mul(0.75).add(0.25);
+    m.colorNode = m.colorNode.mul(mix(float(1), crevice, float(darkDeep)));
+  }
+  m.emissiveNode = m.emissiveNode
+    .add(lin('#ff8820').mul(sapGlow.mul(0.5)))
+    .add(lin('#e8924a').mul(sunSpill));
   return m;
 }
 
@@ -117,42 +207,53 @@ export function below(root: Group) {
   const g = new Group();
   root.add(g);
 
-  // ---- 1. Sculpted wet stone & flyer ledges (merged into 2 draw calls: pale ochre tops + wet oxblood stone)
-  const tops: [any, [number, number, number]][] = [];
-  const stones: [any, [number, number, number]][] = [];
+  // ---- 1. Sculpted wet stone ledges, curved basin bank, and craggy back wall (merged into 3 draws!)
+  const tops: [BufferGeometry, [number, number, number]][] = [];
+  const stones: (BufferGeometry | [BufferGeometry, [number, number, number]])[] = [];
 
   for (let i = 0; i < BELOW.fly.length; i++) {
     const l = BELOW.fly[i],
       w = l.u1 - l.u0,
       u = (l.u0 + l.u1) / 2;
-    // Pale walkable top cap (exact top at l.y)
-    tops.push([claySlab(w, 0.14, 1.38, 11 + i * 7, true, 10, 2, 4), [u, l.y - 0.07, -0.04]]);
-    // Sculpted wet dark stone body underneath
-    stones.push([claySlab(w * 0.88, 0.28, 1.15, 31 + i * 5, false, 8, 3, 3), [u, l.y - 0.24, -0.14]]);
+    // Trodden pale ochre walkable cap (exact walkable height at l.y)
+    tops.push([rockLedge(w, 0.14, 1.38, 11 + i * 7, true, 12, 3, 4), [u, l.y - 0.07, -0.04]]);
+    // Tapered, lumpy cantilevered wet-clay rock underside
+    if (i > 0) {
+      stones.push([rockLedge(w * 0.92, 0.34, 1.18, 31 + i * 5, false, 10, 4, 3), [u, l.y - 0.25, -0.14]]);
+    }
   }
 
-  // Niche floor (pale walkable top + sculpted wet stone base) & low wet stone overhang + back stop
+  // Niche trodden ochre top + curved organic clay basin bank beneath fly1 & niche (NO vertical box!)
   {
     const n = BELOW.niche,
       w = n.u1 - n.u0,
       u = (n.u0 + n.u1) / 2;
-    tops.push([claySlab(w, 0.18, 1.62, 53, true, 12, 2, 4), [u, n.y - 0.09, -0.04]]);
-    stones.push([claySlab(w * 0.98, 1.48, 1.56, 59, false, 10, 4, 3), [u, n.y - 0.92, -0.08]]);
+    tops.push([rockLedge(w, 0.16, 1.56, 53, true, 14, 3, 4), [u, n.y - 0.08, -0.05]]);
+
+    // Curved sloping clay bank from the dark pool (x = 1.35) smoothly up under fly1 and the niche (x = 8.45)
+    stones.push(curvedBank(1.35, 8.45, n.y - 0.06, -3.95, 0.86, -1.55));
+
+    // Sculpted wet-clay overhang roof over the sap fall & niche
     const r = BELOW.nicheRoof,
       rw = r.u1 - r.u0,
       ru = (r.u0 + r.u1) / 2,
       rh = r.y1 - r.y0;
-    stones.push([claySlab(rw, rh + 0.06, 1.66, 67, false, 10, 3, 4), [ru, (r.y0 + r.y1) / 2, -0.04]]);
-    // Back stop rock of the niche (strictly below `way`)
-    stones.push([claySlab(0.55, 1.25, 1.7, 73, false, 4, 5, 4), [n.u1 + 0.18, n.y + 0.45, -0.04]]);
+    stones.push([rockLedge(rw + 0.15, rh + 0.1, 1.68, 67, false, 12, 4, 4), [ru, (r.y0 + r.y1) / 2, -0.04]]);
+
+    // Sculpted clay spout lip where the slow amber sap oozes down
+    stones.push([rockLedge(1.15, 0.22, 0.85, 71, false, 8, 3, 3), [BELOW.sap.u, BELOW.sap.y + 0.02, 0.42]]);
+
+    // Back stop rock of the niche (organic clay lobe, strictly below `way`)
+    stones.push([rockLedge(0.75, 1.25, 1.72, 73, false, 6, 5, 4), [n.u1 + 0.18, n.y + 0.42, -0.04]]);
+
     // Subtle dark wet stone rim marking the drop-down crevice on `way`
-    stones.push([claySlab(0.95, 0.07, 1.26, 79, true, 6, 2, 3), [(BELOW.drop.u0 + BELOW.drop.u1) / 2, -0.045, 0.02]]);
-    // Craggy dark clay back wall behind the right-hand lower cavern (strictly below `way`)
-    stones.push([claySlab(8.6, 2.75, 0.45, 83, false, 14, 6, 2), [4.6, -2.65, -1.95]]);
+    stones.push([rockLedge(0.95, 0.07, 1.24, 79, true, 6, 2, 3), [(BELOW.drop.u0 + BELOW.drop.u1) / 2, -0.045, 0.02]]);
   }
 
-  const topMat = withSapBounce(damp1('ochre', '#d49a4c', { wet: 0.65, rough: 0.42, bump: 1.0 }));
-  const stoneMat = withSapBounce(damp1('oxblood', '#5c2629', { wet: 0.82, rough: 0.36, bump: 1.25 }));
+  // Materials matching cave/rock.ts (warm ochre tops, deep crimson-oxblood wet clay bank/ledges, dark back wall)
+  const topMat = withCaveLight(damp1('ochre', '#c68838', { wet: 0.68, rough: 0.4, bump: 1.15 }));
+  const stoneMat = withCaveLight(damp1('oxblood', '#581c1f', { wet: 0.86, rough: 0.34, bump: 1.4 }), 0.4);
+  const backMat = withCaveLight(damp1('oxblood', '#381216', { wet: 0.88, rough: 0.32, bump: 1.5 }), 0.72);
 
   const topMesh = new Mesh(join(tops), topMat);
   topMesh.receiveShadow = true;
@@ -164,78 +265,110 @@ export function below(root: Group) {
   stoneMesh.castShadow = false;
   stoneMesh.frustumCulled = false;
 
-  g.add(topMesh, stoneMesh);
+  const backMesh = new Mesh(craggyBackWall(), backMat);
+  backMesh.receiveShadow = true;
+  backMesh.castShadow = false;
+  backMesh.frustumCulled = false;
 
-  // ---- 2. Still glossy black water with concentric surface rings (around hero & drips, on twos)
+  g.add(topMesh, stoneMesh, backMesh);
+
+  // ---- 2. Mirror-black still water that reflects the sunbeam, cave rock, and glowing amber sap
   const uBeat = uniform(0),
-    uHero = uniform(new Color(0, 0, 0)), // r = hero.u, g = inPool (0..1), b = splash pulse
+    uHero = uniform(new Color(0, 0, 0)), // r = hero.u, g = inPool (0..1)
     uDrip0 = uniform(0),
     uDrip1 = uniform(0),
     uDrip2 = uniform(0);
 
   {
     const surfMat = new MeshPhysicalNodeMaterial();
-    surfMat.colorNode = vec3(0.008, 0.01, 0.016);
-    surfMat.roughness = 0.06;
-    surfMat.metalness = 0.04;
+    // Pitch-black mirror water body with zero flat grey env wash
+    surfMat.colorNode = vec3(0.002, 0.003, 0.005);
+    surfMat.roughness = 0.03;
+    surfMat.metalness = 0.02;
     surfMat.clearcoat = 1.0;
-    surfMat.clearcoatRoughness = 0.05;
-    surfMat.envMapIntensity = 0.38;
+    surfMat.clearcoatRoughness = 0.025;
+    surfMat.envMapIntensity = 0.01;
 
     const pw = positionWorld;
-    // Helper: expanding concentric ring band from (cx, cz) at progress p (0..1)
+    // Gentle organic water ripples + concentric rings around hero & ceiling drips
+    const tSlow = uBeat.mul(0.07),
+      w1 = sin(pw.x.mul(3.4).add(tSlow).add(sin(pw.z.mul(2.8).sub(tSlow.mul(0.6))))),
+      w2 = sin(pw.z.mul(5.2).sub(tSlow.mul(0.8)).add(pw.x.mul(1.9))),
+      rip = w1.mul(0.08).add(w2.mul(0.06));
+
+    const nW = normalize(vec3(w1.mul(0.035).add(w2.mul(0.02)), float(1), w2.mul(0.038).add(w1.mul(0.02))));
+    surfMat.normalNode = nW;
+
     const ring = (cx: any, cz: any, p: any, maxR: number, strength: any) => {
       const d = length(vec2(pw.x.sub(cx), pw.z.sub(cz)));
       const r1 = p.mul(maxR),
-        r2 = p.mul(maxR).sub(0.28);
-      const w1 = exp(pow(d.sub(r1).div(0.055), 2).negate());
-      const w2 = exp(pow(d.sub(r2).div(0.055), 2).negate()).mul(smoothstep(0.18, 0.32, p)).mul(0.55);
+        r2 = p.mul(maxR).sub(0.26);
+      const c1 = exp(pow(d.sub(r1).div(0.045), 2).negate());
+      const c2 = exp(pow(d.sub(r2).div(0.045), 2).negate()).mul(smoothstep(0.16, 0.3, p)).mul(0.55);
       const fade = smoothstep(0.0, 0.08, p).mul(smoothstep(1.0, 0.25, p));
-      return w1.add(w2).mul(fade).mul(strength);
+      return c1.add(c2).mul(fade).mul(strength);
     };
 
-    // Continuous subtle rings radiating from hero when he is floating in the dark pool
     const heroPhaseA = uBeat.mul(0.045).fract(),
       heroPhaseB = uBeat.mul(0.045).add(0.5).fract(),
-      heroRings = ring(uHero.r, float(0), heroPhaseA, 1.55, uHero.g)
-        .add(ring(uHero.r, float(0), heroPhaseB, 1.55, uHero.g.mul(0.85)));
+      heroRings = ring(uHero.r, float(0), heroPhaseA, 1.5, uHero.g)
+        .add(ring(uHero.r, float(0), heroPhaseB, 1.5, uHero.g.mul(0.85)));
 
-    // Drip impact rings
-    const dripRings = ring(float(DRIPS[0][0]), float(DRIPS[0][2]), uDrip0, 1.15, float(0.8))
-      .add(ring(float(DRIPS[1][0]), float(DRIPS[1][2]), uDrip1, 1.15, float(0.8)))
-      .add(ring(float(DRIPS[2][0]), float(DRIPS[2][2]), uDrip2, 1.15, float(0.8)));
+    const dripRings = ring(float(DRIPS[0][0]), float(DRIPS[0][2]), uDrip0, 1.15, float(0.85))
+      .add(ring(float(DRIPS[1][0]), float(DRIPS[1][2]), uDrip1, 1.15, float(0.85)))
+      .add(ring(float(DRIPS[2][0]), float(DRIPS[2][2]), uDrip2, 1.15, float(0.85)));
 
-    const allRings = clamp(heroRings.add(dripRings), 0, 1.2);
-    // Warm amber reflection from the slow sap fall on the right side of the water
-    const sapRefl = exp(pow(pw.x.sub(BELOW.sap.u - 0.55).div(1.2), 2).negate())
-      .mul(smoothstep(-1.4, 0.4, pw.z))
-      .mul(0.26);
-    // Subtle cool sheen on the ring crests so they read clearly in the dark pocket
-    surfMat.emissiveNode = vec3(0.24, 0.3, 0.4)
-      .mul(allRings.mul(0.65))
-      .add(lin('#ff8d28').mul(sapRefl));
+    const allRings = clamp(heroRings.add(dripRings), 0, 1.25);
 
-    const surface = new Mesh(new PlaneGeometry(8.6, 3.2, 24, 8), surfMat);
+    // Mirror reflections on deep ink-black water: crisp shimmering ribbons over black depths
+    const shimmer = smoothstep(0.05, 0.92, sin(pw.x.mul(5.8).add(w2.mul(2.2))).mul(sin(pw.z.mul(8.5).add(w1.mul(2.4)))));
+    // 1. Warm golden sunbeam reflection on the left
+    const sunMirror = exp(pow(pw.x.add(1.85).add(rip.mul(2.2)).div(1.25), 2).negate())
+      .mul(smoothstep(-1.8, 0.45, pw.z))
+      .mul(float(0.16).add(shimmer.mul(0.46)));
+    // 2. Subtle warm ceiling clay reflection in the center
+    const rockMirror = exp(pow(pw.x.add(0.1).div(1.9), 2).negate())
+      .mul(smoothstep(-1.6, 0.3, pw.z))
+      .mul(float(0.05).add(shimmer.mul(0.09)));
+    // 3. Glowing honey-amber sap reflection on the right edge of the pool
+    const sapMirror = exp(pow(pw.x.sub(1.85).add(rip.mul(1.8)).div(1.15), 2).negate())
+      .mul(smoothstep(-1.5, 0.55, pw.z))
+      .mul(float(0.24).add(shimmer.mul(0.55)));
+
+    const fres = pow(float(1).sub(abs(dot(normalize(normalView), vec3(0, 0, 1)))).clamp(0, 1), 3.0);
+    const ringCol = mix(lin('#b8cce6'), lin('#ffd08a'), smoothstep(-0.8, 1.2, pw.x));
+
+    surfMat.emissiveNode = lin('#ffba58')
+      .mul(sunMirror.mul(0.65))
+      .add(lin('#7a2e1c').mul(rockMirror))
+      .add(lin('#ff8e24').mul(sapMirror.mul(0.7)))
+      .add(ringCol.mul(allRings.mul(0.65)))
+      .mul(float(0.55).add(fres.mul(0.6)));
+
+    // Water spans only the actual basin (-3.9 .. +2.4) so it meets the curved sloping clay bank naturally!
+    const surface = new Mesh(new PlaneGeometry(6.3, 2.9, 28, 10), surfMat);
     surface.rotation.x = -Math.PI / 2;
-    surface.position.set(0.3, BELOW.poolY, -0.72);
+    surface.position.set(-0.75, BELOW.poolY, -0.6);
     surface.renderOrder = 2;
     surface.frustumCulled = false;
     g.add(surface);
 
-    // Front cut-face of the black water (in front of z = 0 so only his three eyes show above POOL_Y)
+    // Subtle dark water front face tucked strictly inside the curved basin (-3.8 .. +1.95),
+    // fading organically at its right edge into the curved sloping clay bank (NO sharp black box!).
     const faceMat = new MeshPhysicalNodeMaterial();
     faceMat.transparent = true;
     faceMat.depthWrite = false;
-    faceMat.roughness = 0.25;
-    faceMat.envMapIntensity = 0.06;
-    const fy = uv().y; // 1 at top meniscus (POOL_Y), 0 at bottom
-    const meniscus = smoothstep(0.955, 1.0, fy);
-    faceMat.colorNode = mix(vec3(0.002, 0.003, 0.006), vec3(0.008, 0.012, 0.02), fy);
-    faceMat.emissiveNode = vec3(0.12, 0.16, 0.22).mul(meniscus.mul(0.55));
-    faceMat.opacityNode = float(0.97);
+    faceMat.roughness = 0.15;
+    faceMat.envMapIntensity = 0.02;
+    const fu = uv();
+    const meniscus = smoothstep(0.95, 1.0, fu.y);
+    const rightFade = smoothstep(1.0, 0.78, fu.x);
+    faceMat.colorNode = mix(vec3(0.002, 0.003, 0.005), vec3(0.01, 0.012, 0.018), fu.y);
+    faceMat.emissiveNode = mix(lin('#ffb868'), lin('#8eb0d8'), fu.x).mul(meniscus.mul(0.28));
+    faceMat.opacityNode = float(0.96).mul(rightFade);
 
-    const face = new Mesh(new PlaneGeometry(8.6, 1.65), faceMat);
-    face.position.set(0.3, BELOW.poolY - 0.825, 0.84);
+    const face = new Mesh(new PlaneGeometry(5.8, 1.55), faceMat);
+    face.position.set(-0.95, BELOW.poolY - 0.775, 0.82);
     face.renderOrder = 3;
     face.frustumCulled = false;
     g.add(face);
@@ -243,11 +376,11 @@ export function below(root: Group) {
 
   // ---- 2b. Ceiling drips falling into the black pool (1 InstancedMesh, moving on twos)
   const dripMat = new MeshPhysicalNodeMaterial();
-  dripMat.colorNode = vec3(0.16, 0.22, 0.3);
-  dripMat.emissiveNode = vec3(0.18, 0.24, 0.32);
-  dripMat.roughness = 0.08;
+  dripMat.colorNode = vec3(0.18, 0.22, 0.28);
+  dripMat.emissiveNode = vec3(0.24, 0.26, 0.3);
+  dripMat.roughness = 0.06;
   dripMat.clearcoat = 1.0;
-  const dripGeo = new SphereGeometry(0.045, 8, 6);
+  const dripGeo = new SphereGeometry(0.042, 8, 6);
   const dripsMesh = new InstancedMesh(dripGeo, dripMat, DRIPS.length);
   dripsMesh.frustumCulled = false;
   g.add(dripsMesh);
@@ -262,14 +395,13 @@ export function below(root: Group) {
   sapMat.clearcoatRoughness = 0.07;
 
   const sapV = uv(),
-    fres = pow(float(1).sub(abs(dot(normalize(normalView), vec3(0, 0, 1)))).clamp(0, 1), 2.0),
+    fresSap = pow(float(1).sub(abs(dot(normalize(normalView), vec3(0, 0, 1)))).clamp(0, 1), 2.0),
     ooze = sin(sapV.y.mul(14).add(uBeat.mul(0.38))).mul(0.5).add(0.5),
     amberCore = mix(lin('#b84410'), lin('#e88a1e'), ooze.mul(0.65).add(0.25));
   sapMat.colorNode = amberCore;
-  // Warm internal glow strongest in the thick core + bright honey-amber rim
-  sapMat.emissiveNode = mix(lin('#d95814'), lin('#ffb444'), ooze.mul(0.55).add(fres.mul(0.45)))
-    .mul(float(0.55).add(fres.mul(0.65)));
-  sapMat.opacityNode = float(0.82).add(fres.mul(0.12));
+  sapMat.emissiveNode = mix(lin('#d95814'), lin('#ffb444'), ooze.mul(0.55).add(fresSap.mul(0.45)))
+    .mul(float(0.55).add(fresSap.mul(0.65)));
+  sapMat.opacityNode = float(0.82).add(fresSap.mul(0.12));
 
   const sapGroup = new Group();
   sapGroup.position.set(BELOW.sap.u, 0, 0.52);
@@ -277,7 +409,6 @@ export function below(root: Group) {
 
   const sapH = BELOW.sap.y - BELOW.niche.y + 0.1,
     sapMid = (BELOW.sap.y + BELOW.niche.y - 0.1) / 2;
-  // Gently curved translucent sap curtain (1 draw)
   const curtainGeo = new PlaneGeometry(BELOW.sap.w * 0.92, sapH, 8, 12);
   {
     const pos = curtainGeo.attributes.position;
@@ -294,7 +425,6 @@ export function below(root: Group) {
   curtain.frustumCulled = false;
   sapGroup.add(curtain);
 
-  // 6 slow oozing sap blobs (1 InstancedMesh, moving on twos)
   const blobGeo = new SphereGeometry(0.11, 10, 8);
   const blobMesh = new InstancedMesh(blobGeo, sapMat, 6);
   blobMesh.renderOrder = 3;
@@ -306,7 +436,6 @@ export function below(root: Group) {
     phase: i * 0.17 + (i % 3) * 0.05,
   }));
 
-  // Glossy amber sap puddle at the foot of the fall (1 draw)
   const puddle = new Mesh(new SphereGeometry(0.55, 14, 8), sapMat);
   puddle.scale.set(1.05, 0.14, 0.85);
   puddle.position.set(0, BELOW.niche.y + 0.02, -0.05);
@@ -318,7 +447,7 @@ export function below(root: Group) {
   smallOne.position.set(BELOW.prize.u, BELOW.prize.y, 0);
   g.add(smallOne);
   {
-    const bodyMat = withSapBounce(damp1('ochre', '#cfa166', { wet: 0.45, rough: 0.52 }));
+    const bodyMat = withCaveLight(damp1('ochre', '#cfa166', { wet: 0.45, rough: 0.52 }));
     const body = new Mesh(new SphereGeometry(0.22, 12, 8), bodyMat);
     body.scale.set(1.12, 0.88, 0.95);
     body.position.set(0, 0.2, 0);
@@ -389,7 +518,6 @@ export function below(root: Group) {
       for (let i = 0; i < DRIPS.length; i++) {
         const [dx, cy, dz, per, ph] = DRIPS[i],
           c = (t / per + ph) % 1;
-        // 0..0.18: falling from ceiling into pool; 0.18..0.65: concentric ring expanding on surface
         if (c < 0.18) {
           const p = c / 0.18,
             y = cy - p * p * (cy - BELOW.poolY);
