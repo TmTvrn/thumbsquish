@@ -7,7 +7,8 @@ import { boulder, join, noise, strand } from '../../sculpt';
 import { longRope } from '../canyon/bridge';
 import { skin } from '../canyon/shapes';
 import { amber, dome, stalk } from '../climb/lamps';
-import { amberAccent, chalk, ropeMat, slate } from './clay';
+import { string } from '../rope/clay';
+import { amberAccent, old, slate } from './clay';
 import { clean, tone } from './land';
 import * as level from './level';
 
@@ -42,7 +43,10 @@ function pulleyWheel(r = 0.58, seed = 1) {
         i = Math.min(line.length - 2, Math.floor(k)),
         f = k - i,
         a = u * Math.PI * 2,
-        q = (line[i][0] + (line[i + 1][0] - line[i][0]) * f) * r * (1 + 0.02 * noise(Math.cos(a) * 2, Math.sin(a) * 2, seed));
+        q =
+          (line[i][0] + (line[i + 1][0] - line[i][0]) * f) *
+          r *
+          (1 + 0.02 * noise(Math.cos(a) * 2, Math.sin(a) * 2, seed));
       return [Math.cos(a) * q, Math.sin(a) * q, (line[i][1] + (line[i + 1][1] - line[i][1]) * f) * r * 1.25, 0];
     },
     { shut: true, flip: true, push: (x, y, z) => 0.01 * noise(x * 7, y * 7, z * 7 + seed) },
@@ -59,10 +63,10 @@ export function buildRig(root, put) {
   const { STONE, DISH, CAP, GATE } = level;
   const SL = slate({ lichen: 0.35 }),
     SL_STONE = slate({ tint: '#3f4752', lichen: 0.65 }),
-    CH = chalk({ lichen: 0.85 }),
-    CH_CLEAN = chalk({ lichen: 0.25 }),
-    RP = ropeMat(),
-    RP_CLIP = ropeMat(PULLEY),
+    CH = old({ tile: 11 }),
+    CH_CLEAN = old({ lichen: 0.3, tile: 9, crack: 0.4 }),
+    RP = string(),
+    RP_CLIP = string(PULLEY),
     AMB_RIM = amberAccent(0.75),
     AMB_PIP = amberAccent(1.15);
 
@@ -126,8 +130,7 @@ export function buildRig(root, put) {
       [(DISH.u + STONE.u) / 2, PULLEY + 0.5, -0.9],
       [STONE.u, PULLEY + 0.56, -0.9],
     ],
-    0.09,
-    0.2,
+    0.1,
   );
   put(topRope, RP, root);
 
@@ -188,8 +191,17 @@ export function buildRig(root, put) {
   const panBody = strip(
     new CylinderGeometry(DISH.w / 2, DISH.w / 2 - 0.38, 0.34, 32).scale(1, 1, 0.76).translate(0, -0.17, 0),
   );
-  put(tone(panBody, (_, __, ___, ny) => (ny > 0.5 ? 1.06 : 0.88)), CH_CLEAN, dish);
-  const panRim = strip(new TorusGeometry(DISH.w / 2, 0.095, 10, 32).rotateX(Math.PI / 2).scale(1, 1, 0.76).translate(0, -0.02, 0));
+  put(
+    tone(panBody, (_, __, ___, ny) => (ny > 0.5 ? 1.06 : 0.88)),
+    CH_CLEAN,
+    dish,
+  );
+  const panRim = strip(
+    new TorusGeometry(DISH.w / 2, 0.095, 10, 32)
+      .rotateX(Math.PI / 2)
+      .scale(1, 1, 0.76)
+      .translate(0, -0.02, 0),
+  );
   put(panRim, AMB_RIM, dish, false);
 
   // ---- moving: 5 thumb-deep clay cup rings under the dish, filling with glowing amber pips
@@ -207,14 +219,15 @@ export function buildRig(root, put) {
   const ropeA = new Group(),
     ropeB = new Group();
   root.add(ropeA, ropeB);
-  const rGeoA = new CylinderGeometry(0.06, 0.06, 1, 8, 1, true);
-  const rGeoB = new CylinderGeometry(0.095, 0.095, 1, 8, 1, true);
-  for (const k of [-1, 1]) {
-    const m = put(rGeoA, RP_CLIP, ropeA);
-    m.position.set(k * (DISH.w / 2 - 0.16), 0, -0.45);
-  }
-  const mB = put(rGeoB, RP_CLIP, ropeB);
-  mB.position.set(0, 0, -0.8);
+  // each hangs from its foot (y 0) up; what is above the wheels is not drawn
+  const twist = (r) =>
+    longRope(
+      [0, 3, 6, 9.4].map((y, i) => [0.012 * (i % 2), y, 0]),
+      r,
+    );
+  const rGeoA = twist(0.075);
+  for (const k of [-1, 1]) put(rGeoA, RP_CLIP, ropeA).position.set(k * (DISH.w / 2 - 0.16), 0, -0.45);
+  put(twist(0.12), RP_CLIP, ropeB).position.set(0, 0, -0.8);
 
   // ---- moving: the glowing amber cap that rises in round 3 (same translucent amber as climb/lamps.ts)
   const cap = new Group();
@@ -233,8 +246,16 @@ export function buildRig(root, put) {
     wide = (GATE.u1 - GATE.u0) / 2;
   const foldParts = [
     boulder([wide + 0.34, 2.75, 1.35], { seed: 3, rough: 0.12, scale: 0.75, detail: 18 }).translate(mid, 2.3, -0.5),
-    boulder([wide + 0.2, 2.35, 1.2], { seed: 7, rough: 0.13, scale: 0.75, detail: 16 }).translate(mid + 0.08, 6.2, -0.58),
-    boulder([wide + 0.14, 2.5, 1.05], { seed: 9, rough: 0.13, scale: 0.75, detail: 16 }).translate(mid - 0.14, 9.8, -0.72),
+    boulder([wide + 0.2, 2.35, 1.2], { seed: 7, rough: 0.13, scale: 0.75, detail: 16 }).translate(
+      mid + 0.08,
+      6.2,
+      -0.58,
+    ),
+    boulder([wide + 0.14, 2.5, 1.05], { seed: 9, rough: 0.13, scale: 0.75, detail: 16 }).translate(
+      mid - 0.14,
+      9.8,
+      -0.72,
+    ),
     strip(new TorusGeometry(0.36, 0.11, 8, 22).translate(mid + 0.15, 5.1, 0.85)),
   ];
   put(

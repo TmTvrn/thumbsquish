@@ -91,7 +91,7 @@ export const lampLight = () => {
   }
   return rgb('#ff9a48').mul(sum);
 };
-/** o: as matter(). crack: how deep, tile: units one tile of cracks covers. */
+/** o: as matter(). crack: how deep, tile: units one tile of cracks covers, ember: how bright the light in the cracks is (a node), coat: what grows on it (colour in, colour out). */
 export function stony(o = {}) {
   const m = matter({
       layer: 'shorestone',
@@ -124,7 +124,14 @@ export function stony(o = {}) {
         .add(0.94),
     )
     .mul(contact());
+  if (o.coat) m.colorNode = o.coat(m.colorNode);
   m.normalNode = relief(dip, m.normalNode);
   m.emissiveNode = m.colorNode.mul(lampLight()).mul(2.6);
+  if (o.ember)
+    m.emissiveNode = m.emissiveNode.add(
+      rgb('#ff7a22')
+        .mul(smoothstep(0.17, 0.02, c))
+        .mul(o.ember),
+    );
   return m;
 }

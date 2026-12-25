@@ -28,6 +28,7 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 | The helper | [helper-c](../art/thumbsquish/level/b2/helper-c.jpg), the frilled dumpling | in the drawing **his** hand with three fingers, no human one. helper-a is out: a bear with rabbit's ears |
 | The flyer | halo-bobbin, the ring, of [level/b27](../art/thumbsquish/level/b27/flyers.jpg) | the scrolls are a rose, and roses grow on Earth |
 | Four plants again | ocarina-lumps; pore-pillars **one by one**, never as a gate of three stones; echo-clacks with the ball grown in, not tied | the chains are iron, not grown: soft uneven loops instead |
+| Under the feet, the side roads | [level/a14](../art/thumbsquish/level/a14): the roost 1, bone with teal crust; the print 1, a dark wet seep | the rim of the print stays low, he must be seen lying in it |
 | The top of the sleeper | [crown-2](../art/thumbsquish/level/a4/crown-2.jpg), pale chalk by moonlight | the cracked stone of `places/climb/clay.ts`, so that one sees it is the sleeper's head; the glowing cracks of crown-1 where the fight has been |
 | Rope and feet, far halves | as built | from the paintings of [level/a4](../art/thumbsquish/level/a4), later: dark seams with a glint in the cliffs |
 | The cave below | the wet oxblood of [pool-1 and sap-niche-1](../art/thumbsquish/level/a14) | it stays one rock with the cave above; the drip rings of version 2 |
@@ -61,7 +62,10 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 - **A-23 Friends in the band.** Whoever he helps plays along from then on, each with one clay instrument, and all of them at the shore. `src/audio/band.ts` can do most of it already. Render the tune with none, two and all as WAV into `art/thumbsquish/level/a23/`.
 - **A-26 Life in the cave.** The cave has the eye and nobody else. Three small things that live there and do one thing each: something that hides when the eye opens and comes out before he dares to, drips that answer his steps, a light that goes ahead of him and waits. Files: new ones in `places/cave/`, one call in its `index.ts`. `eye.ts` stays as it is.
 - **A-29 The side roads for real**, one after the other: the canyon's low road (that is A-25), the rope's high road, under the feet the roost and the print to hide in. Files: `canyon/hollow.ts`, `rope/high.ts`, `feet/side.ts`.
-- **A-30 The top, second go (the director does this one).** The sleeper's cracked stone and its sky with the moon, so that one sees whose head this is; twisted ropes, lanterns, cracks that glow where the fight has been.
+- **A-30 The top, second go (done by the director, 25 December).** The sleeper's cracked stone and its sky with the moon, so that one sees whose head this is; twisted ropes, lanterns, cracks that glow where the fight has been.
+- **A-31 One notch better (A2).** A picture of each of the eight places as it is now, painted over once: same view, same things, only light, material and depth as they should be. Under each, the three differences that matter most, so that somebody can build them. Files: `art/thumbsquish/level/a31/`.
+- **A-32 The cave below, third go (the director does this one).** Its front, the bank, the back wall and the way out, in the rock of the cave above.
+- **A-33 How it begins and how it ends (A5).** Three quite different ideas for the first ten seconds and three for the last ten, each as a strip of four grey pictures from the game. No writing over the world, no menu. The owner picks. Files: `art/thumbsquish/level/a33/`.
 - **A-24 Play it again** with the clock stopped, on `a1/together`. Is each of the ten worst things gone? Name ten new ones. This one comes back each round.
 
 ## Team B

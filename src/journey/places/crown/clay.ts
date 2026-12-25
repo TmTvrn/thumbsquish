@@ -1,67 +1,35 @@
-/** What the top of the sleeper is made of: pale moon-chalk limestone with seafoam-teal lichen on its cliff faces and creases, dark banded slate for the rig and stone, pale braided hemp, and warm amber accents. */
+/** What the top of the sleeper is made of: its own cracked stone, dark banded slate for the frame and the hanging stone, and warm amber. */
 // @ts-nocheck
-import { MeshPhysicalNodeMaterial, Vector4 } from 'three/webgpu';
+import { MeshPhysicalNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { contact } from '../../materials/contact';
 import { facing, rgb } from '../../materials/living';
 import { matter } from '../../materials/matter';
+import { lampLight, stony } from '../climb/clay';
+import { STONE } from './level';
 import { softNoise } from '../../materials/noise';
-const { exp, float, mix, normalWorld, positionWorld, pow, smoothstep, uniform } = TSL as any;
+const { exp, float, mix, normalWorld, positionWorld, pow, smoothstep, uniform, vec3 } = TSL as any;
 
-/** Warm amber accents (cap, dish, exit mouth) that throw soft light onto the moon-chalk without extra real lights. */
-export const CROWN_LAMPS = Array.from({ length: 3 }, () => new Vector4(0, -99, 0, 0));
-const lamps = CROWN_LAMPS.map((v) => uniform(v));
-
-export const lampLight = () => {
-  let sum = float(0);
-  for (const l of lamps) {
-    const to = l.xyz.sub(positionWorld),
-      d = to.length();
-    sum = sum.add(
-      exp(d.mul(-0.55))
-        .mul(
-          normalWorld
-            .dot(to.div(d.max(0.01)))
-            .mul(0.55)
-            .add(0.5)
-            .clamp(0, 1),
-        )
-        .mul(l.w),
-    );
-  }
-  return rgb('#ff9e4a').mul(sum);
-};
-
-/** Moon-chalk limestone clay: clean pale walkable tops, crusty seafoam-teal lichen along cliff walls and creases. */
-export function chalk(o: Record<string, any> = {}) {
-  const m = matter({
-    layer: 'shorestone',
-    tint: '#d6d3cb',
-    size: 2.5,
-    by: 'local',
-    bump: 1.55,
-    rough: 0.84,
-    cavity: 0.8,
-    contrast: 1.05,
-    vertexColors: true,
+/** How hot the cracks are round the place where the stone comes down: 0 cold, 1 after the last blow. */
+export const EMBER = uniform(0);
+/** The sleeper's own old stone (climb/clay.ts), with the pale teal crust of high places down its sides. Where the stone has struck, light shows in the cracks. */
+export function old(o: Record<string, any> = {}) {
+  const n = softNoise(positionWorld.mul(2.3).add(7.1)),
+    grown = smoothstep(0.14, 0.44, softNoise(positionWorld.mul(0.62)).mul(0.8).add(n.mul(0.42)))
+      .mul(smoothstep(0.86, 0.4, normalWorld.y))
+      .mul(0.7 * (o.lichen ?? 1)),
+    away = positionWorld
+      .sub(vec3(STONE.u, 0, 0))
+      .mul(vec3(1, 1, 1.5))
+      .length();
+  return stony({
+    tint: '#9aa2ae',
+    tile: 17,
+    crack: 0.6,
+    coat: (c) => mix(c, mix(rgb('#3f6f6b'), rgb('#74a89d'), n.mul(0.5).add(0.5).clamp(0, 1)), grown),
     ...o,
+    ...(o.ember ? { ember: smoothstep(EMBER.mul(5.2).add(0.6), 0.3, away).mul(EMBER).mul(3.2) } : {}),
   });
-  const lichenAmt = o.lichen ?? 1;
-  if (lichenAmt > 0) {
-    // patchy seafoam-teal lichen on vertical/sloped faces; clean pale moon-chalk on walkable tops
-    const n1 = softNoise(positionWorld.mul(0.72)),
-      n2 = softNoise(positionWorld.mul(2.3).add(7.1)),
-      patch = smoothstep(0.18, 0.56, n1.mul(0.72).add(n2.mul(0.38))),
-      side = smoothstep(0.84, 0.42, normalWorld.y),
-      k = patch.mul(side).mul(0.78 * lichenAmt),
-      teal = mix(rgb('#467972'), rgb('#6ea59a'), n2.mul(0.5).add(0.5).clamp(0, 1));
-    m.colorNode = mix(m.colorNode, teal, k);
-  }
-  // clean bright moon-chalk rim along walkable tops
-  const top = smoothstep(0.7, 0.94, normalWorld.y);
-  m.colorNode = mix(m.colorNode, m.colorNode.mul(rgb('#ebe9e2')), top.mul(0.32)).mul(contact());
-  m.emissiveNode = m.colorNode.mul(lampLight()).mul(2.0);
-  return m;
 }
 
 /** Dark charcoal-slate banded clay for the rig frame, pulley wheels, and hanging cratered stone. */
@@ -102,25 +70,6 @@ export const farClay = (tint = '#233052') =>
     contrast: 0.7,
   });
 
-/** Pale braided hemp rope. `below`: clips the vertical rope cleanly at the pulley wheel center. */
-export const ropeMat = (below?: number) => {
-  const m = matter({
-    layer: 'rope',
-    by: 'uv',
-    size: 0.55,
-    tint: '#cdc0a4',
-    bump: 0.95,
-    rough: 0.78,
-    cavity: 0.8,
-    contrast: 1.15,
-  });
-  if (below !== undefined) {
-    m.maskNode = positionWorld.y.lessThan(below);
-    m.maskShadowNode = positionWorld.y.lessThan(below);
-  }
-  return m;
-};
-
 /** Warm glowing amber accent for the dish rim and filled cup pips so the boss fight reads at a glance. */
 export function amberAccent(power = 0.85) {
   const m = new MeshPhysicalNodeMaterial(),
@@ -129,8 +78,6 @@ export function amberAccent(power = 0.85) {
   m.roughness = 0.25;
   m.clearcoat = 0.85;
   m.clearcoatRoughness = 0.14;
-  m.emissiveNode = mix(rgb('#ff8224'), rgb('#ffd084'), pow(f, 2.2))
-    .mul(pow(f, 1.3).mul(0.85).add(0.22))
-    .mul(power);
+  m.emissiveNode = mix(rgb('#ff8224'), rgb('#ffd084'), pow(f, 2.2)).mul(pow(f, 1.3).mul(0.85).add(0.22)).mul(power);
   return m;
 }

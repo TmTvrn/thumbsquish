@@ -1,30 +1,89 @@
-/** The top of the sleeper: moon-chalk ground with craters and thumbprints, background brow mounds, the carved hump, exit cave mouth, crumbs, far ridges, and soft clay clouds. */
+/** The top of the sleeper: its brow in folds, its three closed eyes behind, the hump, the hole at the end, crumbs, lanterns, a moon, far ridges and clouds. After level/a4/crown-2.jpg, in the stone and the night of L10. */
 // @ts-nocheck
 import { BufferAttribute } from 'three/webgpu';
 import { boulder, dice, join, noise, slab, strand } from '../../sculpt';
+import { eye, weather } from '../climb/giant';
 import { stone } from '../canyon/shapes';
 import { wave } from '../rope/land';
 import * as level from './level';
 
-/** Deep midnight-indigo sky matching crown-2.jpg, with cool silver moonlight. */
+/** L10's sky, some hours later and higher up: the warm light is only left low down. */
 export const MOON_NIGHT = {
   up: 0.14,
   grid: [
-    '0a132c 0b1530 0c1734 0d1836 0c1734 0b1530 0a132c',
-    '0d1734 0e1a3a 101d40 111f44 101d40 0e1a3a 0d1734',
-    '101c3d 121f43 142249 15244d 142249 121f43 101c3d',
-    '132145 15244b 172852 192b56 172852 15244b 132145',
-    '16264e 182a54 1b2e5b 1d3160 1b2e5b 182a54 16264e',
-    '1a2b56 1c2f5d 1f3464 213769 1f3464 1c2f5d 1a2b56',
-    '1d305c 203463 23396a 253c70 23396a 203463 1d305c',
-    '19294e 1b2c54 1d305a 1f3360 1d305a 1b2c54 19294e',
+    '141b38 121934 101630 0e142c 0d1329 0c1126 0b1023',
+    '1a2140 18203d 151d39 131a34 111830 0f152c 0e1429',
+    '242a4a 212846 1d2542 1a213c 171e37 141b33 131930',
+    '353656 2f3352 2a2f4d 252b48 202743 1c233d 1a2039',
+    '4f4863 453f5e 3b3a58 33354f 2c304d 262c48 232843',
+    '6f5a69 60506a 504862 443f5a 3a3a56 323550 2d314b',
+    '86686a 755d69 63516a 544962 47415c 3d3b56 363750',
+    '3a3b58 383a57 353855 323553 2f3350 2c304d 2a2e4a',
   ],
-  lit: '#4e6392',
-  shade: '#141e3c',
-  warm: '#8ea8df',
-  sun: [0.35, 0.72, 0.08],
-  sunColor: '#c4d6f8',
+  lit: '#7a6a80',
+  shade: '#232a48',
+  warm: '#a98fa0',
+  sun: [0.35, 0.72, 0.03],
+  sunColor: '#aab6d0',
 };
+/** The moon, close up here: a ball of pale clay with thumb prints in it. It lights itself. */
+export function moon(r) {
+  const d = dice(5),
+    dents = Array.from({ length: 26 }, () => {
+      const a = d() * 6.283,
+        q = Math.sqrt(d()) * 0.95;
+      return [Math.cos(a) * q, Math.sin(a) * q, 0.07 + 0.2 * d() ** 2];
+    }),
+    g = boulder([r, r, r * 0.6], { seed: 3, rough: 0.012, scale: 0.6, detail: 64 });
+  return clean(
+    tone(g, (x, y, z) => {
+      const X = x / r,
+        Y = y / r;
+      let s = 0.8 + 0.1 * noise(X * 2.2, Y * 2.2, 3) + 0.05 * noise(X * 9, Y * 9, 1);
+      for (const [cx, cy, q] of dents) {
+        const u = (X - cx) / q,
+          v = (Y - cy) / q,
+          l = Math.hypot(u, v);
+        if (l < 1.25)
+          s +=
+            (l < 1 ? -0.13 + 0.16 * (v * 0.7 - u * 0.4) * -l : 0.1 * (v * 0.6 - u * 0.4)) * Math.min(1, (1.25 - l) * 4);
+      }
+      s *= 0.5 + 0.55 * Math.min(1, Math.max(0, 0.75 - 0.42 * X + 0.42 * Y));
+      return [s * 0.62, s * 0.55, s * 0.47];
+    }),
+  );
+}
+/** Its three closed eyes, seen from behind the brow: [x, y, how big, tilt of the lid, z]. */
+export const LIDS = [
+  [-7.4, 1.5, 2.5, -0.2, -6.4],
+  [5.9, 2.9, 3.3, 0.04, -8.2],
+  [18.6, 1.7, 2.6, 0.22, -6.6],
+];
+export const lids = () =>
+  LIDS.map(([x, y, r, tilt]) => {
+    const stalk = strand(
+      [
+        [0, -r - 3, -0.6],
+        [0, -r * 0.9, -0.3],
+        [0, -r * 0.4, 0],
+      ],
+      (t) => r * (0.72 - 0.16 * t) + 0.09 * Math.sin(t * 20),
+      { sides: 24, step: 0.24, bark: 0.02, seed: 2 },
+    );
+    return join([
+      clean(eye([0, 0, r, tilt, 0], 56)),
+      clean(tone(stalk, (X, Y, Z, ny) => weather(X + x, Y, Z, ny, 0.8))),
+    ]);
+  });
+/** Lanterns that have grown up here: [x, y, z, how high, seed] */
+export const GROW = [
+  [-8.2, 0, -1.7, 1.5, 4],
+  [-3.4, 0, -2.6, 1.0, 2],
+  [6.3, 0, -3.1, 0.9, 7],
+  [15.4, 0, -2.9, 1.3, 1],
+  [20.4, 0, -1.5, 1.0, 5],
+  [-10.6, 0, 1.0, 0.8, 3],
+];
 
 /** Give a geometry vertex colours from (x, y, z, ny) -> [r, g, b] or grey scalar. */
 export function tone(g, fn) {
@@ -44,23 +103,26 @@ export function tone(g, fn) {
 
 /** Strip extra attributes and ensure an index buffer so join() never fails on mismatched geometries. */
 export const clean = (g) => {
-  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
+  for (const k of Object.keys(g.attributes))
+    if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
   if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
   return g;
 };
 
-/** Moon-chalk cliff top: flat clean walkable top at y = 0, cratered & thumb-pressed front cliff face, and shallow impact dent under the stone. */
+/** The top of its head: worn flat where one walks, a shallow hollow under the stone, and in front the brow in deep folds. */
 export function ground() {
-  const craters = [
-    [-7.5, -2.1, 0.52],
-    [-2.4, -1.6, 0.42],
-    [1.8, -2.5, 0.62],
-    [5.6, -1.5, 0.48],
-    [9.2, -2.8, 0.58],
-    [13.4, -1.8, 0.46],
-    [17.2, -2.4, 0.54],
-    [21.6, -1.7, 0.44],
-  ];
+  const FOLDS = [
+      [-1.25, 0.34],
+      [-2.75, 0.42],
+      [-4.4, 0.5],
+    ],
+    fold = (x, y) =>
+      Math.max(
+        ...FOLDS.map(([m, w], i) => {
+          const q = (y - m - 0.3 * Math.sin(x * 0.33 + i * 1.7) - 0.12 * Math.sin(x * 0.9 + i)) / w;
+          return Math.exp(-q * q);
+        }),
+      );
   const g = slab({
     edge: [
       [-24, 0],
@@ -86,50 +148,17 @@ export function ground() {
         const d = Math.hypot((x - level.STONE.u) / 1.75, (z + 0.1) / 1.15);
         if (d < 1) return -0.11 * (1 - d * d) * (1 - d * d);
       }
-      // hand-pressed craters along the front cliff face
-      if (z > 0.9 && y < -0.5) {
-        let dip = 0;
-        for (const [cx, cy, r] of craters) {
-          const d = Math.hypot(x - cx, y - cy) / r;
-          if (d < 1) dip -= 0.16 * (1 - d * d);
-          else if (d < 1.28) dip += 0.035 * Math.sin(((d - 1) / 0.28) * Math.PI);
-        }
-        return dip;
-      }
+      if (z > 0.7 && y < -0.3) return -0.42 * fold(x, y) + 0.12;
       return 0;
     },
   });
   return clean(
     tone(g, (x, y, z, ny) => {
-      const n = noise(x * 0.65, y * 0.65, z * 0.65),
-        top = ny > 0.72 ? 1.04 : 0.88 + 0.12 * n,
-        dip = y < -0.5 && z > 0.9 ? 0.96 : 1;
-      return [top * dip, top * dip * 0.99, top * dip * 0.97];
+      const k = z > 0.7 && y < -0.3 ? 1 - 0.6 * fold(x, y) : 1;
+      // trodden pale on top
+      return weather(x, y, z, Math.min(ny, 0.5), k).map((v) => v * (ny > 0.7 ? 1.12 : 0.92));
     }),
   );
-}
-
-/** The giant sleeper's pale moon-chalk back mounds curving softly behind the arena. */
-export function mounds() {
-  const parts = [];
-  for (const [x, y, z, sx, sy, sz, seed] of [
-    [-13.5, -1.6, -5.2, 8.2, 3.2, 3.1, 3],
-    [4.2, -2.0, -7.2, 13.2, 3.8, 4.1, 6],
-    [20.2, -1.5, -5.6, 9.2, 3.4, 3.3, 9],
-    [33.5, -3.8, -4.4, 8.0, 4.0, 3.2, 4],
-  ]) {
-    const b = boulder([sx, sy, sz], { seed, rough: 0.075, scale: 0.42, detail: 22 });
-    b.translate(x, y, z);
-    parts.push(
-      clean(
-        tone(b, (px, py, pz, ny) => {
-          const s = 0.82 + 0.2 * Math.max(0, ny) + 0.08 * noise(px * 0.5, py * 0.5, pz * 0.5);
-          return [s * 0.96, s * 0.97, s];
-        }),
-      ),
-    );
-  }
-  return join(parts);
 }
 
 /** The hump beside the stone: hand-carved moon-chalk block with soft thumb-pressed corners and pale walkable top. */
@@ -167,7 +196,12 @@ export function mouthArch() {
     const a = (i / 12) * Math.PI;
     return [22.2 + Math.cos(a) * 1.85, Math.sin(a) * 2.25 - 0.1, -2.05];
   });
-  const g = strand(pts, (t) => 0.42 + 0.05 * Math.sin(t * Math.PI * 5), { sides: 14, step: 0.15, bark: 0.06, seed: 11 });
+  const g = strand(pts, (t) => 0.42 + 0.05 * Math.sin(t * Math.PI * 5), {
+    sides: 14,
+    step: 0.15,
+    bark: 0.06,
+    seed: 11,
+  });
   return clean(tone(g, (x, y, z, ny) => 0.9 + 0.12 * ny + 0.06 * noise(x * 2, y * 2, z * 2)));
 }
 
@@ -205,7 +239,7 @@ export const farHills = () =>
 export function clouds() {
   const parts = [];
   for (const [x, y, z, s, seed] of [
-    [-20, 14.5, -48, 3.8, 1],
+    [-30, 9.5, -48, 3.8, 1],
     [12, 20.5, -54, 4.4, 5],
     [32, 12.5, -48, 3.4, 9],
   ]) {
