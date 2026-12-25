@@ -99,7 +99,7 @@ export const shell: Shell = land('climb', {
       { group: 'chest' },
     ),
     ledge('t5', [
-      [0.7, 14.2],
+      [-1.2, 14.2],
       [4, 14.2],
       [7.6, 14.2],
     ]),
@@ -167,7 +167,7 @@ export const BOUNCES: {
 /** How far the rolling cushion rolls, and how fast. */
 export const ROLL = { amp: 0.55, speed: 1.45 };
 /** The pore it breathes out of. Standing on it as it does, he is blown up: as high as he is light. */
-export const PORE = { u: 1.7, y: 14.2, half: 0.75, from: 0.55, to: 0.72 };
+export const PORE = { u: 1.7, y: 14.2, half: 1.0, from: 0.50, to: 0.78 };
 /** How high the breath throws him with so many pinches on. The high shoulder is 3.4 above the pore. */
 export const puffOf = (size: number) => clamp(8 - 0.55 * size, 0.7, 5);
 
