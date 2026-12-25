@@ -1,7 +1,8 @@
 /** What grows and lies about at the rope lift: knobbly plants, moss, stones and crumbs. */
 // @ts-nocheck
+import { Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import { drifters, moss, sprouts } from '../../life';
-import { dice, join, noise, spots } from '../../sculpt';
+import { dice, join, noise, spots, strand } from '../../sculpt';
 import { AT } from '../canyon/clay';
 import { stone, tone } from '../canyon/shapes';
 import * as level from './level';
@@ -173,9 +174,39 @@ export function dress(ground, hill, shoulder, rocks, lump) {
       ],
       'seed',
     );
+  /** Dark mineral veins tucked into the far-half cliff faces (after level/a4/rope-far-2): dark in shade, catching a warm bronze glint from the low sun. */
+  const vein = (x0, x1, y0, dip, z, seed) => {
+      const n = 14,
+        pts = Array.from({ length: n }, (_, i) => {
+          const t = i / (n - 1),
+            x = x0 + (x1 - x0) * t,
+            y = y0 - dip * Math.sin(t * Math.PI) + 0.16 * noise(x * 0.85, seed * 2.1);
+          return [x, y, z + 0.04 * noise(x * 1.1, seed * 3.7)];
+        });
+      return strand(pts, (t) => (0.055 + 0.05 * Math.sin(t * Math.PI)) * (0.8 + 0.35 * noise(t * 7, seed)), {
+        sides: 6,
+        step: 0.24,
+        bark: 0.16,
+        seed,
+      });
+    },
+    glint = new Mesh(
+      join([
+        // Left bank (`overthere`) front cliff seam
+        vein(21.7, 26.25, J - 1.15, 0.28, 1.68, 11),
+        // Hollow front cliff seam below the balance
+        vein(26.9, 32.1, J - 2.35, 0.22, 1.6, 17),
+        // Tall `crest` front cliff upper and lower mineral seams
+        vein(32.65, 39.2, CREST - 1.95, 0.55, 1.69, 23),
+        vein(32.65, 39.2, CREST - 4.35, 0.42, 1.69, 29),
+      ]),
+      new MeshStandardNodeMaterial({ color: '#a8643c', roughness: 0.16, metalness: 0.9 }),
+    );
+  glint.castShadow = false;
+  glint.receiveShadow = true;
   for (const g of greens)
     g.root.traverse((q) => {
       q.castShadow = false;
     });
-  return [plants, seeds, ...greens];
+  return [plants, seeds, ...greens, { root: glint, update() {} }];
 }
