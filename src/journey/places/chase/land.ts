@@ -96,11 +96,19 @@ const IN_FRONT = [
   ]);
 const FRONT_Y = -1.32,
   BACK_Y = -0.3;
+/** Midground banded humps [x, z, half-width, height]: shared by plain() (for rooted apron + contact AO) and humps(). */
+const HUMPS = Array.from({ length: 14 }, (_, i) => [
+  -15 + i * 8.9 + 2 * sin(i * 4.1),
+  -7.6 - (i % 3) * 3.6,
+  2.4 + (i % 3) * 0.7,
+  1.1 + 0.7 * abs(sin(i * 2.3)) + (i % 3) * 0.35,
+]);
+const humpDist = (x, z) => min(...HUMPS.map(([hx, hz, ha]) => hypot((x - hx) / (ha * 1.12), (z - hz) / 1.85)));
 const shore = (p, x, z) =>
   hypot((x - p[0]) / p[2], (z - p[1]) / p[3]) +
   0.13 * noise(x * 0.8, z * 1.1, p[0]) +
   0.05 * noise(x * 2.6, z * 2.6, 4);
-const field = (x0, x1, z0, z1, nx, nz, high) => {
+const field = (x0, x1, z0, z1, nx, nz, high, shade = () => 1) => {
   const g = new PlaneGeometry(x1 - x0, z1 - z0, nx, nz);
   g.rotateX(-PI / 2);
   g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
@@ -114,7 +122,7 @@ const field = (x0, x1, z0, z1, nx, nz, high) => {
   g.deleteAttribute('uv');
   g.setAttribute('band', new BufferAttribute(B, 1));
   g.computeVertexNormals();
-  return tone(g, (x, y, z, ny, b) => (0.82 + 0.3 * fbm(x * 0.5, z * 0.6, 9)) * (0.6 + 0.4 * ny));
+  return tone(g, (x, y, z, ny, b) => (0.82 + 0.3 * fbm(x * 0.5, z * 0.6, 9)) * (0.6 + 0.4 * ny) * shade(x, z));
 };
 /** One step down in front of the way: low folds of banded clay round the pools. */
 export const front = () =>
@@ -138,17 +146,28 @@ export const front = () =>
   );
 /** The flat goes on behind, to where the haze takes it. */
 export const plain = () =>
-  field(-70, 170, -95, -3.6, 160, 60, (x, z) => {
-    const d = min(...BEHIND.map((p) => shore(p, x, z)));
-    return [
-      BACK_Y +
-        0.1 +
-        0.16 * exp(-(((d - 1.15) / 0.2) ** 2)) -
-        0.4 * smooth(1.05, 0.75, d) +
-        (0.2 * noise(x * 0.16, z * 0.2, 2) + 0.12 * fbm(x * 0.6, z * 0.7, 4)) * smooth(1, 1.8, d),
-      AT.hill + 0.5 + 1.1 * smooth(1.6, 3, d) * (0.5 + 0.5 * noise(x * 0.2, z * 0.3, 5)),
-    ];
-  });
+  field(
+    -70,
+    170,
+    -95,
+    -3.6,
+    160,
+    60,
+    (x, z) => {
+      const d = min(...BEHIND.map((p) => shore(p, x, z))),
+        dh = humpDist(x, z);
+      return [
+        BACK_Y +
+          0.1 +
+          0.16 * exp(-(((d - 1.15) / 0.2) ** 2)) -
+          0.4 * smooth(1.05, 0.75, d) +
+          0.16 * smooth(1.32, 0.75, dh) +
+          (0.2 * noise(x * 0.16, z * 0.2, 2) + 0.12 * fbm(x * 0.6, z * 0.7, 4)) * smooth(1, 1.8, d),
+        AT.hill + 0.5 + 1.1 * smooth(1.6, 3, d) * (0.5 + 0.5 * noise(x * 0.2, z * 0.3, 5)),
+      ];
+    },
+    (x, z) => 1 - 0.38 * smooth(1.26, 0.85, humpDist(x, z)),
+  );
 /** The amber cap by day: deep and warm all through, and not so glossy that the sky hides its colour. */
 export function honey() {
   const m = new MeshPhysicalNodeMaterial(),
@@ -183,7 +202,7 @@ export const pools = (back) =>
       return g;
     }),
   );
-/** Salt, grown round the edges of the water. */
+/** Salt, grown round the edges of the water and crumbled lightly along the front lip of the walkable crust. */
 export function salt(material) {
   const d = dice(8),
     list = [];
@@ -197,6 +216,14 @@ export function salt(material) {
         if (noise(a * 2.2, p[0], 1) < -0.25) continue;
         list.push([x, (k ? BACK_Y : FRONT_Y) + 0.16, z, (k ? 0.07 : 0.035) + (k ? 0.12 : 0.075) * d() ** 2]);
       }
+  // scattered salt crumbs feathering the front lip where the pale walkable crust meets the red clay below
+  for (let i = 0; i < 140; i++) {
+    const x = -15 + d() * (CRACK.u + 11),
+      z = 1.46 + 0.26 * d(),
+      r = 0.02 + 0.042 * d() ** 2;
+    if (noise(x * 0.7, z * 2, 13) < -0.15) continue;
+    list.push([x, 0.015 - 0.04 * smooth(1.56, 1.72, z), z, r]);
+  }
   const g = tone(stone(1, 5, 4), () => 1),
     m = new InstancedMesh(g, material, list.length),
     M = new Matrix4(),
@@ -372,24 +399,26 @@ export const TOWERS = [
   [2, 101, -76, 1.0, 5.6],
   [1, 128, -72, 1.2, 1.1],
 ];
-/** Low banded humps between the way and the towers. */
+/** Low banded humps between the way and the towers, with flared skirts rooted into the salt plain. */
 export const humps = () =>
-  Array.from({ length: 14 }, (_, i) => {
-    const x = -15 + i * 8.9 + 2 * sin(i * 4.1),
-      z = -7.6 - (i % 3) * 3.6,
-      a = 2.4 + (i % 3) * 0.7,
-      h = 1.1 + 0.7 * abs(sin(i * 2.3)) + (i % 3) * 0.35,
-      g = boulder([a, h, 1.5], { seed: i + 20, rough: 0.1, scale: 0.8, detail: 22 }),
+  HUMPS.map(([x, z, a, h], i) => {
+    const g = boulder([a, h, 1.5], { seed: i + 20, rough: 0.1, scale: 0.8, detail: 22 }),
       P = g.attributes.position,
       B = new Float32Array(P.count);
     for (let k = 0; k < P.count; k++) {
       const X = P.getX(k),
-        top = h * 0.86 - P.getY(k);
+        Y = P.getY(k),
+        Z = P.getZ(k),
+        // flare the lower half outward into a rooted clay skirt so the mound never undercuts above the plain
+        skirt = smooth(h * 0.25, -h * 0.35, Y);
+      P.setXYZ(k, X * (1 + 0.18 * skirt), Y - 0.18 * skirt, Z * (1 + 0.2 * skirt));
+      const top = h * 0.86 - Y;
       B[k] = AT.rock + max(0.05, top * 1.5 + 0.3 * sin(X * 1.1 + i) + 0.4);
     }
     g.setAttribute('band', new BufferAttribute(B, 1));
-    g.translate(x, -0.4, z);
-    return tone(g, (X, y, Z, ny) => 0.72 + 0.28 * ny);
+    g.computeVertexNormals();
+    g.translate(x, -0.42, z);
+    return tone(g, (X, y, Z, ny) => (0.72 + 0.28 * ny) * (0.46 + 0.54 * smooth(-0.38, 0.36, y)));
   });
 const PLANTS = (() => {
   const d = dice(77),
