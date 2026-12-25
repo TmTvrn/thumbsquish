@@ -298,3 +298,6 @@ Which land lies outside (`E2a`, `E2b`, `E2c`) is not said yet.
 - **He gets dirty.** Different maps, "for like smudges, for PBR map type of stuff, like smudges and scratches": "how we can refine our main character to have, you know, more smudge type of stuff on him. And we're going to do it all procedural."
 - **Nano Banana paints over our grey blocks**, for ideas, for turnarounds to model from, and to find out which expressions and poses are needed. "Don't be afraid to really push Nano Banana to be really stylistic and really push the style and not be bland. But it also has to be, it shouldn't look like an illustration ... We really want to push it to be the 3D render, like tilt photography, little real clay stop motion. It should be photorealistic as best we can."
 - **"We need a bunch more characters to populate the scene too, and more fauna. So we need fauna, we need plants"**: some good plant ideas are there already, "but we need to really expand upon it".
+
+### The size of the pictures (the owner, 25 December)
+About the second team, who "got confused by the whole 2K thing": "It's fine that we can use whatever best images they can make."

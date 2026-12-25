@@ -249,6 +249,7 @@ if (out.endsWith('.svg')) {
 }
 // a browser draws the picture; at most three run on this machine (same seats as tools/pot/shot.mjs)
 const { chromium } = await import('playwright'),
+  { chrome } = await import('../browser.mjs'),
   { openSync, writeSync } = await import('node:fs'),
   alive = (f) => {
     try {
@@ -277,7 +278,7 @@ for (const t0 = Date.now(); !seat;) {
 }
 process.on('exit', () => rmSync(seat, { force: true }));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
-const br = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }),
+const br = await chromium.launch(chrome),
   page = await br.newPage({ viewport: { width: Math.ceil(w), height: Math.ceil(h + 50) } });
 await page.setContent(`<body style="margin:0">${svg}`);
 await page.screenshot({ path: out });

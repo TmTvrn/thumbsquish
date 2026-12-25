@@ -1,7 +1,7 @@
 // What the tools that open the game have in common: their options, a server, a browser, the keys, and a seat to wait for.
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
-import { openSync, readFileSync, rmSync, writeSync } from 'node:fs';
+import { existsSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 /** Command line -> [the plain words, { option: value }]. An option without a value is `true`. */
@@ -26,10 +26,13 @@ export async function serve(more = {}) {
   await server.listen();
   return { url: `http://127.0.0.1:${server.httpServer.address().port}`, close: () => server.close() };
 }
+/** The browser that is already there on some machines. Where it is not, `npx playwright install chromium` fetches one, and playwright finds that by itself. */
+const THERE = '/opt/pw-browsers/chromium';
+export const chrome = existsSync(THERE) ? { executablePath: THERE } : {};
 /** Chromium that draws WebGL without a graphics card. `sound`: it may play without being clicked first. */
 export const browse = ({ sound = false } = {}) =>
   chromium.launch({
-    executablePath: '/opt/pw-browsers/chromium',
+    ...chrome,
     args: [
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',

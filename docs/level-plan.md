@@ -96,6 +96,7 @@ No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, 
 - **Over grey blocks:** attach the clean picture (`node tools/look.mjs <place> shots/x.png`), then `reference/thumbsquish.jpg`. Say that camera, layout and outlines stay exactly.
 - **Not bland:** ask for three that disagree with each other, not three of the same. Throw away the one that anybody would have made.
 - **Turnaround:** side, front, back, three-quarter; one scale, one ground line, a very long lens, flat light, plain grey. [An example with its settings](../art/thumbsquish/creature/nano/README.md).
+- **Size: the best your Nano Banana makes, and 1K is fine** (the owner, 25 December). Never wait for a bigger one, never sign in or pay for it. If a sheet gets too coarse at 1K, put fewer things on it and make more sheets.
 - **Where they go:** `art/thumbsquish/level/<job>/`, as JPG no longer than 2048 pixels, with a `NOTES.md` holding the whole prompt and what was attached, in order. The untouched original of a *picked* one goes there too. Previews in issues stay under 300 KB.
 
 ## Dirt, smears and scratches, by code
