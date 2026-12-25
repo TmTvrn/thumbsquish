@@ -275,14 +275,14 @@ export function glow() {
   m.metalness = 0;
   m.emissiveNode = Fn(() => {
     const power = pw.x.toVar(),
-      amber = rgb('#ff7a20'),
-      hot = rgb('#ffb055'),
-      skin = rgb('#a8847e'),
-      pale = rgb('#f0c9ba'),
+      amber = rgb('#ff7418'),
+      hot = rgb('#ffb85c'),
+      skin = rgb('#ae7d6a'),
+      pale = rgb('#ffd2b4'),
       rim = pow(f.oneMinus(), 2.3).toVar(),
       rd = refract(V, N, float(1 / 1.18)).toVar(),
       dome = is(DOME),
-      H = dome.select(vec3(0, -0.02, 0.1), vec3(0, -0.66, 0.08)),
+      H = dome.select(vec3(0, -0.04, 0.1), vec3(0, -0.58, 0.08)),
       to = H.sub(q),
       off = length(cross(to, rd)).toVar(),
       o2 = off.mul(off);
@@ -291,46 +291,46 @@ export function glow() {
       motes = smoothstep(0.62, 1.05, speck).toVar(),
       lowly = smoothstep(-0.8, 0.9, q.y).oneMinus();
     const ball = skin
-      .mul(0.38)
+      .mul(0.32)
       .mul(va.mul(0.5).add(0.7))
-      .add(pale.mul(rim.mul(0.3)))
+      .add(pale.mul(rim.mul(0.32)))
       .add(
         amber.mul(
-          exp(o2.mul(-2.4))
-            .mul(dome.select(float(0.17), float(0.32)))
-            .add(motes.mul(0.4).mul(lowly))
+          exp(o2.mul(-2.1))
+            .mul(dome.select(float(0.52), float(0.85)))
+            .add(motes.mul(0.52).mul(lowly))
             .mul(power.sqrt()),
         ),
       )
       .add(
         hot.mul(
-          exp(o2.mul(dome.select(float(-26), float(-9))))
-            .mul(dome.select(float(1.1), float(1.5)))
-            .mul(power),
+          exp(o2.mul(dome.select(float(-9.5), float(-5.2))))
+            .mul(dome.select(float(1.45), float(2.2)))
+            .mul(power.pow(0.72)),
         ),
       );
     const st = smoothstep(0.25, 1, along),
       body = pow(f, 1.3).mul(0.85).add(0.15),
       blot = hump('moss', vec2(q.x.mul(0.05).add(tg.y.mul(0.37)), positionGeometry.y.mul(0.11).add(tg.y.mul(0.21))), 1),
       stalk = skin
-        .mul(0.29)
+        .mul(0.28)
         .mul(va.mul(0.7).add(0.45))
         .mul(blot.mul(0.9).add(0.45))
         .mul(body)
         .mul(exp(along.sub(0.5).div(0.28).pow(2).negate()).mul(-0.38).add(1))
-        .add(pale.mul(pow(f.oneMinus(), 6).mul(0.16)))
-        .add(rgb('#f0a075').mul(st.mul(st).mul(blot.mul(0.6).add(0.5)).mul(0.16).add(0.01).mul(power).mul(body)))
+        .add(pale.mul(pow(f.oneMinus(), 6).mul(0.18)))
+        .add(rgb('#ff944d').mul(st.mul(st).mul(blot.mul(0.6).add(0.5)).mul(0.26).add(0.025).mul(power.sqrt()).mul(body)))
         .add(
           hot.mul(
-            pow(smoothstep(0.72, 1.02, along), 2.4)
-              .mul(0.55)
+            pow(smoothstep(0.68, 1.02, along), 2.2)
+              .mul(0.85)
               .mul(body)
-              .mul(power),
+              .mul(power.pow(0.75)),
           ),
         );
     const stem = amber
-        .mul(smoothstep(0.0, 1.0, q.y).mul(0.3).mul(va.add(0.3)).mul(power))
-        .add(hot.mul(smoothstep(0.55, 0.95, q.y).mul(power).mul(0.5))),
+        .mul(smoothstep(0.0, 1.0, q.y).mul(0.55).mul(va.add(0.3)).mul(power))
+        .add(hot.mul(smoothstep(0.5, 0.95, q.y).mul(power).mul(0.72))),
       bead = pale
         .mul(
           pow(f.oneMinus(), 1.6)
@@ -539,10 +539,12 @@ export function glow() {
           k !== undefined
             ? S.lit[k] * breath(i) + 0.3 * pulse(far[i]) * S.welcome[k]
             : n === 'cup' || n === 'foot'
-              ? (0.85 + 0.6 * S.near + (T < 0 ? 0 : 1.0 * Math.exp(-(((T - 0.35) / 0.4) ** 2)) + 0.3)) * breath(i)
-              : n === 'tunnel' || n === 'mouth'
-                ? 1
-                : breath(i) + pulse(far[i]),
+              ? (1.42 + 0.65 * S.near + (T < 0 ? 0 : 1.0 * Math.exp(-(((T - 0.35) / 0.4) ** 2)) + 0.35)) * breath(i)
+              : n === 'cap'
+                ? 1.38 * (breath(i) + pulse(far[i]))
+                : n === 'tunnel' || n === 'mouth'
+                  ? 1
+                  : breath(i) + pulse(far[i]),
         );
       });
       TALL.forEach(([, , c, r], i) => {
@@ -557,9 +559,9 @@ export function glow() {
       W[CAP].x = 1 + pulse(far[NAMES.indexOf('cap')]) + Math.max(0, S.sq) * 1.6 + 0.06 * Math.sin(f.t * 1.2);
       W[4].x = 1 + pulse(8) * 0.6;
       cupGlow.value =
-        0.85 +
-        0.55 * S.near +
-        (T < 0 ? 0 : 1.6 * Math.exp(-(((T - 0.35) / 0.45) ** 2)) + 0.35) +
+        1.55 +
+        0.65 * S.near +
+        (T < 0 ? 0 : 1.6 * Math.exp(-(((T - 0.35) / 0.45) ** 2)) + 0.4) +
         0.05 * Math.sin(f.t * 1.4);
       // the way on shows itself when the cup has done
       holeGlow.value = damp(holeGlow.value, T > 1.6 ? 1 : 0, 2.2, dt);
