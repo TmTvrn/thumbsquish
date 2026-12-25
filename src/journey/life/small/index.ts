@@ -17,6 +17,7 @@ import {
 } from 'three/webgpu';
 import type { Frame } from '../../../core/frame';
 import type { World } from '../../../core/world';
+import { RUN, SKID, SNAP, beastOf, isSet } from '../../beast/rules';
 import { join } from '../../sculpt';
 import { createSmallState, stepSmallBeat, type LumpState, type SmallKind, type SmallSpot } from './rules';
 
@@ -25,9 +26,8 @@ export { createSmallState, stepSmallBeat };
 
 function geomFor(kind: SmallKind) {
   if (kind === 'stack') {
-    const body = new CylinderGeometry(0.28, 0.3, 0.22, 14).translate(0, 0.11, 0);
-    const eye = new SphereGeometry(0.055, 8, 8).translate(0, 0.12, 0.28);
-    return join([body, eye]);
+    // Plain clay disc — the pile shares a single wandering eye (per #43)
+    return new CylinderGeometry(0.28, 0.3, 0.22, 14).translate(0, 0.11, 0);
   }
   if (kind === 'flyer') {
     const ring = new TorusGeometry(0.26, 0.075, 10, 18).rotateX(Math.PI / 2);
@@ -74,13 +74,27 @@ export function smallLumps(spots: SmallSpot[]) {
     byKind.set(kind, { mesh, list, mat });
   }
 
-  let lastBeat = -1;
+  // One wandering dark eye per stack of 3 discs (hops between tiers on beats)
+  const stacks = byKind.get('stack')?.list ?? [],
+    stackCount = Math.floor(stacks.length / 3),
+    eyeMesh =
+      stackCount > 0
+        ? new InstancedMesh(
+            new SphereGeometry(0.06, 8, 8),
+            new MeshStandardNodeMaterial({ color: 0x242220, roughness: 0.5, metalness: 0 }),
+            stackCount,
+          )
+        : null;
+  if (eyeMesh) root.add(eyeMesh);
+
+  let lastBeat = -1,
+    beatCount = 0;
   const write = () => {
     for (const [kind, { mesh, list, mat }] of byKind) {
       let glowSum = 0;
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
-        p.set(c.x, c.y, c.z);
+        p.set(c.x, c.y, c.z + c.zOff);
         e.set(0, 0, c.rot);
         q.setFromEuler(e);
         s.set(c.sx, c.sy, c.sz);
@@ -91,6 +105,19 @@ export function smallLumps(spots: SmallSpot[]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (kind === 'glow') mat.emissiveIntensity = 0.1 + 0.9 * (glowSum / list.length);
     }
+    if (eyeMesh) {
+      for (let i = 0; i < stackCount; i++) {
+        const tier = Math.floor((beatCount + i * 5) / 8) % 3,
+          c = stacks[i * 3 + tier];
+        p.set(c.x, c.y + 0.12, c.z + c.zOff + 0.28);
+        e.set(0, 0, c.rot);
+        q.setFromEuler(e);
+        s.set(1, 1, 1);
+        m.compose(p, q, s);
+        eyeMesh.setMatrixAt(i, m);
+      }
+      eyeMesh.instanceMatrix.needsUpdate = true;
+    }
   };
   write();
 
@@ -100,9 +127,14 @@ export function smallLumps(spots: SmallSpot[]) {
     update(w: World, f: Frame) {
       if (f.beat === lastBeat) return;
       lastBeat = f.beat;
+      beatCount++;
       const h = w.hero,
-        chunks = w.chunks.filter((ch) => ch.shell === h.shell).map((ch) => ({ x: ch.u, y: ch.y, vx: ch.vx, vy: ch.vy }));
-      stepSmallBeat(items, { x: h.u, y: h.y, vx: h.vx, chunks }, 1 / 12);
+        chunks = w.chunks.filter((ch) => ch.shell === h.shell).map((ch) => ({ x: ch.u, y: ch.y, vx: ch.vx, vy: ch.vy })),
+        b = isSet(w, h.shell) ? beastOf(w, h.shell) : null,
+        threat = b
+          ? { x: b.u, y: b.y, dir: b.dir || 1, charging: b.s === RUN || b.s === SNAP || b.s === SKID }
+          : undefined;
+      stepSmallBeat(items, { x: h.u, y: h.y, vx: h.vx, chunks, threat }, 1 / 12);
       write();
     },
   };
