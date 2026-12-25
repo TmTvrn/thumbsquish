@@ -302,6 +302,14 @@ export interface HideLook {
 const sun = uniform(new Vector3(0, 1, 0)).onRenderUpdate(() => LIGHT.key.dir),
   sunny = uniform(new Color()).onRenderUpdate((_, u) => u.value.copy(LIGHT.key.color).multiplyScalar(LIGHT.key.power));
 
+/** Procedural lived-in wear on the creature (B-10): every layer can be turned down to 0. */
+export const WEAR = {
+  dust: uniform(0.75), // red-land dust on whatever faces up
+  mud: uniform(0.8), // dried red-earth mud on feet and jaw
+  scratch: uniform(0.7), // sparse parallel drag scratches
+  rub: uniform(0.7), // rubbed-smooth sheen on knuckles, belly, and ridges
+};
+
 export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stalk' : 'lid' }: HideLook = {}) {
   const T = pictures(),
     m = new MeshPhysicalNodeMaterial(),
@@ -523,6 +531,45 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     det = dot(dx, r1),
     N = normalize(normalView.mul(abs(det)).sub(r1.mul(hx).add(r2.mul(hy)).mul(det.sign()))).toVar();
 
+  // ---- lived-in wear from the red land (B-10): dust on upward faces, mud on feet & jaw, sparse drag scratches, rubbed knuckles/belly/ridges
+  const drySkin = (isBody ? float(1).sub(mask.w) : float(1)).mul(float(1).sub(moss)).toVar(),
+    upDust = smoothstep(0.34, 0.92, n.y)
+      .mul(fine.x.mul(0.55).add(0.45))
+      .mul(tide.mul(0.28).add(0.76))
+      .mul(WEAR.dust)
+      .mul(drySkin)
+      .mul(isStalk ? 0.25 : 0.44)
+      .toVar(),
+    feetMud = isBody
+      ? smoothstep(0.65, -0.35, p.y)
+          .add(more.y.mul(smoothstep(0.42, -0.25, n.y)).mul(0.85))
+          .clamp(0, 1)
+          .mul(smoothstep(0.22, 0.78, fine.x.mul(0.65).add(pull.b.mul(0.5))))
+          .mul(WEAR.mud)
+          .mul(drySkin)
+          .mul(0.62)
+          .toVar()
+      : float(0),
+    scCoord = p.x.mul(0.76).add(p.y.mul(0.48)).add(p.z.mul(0.32)),
+    scAlong = p.y.mul(0.76).sub(p.x.mul(0.48)),
+    scBand = smoothstep(0.58, 0.92, sin(scAlong.mul(1.8).add(sin(p.z.mul(2.0)))).mul(sin(p.z.mul(1.4).add(0.7)))),
+    scLine = pow(abs(sin(scCoord.mul(22).add(fine.x.mul(1.5)))).oneMinus().clamp(0, 1), float(14)),
+    scratched = (isBody ? scLine.mul(scBand) : float(0)).mul(WEAR.scratch).mul(drySkin).toVar(),
+    rubbed = (isBody ? mask.x.mul(0.85).add(mask.y.mul(0.7)).add(smoothstep(0.55, 0.95, fine.x).mul(0.28)) : float(0))
+      .clamp(0, 1)
+      .mul(WEAR.rub)
+      .mul(drySkin)
+      .mul(float(1).sub(upDust.mul(1.4)).clamp(0, 1))
+      .mul(float(1).sub(feetMud.mul(1.5)).clamp(0, 1))
+      .toVar();
+
+  c = mix(c, lin('#b67855'), upDust);
+  c = mix(c, lin('#4d2219').mul(mix(float(0.65), float(1.05), crease)), feetMud);
+  c = mix(c, c.mul(1.12).add(vec3(0.015, 0.012, 0.01)), scratched.mul(0.18));
+
+  const scSlope = r1.mul(dFdx(scratched)).add(r2.mul(dFdy(scratched))).mul(det.sign()).div(abs(det).max(1e-9)).mul(0.08),
+    Nwear = normalize(N.sub(scSlope)).toVar();
+
   // ---- how it shines: dry clay, but wet in the creases and on the lips, and little sparks of water on the ridges
   const beads = smoothstep(0.62, 0.8, fine.y).toVar();
   let wet = beads
@@ -530,24 +577,31 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     .add(smoothstep(0.6, 0.68, fine.x.mul(0.6).add(pull.b.mul(0.4))).mul(0.5))
     .add(isBody ? more.y.mul(0.3).add(mask.w.mul(0.5)) : float(0))
     .add(isStalk ? lid.mul(0.2) : float(0))
+    .add(rubbed.mul(0.14))
     .mul(float(1).sub(moss))
+    .mul(float(1).sub(upDust.mul(1.3)).clamp(0, 1))
+    .mul(float(1).sub(feetMud.mul(1.2)).clamp(0, 1))
     .clamp(0, 1)
     .toVar();
   let rough = float(0.78)
     .sub(fine.x.sub(0.5).mul(0.35))
     .add(moss.mul(0.25))
+    .add(upDust.mul(0.26))
+    .add(feetMud.mul(0.28))
+    .add(scratched.mul(0.22))
+    .sub(rubbed.mul(0.16))
     .sub(isBody ? mask.w.mul(0.1) : 0)
     .clamp(0.2, 1);
   if (paint?.has.rough) rough = mix(rough, paint.second.b, paint.amount);
   if (paint?.has.last && !isFin) wet = mix(wet, paint.second.a, paint.amount);
   m.colorNode = c;
-  m.normalNode = N;
+  m.normalNode = Nwear;
   m.roughnessNode = rough;
   m.clearcoatNode = wet
     .mul(0.85)
     .add(isStalk ? lid.mul(0.35).add(0.2) : 0.15)
     .mul(isBody ? shade.mul(shade) : shade);
-  m.clearcoatNormalNode = N;
+  m.clearcoatNormalNode = Nwear;
   m.clearcoatRoughness = 0.17;
 
   // ---- light through what is thin: seen from the shaded side it glows, most of all where it is thinnest
