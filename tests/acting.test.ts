@@ -172,4 +172,32 @@ describe('his acting', () => {
     expect(finite(slyPose)).toBe(true);
     expect(slyPose.eye[0].up).toBeLessThan(55);
   });
+
+  it('shows poker face, melting puddle, triumph, and ornament with finite poses', () => {
+    const runAct = (act: string, beats: number) => {
+      const w = createWorld(journey([{ ...canyon.level, start: { u: -4, y: 0.1 } }])),
+        actor = createActor();
+      w.hero.size = 6;
+      w.hero.mode = 'held';
+      w.hero.act = act;
+      let pose = actor.beat(w, 1 / 12, 0, 0);
+      for (let i = 0; i < beats; i++) pose = actor.beat(w, 1 / 12, 0, 0);
+      expect(finite(pose), act).toBe(true);
+      return pose;
+    };
+
+    const poker = runAct('poker', 4);
+    expect(poker.tooth[0].z).toBeLessThan(-0.1);
+    expect(poker.eye[0].up).toBeGreaterThan(75);
+
+    const melt = runAct('melt', 18);
+    expect(melt.eye[0].pupil).toBeLessThan(-0.4);
+    expect(melt.eye[0].ball).toBeGreaterThan(1.2);
+
+    const triumph = runAct('triumph', 4);
+    expect(triumph.eye[0].pupil).toBeGreaterThan(0.25);
+
+    const ornament = runAct('pretend', 6);
+    expect(ornament.eye[1].yaw).not.toBe(0);
+  });
 });
