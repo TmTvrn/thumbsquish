@@ -6,6 +6,9 @@ import { weightAt } from '../../../rules';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 /** The deck of the bridge, t from 0 to 1. */
 export const sag = (t: number): [number, number] => [2.45 + 4.35 * t, 0.03 + 0.62 * t - 0.62 * Math.sin(Math.PI * t)];
+/** The low road under the sagging bridge: its floor, and the amber cap that lets him out onto the far bank. */
+export const LOW_FLOOR = -1.4,
+  LOW_CAP = { u: 6.1, top: -1.07, w: 1.0 };
 export const shell: Shell = land('canyon', {
   floor: -5,
   ledges: [
@@ -16,9 +19,18 @@ export const shell: Shell = land('canyon', {
       [2.5, -0.06],
     ]),
     ledge(
-      'bridge',
-      Array.from({ length: 19 }, (_, i) => sag(i / 18)),
+      'bridgeEntry',
+      Array.from({ length: 8 }, (_, i) => sag(i / 18)),
+      { group: 'drop' },
     ),
+    ledge(
+      'bridge',
+      Array.from({ length: 12 }, (_, i) => sag((i + 7) / 18)),
+    ),
+    ledge('lowroad', [
+      [2.55, LOW_FLOOR],
+      [6.65, LOW_FLOOR],
+    ]),
     ledge('far', [
       [6.75, 0.62],
       [7.4, 0.75],
@@ -46,6 +58,9 @@ export const shell: Shell = land('canyon', {
   blocks: [
     wall('left', -16, -13.6, -2, 14),
     wall('right', 14.4, 17, -2, 14),
+    wall('lowLeft', 2.0, 2.55, -2.5, -0.12),
+    wall('lowRoof', 3.85, 4.65, LOW_FLOOR + 0.58, -0.38),
+    wall('lowRight', 6.65, 7.2, -2.5, 0.45),
     { ...wall('plug', 9.85, 14.4, 0.5, 14), group: 'plug', end: true }, // the stone before the hollow
   ],
 });
@@ -58,12 +73,22 @@ export const DISH = { u: 4.65, w: 1.86, y: 3.41 },
 export const things: ThingDef[] = [
   check('canyon', -4, 0.03),
   { id: 'cap', kind: 'sponge', shell: 'canyon', u: CAP.u, y: CAP.top - 0.35, w: CAP.w },
+  { id: 'lowCap', kind: 'sponge', shell: 'canyon', u: LOW_CAP.u, y: LOW_CAP.top - 0.35, w: LOW_CAP.w },
   { id: 'scale', kind: 'plate', shell: 'canyon', u: DISH.u, y: DISH.y, w: DISH.w, need: 1, group: 'dish' },
 ];
 /** How long the stone is shown. */
 const SHOW = 2.2;
 /** One pinch is enough. Once the plug has been all the way up, a catch holds it (and the rope, and so the dish) for good. */
 export function rules(w: World, dt: number) {
+  const drop = w.groups.drop;
+  if (drop) {
+    const h = w.hero,
+      wants = h.shell === 'canyon' && h.on === 'bridgeEntry' && (h.squash > 0.85 || h.mode === 'slam');
+    if (wants) w.flags.drop = 0.55;
+    else if (w.flags.drop > 0) w.flags.drop = Math.max(0, w.flags.drop - dt);
+    drop.dy = w.flags.drop > 0 ? -20 : 0;
+    drop.vy = 0;
+  }
   const D = w.groups.dish,
     P = w.groups.plug;
   if (!D || !P) return;

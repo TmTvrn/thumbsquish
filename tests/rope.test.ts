@@ -155,3 +155,55 @@ describe('the balance', () => {
     }
   });
 });
+
+describe('the high road over the second machine', () => {
+  it('cannot be reached with a plain jump at size 13, only with a full spring jump', () => {
+    const plain = start(9.5, rope.UP + 0.08, JOURNEY_PINCHES);
+    go(plain, 1.5, { jump: true }, (q) => q.hero.on === 'high1');
+    expect(plain.hero.on).not.toBe('high1');
+
+    const spring = start(9.5, rope.UP + 0.08, JOURNEY_PINCHES);
+    go(spring, 0.35, { squash: true });
+    go(spring, 0.05, { squash: true, jump: true });
+    go(spring, 1.5, { jump: true }, (q) => q.hero.on === 'high1');
+    expect(spring.hero.on).toBe('high1');
+  });
+  it('passes over the second machine and lands beyond it on overthere at size 13 and size 1', () => {
+    const hop = (w: World, goal: string, aimU: number, spring: boolean) => {
+      if (spring) {
+        go(w, 0.35, { squash: true });
+        go(w, 0.05, { squash: true, jump: true });
+      } else {
+        go(w, 0.05, { x: 1, jump: true });
+      }
+      for (let k = 0; k < 2 * 120 && w.hero.on !== goal; k++)
+        go(w, 1 / 120, { jump: w.hero.vy > 0, x: Math.abs(aimU - w.hero.u) > 0.2 ? Math.sign(aimU - w.hero.u) : 0 });
+    };
+    for (const size of [JOURNEY_PINCHES, 1]) {
+      const w = start(9.5, rope.UP + 0.08, size);
+      hop(w, 'high1', 9.6, true);
+      expect(w.hero.on, `size ${size} high1`).toBe('high1');
+
+      go(w, 1.5, { x: 1 }, (q) => q.hero.u > 10.2);
+      hop(w, 'high2', 12.9, true);
+      expect(w.hero.on, `size ${size} high2`).toBe('high2');
+
+      go(w, 1.5, { x: 1 }, (q) => q.hero.u > 13.7);
+      hop(w, 'high3', 17.0, false);
+      expect(w.hero.on, `size ${size} high3`).toBe('high3');
+
+      go(w, 1.5, { x: 1 }, (q) => q.hero.u > 18.0);
+      hop(w, 'overthere', 22.8, false);
+      expect(w.hero.on, `size ${size} overthere`).toBe('overthere');
+      expect(w.hero.size, `size ${size}`).toBe(size);
+      expect(lying(w), `size ${size}`).toBe(0);
+    }
+  });
+  it('leaves the main way untouched when walking across top', () => {
+    const w = start(6, rope.UP + 0.08, JOURNEY_PINCHES);
+    go(w, 2.5, { x: 1 }, (q) => q.hero.u > 12.2);
+    expect(w.hero.on).toBe('top');
+    expect(w.hero.u).toBeGreaterThan(12.2);
+  });
+});
+
