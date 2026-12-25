@@ -54,6 +54,34 @@ export function sideRoads(): Group {
   );
   tone(roostGeo, (x, y, z, ny) => (ny > 0.55 ? 1.08 : ny < -0.3 ? 0.62 : 0.88));
 
+  // Tapered wind-carved clay hoodoo pillar & corbel behind the walking lane so the roost never floats in mid-air
+  const mid = (ROOST[0] + ROOST[1]) / 2,
+    spurGeo = slab({
+      edge: [
+        [mid - 0.76, ROOST_Y - 0.26],
+        [mid + 0.76, ROOST_Y - 0.26],
+        [mid + 0.52, ROOST_Y - 0.95],
+        [mid + 0.36, ROOST_Y * 0.48],
+        [mid + 0.58, 1.05],
+        [mid + 0.96, -0.35],
+        [mid - 0.96, -0.35],
+        [mid - 0.62, 1.15],
+        [mid - 0.38, ROOST_Y * 0.52],
+        [mid - 0.54, ROOST_Y - 0.95],
+      ],
+      front: -0.58,
+      back: -1.68,
+      round: 0.24,
+      cell: 0.18,
+      heave: 0.06,
+      wave: 1.9,
+      dents: 0.05,
+      dent: 0.65,
+      seed: 37,
+      band: (x, y) => 0.14 + Math.max(0, ROOST_Y - y) * 0.55 + 0.08 * noise(x * 1.3, y * 1.3, 7),
+    });
+  tone(spurGeo, (x, y, z, ny) => (ny > 0.35 ? 0.92 : ny < -0.3 ? 0.62 : 0.78) + 0.05 * noise(x * 1.5, y * 1.5, 4));
+
   const F = FEET[HIDE_FOOT];
   const basinGeo = slab({
     edge: [
@@ -85,7 +113,7 @@ export function sideRoads(): Group {
     return tone(r, (x, y, z, ny) => (ny > 0.4 ? 1.04 : 0.78));
   });
 
-  put(join([roostGeo, basinGeo, ...rims]), near());
+  put(join([roostGeo, spurGeo, basinGeo, ...rims]), near());
 
   // ---- 2. Warm clay-stone lump waiting on the roost + two sheltered pebbles in the deep print (1 draw)
   const lump = boulder([0.34, 0.26, 0.3], { seed: 13, rough: 0.15, scale: 1.0, detail: 20 });
