@@ -1,209 +1,173 @@
-/** The chase, in grey blocks but for the rock at its end (rock.ts, nook.ts). What may be stood on is in level.ts. */
+/** The chase, after E2a: across a red flat with salt pools, to the rock at its end (rock.ts, nook.ts). The land is in land.ts. What may be stood on is in level.ts. */
 // @ts-nocheck
-import { Color, Group, SphereGeometry } from 'three/webgpu';
+import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import type { Frame } from '../../../core/frame';
 import type { World } from '../../../core/world';
 import { clamp, damp, mix } from '../../../core/math';
 import { mindOf } from '../../../rules/mind';
 import { beastView } from '../../beast/draw';
-import { BOUNCE, DARK, FAR, MID, WALK, giant, kit } from '../grey-blocks';
-import { greyLight, ground, joinStill, ledgeLine } from '../grey-place';
-import { boulder, strand } from '../../sculpt';
 import { stand } from '../../materials/contact';
-import type { Place } from '../place';
+import { matter } from '../../materials/matter';
+import { boulder, join } from '../../sculpt';
+import { sky } from '../canyon/sky';
+import type { Look, Place } from '../place';
+import { pebble } from '../rope/clay';
+import {
+  crumb,
+  far,
+  front,
+  ground,
+  hole,
+  honey,
+  humps,
+  life,
+  lump,
+  lumps,
+  near,
+  pebbles,
+  plain,
+  pools,
+  salt,
+  SHADE,
+  tower,
+  TOWERS,
+  water,
+} from './land';
 import * as level from './level';
 import { nook } from './nook';
 
-/** The grey blocks, but the round ones made of fewer pieces: most of them are far away, or as small as a thumb. */
-function coarse(root) {
-  const K = kit(root),
-    round = (g, x, y, z, s, seed = 1, rough = 0.16, o = {}) =>
-      K.add(
-        boulder(1, { seed, rough: rough * 0.9, scale: 1.3, detail: o.detail ?? 22 }).deleteAttribute('band'),
-        g,
-        x,
-        y,
-        z,
-        { s, ...o },
-      );
-  return {
-    ...K,
-    boulder: round,
-    plant(x, y, z, h, g = MID, seed = 1) {
-      const n = 3 + (seed % 3);
-      for (let i = 0; i < n; i++) {
-        const a = (i / n - 0.4) * 1.5 + 0.2 * Math.sin(seed * 7 + i),
-          k = h * (0.65 + 0.35 * Math.abs(Math.sin(seed * 3 + i * 2))),
-          tip = [x + Math.sin(a) * k * 0.7, y + k, z + 0.2 * Math.cos(i * 3)];
-        K.add(
-          strand([[x, y - 0.1, z], [x + Math.sin(a) * k * 0.2, y + k * 0.6, z], tip], 0.045 + 0.02 * h, { sides: 7 }),
-          g,
-        );
-        round(g, ...tip, [0.16 * h ** 0.5, 0.22 * h ** 0.5, 0.16 * h ** 0.5], seed + i, 0.1, { detail: 14 });
-      }
-    },
-  };
-}
+/** Early light, low from the left behind his back: gold on whatever faces it, a clear teal sky on the other side. */
+const look: Look = {
+  key: { dir: [-0.8, 0.46, 0.42], color: '#ffc88e', power: 4.2 },
+  rim: { dir: [-0.4, 0.4, -0.8], color: '#ffb46c', power: 2.2 },
+  sky: { up: '#9cc0b4', down: '#a45a3c', power: 1.25, hero: 1.25 },
+  env: {
+    up: '#6fae9e',
+    mid: '#e0b48a',
+    down: '#8a4028',
+    power: 0.5,
+    cards: [
+      { dir: [-0.8, 0.46, 0.42], size: [0.5, 0.5], color: '#ffc080', power: 14 },
+      { dir: [0.8, 0.5, 0.3], size: [0.8, 1.2], color: '#8fc4b4', power: 1.2 },
+    ],
+  },
+  fog: { color: '#dcb58c', near: 24, far: 140 },
+  back: '#dcb58c',
+  focus: { near: [12, 16], far: [30, 90], size: 0.008 },
+  bloom: { power: 0.32, from: 1.05 },
+  exposure: 1,
+  vignette: 0.35,
+};
+/** E2a's sky, on the canyon sky's grid */
+const MORNING = {
+  grid: [
+    'fdf0c4 fdeebc f4deac c6d4ba 86c5b3 76c0b0 68b8aa',
+    'feeeb6 fee6a8 f0d6a4 c2d2b8 88c6b1 7cc3b1 6cbaac',
+    'fdd898 fbd08c f2d29c c2d0b2 96ccb4 88c6b2 78beae',
+    'f8c480 f4c484 f0d09c cad3b2 a8ceb2 98c8b0 86c0ac',
+    'edbc83 ecbf88 ecca98 d4d4b0 bccfb0 a8c9ae 98c0a8',
+    'e7bd8c e6c08c e6caa0 dacdaa cccdae bcc6aa accaa8',
+    'e2b484 e0b688 dfbc92 dabf98 d2c09c c8bc9c bcb89c',
+    'dcaa7c dcaa7c dcac80 d8ae84 d4b088 ccac88 c4a888',
+  ],
+  lit: '#fbe6bc',
+  shade: '#cfc4a0',
+  warm: '#ffd88a',
+  sun: [0.03, 0.02, 0.05],
+  sunColor: '#fff0b8',
+};
 /** While he is in the hole the sun outside goes down behind the big one: low, warm, from the left. [as it is, in there] */
 const c2 = (a, b) => [new Color(a), new Color(b), new Color()],
   LIGHTS = {
-    back: c2('#c9906a', '#c98450'),
-    key: c2('#ffb67c', '#ffb574'),
-    rim: c2('#ff8f52', '#ff9a4e'),
-    up: c2('#dcc0b4', '#ffd9b8'),
-    down: c2('#74483c', '#5c3a38'),
+    back: c2('#dcb58c', '#c98450'),
+    key: c2('#ffc88e', '#ffb574'),
+    rim: c2('#ffb46c', '#ff9a4e'),
+    up: c2('#9cc0b4', '#ffd9b8'),
+    down: c2('#a45a3c', '#5c3a38'),
   };
 
 export const chase: Place = {
   ...level.level,
-  look: greyLight('red'),
-  painting: { file: '', pos: [8, 3.4, 27], to: [8, 3, 0], fov: 28, act: 'run', at: [2, 1.5] },
+  look,
+  painting: { file: '../creature/E2a', pos: [97.5, 2.9, 20], to: [97.5, 2.6, 0], fov: 27, act: 'run', at: [95.4, 0] },
   camera: { back: 21, up: 2.7, high: 0.3, fov: 27, stop: [-9.4, 111, 2.7, 7] },
   async build({ root, rest, stage }) {
-    const K = coarse(root);
-    const { ROCKS, STUMPS, CAP, CRACK } = level;
-    ground(
-      K,
-      [
-        [-16, 0],
-        ...ledgeLine(level, 'plain').slice(1, -1),
-        [CRACK.u - 6.4, 0],
-        [CRACK.u - 6.2, -0.07],
-        [CRACK.u - 1, -0.07],
-      ],
-      -14,
-      1.6,
-      -5,
+    const put = (g, m, to = root, cast = true, whole = false) => {
+        const q = new Mesh(g, m);
+        q.castShadow = cast;
+        q.receiveShadow = true;
+        q.frustumCulled = !whole;
+        to.add(q);
+        return q;
+      },
+      { STUMPS, CAP } = level,
+      C = near(),
+      F = far(),
+      P = pebble();
+    for (const g of ground(SHADE)) put(g, C, root, false);
+    await rest();
+    for (const g of front()) put(g, C, root, false);
+    await rest();
+    const tops = lumps();
+    for (const g of tops) put(g, C);
+    const den = hole();
+    put(den, C);
+    put(new PlaneGeometry(2.6, 2.8), new MeshBasicNodeMaterial({ color: '#0c0605' }), root, false).position.set(
+      -7.35,
+      1,
+      -2.75,
     );
-    // the rocks: pale tops to stand on, soft sides
-    for (const r of ROCKS.filter((q) => !STUMPS.includes(q))) {
-      const h = r.top;
-      K.slab(
-        WALK,
-        [
-          [r.u0, -0.3],
-          [r.u0, h],
-          [(r.u0 + r.u1) / 2, h],
-          [r.u1, h],
-          [r.u1, -0.3],
-        ],
-        0.95,
-        -1.0,
-        [],
-        { sharp: true, bevel: 0.14 },
+    await rest();
+    put(plain(), F, root, false);
+    const low = humps();
+    for (const g of low) put(g, C, root, false);
+    const wet = water();
+    for (const back of [0, 1]) put(pools(back), wet, root, false, true).castShadow = false;
+    root.add(
+      salt(matter({ layer: 'shorestone', tint: '#e8d2c4', size: 0.5, rough: 0.3, by: 'local', vertexColors: true })),
+    );
+    await rest();
+    const shapes = [tower(3, 15, 15), tower(8, 12, 12), tower(14, 17, 17)];
+    shapes.forEach((g, k) => {
+      const mine = TOWERS.filter((t) => t[0] === k),
+        q = new InstancedMesh(g, F, mine.length),
+        at = new Matrix4();
+      mine.forEach(([, x, z, s, a], i) =>
+        q.setMatrixAt(i, at.makeRotationY(a).scale({ x: s, y: s, z: s }).setPosition(x, -0.6, z)),
       );
-      // thumb marks on the face, so that it reads as a lump and not a box
-      for (let x = r.u0 + 0.7, i = 0; x < r.u1 - 0.4; x += 1.5, i++)
-        K.boulder(MID, x, h * 0.4, 0.93, [0.34, 0.22, 0.08], i + h, 0.2, { cast: false });
-    }
+      q.frustumCulled = false;
+      root.add(q);
+    });
+    put(pebbles(), P, root, false);
     await rest();
-    // the hole he comes out of, behind him
-    K.slab(
-      MID,
-      [
-        [-11, -0.2],
-        [-10.6, 2.6],
-        [-8.6, 4],
-        [-6.4, 3.4],
-        [-5.6, 1.6],
-        [-5.5, -0.2],
-      ],
-      -0.95,
-      -2.9,
-      [
-        [
-          [-8.3, 0.04],
-          [-8.4, 1.2],
-          [-7.5, 2.1],
-          [-6.5, 1.7],
-          [-6.3, 0.9],
-          [-6.3, 0.04],
-        ],
-      ],
-      { bevel: 0.3 },
-    );
-    K.boulder(0.04, -7.3, 1.1, -3.1, [1.4, 1.5, 0.2], 2, 0.05);
-    // far behind: a gully, and the big ones going by
-    for (let i = 0; i < 17; i++) {
-      const x = -14 + i * 7.3;
-      K.boulder(DARK, x, -0.5, -9 - (i % 3) * 2, [3.4, 2.2 + 1.3 * Math.abs(Math.sin(i * 2.3)), 2], i, 0.14, {
-        cast: false,
-      });
-    }
+    const alive = life(join(tops), join(low), den);
+    for (const b of alive) root.add(b.root);
+    const air = sky(stage.renderer, MORNING);
+    root.add(...air.root);
     await rest();
-    giant(K, -6, -1, -55, 1.6, 0.44);
-    giant(K, 52, -1, -62, 1.9, 0.46);
-    for (const [x, z, h, s] of [
-      [-4.6, -2.4, 1.4, 2],
-      [13, -2.6, 1.0, 5],
-      [25, -2.4, 0.8, 3],
-      [42, -2.6, 1.3, 4],
-      [57, -2.8, 0.9, 6],
-      [72, -2.6, 1.2, 7],
-      [86, -2.4, 0.9, 8],
-      [94.6, -3.6, 1.4, 9],
-    ])
-      K.plant(x, 0, z, h, MID, s);
-    K.slab(
-      FAR,
-      [
-        [-60, 1],
-        [-34, 5],
-        [-12, 2.4],
-        [8, 6],
-        [30, 2.2],
-        [56, 7],
-        [84, 3],
-        [120, 5],
-        [150, 2],
-        [150, -6],
-        [-60, -6],
-      ],
-      -40,
-      -43,
-    );
-    await joinStill(root, rest);
     const end = await nook(root, rest);
     await rest();
     // the amber cap
-    const cap = new Group(),
-      G = kit(cap);
+    const cap = new Group();
     cap.position.set(CAP.u, 0, 0);
     root.add(cap);
-    G.add(new SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), BOUNCE, 0, -0.05, 0, {
-      s: [CAP.w / 2, 0.42, CAP.w / 2],
-    });
-    G.boulder(MID, 0, 0.02, 0, [CAP.w / 2 + 0.12, 0.09, CAP.w / 2 + 0.12], 3, 0.06);
+    put(
+      boulder([CAP.w / 2 + 0.04, 0.62, CAP.w / 2], { seed: 4, rough: 0.03, scale: 0.9, detail: 28 }),
+      honey(),
+      cap,
+    ).position.y = 0.02;
     // the stumps: whole, or run through
     const stumps = STUMPS.map((r, n) => {
-      const whole = new Group(),
+      const whole = put(lump(r, n + 11, true), C),
         bits = new Group(),
-        W = kit(whole),
-        B = kit(bits),
         wide = r.u1 - r.u0;
-      W.slab(
-        WALK,
-        [
-          [0, -0.3],
-          [0, r.top],
-          [wide / 2, r.top],
-          [wide, r.top],
-          [wide, -0.3],
-        ],
-        0.95,
-        -1.0,
-        [],
-        { sharp: true, bevel: 0.14 },
-      );
+      whole.position.x = bits.position.x = r.u0;
+      root.add(bits);
       for (let i = 0; i < 5; i++)
-        B.boulder(WALK, (wide * (i + 0.5)) / 5, 0.16, ((i * 2) % 3) * 0.6 - 0.7, [0.42, 0.3, 0.4], i + n, 0.25);
-      for (const g of [whole, bits]) {
-        g.position.x = r.u0;
-        root.add(g);
-      }
+        put(crumb(i + n), C, bits).position.set((wide * (i + 0.5)) / 5, 0.16, ((i * 2) % 3) * 0.6 - 0.7);
       return { r, whole, bits, since: 9 };
     });
-    for (const q of stumps) await joinStill(q.whole, rest);
+    await rest();
     const beast = beastView(root);
     let sq = 0,
       v = 0,
@@ -214,7 +178,7 @@ export const chase: Place = {
         const k = inside;
         // on an upright phone the camera stands further back: the haze begins behind him all the same
         L.fog.near = Math.max(26 - 12 * k, stage.camera.position.z + mix(4, 1.5, k));
-        L.fog.far = L.fog.near + mix(84, 32, k);
+        L.fog.far = L.fog.near + mix(118, 32, k);
         L.back = L.fog.color = turn('back', k);
         L.key.color = turn('key', k);
         L.key.dir = [-0.86, mix(0.36, 0.44, k), mix(0.5, 0.42, k)];
@@ -231,6 +195,8 @@ export const chase: Place = {
         inside = damp(inside, w.flags.chase_in ? 1 : 0, 4, f.dt);
         stand(level.shell, w);
         end.update(w, f);
+        air.update(stage.camera.position, f.t);
+        for (const b of alive) b.update(w, f);
         for (const q of stumps) {
           const broke = !!w.flags[`chase_broke_${q.r.id}`];
           q.since = broke ? q.since + f.dt : -f.dt;

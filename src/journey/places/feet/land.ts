@@ -55,7 +55,7 @@ const print = (x, z) => {
   return [up, dark];
 };
 /** Cuts a long piece into shorter ones, so that what is out of sight is not drawn. */
-function cut(g, xs) {
+export function cut(g, xs) {
   const I = g.index.array,
     P = g.attributes.position,
     parts = Array.from({ length: xs.length + 1 }, () => []);

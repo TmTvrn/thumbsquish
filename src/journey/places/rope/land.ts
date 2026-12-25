@@ -39,7 +39,7 @@ export function ledge(path, x0, x1, to, seed, feet = [], o = {}) {
     back: o.back ?? -3.4,
     round: 0.4,
     cell: o.cell ?? 0.13,
-    heave: 0.1,
+    heave: o.heave ?? 0.1,
     wave: 2.6,
     dents: 0.045,
     dent: 0.6,

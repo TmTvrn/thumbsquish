@@ -721,7 +721,7 @@ const cracks = (p) => {
     .add(smoothstep(0.02, -0.05, reach));
 };
 /**
- * The clay of the rock. kind: how far from the ochre, from the dark clay, how much light gets here, its hue. more: how far from the edge, floor or not, its place across the layers, clay or still the grey plain.
+ * The clay of the rock. kind: how far from the ochre, from the dark clay, how much light gets here, its hue. more: how far from the edge, floor or not, its place across the layers, clay or still the pale plain.
  * `breaks`: it can crack. `moves`: a piece of it that has come loose and takes its clay along.
  */
 export function clay({ breaks = false, moves = false } = {}) {
@@ -791,7 +791,7 @@ export function clay({ breaks = false, moves = false } = {}) {
   const gap = breaks ? cracks(p).toVar() : float(9);
   if (breaks) c = c.mul(smoothstep(0, 0.07, gap).mul(0.85).add(0.15));
   c = c.toVar();
-  m.colorNode = mix(c, vec3(0.62), grey);
+  m.colorNode = mix(c, lin('#dba070').mul(grain).mul(k.z.min(1)), grey);
   const N0 = bumpy(p.div(1.7), n, layer, float(0.075).mul(float(1).sub(grey))),
     N = ridges(streak.mul(0.014).add(thin.mul(0.006)).add(crumb.mul(0.02)).mul(float(1).sub(grey)), N0).toVar();
   m.normalNode = N;

@@ -16,6 +16,7 @@ import { tone } from '../canyon/shapes';
 import { sky } from '../canyon/sky';
 import type { Look, Place } from '../place';
 import { pebble } from '../rope/clay';
+import { amber } from './amber';
 import { dust } from './dust';
 import { hide, leg, nail, toes } from './foot';
 import { far, ground, hump, life, mountain, near, plain, rocks, SHADE, stones } from './land';
@@ -74,18 +75,6 @@ function blob(root) {
   root.add(q);
   return { q, dark, edge };
 }
-/** Whatever throws him up is amber, with a little light held in it. */
-function amber() {
-  const m = new MeshPhysicalNodeMaterial(),
-    edge = pow(float(1).sub(facing()), 2.2);
-  m.colorNode = blend(rgb('#7a3806'), rgb('#c26d10'), smoothstep(-0.1, 0.32, positionLocal.y));
-  m.roughness = 0.16;
-  m.clearcoat = 1;
-  m.clearcoatRoughness = 0.08;
-  m.emissiveNode = rgb('#ff9a2e').mul(0.14).add(rgb('#ffc890').mul(edge).mul(0.4));
-  return m;
-}
-
 export const feet: Place = {
   ...level.level,
   look,
