@@ -17,6 +17,7 @@ import { EMBER, farClay, old } from './clay';
 import { clouds, farHills, GROW, ground, hump, LIDS, lids, moon, MOON_NIGHT, mouthArch, pebbles } from './land';
 import * as level from './level';
 import { buildRig } from './rig';
+import { foreground } from '../../life/foreground';
 
 /** A cold moon from behind his shoulder, warm amber near the ground. */
 const look: Look = {
@@ -59,7 +60,7 @@ export const crown: Place = {
 
     // ---- midnight sky with subtle silver moonlight
     const skyBox = sky(stage.renderer, MOON_NIGHT);
-    root.add(...skyBox.root);
+    root.add(...skyBox.root, foreground('crown'));
     await rest();
 
     // ---- its brow, the hump, the hole at the end; and its eyes, shut

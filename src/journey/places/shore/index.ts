@@ -16,6 +16,7 @@ import { glow } from './glow';
 import { wader } from './wader';
 import { gear } from './gear';
 import { ending } from './ending';
+import { foreground } from '../../life/foreground';
 const look: Look = {
   key: { dir: [0.14, 0.7, -0.62], color: '#b4c9f4', power: 1.4 },
   rim: { dir: [-0.35, 0.75, 0.8], color: '#f1ecff', power: 1.9 },
@@ -83,7 +84,7 @@ export const shore: Place = {
     // the one that grows on the hanging ledge goes down with it
     const onHang = sprouts([{ x: 5.0, y: 4.1, z: -0.6, h: 0.72, seed: 5 }], 'jelly'),
       works = gear(stone.hang, onHang.root);
-    k.root.add(works.root);
+    k.root.add(works.root, foreground('shore'));
     await k.rest();
     const flies = drifters(
       [

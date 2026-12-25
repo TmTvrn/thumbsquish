@@ -22,6 +22,7 @@ import { hide, leg, nail, toes } from './foot';
 import { far, ground, hump, life, mountain, near, plain, rocks, SHADE, stones } from './land';
 import * as level from './level';
 import { sideRoads } from './side';
+import { foreground } from '../../life/foreground';
 
 /** Low red sun from behind his left shoulder, and dust that takes everything away soon. */
 const look: Look = {
@@ -263,7 +264,7 @@ export const feet: Place = {
     for (const b of alive) root.add(b.root);
     const air = sky(stage.renderer, DUSK);
     root.add(...air.root);
-    root.add(sideRoads());
+    root.add(sideRoads(), foreground('feet'));
     let beat = -1;
     /** how a foot holds itself: changes on the beat */
     function pose(w: World, i: number) {

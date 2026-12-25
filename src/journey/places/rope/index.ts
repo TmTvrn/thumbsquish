@@ -16,6 +16,7 @@ import { gear } from './gear';
 import { highRoad } from './high';
 import { clay, hills, mountain, rocks, shoulder, thorns } from './land';
 import * as level from './level';
+import { foreground } from '../../life/foreground';
 
 /** The canyon's light, some hours on: the sun lower and more golden, the air thicker. */
 const look: Look = {
@@ -120,7 +121,7 @@ export const rope: Place = {
     for (const b of life) root.add(b.root);
     const air = sky(k.stage.renderer);
     root.add(...air.root);
-    root.add(highRoad());
+    root.add(highRoad(), foreground('rope'));
     return {
       // the haze begins behind where he walks, however far back the eye stands
       relight(w, l) {

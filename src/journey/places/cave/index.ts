@@ -14,6 +14,7 @@ import { biggestChunk } from '../../level/cup';
 import { join } from '../../sculpt';
 import { stand } from '../../materials/contact';
 import { bulkOf } from '../../../rules/tuning';
+import { foreground } from '../../life/foreground';
 const look: Look = {
   key: { dir: [-0.6, 0.55, 0.62], color: '#ffcf9c', power: 3.1 },
   rim: { dir: [-0.93, 0.32, -0.12], color: '#ff9a48', power: 1.1 },
@@ -54,7 +55,7 @@ export const cave: Place = {
     await k.rest();
     add(deep(), clay(true));
     await k.rest();
-    k.root.add(shaft(), dust());
+    k.root.add(shaft(), dust(), foreground('cave'));
     await k.rest();
     const S = small(k.root),
       B = below(k.root),

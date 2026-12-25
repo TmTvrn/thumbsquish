@@ -20,6 +20,7 @@ import { amber, dome, lanterns, stalk } from './lamps';
 import { far, ground, hills, life, mouth, near, stones } from './land';
 import * as level from './level';
 import { night } from './night';
+import { foreground } from '../../life/foreground';
 
 /** The last warm light along one side, blue everywhere else. */
 const look: Look = {
@@ -234,7 +235,7 @@ export const climb: Place = {
       [10, 9.6, -2.4, 4, 0.7, 0.2],
     ]);
     const air = sky(stage.renderer, NIGHT);
-    root.add(air.root[0]); // no sun, no rays
+    root.add(air.root[0], foreground('climb')); // no sun, no rays
     let beat = -1;
     return {
       // the haze begins behind the sleeper, however far back the eye stands

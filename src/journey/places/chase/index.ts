@@ -38,6 +38,7 @@ import {
 } from './land';
 import * as level from './level';
 import { nook } from './nook';
+import { foreground } from '../../life/foreground';
 
 /** Early light, low from the left behind his back: gold on whatever faces it, a clear teal sky on the other side. */
 const look: Look = {
@@ -148,7 +149,7 @@ export const chase: Place = {
     const alive = life(join(tops), join(low), den);
     for (const b of alive) root.add(b.root);
     const air = sky(stage.renderer, MORNING);
-    root.add(...air.root);
+    root.add(...air.root, foreground('chase'));
     await rest();
     const end = await nook(root, rest);
     await rest();
