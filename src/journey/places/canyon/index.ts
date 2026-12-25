@@ -20,6 +20,7 @@ import { ground, hanging, hill, peak, plate, rock, seamLine, settle, STANDS, sto
 import { sky } from './sky';
 import { way } from './way';
 import { lowHollow } from './hollow';
+import { startBeat } from './start';
 import { at, EYE } from './trace';
 
 const { attribute, mix, positionWorld, smoothstep, vec3 } = TSL as any;
@@ -676,6 +677,7 @@ export const canyon: Place = {
         const h = w.hero,
           m = biggestChunk(w, 'canyon'),
           dt = f.dt;
+        startBeat(w, dt);
         air.update(k.stage.camera.position, f.t);
         stroll(beast, w, dt);
         marks.update(w, f);
