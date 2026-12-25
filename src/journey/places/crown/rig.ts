@@ -62,7 +62,7 @@ function pulleyWheel(r = 0.58, seed = 1) {
 export function buildRig(root, put) {
   const { STONE, DISH, CAP, GATE } = level;
   const SL = slate({ lichen: 0.35 }),
-    SL_STONE = slate({ tint: '#3f4752', lichen: 0.65 }),
+    SL_STONE = slate({ tint: '#566170', lichen: 0.65 }),
     CH = old({ tile: 11 }),
     CH_CLEAN = old({ lichen: 0.3, tile: 9, crack: 0.4 }),
     RP = string(),
@@ -179,7 +179,7 @@ export function buildRig(root, put) {
   shade.position.x = STONE.u;
   const shadeMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   shadeMat.colorNode = rgb('#161c2e');
-  shadeMat.opacityNode = smoothstep(0.98, 0.2, length(uv().sub(0.5).mul(2))).mul(0.55);
+  shadeMat.opacityNode = smoothstep(0.2, 0.98, length(uv().sub(0.5).mul(2))).oneMinus().mul(0.55);
   const shadeMesh = new Mesh(new CircleGeometry(STONE.half, 32).rotateX(-Math.PI / 2), shadeMat);
   shadeMesh.position.set(0, 0.025, -0.1);
   shadeMesh.scale.set(1, 1, 0.86);
