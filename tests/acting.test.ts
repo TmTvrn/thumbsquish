@@ -134,4 +134,42 @@ describe('his acting', () => {
     expect(wide).toBeGreaterThan(2);
     expect(Math.abs(low / less - 1)).toBeLessThan(0.01);
   });
+
+  it('shows ow, sly, and puppy eyes with distinct lids, pupils, and finite poses', () => {
+    const fresh = (size: number) => {
+      const w = createWorld(journey([{ ...canyon.level, start: { u: -4, y: 0.1 } }])),
+        actor = createActor();
+      w.hero.size = size;
+      for (let k = 0; k < 30; k++) step(w, noInput());
+      w.events = [];
+      return { w, actor };
+    };
+
+    // Puppy eyes at <= 3 pinches: droopy upper lids and large dilated pupils
+    const pup = fresh(2);
+    let pupPose = pup.actor.beat(pup.w, 1 / 12, 0, 0);
+    for (let i = 0; i < 8; i++) pupPose = pup.actor.beat(pup.w, 1 / 12, 0, 0);
+    expect(finite(pupPose)).toBe(true);
+    expect(pupPose.eye[0].pupil).toBeGreaterThan(0.4);
+    expect(pupPose.eye[0].up).toBeLessThan(65);
+
+    // Ow! on hurt event: bulging eyes and pinprick pupils
+    const owCase = fresh(8);
+    owCase.actor.beat(owCase.w, 1 / 12, 0, 0);
+    owCase.actor.hear(owCase.w, [{ type: 'hurt', shell: 'canyon', u: -4, y: 0.1, id: 'beast' }]);
+    let owPose = owCase.actor.beat(owCase.w, 1 / 12, 0, 0);
+    for (let i = 0; i < 3; i++) owPose = owCase.actor.beat(owCase.w, 1 / 12, 0, 0);
+    expect(finite(owPose)).toBe(true);
+    expect(owPose.eye[0].ball).toBeGreaterThan(1.25);
+    expect(owPose.eye[0].pupil).toBeLessThan(-0.3);
+
+    // Sly on solved machine event: half-shut angled upper lids
+    const slyCase = fresh(8);
+    slyCase.actor.beat(slyCase.w, 1 / 12, 0, 0);
+    slyCase.actor.hear(slyCase.w, [{ type: 'gear', shell: 'canyon', u: 0, y: 0, id: 'snap', power: 1 }]);
+    let slyPose = slyCase.actor.beat(slyCase.w, 1 / 12, 0, 0);
+    for (let i = 0; i < 4; i++) slyPose = slyCase.actor.beat(slyCase.w, 1 / 12, 0, 0);
+    expect(finite(slyPose)).toBe(true);
+    expect(slyPose.eye[0].up).toBeLessThan(55);
+  });
 });
