@@ -72,25 +72,39 @@ const upRoof = w([
   [1960, -10],
   [2090, -20],
 ]);
-const lowRoof = w([
-  [452, 930],
-  [452, 868],
-  [488, 815],
-  [545, 783],
-  [650, 768],
-  [780, 764],
-  [900, 766],
-  [1035, 779],
-  [1108, 815],
-  [1146, 866],
-  [1150, 930],
-]);
+const lowRoof = [
+  ...w([
+    [452, 930],
+    [452, 868],
+    [488, 815],
+    [545, 783],
+    [650, 768],
+    [780, 764],
+    [900, 766],
+    [1035, 779],
+  ]),
+  [1.55, -1.15],
+  [1.95, -0.58],
+  [2.65, -0.62],
+  [3.35, -1.1],
+  [4.45, -1.35],
+  [6.2, -1.4],
+  [8.1, -1.48],
+  [8.45, -2.0],
+  [8.45, -3.75],
+];
+const lowRightFloor = [
+  [8.1, -3.85],
+  [4.2, -3.85],
+  [2.1, -3.75],
+  [1.45, -2.75],
+];
 export const roofLine = curve(wayRoof.slice(1, -2), 0.1, false);
 const closeUp = (roof, f, a, b) => [...curve(roof, 0.09, false), ...floor(f, a, b)];
 export const holes = {
   way: closeUp(wayRoof, floors.way, 10.0, -8.1),
   up: closeUp(upRoof, floors.up, 10.1, 1.0),
-  low: closeUp(lowRoof, floors.low, 1.9, -3.9),
+  low: [...curve(lowRoof, 0.11, false), ...lowRightFloor, ...floor(floors.low, 1.2, -3.9)],
 };
 
 /** Bands of ochre. They may run into a tunnel: the hole wins. */

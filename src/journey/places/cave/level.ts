@@ -114,24 +114,68 @@ export const roof = (<[number, number][]>[
   [6.1, 0.92],
   [6.6, 0.7],
 ]).map(([x, y]): [number, number] => [x, y + lift(x)]);
+/** The cave below: dark pool, slow sap fall & niche, and four flyer ledges back up (all entry/exit right of u = 0). */
+export const BELOW = {
+  poolY: -2.35,
+  bedY: -3.85,
+  drop: { u0: 0.6, u1: 1.6 },
+  niche: { u0: 4.0, u1: 8.1, y: -2.25 },
+  nicheRoof: { u0: 4.65, u1: 8.2, y0: -1.42, y1: -1.12 },
+  sap: { u: 5.15, y: -1.4, y1: -3.8, w: 0.85 },
+  prize: { u: 7.0, y: -2.25 },
+  fly: [
+    { id: 'fly1', u0: 1.8, u1: 4.05, y: -2.25 },
+    { id: 'fly2', u0: 3.3, u1: 4.4, y: -1.75 },
+    { id: 'fly3', u0: 1.7, u1: 2.9, y: -1.25 },
+    { id: 'fly4', u0: 2.0, u1: 3.1, y: -0.78 },
+  ],
+} as const;
 export const shell: Shell = land('cave', {
-  floor: -5,
+  floor: -7,
   ledges: [
     ledge('way', line(floors.way, -7.2, 6.9)),
     ledge('up', line(floors.up, 1.4, 8.6)),
-    ledge('low', line(floors.low, -3.5, 1.5)),
+    ledge('low', [
+      [-3.6, BELOW.bedY],
+      [8.15, BELOW.bedY],
+    ]),
+    ledge('niche', [
+      [BELOW.niche.u0, BELOW.niche.y],
+      [BELOW.niche.u1, BELOW.niche.y],
+    ]),
+    ...BELOW.fly.map((l) =>
+      ledge(l.id, [
+        [l.u0, l.y],
+        [l.u1, l.y],
+      ]),
+    ),
   ],
   blocks: [
     wall('left', -9, -6.3, -2, 9),
     wall('right', 6.75, 9, -2, 2.1),
     wall('up', 8.3, 10.5, 2.1, 9),
+    wall('low-left', -9, -3.7, -7, -1.3),
+    wall('low-right', 8.15, 10.5, -7, -1.0),
+    wall('niche-roof', BELOW.nicheRoof.u0, BELOW.nicheRoof.u1, BELOW.nicheRoof.y0, BELOW.nicheRoof.y1),
     ...roof.slice(1).map(([x, y], i) => {
       const low = (y + roof[i][1]) / 2;
       return wall(`roof${i}`, roof[i][0], x, low, Math.max(2.0, low + 0.6));
     }),
   ],
 });
-export const things: ThingDef[] = [check('cave', -2.6)];
+export const things: ThingDef[] = [
+  check('cave', -2.6),
+  { id: 'pool', kind: 'water', shell: 'cave', u: 0, y: BELOW.poolY },
+  {
+    id: 'sap',
+    kind: 'slip',
+    shell: 'cave',
+    u: BELOW.sap.u,
+    y: BELOW.sap.y,
+    y1: BELOW.sap.y1,
+    w: BELOW.sap.w,
+  },
+];
 /** Where he comes in (through the crack, out of the light), and the way on to the shore. `out` is close enough to the end wall that he reaches it with his mass jammed in front of him; the drawn holes (rock.ts, `pits`) lie deeper in, so they stand further out to look right. */
 export const from = { u: -4.9, y: 0.02 },
   out = { u: 5.7, y: -0.98 };
@@ -221,14 +265,33 @@ export function rules(w: World, dt: number) {
     f.knock = 0;
     h.vx = 0; // thrown that far and no further
   }
-  if (isHere) crave(w, now, dt);
-  else {
+  if (isHere) {
+    crave(w, now, dt);
+    // Drop-in crevice on `way` (right of WATCH.sill): holding squash while slow slips him down to the dark pool.
+    // Anyone running right (or running + jumping) passes straight over without noticing.
+    const onDrop =
+      !isWatched(w) &&
+      h.on === 'way' &&
+      h.u >= BELOW.drop.u0 &&
+      h.u <= BELOW.drop.u1 &&
+      h.squash > 0.65 &&
+      Math.abs(h.vx) < 1.2;
+    f.dropT = onDrop ? (f.dropT ?? 0) + dt : 0;
+    if (f.dropT >= 0.2) {
+      f.dropT = 0;
+      h.y -= 0.55;
+      h.on = null;
+      h.vy = -2.2;
+    }
+    if (h.u > 6.2 && h.y < -1.4) f.nicheFound = 1;
+  } else {
     f.eyeX = REACHES.home;
     f.mood = SEEK;
     f.moodT = 0;
+    f.dropT = 0;
   }
   const on = now === COMING || now === LOOKING;
-  if (now === BORED && isHere && h.u < WATCH.sill) {
+  if (now === BORED && isHere && h.u < WATCH.sill && h.y > -1.3) {
     // it cannot have him: nearer, so that every bit of it is seen. A screen held upright shows half as much across: from further off
     // while he runs it goes ahead of him: it takes a moment to get there
     const lead = clamp(h.vx, 0, 7) * 0.3,

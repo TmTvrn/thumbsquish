@@ -8,6 +8,7 @@ import { face, deep, clay } from './rock';
 import { U, SOURCE, LEAN, shaft, dust, beamAt } from './light';
 import { eye } from './eye';
 import { small } from './small';
+import { below } from './below';
 import { biggestChunk } from '../../level/cup';
 import { stand } from '../../materials/contact';
 import { bulkOf } from '../../../rules/tuning';
@@ -36,7 +37,7 @@ export const cave: Place = {
   ...level,
   look,
   painting: { file: 'L5', pos: [...EYE.pos], to: [...EYE.to], fov: EYE.fov, act: 'peek' },
-  camera: { back: 14.5, up: 1.3, high: 0.2, fov: 28, stop: [-8.4, 8.6, 0.4, 3] },
+  camera: { back: 14.5, up: 1.3, high: 0.2, fov: 28, stop: [-8.4, 8.6, -2.2, 3] },
   async build(k) {
     const base = { power: look.key.power, color: new Color(look.key.color) };
     let lit = 0;
@@ -52,6 +53,7 @@ export const cave: Place = {
     k.root.add(shaft(), dust());
     await k.rest();
     const S = small(k.root),
+      B = below(k.root),
       said = [];
     await k.rest();
     let shake = 9,
@@ -69,7 +71,7 @@ export const cave: Place = {
         const z = k.stage.camera.position.z;
         L.focus.near = [z - 9.2, z - 4.7];
         L.focus.far = [z + 2.6, z + 8.8];
-        S.near.visible = z < 19;
+        S.near.visible = z < 19 && w.hero.y > -1.2;
         S.near.position.y = z < 16 ? -0.4 : 0; // the softness goes with the camera, which stands further back on a phone held upright
         const h = w.hero,
           m = biggestChunk(w, 'cave'),
@@ -103,6 +105,7 @@ export const cave: Place = {
         }
         E.update(w, f);
         S.update(w, f);
+        B.update(w, f);
         for (const power of said.splice(0))
           w.events.push({ type: 'land', id: 'giant', shell: 'cave', u: -7, y: 0, power });
         shake += f.dt;
