@@ -8,6 +8,8 @@ import { shore } from '../places/shore';
 import { boulder, slab, spots, noise } from '../sculpt';
 import { matter } from '../materials/matter';
 import { bigOne, drifters, moss, reactivePlants, smallLumps, sprouts } from '.';
+import { buildCrust, createCrustState } from '../friends/crust';
+import { buildHelper, createHelperState } from '../friends/helper';
 const Y = (globalThis as any).__yard ?? {},
   night = Y.light === 'shore',
   from = night ? shore : day,
@@ -115,6 +117,9 @@ export const canyon: Place = {
         { x: 15.0, y: 0, z: -0.45, kind: 'spit', aim: [13.6, 8.8], seed: 4 },
       ]),
     );
+    // friends in grey: the helper who splats flat to teach, and Crust waiting for a chunk
+    add(buildHelper(createHelperState('canyon', -3.0, 0, 'throw', 1.45, -1.25)));
+    add(buildCrust(createCrustState('canyon', -0.6, 0, -1)));
     const b = add(bigOne({ skin: night ? 'jelly' : 'clay' })),
       g = new Group();
     b.root.position.set(-8.4, 0.2, -21);
