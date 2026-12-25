@@ -135,19 +135,19 @@ export function wetStone(o: any = {}) {
     .mul(0.6)
     .add(softNoise(vec3(P.x.mul(2.6), P.y.mul(5), P.z.mul(4)).add(3)).mul(0.4))
     .toVar(); // long smooth shapes: where the wet skin happens to face the sky
-  // on the hood it stands in fine beads, the same size all over the curve
-  const beads = softNoise(P.mul(13).add(3)).toVar(),
-    comb = P.x.lessThan(0).select(softNoise(P.mul(3.1)).mul(0.4).add(beads.mul(0.75)), glide);
-  const crown = smoothstep(0.05, 0.5, n.y)
-      .mul(smoothstep(2.0, 4.2, P.y))
-      .mul(P.x.lessThan(0).select(exp(P.z.add(1.75).div(0.5).pow(2).negate()).mul(1.5).add(0.12), float(0.5)))
-      .mul(
-        smoothstep(
-          P.x.lessThan(0).select(float(-0.08), float(-0.22)),
-          P.x.lessThan(0).select(float(0.45), float(0.25)),
-          comb,
-        ).mul(hM.mul(0.35).add(0.75)),
-      ),
+  // on the hood: a soft wet moonlight sheen over the curve, with fine glistening micro-beads (like L7)
+  const hoodBand = exp(P.z.add(1.55).div(0.78).pow(2).negate()).mul(0.95).add(0.14),
+    hoodBroad = softNoise(P.mul(2.1)).mul(0.28).add(0.72).clamp(0.42, 1.0),
+    hoodBead = smoothstep(0.26, 0.56, softNoise(P.mul(27).add(3)))
+      .mul(smoothstep(0.45, 0.9, hM))
+      .mul(0.55),
+    hoodLight = hoodBand.mul(hoodBroad.mul(0.48).mul(hM.mul(0.45).add(0.55)).add(hoodBead)),
+    farLight = float(0.5)
+      .mul(smoothstep(-0.22, 0.25, glide))
+      .mul(hM.mul(0.35).add(0.75)),
+    crown = smoothstep(0.05, 0.52, n.y)
+      .mul(smoothstep(1.8, 4.3, P.y))
+      .mul(P.x.lessThan(0).select(hoodLight, farLight)),
     wetter = hL.mul(0.65).add(patch.mul(0.35)).toVar(),
     film = smoothstep(0.08, 0.26, glide)
       .mul(0.55)
