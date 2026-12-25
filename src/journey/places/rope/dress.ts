@@ -59,7 +59,7 @@ export function stones() {
     big = [],
     small = [],
     lay = (r, p, seed) => {
-      const g = stone(r, seed, r > 0.12 ? 22 : r > 0.05 ? 11 : 6);
+      const g = stone(r, seed, r > 0.12 ? 12 : r > 0.05 ? 8 : 5);
       g.translate(...p);
       const c = [
         [1.35, 1.0, 0.86],
@@ -76,7 +76,7 @@ export function stones() {
     };
   LIE.forEach(([x, y, z, r], i) => lay(r, [x, z < 0 ? y + r * 0.45 : y, z], i));
   tops.forEach(([a, b, y], k) => {
-    for (let i = 0; i < (b - a) * 9; i++) {
+    for (let i = 0; i < (b - a) * 6; i++) {
       const back = i % 3 === 0,
         r = back ? 0.03 + 0.07 * d() ** 2 : 0.012 + 0.024 * d() ** 2.5;
       lay(
@@ -98,7 +98,7 @@ export function dress(ground, hill, shoulder, rocks, lump) {
     mossy = [
       ...spots(
         ground[0],
-        3600,
+        2100,
         patch([
           [-6.3, -2.0, 1.7, 0.9],
           [-3.6, -1.9, 1.5, 0.6],
@@ -113,7 +113,7 @@ export function dress(ground, hill, shoulder, rocks, lump) {
       ),
       ...spots(
         ground[2],
-        2600,
+        1500,
         patch([
           [6.6, -1.9, 0.9, 0.5],
           [8.8, -1.9, 1.7, 0.7],
@@ -125,7 +125,7 @@ export function dress(ground, hill, shoulder, rocks, lump) {
       ),
       ...spots(
         ground[3],
-        1300,
+        800,
         patch([
           [22.7, -1.9, 1.2, 0.6],
           [24.9, -1.8, 1.4, 0.6],
@@ -135,7 +135,7 @@ export function dress(ground, hill, shoulder, rocks, lump) {
       ),
       ...spots(
         ground[5],
-        1300,
+        800,
         patch([
           [33.8, -1.8, 1.1, 0.5],
           [35.2, -1.5, 0.9, 0.4],
@@ -143,26 +143,25 @@ export function dress(ground, hill, shoulder, rocks, lump) {
         ]),
         6,
       ),
-      ...spots(lump, 420, (s) => s.n.y > 0.8 && noise(s.p.x * 2.2, s.p.z * 2.2, 3) > -0.4, 7),
+      ...spots(lump, 260, (s) => s.n.y > 0.8 && noise(s.p.x * 2.2, s.p.z * 2.2, 3) > -0.4, 7),
     ],
     high = [
-      ...spots(rocks[0], 420, (s) => s.n.y > 0.55 && s.p.y > 2.6 && noise(s.p.x * 1.2, s.p.z * 1.2, 4) > -0.15, 8),
-      ...spots(rocks[1], 480, (s) => s.n.y > 0.5 && noise(s.p.x * 0.9, s.p.z, 5) > -0.1, 9),
-      ...spots(shoulder, 260, (s) => s.n.y > 0.72 && noise(s.p.x, s.p.z, 6) > 0, 10),
+      ...spots(rocks[0], 260, (s) => s.n.y > 0.55 && s.p.y > 2.6 && noise(s.p.x * 1.2, s.p.z * 1.2, 4) > -0.15, 8),
+      ...spots(rocks[1], 300, (s) => s.n.y > 0.5 && noise(s.p.x * 0.9, s.p.z, 5) > -0.1, 9),
+      ...spots(shoulder, 160, (s) => s.n.y > 0.72 && noise(s.p.x, s.p.z, 6) > 0, 10),
     ],
     greens = [
       moss(
-        mossy.filter((_, i) => i % 7),
-        { size: [0.11, 0.22], seed: 1 },
+        [...mossy.filter((_, i) => i % 7), ...high],
+        { size: [0.12, 0.25], seed: 1 },
       ),
-      moss(high, { size: [0.13, 0.26], seed: 4 }),
       // the wave of land behind wears it along its crest, as in the painting
       moss(
-        spots(hill, 1500, (s) => s.band < AT.hill + 0.1 && s.p.x > -16 && s.p.x < 46 && s.n.y > 0.2, 11),
-        { size: [0.1, 0.19], seed: 2 },
+        spots(hill, 900, (s) => s.band < AT.hill + 0.1 && s.p.x > -16 && s.p.x < 46 && s.n.y > 0.2, 11),
+        { size: [0.11, 0.21], seed: 2 },
       ),
     ],
-    plants = sprouts(GROW, 'berry', { detail: 18 }),
+    plants = sprouts(GROW, 'berry', { detail: 12 }),
     seeds = drifters(
       [
         { x: -2.2, y: 3.6, z: -2.6, s: 1 },
