@@ -199,7 +199,7 @@ function shelf({ u0, u1, y }, seed) {
       front: 0.62,
       back: -2.3,
       round: 0.1,
-      cell: 0.065,
+      cell: 0.11,
       heave: 0.035,
       wave: 0.8,
       dents: 0.02,
@@ -234,7 +234,7 @@ export const shelves = () => BELOW.fly.slice(1).map((l, i) => shelf(l, 31 + i * 
 export async function face(rest) {
   const { O, X, H, F } = LINES(),
     hole = (x, y) => least(H, x, y),
-    c = 0.054;
+    c = 0.088;
   // the sheet: fine where the camera goes, coarse beyond
   const axis = (a, b, lo, hi) => {
       const v = [];
@@ -430,7 +430,7 @@ export async function face(rest) {
         q = key(a, b);
       seen.set(q, seen.has(q) ? null : [a, b]);
     }
-  const rows = 22,
+  const rows = 12,
     side = new Map(),
     BACK = -2.9,
     down = (a) => {
@@ -534,7 +534,7 @@ export function deep() {
     x1 = 11,
     y0 = -4.4,
     y1 = 6.4,
-    c = 0.07,
+    c = 0.13,
     ny = Math.round((y1 - y0) / c),
     nx = Math.round((x1 + 6.5) / c);
   for (let j = 0; j <= ny; j++) {
