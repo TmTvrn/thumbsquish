@@ -283,9 +283,32 @@ export function createMoving(a: Actor, look: Looking['look']) {
       });
     lids(86 + 4 * hang, 84, 0.15);
     eyes({ pupil: -0.2 * hang - 0.42 * fall, ball: 1 + 0.1 * hang + 0.12 * fall });
-    if (hang > 0.5) mouth(M.oh);
+    if (hang > 0.5 && !sprung) mouth(M.oh);
     if (fall > 0.3) mouth(M.gasp);
-    if (hang > 0.75 && S.airFor > 0.2) gaze(2, 0.05, 0); // at the very top one of them glances at us
+    if (hang > 0.72 && S.airFor > 0.2 && !sprung) {
+      // poker face: deadpan "uh oh" at the hang (K3)
+      mouth(M.poker);
+      G.tooth[0].z = G.tooth[1].z = -0.35;
+      lids(88, 86);
+      eyes({ pupil: -0.22, ball: 1.06 });
+      gaze(2, 0.05, 0);
+    }
+    if (sprung && hang > 0.52 && S.airFor > 0.14) {
+      // triumph: celebratory apex spin flare with one fist punched high (sheet 2)
+      const k = clamp((hang - 0.52) / 0.48, 0, 1);
+      G.yaw += k * TAU * f;
+      G.sy = mix(G.sy, 1.14, k);
+      G.chest = 0.18 * k;
+      put(ax, handAt(ax, ax ? 1.7 : -1.7, 4.45, 0.9, [ax ? 0.25 : -0.25, 0.96, 0.1], [0, 0, 1], { raise: 0.55, out: 0.5 }));
+      fingers(ax, FIST, 0.1);
+      put(1 - ax, handAt(1 - ax, ax ? -2.3 : 2.3, 2.9, 0.9, [ax ? -0.9 : 0.9, 0.45, 0.1], [0, 0, 1], { raise: 0.3, out: 0.6 }));
+      fingers(1 - ax, OPEN, 0.55);
+      eyes({ ball: 1.18, pupil: 0.48 });
+      lids(90, 74, 0.4);
+      mouth(M.smile);
+      G.tailUp = 0.55;
+      G.curl = 0.75;
+    }
     if (long > 0) {
       // this is taking a while
       mouth(M.cavern, long);

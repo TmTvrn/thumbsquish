@@ -140,6 +140,14 @@ export const MOUTH = {
     0.06,
     0.09,
   ), // trembling downturned sad frown
+  poker: lip(
+    [2.14, 2.14, 2.14, 2.14, 2.14, 2.14, 2.14],
+    [2.11, 2.11, 2.11, 2.11, 2.11, 2.11, 2.11],
+    0.04,
+    0.04,
+    -0.06,
+    -0.06,
+  ), // dead-flat straight horizontal "uh oh" line
 };
 export const base = () => ({
   yaw: -REF_YAW,

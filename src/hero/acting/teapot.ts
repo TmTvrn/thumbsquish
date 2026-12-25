@@ -27,9 +27,10 @@ export function createTeapot(a: Actor) {
     fingers(1, [0.9, 0.9, 0.9], -0.5); // the handle
     stalks({ fz: [0.42, 0.0, -0.3], fx: [0.1, 0, 0], len: [0.62, 0.86, 0.62] });
     allGaze(0, 0);
-    lids([88, 90, 88], [86, 88, 86], 0);
-    eyes({ pupil: -0.3, ball: 1.04 });
-    mouth(M.clamp);
+    lids([90, 92, 90], [88, 88, 88], 0);
+    eyes({ pupil: -0.36, ball: 1.08 });
+    mouth(M.poker);
+    G.tooth[0].z = G.tooth[1].z = -0.32;
     G.curl = 1.2;
     G.wag = 1.5;
     G.tailUp = -0.3;

@@ -448,25 +448,69 @@ export function createStory(
       shake(t, 1 + heave);
     },
     thumb({ u, t }) {
-      const c = sstep(0.4, 2.6, u);
+      // Melting with fear: puddles wide & flat, trembling, wilted stalks, huge eyes with pinprick pupils (sheet 2)
+      const c = sstep(0.18, 1.5, u);
       G.yaw = 0;
-      G.sy = mix(1.04, 0.72, c);
-      G.lean = -0.1;
+      pancake(mix(0.95, 0.36, c));
+      G.belly = 0.44 * c;
+      G.taper = -0.64 * c;
+      G.lean = -0.06;
       put(0, L.hug);
       put(1, R.hug);
-      fingers(0, FIST, -0.5);
-      fingers(1, FIST, -0.5);
-      stalks({ len: [1.0, 1.0, 1.0].map((q) => q * mix(1.1, 0.72, c)), fx: -0.3, fz: [-0.34, 0, 0.34] });
+      fingers(0, OPEN, 0.25);
+      fingers(1, OPEN, 0.25);
+      stalks({
+        len: [1.0, 1.0, 1.0].map((q) => q * mix(1.05, 0.78, c)),
+        fx: mix(-0.1, 0.42, c),
+        fz: [-0.72 * c - 0.15, 0.04, 0.72 * c + 0.15],
+      });
       for (let i = 0; i < 3; i++) {
-        const on = u > [0.15, 0.6, 0.35][i];
-        gaze(i, on ? [0.12, 0, -0.12][i] : 0, on ? 0.62 : 0);
+        const on = u > [0.1, 0.45, 0.25][i];
+        gaze(i, on ? [0.14, 0, -0.14][i] : 0, on ? 0.58 : 0);
       }
-      lids(90, 90, 0.6);
-      eyes({ pupil: mix(-0.3, 0.4, c), ball: 1.15 });
-      mouth(M.press);
-      if (u > 2.2) mouth(M.oh, 0.6);
-      G.curl = 1.1;
-      shake(t, 0.7 * c);
+      lids(92, 90, 0.55);
+      eyes({ pupil: mix(-0.25, -0.7, c), ball: mix(1.1, 1.38, c) });
+      mouth(c > 0.45 ? M.gasp : M.press);
+      G.curl = 0.65;
+      G.tailUp = -0.35 * c;
+      shake(t, 1.25 * c);
+    },
+    melt(scene) {
+      SCENES.thumb(scene);
+    },
+    poker() {
+      // Deadpan "uh oh" straight horizontal line mouth, blank wide eyes, stiff arms (K3 / sheet 1)
+      G.yaw = 0;
+      G.sy = 1.0;
+      put(0, L.hang);
+      put(1, R.hang);
+      fingers(0, SOFT, -0.2);
+      fingers(1, SOFT, -0.2);
+      stalks({ len: [1, 1, 1], fx: 0, fz: [-0.22, 0, 0.22] });
+      allGaze(0, 0);
+      lids(88, 86, 0);
+      eyes({ pupil: -0.22, ball: 1.06 });
+      mouth(M.poker);
+      G.tooth[0].z = G.tooth[1].z = -0.35;
+      G.stiff = 0.45;
+    },
+    triumph({ t }) {
+      // Mid-air celebratory freeze-frame flare: one fist high, beaming grin (sheet 2)
+      G.yaw = 0.22 * Math.sin(t * 4);
+      G.y = 0.65;
+      G.sy = 1.14;
+      G.chest = 0.18;
+      put(0, handAt(0, -1.75, 4.45, 0.9, [-0.25, 0.96, 0.1], [0, 0, 1], { raise: 0.55, out: 0.5 }));
+      fingers(0, FIST, 0.1);
+      put(1, handAt(1, 2.35, 2.95, 0.9, [0.9, 0.45, 0.1], [0, 0, 1], { raise: 0.3, out: 0.6 }));
+      fingers(1, OPEN, 0.55);
+      stalks({ len: [1.08, 1.2, 1.12], fx: -0.05, fz: [-0.28, 0, 0.28] });
+      allGaze(0, 0.1);
+      lids(90, 74, 0.4);
+      eyes({ pupil: 0.48, ball: 1.18 });
+      mouth(M.smile);
+      G.tailUp = 0.55;
+      G.curl = 0.72;
     },
   };
   /** One beat of what the story asks of him (hero.act), `u` seconds into it. */
