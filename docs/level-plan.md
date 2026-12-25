@@ -63,16 +63,16 @@ If check-in shows that somebody is better at something else, they swap.
 
 | Job | Who | Done when |
 |---|---|---|
-| **A-1** Side roads and secrets for canyon and rope, in grey | A3 | playable, the place's test player still gets through, a picture from the playing camera |
-| **A-2** The cave below: pool, sap fall, flyer's ledges, in grey | A4 | the same; the eye's scene stays as it is |
-| **A-3** The sleeper at night: bouncy stretch, the ear, where the light comes from, in grey | A5 | the same |
-| **A-4** Paint-overs of the new grey pictures, three quite different ones each | A2 | layout kept, small previews in the issue |
-| **A-5** Play all eight places twice, once hurrying, once looking for things | A6 | a list, worst first, with time and place |
-| **B-1** Twelve small creatures, one sheet | B4, B2 | each has one way of acting, one noise, and a shape one knows as a shadow |
-| **B-2** Crust and the helper, three designs each | B3, B2 | expressions and one pose of being helped |
-| **B-3** Plants for noon, dusk, cave and night, one sheet each | B5, B2 | each says what it does when he touches it |
-| **B-4** What brings the white: three ideas | B3, B2 | one picture each of the same corner, before and after |
-| **B-5** His faces: ow, sly, straight mouth, puppy eyes, melting with fear, triumphant | B6, B2 | a sheet that keeps him on model, and which numbers in `hero/acting` each face needs |
+| **[A-1](https://github.com/TmTvrn/thumbsquish/issues/5)** Side roads and secrets for canyon and rope, in grey | A3 | playable, the place's test player still gets through, a picture from the playing camera |
+| **[A-2](https://github.com/TmTvrn/thumbsquish/issues/6)** The cave below: pool, sap fall, flyer's ledges, in grey | A4 | the same; the eye's scene stays as it is |
+| **[A-3](https://github.com/TmTvrn/thumbsquish/issues/7)** The sleeper at night: bouncy stretch, the ear, where the light comes from, in grey | A5 | the same |
+| **[A-4](https://github.com/TmTvrn/thumbsquish/issues/8)** Paint-overs of the new grey pictures, three quite different ones each | A2 | layout kept, small previews in the issue |
+| **[A-5](https://github.com/TmTvrn/thumbsquish/issues/9)** Play all eight places twice, once hurrying, once looking for things | A6 | a list, worst first, with time and place |
+| **[B-1](https://github.com/TmTvrn/thumbsquish/issues/10)** Twelve small creatures, one sheet | B4, B2 | each has one way of acting, one noise, and a shape one knows as a shadow |
+| **[B-2](https://github.com/TmTvrn/thumbsquish/issues/11)** Crust and the helper, three designs each | B3, B2 | expressions and one pose of being helped |
+| **[B-3](https://github.com/TmTvrn/thumbsquish/issues/12)** Plants for noon, dusk, cave and night, one sheet each | B5, B2 | each says what it does when he touches it |
+| **[B-4](https://github.com/TmTvrn/thumbsquish/issues/13)** What brings the white: three ideas | B3, B2 | one picture each of the same corner, before and after |
+| **[B-5](https://github.com/TmTvrn/thumbsquish/issues/14)** His faces: ow, sly, straight mouth, puppy eyes, melting with fear, triumphant | B6, B2 | a sheet that keeps him on model, and which numbers in `hero/acting` each face needs |
 
 The owner looks at all of it at once and picks. **Round 2** is turnarounds of what was picked, then building it for real, place by place.
 
