@@ -1,13 +1,16 @@
 /** What the night has added to the sleeper: a row of four soft amber caps on a crag that leans on it, a place behind its ear, and the middle eye that nearly wakes, once. */
 // @ts-nocheck
-import { Group, Mesh, SphereGeometry } from 'three/webgpu';
+import { Group, Mesh, MeshPhysicalNodeMaterial, SphereGeometry } from 'three/webgpu';
+import * as TSL from 'three/tsl';
 import type { World } from '../../../core/world';
 import { mindOf } from '../../../rules/mind';
+import { rgb } from '../../materials/living';
 import { boulder, join, noise, strand } from '../../sculpt';
 import { LAMPS } from './clay';
 import { EYES, tone, weather } from './giant';
 import { amber, dome, stalk } from './lamps';
 import * as level from './level';
+const { mix, normalLocal, positionLocal, smoothstep } = TSL as any;
 
 /** The crag that carries the row of caps: a few old stones, one on the other. */
 const crag = () =>
@@ -23,7 +26,7 @@ const crag = () =>
       ),
     ),
   );
-/** The middle eye with its lids apart. Shown only while it nearly wakes. */
+/** The middle eye with its lids apart. Shown only while it nearly wakes: wet, glossy living eye inside dry cracked-stone lids. */
 function wakingEye(put, stone) {
   const [x, y, r] = EYES[1],
     root = new Group(),
@@ -38,26 +41,45 @@ function wakingEye(put, stone) {
       g.computeVertexNormals();
       return g;
     },
-    old = (g) => tone(g, (X, Y, Z, ny) => weather(X + x, Y + y, Z, ny, 0.95)),
-    ball = put(
-      tone(shell(0.97, 0, 1), (X, Y) => {
-        const s = 1 - 0.25 * Math.max(0, Y / r);
-        return [2.5 * s, 2.3 * s, 1.95 * s];
-      }),
-      stone,
-      root,
-    ),
-    up = put(old(shell(1.08, 0, 0.56)), stone, root),
-    low = put(old(shell(1.0, 0.56, 1)), stone, root);
-  // the pupil: a flat dark pebble, pressed in
+    old = (g) => tone(g, (X, Y, Z, ny) => weather(X + x, Y + y, Z, ny, 0.95));
+
+  // wet warm-ivory sclera: smooth glossy clay contrasting with the ancient dry cracked stone lids
+  const sclera = new MeshPhysicalNodeMaterial({
+    roughness: 0.14,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+  });
+  const topShade = smoothstep(-0.3, 0.85, positionLocal.y.div(r)),
+    edgeShade = smoothstep(0.25, 0.95, normalLocal.z.clamp(0, 1));
+  sclera.colorNode = mix(rgb('#b8a496'), rgb('#f2eadb'), edgeShade).mul(mix(1, 0.78, topShade));
+
+  // glossy dark pupil with a crisp moonlit catchlight
+  const pupilMat = new MeshPhysicalNodeMaterial({
+    color: '#0e0b10',
+    roughness: 0.06,
+    metalness: 0.04,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+  });
+
+  const ball = put(shell(0.97, 0, 1), sclera, root, false),
+    up = put(old(shell(1.04, 0, 0.56)), stone, root),
+    low = put(old(shell(1.02, 0.55, 1)), stone, root);
+  // the pupil: glossy dark iris/pupil pressed into the wet sclera, plus a tiny moonlit glint
   put(
-    tone(
-      boulder([r * 0.34, r * 0.36, r * 0.12], { seed: 4, rough: 0.03, detail: 18 }).translate(0, 0, r * 0.93),
-      () => [0.05, 0.045, 0.05],
-    ),
-    stone,
+    boulder([r * 0.34, r * 0.36, r * 0.12], { seed: 4, rough: 0.02, detail: 18 }).translate(0, 0, r * 0.93),
+    pupilMat,
     ball,
+    false,
   );
+  const glint = new MeshPhysicalNodeMaterial({
+    color: '#eef4ff',
+    emissive: '#dbe8ff',
+    emissiveIntensity: 0.85,
+    roughness: 0.1,
+  });
+  put(new SphereGeometry(r * 0.075, 10, 8).translate(-r * 0.12, r * 0.13, r * 1.03), glint, ball, false);
   root.position.set(x, y, -4.7);
   root.visible = false;
   return { root, ball, up, low };
