@@ -192,7 +192,9 @@ export function createSound() {
     rung = -1,
     away = false,
     nextDrip = 0,
-    lastBreath = -1;
+    lastBreath = -1,
+    friendsGain = 0,
+    bandStart = 0;
   const file: Promise<ArrayBuffer | null> = air.startsWith('data:')
     ? Promise.resolve().then(
         () => Uint8Array.from(atob(air.slice(air.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer as ArrayBuffer,
@@ -404,16 +406,24 @@ export function createSound() {
         roll = damp(roll, on ? k * clamp(Math.abs(h.vx) / 3, 0, 1) : 0, 9, f.dt);
         b.hum('rub', 0.16 * roll, 0.42 + 0.25 * roll);
       } // a heavy skin full of clay going over itself
+      b.players.clear();
+      for (const who of w.friends ?? []) b.players.add(who);
+      const atShore = seen === 'shore',
+        hasBand = seen !== 'cave' && (atShore || b.players.size > 0);
+      friendsGain = damp(friendsGain, hasBand ? (away ? 0.15 : 1) : 0, 1.5, f.dt);
       tins = damp(tins, TINS[seen] ?? 0, 0.8, f.dt);
-      if (began) {
-        sixteenth = Math.max(sixteenth, Math.ceil((t - began) / SIXTEENTH));
-        for (; began + sixteenth * SIXTEENTH < t + 0.25; sixteenth++) {
-          if (tins < 0.03) continue;
+      const origin = began || (friendsGain > 0.02 ? (bandStart ||= t) : 0);
+      if (origin) {
+        sixteenth = Math.max(sixteenth, Math.ceil((t - origin) / SIXTEENTH));
+        for (; origin + sixteenth * SIXTEENTH < t + 0.25; sixteenth++) {
           const k = sixteenth % 16,
-            at = began + sixteenth * SIXTEENTH;
-          if (KICK[k]) b.play('low', { gain: 0.05 * KICK[k] * tins, at, k: 0, tag: 'tins', music: true });
-          if (TIN[k]) b.play('tap', { gain: 0.03 * TIN[k] * tins, rate: 1.5, at, k: k % 3, tag: 'tins', music: true });
-          if (PAN[k] && tins > 0.5) b.note('rim', PAN[k], at, 0.1 * tins);
+            at = origin + sixteenth * SIXTEENTH;
+          if (began && tins >= 0.03) {
+            if (KICK[k]) b.play('low', { gain: 0.05 * KICK[k] * tins, at, k: 0, tag: 'tins', music: true });
+            if (TIN[k]) b.play('tap', { gain: 0.03 * TIN[k] * tins, rate: 1.5, at, k: k % 3, tag: 'tins', music: true });
+            if (PAN[k] && tins > 0.5) b.note('rim', PAN[k], at, 0.1 * tins);
+          }
+          if (friendsGain >= 0.02) b.stepFriends(sixteenth, at, friendsGain, atShore);
         }
       }
       // Each place keeps its own quiet background when he stands still (slow piece and cave echo untouched).
