@@ -24,3 +24,5 @@ export { moss, type MossLook } from './moss';
 export { smallLumps, type SmallKind, type SmallSpot } from './small';
 /** Four reactive grey plants (B-9): puff, ring, cling, spit. */
 export { reactivePlants, type PlantKind, type PlantSpot } from './plants';
+/** Wind-swept ground litter (B-22): crumbs, not-quite-pebbles, shed skins, hollow pods — one draw per kind. */
+export { groundLitter, type LitterHeap, type LitterKind } from './litter';

@@ -7,7 +7,7 @@ import { canyon as day } from '../places/canyon';
 import { shore } from '../places/shore';
 import { boulder, slab, spots, noise } from '../sculpt';
 import { matter } from '../materials/matter';
-import { bigOne, drifters, moss, reactivePlants, smallLumps, sprouts } from '.';
+import { bigOne, drifters, groundLitter, moss, reactivePlants, smallLumps, sprouts } from '.';
 const Y = (globalThis as any).__yard ?? {},
   night = Y.light === 'shore',
   from = night ? shore : day,
@@ -113,6 +113,16 @@ export const canyon: Place = {
         { x: 10.8, y: 0, z: -0.6, kind: 'ring', seed: 2 },
         { x: 13.1, y: 0, z: -0.35, kind: 'cling', seed: 3 },
         { x: 15.0, y: 0, z: -0.45, kind: 'spit', aim: [13.6, 8.8], seed: 4 },
+      ]),
+    );
+    // wind-swept ground litter along the edges & boulder base (center running path kept clear)
+    add(
+      groundLitter([
+        { x: -3.4, y: 0, z: 0.62, kind: 'crumb', count: 14, spread: 0.9, seed: 1 },
+        { x: -1.1, y: 0, z: 0.58, kind: 'pebble', count: 12, spread: 0.85, seed: 2 },
+        { x: 1.4, y: 0, z: -0.78, kind: 'skin', count: 8, spread: 0.8, seed: 3 },
+        { x: 2.9, y: 0, z: -0.95, kind: 'pod', count: 10, spread: 0.95, seed: 4 },
+        { x: 4.8, y: 0, z: 0.65, kind: 'crumb', count: 12, spread: 0.9, seed: 5 },
       ]),
     );
     const b = add(bigOne({ skin: night ? 'jelly' : 'clay' })),
