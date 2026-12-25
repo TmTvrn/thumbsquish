@@ -7,7 +7,7 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 | **A1** | A-6 | A-10 all together | A-11 the wave | A-12 every place at every size | review |
 | **A2** | A-4 | B-4's pictures | B-3's pictures | A-13 seamless materials | A-14 the new corners |
 | **A3** | A-1 | A-8 | A-16 the cloth | A-25 the canyon's secret for real | polish |
-| **A4** | A-2 | A-17 the cave below for real | the director took A-18; A-19 next | A-19 the land of the chase | polish |
+| **A4** | A-2 | A-17 the cave below for real | A-26 life in the cave | polish | polish |
 | **A5** | A-3 | the director took A-20; A-21 next | **A-21 its top for real** | A-22 the shore at the end | polish |
 | **A6** | A-5 | A-7 | A-23 friends in the band | A-24 play it again | polish |
 | **B1** | B-7 | B-10 wear on the creature | B-11 the splat | B-12 dust and air | review |
@@ -26,6 +26,10 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 | His faces | all eight of [level/b5](../art/thumbsquish/level/b5) | the pose and the lids, not the coarser skin |
 | The rock lady | [crust-b](../art/thumbsquish/level/b2/crust-b.jpg), three cushions | set them more askew, so that nobody thinks of a snowman; the cracks and the pride of crust-a |
 | The helper | [helper-c](../art/thumbsquish/level/b2/helper-c.jpg), the frilled dumpling | in the drawing **his** hand with three fingers, no human one. helper-a is out: a bear with rabbit's ears |
+| The flyer | halo-bobbin, the ring, of [level/b27](../art/thumbsquish/level/b27/flyers.jpg) | the scrolls are a rose, and roses grow on Earth |
+| Four plants again | ocarina-lumps; pore-pillars **one by one**, never as a gate of three stones; echo-clacks with the ball grown in, not tied | the chains are iron, not grown: soft uneven loops instead |
+| The top of the sleeper | [crown-2](../art/thumbsquish/level/a4/crown-2.jpg), pale chalk by moonlight | the cracked stone of `places/climb/clay.ts`, so that one sees it is the sleeper's head; the glowing cracks of crown-1 where the fight has been |
+| Rope and feet, far halves | as built | from the paintings of [level/a4](../art/thumbsquish/level/a4), later: dark seams with a glint in the cliffs |
 | What brings the white | [idea 1](../art/thumbsquish/level/b4/idea1-after.jpg), the Polisher | no face, no base like a chess piece; it glides, everything else here hops on twos |
 | Small creatures | stack-pucks, pebble-nodders, nudge-pegs, wick-lumps; then tide-tumbles, fold-puffs, chalk-ticks | wick-lumps without arms. Out, because somebody would have had to make them: spools, bells, sacks, obelisks |
 | The flyer | what the drifter-veil **does** | its shape is a manta ray: draw three new ones |
@@ -46,11 +50,12 @@ What comes next for each of you, top to bottom. How to work through it: [teams.m
 - **A-16 Clay cloth in the wind.** Sheets of it hung on the ropes and the horns, waving on twos. They lean when he runs past. One is shy and turns away when he looks at it. Files: `src/journey/life/cloth.ts`, `tests/cloth.test.ts`. Try it in the yard.
 - **A-17 The cave below for real.** The black water (only his three eyes above it, rings around them, drips), the thick slow sap with light in it, wet stone. It must belong to the rock that is there. Files: new ones in `places/cave/`, and `small.ts`, `index.ts`. `eye.ts` stays as it is.
 - **A-18 The feet for real (done by the director, 25 December)**, after [L9b.png](../art/thumbsquish/look-1/L9b.png), red dust and low sun. The legs are **not an elephant's**: no wrinkled grey trunk with toenails. Look for a foot that no animal has (A-4 brings three). Weight: the ground gives, dust jumps, his eyes go up. Files: `places/feet/` except `level.ts`, after A-8 is handed in.
-- **A-19 The land of the chase**, after [E2a.png](../art/thumbsquish/creature/E2a.png) (working pick). Readable at a run: what he must jump is pale and simple, everything else is soft and far. Files: `places/chase/index.ts` and new ones; `nook.ts` and `rock.ts` stay.
-- **A-20 The sleeper for real (the director does this one)**, after [L10.png](../art/thumbsquish/look-1/L10.png), dusk: a mountain in his own shape, cracked stone skin, moss, amber domes that glow. It breathes and one sees that it does. Never lime, never purple. Files: `places/climb/` except `level.ts`.
+- **A-19 The land of the chase (the director does this one)**, after [E2a.png](../art/thumbsquish/creature/E2a.png) (working pick). Readable at a run: what he must jump is pale and simple, everything else is soft and far. Files: `places/chase/index.ts` and new ones; `nook.ts` and `rock.ts` stay.
+- **A-20 The sleeper for real (done by the director, 25 December)**, after [L10.png](../art/thumbsquish/look-1/L10.png), dusk: a mountain in his own shape, cracked stone skin, moss, amber domes that glow. It breathes and one sees that it does. Never lime, never purple. Files: `places/climb/` except `level.ts`.
 - **A-21 The top for real**, by moonlight, in the sleeper's material. The fight must be readable at a glance: the stone, the dish, the rope, the creature. Files: `places/crown/` except `level.ts`.
 - **A-22 The shore at the end.** Whoever he has helped is there and does its one thing as he comes home. He sees himself in the wet stone. Grey stand-ins until the real ones are merged. Files: new ones in `places/shore/`, one call in its `index.ts`.
 - **A-23 Friends in the band.** Whoever he helps plays along from then on, each with one clay instrument, and all of them at the shore. `src/audio/band.ts` can do most of it already. Render the tune with none, two and all as WAV into `art/thumbsquish/level/a23/`.
+- **A-26 Life in the cave.** The cave has the eye and nobody else. Three small things that live there and do one thing each: something that hides when the eye opens and comes out before he dares to, drips that answer his steps, a light that goes ahead of him and waits. Files: new ones in `places/cave/`, one call in its `index.ts`. `eye.ts` stays as it is.
 - **A-24 Play it again** with the clock stopped, on `a1/together`. Is each of the ten worst things gone? Name ten new ones. This one comes back each round.
 
 ## Team B

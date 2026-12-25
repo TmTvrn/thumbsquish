@@ -43,8 +43,8 @@ const GRID = [
   '8a7a78 887876 86767a 86787c 7d777c 76747c 6c7078',
   '6e5a5c 6e5a5c 6c585c 6a585e 68585e 625660 5c545e',
 ];
-/** Where on the picture (0..1, y down) a point far away lands. Fixed to the camera's direction, so it never slides. */
-const where = () => {
+/** Where on the picture (0..1, y down) a point far away lands. up: how steeply the camera looks up in this place (rise over run). Fixed to the camera's direction, so it never slides. */
+const where = (up = 0) => {
   const d = positionWorld.sub(cameraPosition);
   return vec2(
     d.x
@@ -52,7 +52,13 @@ const where = () => {
       .div(T * (16 / 9))
       .mul(0.5)
       .add(0.5),
-    float(0.5).sub(d.y.div(d.z.negate()).add(0.0184).div(T).mul(0.5)),
+    float(0.5).sub(
+      d.y
+        .div(d.z.negate())
+        .add(0.0184 - up)
+        .div(T)
+        .mul(0.5),
+    ),
   );
 };
 /** The part of the picture that has clouds in it: from here, this much, across and down. */
@@ -85,9 +91,12 @@ export function sky(renderer, o = {}) {
     c.set([q.r, q.g, q.b], k * 3);
   }
   for (let k = 0; k <= 72; k++) g.attributes.position.setY(k, 6.2); // held upright, the picture looks far up: the top row reaches about 62 degrees above the horizon
+  if (o.up) for (let k = n - 73; k < n; k++) g.attributes.position.setY(k, -4);
+  if (o.up)
+    for (let k = 0; k < n; k++) if (k % 73 === 0 || k % 73 === 72) g.attributes.position.setX(k, k % 73 ? 4 : -4);
   g.setAttribute('color', new BufferAttribute(c, 3));
   const m = new MeshBasicNodeMaterial(),
-    p = varying(where()),
+    p = varying(where(o.up)),
     pink = seen(o.lit ?? '#b18a82'),
     dusk = seen(o.shade ?? '#6d7079');
   m.fog = false;
@@ -172,7 +181,7 @@ export function sky(renderer, o = {}) {
     );
   }
   const grain = fract(sin(dot(p.mul(911), vec2(12.99, 78.23))).mul(43758.5)).sub(0.5);
-  const here = where();
+  const here = where(o.up);
   m.colorNode = col.mul(grain.mul(0.03).add(1)).mul(
     varying(softNoise(vec3(here.x.mul(5), here.y.mul(9), 1)))
       .mul(0.03)
@@ -229,7 +238,7 @@ export function sky(renderer, o = {}) {
     root: [mesh, rays],
     update(cam, t) {
       paint(t);
-      mesh.position.set(cam.x, cam.y - 0.0184 * Z, cam.z - Z);
+      mesh.position.set(cam.x, cam.y + ((o.up ?? 0) - 0.0184) * Z, cam.z - Z);
       const D = cam.z + 8;
       rays.position.set(cam.x, cam.y - 0.0184 * D, -8);
       rays.scale.set(T * (16 / 9) * D * 1.6, T * D * 1.2, 1);

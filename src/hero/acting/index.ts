@@ -115,6 +115,14 @@ export function createActor() {
         case 'back':
           S.highest = -1e9;
           break;
+        case 'gear':
+          // only what he brought about himself: at the feet the bladder snaps at every step of the march, and in the cave it is the eye that snaps
+          if ((e.id === 'snap' && e.shell !== 'cave' && (e.shell !== 'feet' || w.flags.toss)) || e.id === 'knock')
+            ago.sly = 0;
+          break;
+        case 'beast':
+          if (e.id === 'slam' || e.id === 'hit' || e.id === 'down') ago.sly = 0;
+          break;
       }
     }
   }
@@ -190,7 +198,7 @@ export function createActor() {
     else if (h.on === null || h.mode === 'lost') airborne(w, dt, k);
     else if (!isStill) run(w, dt, k, Math.abs(h.vx) / FULL_GALLOP);
     else idle(w, dt, k);
-    if (h.size === 1 && isStill && h.on && h.mode === 'ground' && !h.aim) nearlyGone();
+    if (h.size <= 3 && isStill && h.on && h.mode === 'ground' && !h.aim) nearlyGone(h.size);
     if (!['held', 'hurt', 'lost', 'door'].includes(h.mode)) hands(w);
     overlays(w, dt, k);
     // bigger eyes on a smaller him need elbow room
@@ -200,16 +208,36 @@ export function createActor() {
     G.yaw += -REF_YAW;
   }
 
-  /** One pinch left: he is nearly all eyes, and they swim. */
-  function nearlyGone() {
-    const t = S.clock;
-    a.lids([92, 96, 92], [80, 84, 80], 0.75);
-    a.eyes({ ball: 1.2, pupil: 0.34 + 0.05 * Math.sin(t * 19) });
-    a.gaze(0, 0.12, 0.35);
-    a.gaze(1, 0, 0.4);
-    a.gaze(2, -0.12, 0.35);
-    a.mouth(M.fret);
-    a.shake(t, 0.55);
+  /** Three pinches or fewer: big, sad, quivering puppy eyes (T2e). Eyes droop in staggered beats. */
+  function nearlyGone(size: number) {
+    const t = S.clock,
+      u = S.idleFor,
+      how = (4 - clamp(size, 1, 3)) / 3, // 1/3 at 3 pinches, 2/3 at 2, 1 at 1
+      quiver = Math.sin(t * 17);
+    S.eyesWide = true;
+    G.sy = mix(G.sy, 0.78, 0.55 * how);
+    G.lean += 0.14 * how;
+    G.taper = mix(G.taper, -0.2, 0.5 * how);
+    for (let i = 0; i < 3; i++) {
+      const on = sstep([0, 0.16, 0.08][i], [0.16, 0.34, 0.24][i], u) * how,
+        e = G.eye[i],
+        q = G.stalk[i];
+      e.ball = mix(e.ball, i === 1 ? 1.24 : 1.44, on);
+      e.pupil = mix(e.pupil, 0.74 + 0.05 * quiver, on);
+      e.up = mix(e.up, i === 1 ? 54 : 42, on);
+      e.lo = mix(e.lo, 84, on);
+      e.tilt = mix(e.tilt, 1.15 * (i === 1 ? 0.5 : i === 0 ? 1 : -1), on);
+      q.fx = mix(q.fx, 0.32, on);
+      q.fz = mix(q.fz, [-0.42, 0, 0.42][i], on);
+      q.len = mix(q.len, i === 1 ? 0.92 : 0.86, on);
+    }
+    a.gaze(0, 0.14, 0.22);
+    a.gaze(1, 0, 0.28);
+    a.gaze(2, -0.14, 0.22);
+    a.mouth(M.puppy, 0.45 + 0.55 * how);
+    G.tailUp = mix(G.tailUp, -0.45, how);
+    G.curl = mix(G.curl, 0.65, how);
+    a.shake(t, 0.32 + 0.35 * how);
   }
 
   function moveSprings(w: World, dt: number, k: number) {
