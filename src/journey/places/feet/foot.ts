@@ -1,9 +1,13 @@
 /** One foot of the big ones, after L9b but like no animal's: a leg of knotted, wrapped clay on a broad soft pad, lopsided, with three stones for toes. Its sole is caked with what it has trodden on.
  * The sole is at y 0, the middle over (0, 0); 1.5 is half its width. */
 // @ts-nocheck
+import * as TSL from 'three/tsl';
 import { boulder, fbm, join, noise } from '../../sculpt';
 import { skin, tone } from '../canyon/shapes';
-import { matter } from '../../materials/matter';
+import { facing, rgb } from '../../materials/living';
+import { matter, relief } from '../../materials/matter';
+import { softNoise } from '../../materials/noise';
+const { abs, float, mix, normalWorld, positionLocal, pow, smoothstep } = TSL as any;
 const { sin, cos, PI, exp, max, min, floor } = Math;
 const smooth = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
@@ -122,36 +126,58 @@ export function toes(seed: number, detail = 26) {
       g.rotateZ(0.25 * sin(seed + i * 2));
       g.translate(x, y, z);
       return tone(g, (X, Y, Z) => {
-        const n = fbm(X * 3, Y * 3, Z * 3),
-          crack = 1 - 0.5 * exp(-((noise(X * 2.6 + seed, Y * 2.6, Z * 2.6) / 0.06) ** 2)),
-          low = smooth(0.32, 0.05, Y),
-          s = (0.95 + 0.25 * n) * crack * (1 - 0.35 * low);
-        return [1.2 * s, 0.98 * s, 0.84 * s];
+        const n = fbm(X * 3.4, Y * 3.4, Z * 3.4),
+          crack = 1 - 0.6 * exp(-((noise(X * 2.8 + seed, Y * 2.8, Z * 2.8) / 0.065) ** 2)),
+          low = smooth(0.36, 0.04, Y),
+          s = (0.94 + 0.24 * n) * crack * (1 - 0.36 * low);
+        return [1.14 * s, 0.88 * s, 0.72 * s];
       });
     }),
   );
 }
-export const hide = () =>
-  matter({
+export const hide = () => {
+  const m = matter({
     layer: 'brick',
     tint: '#85707f',
     size: 1.9,
     by: 'local',
-    bump: 2.2,
-    rough: 0.78,
+    bump: 2.35,
+    rough: 0.82,
     cavity: 0.9,
-    contrast: 1.2,
+    contrast: 1.22,
     vertexColors: true,
   });
-export const nail = () =>
-  matter({
+  // subtle warm low-sunlit rim along the left & lower leg edges to sell their colossal weight (L9b)
+  const graze = pow(float(1).sub(facing()), 2.3),
+    sunSide = smoothstep(0.15, 0.88, normalWorld.x.negate()),
+    lower = smoothstep(0.0, 5.5, positionLocal.y).oneMinus().mul(0.55).add(0.45);
+  m.emissiveNode = rgb('#d87842').mul(graze.mul(sunSide).mul(lower).mul(0.26));
+  return m;
+};
+export const nail = () => {
+  const m = matter({
     layer: 'ochre',
-    tint: '#a09390',
-    size: 1.0,
+    tint: '#9c867c',
+    size: 0.95,
     by: 'local',
-    bump: 2,
-    rough: 0.7,
-    cavity: 0.9,
-    contrast: 1.1,
+    bump: 2.5,
+    rough: 0.9,
+    cavity: 0.94,
+    contrast: 1.24,
     vertexColors: true,
   });
+  // organic dry clay crack veins (low-frequency so they never alias at distance, matching L9b)
+  const c1 = abs(softNoise(positionLocal.mul(2.8).add(1.7))),
+    c2 = abs(softNoise(positionLocal.mul(5.4).add(5.3))),
+    crack = smoothstep(0.0, 0.14, c1).oneMinus().mul(0.72).add(smoothstep(0.0, 0.11, c2).oneMinus().mul(0.32)).clamp(0, 1),
+    // warm red-dust grit caked along the lower half & hollows of each toe pad
+    grit = softNoise(positionLocal.mul(3.4).add(3.1)).mul(0.5).add(0.5),
+    dust = smoothstep(0.06, 0.52, positionLocal.y).oneMinus().mul(grit.mul(0.55).add(0.45)).clamp(0, 1);
+  m.colorNode = mix(m.colorNode, rgb('#4d2b1e'), crack.mul(0.48));
+  m.colorNode = mix(m.colorNode, rgb('#a85534'), dust.mul(0.48));
+  m.normalNode = relief(crack.mul(-0.012), m.normalNode);
+  // warm sunlit rim along the left sunlit edge of the pads
+  const rim = pow(float(1).sub(facing()), 2.2).mul(smoothstep(0.1, 0.85, normalWorld.x.negate()));
+  m.emissiveNode = rgb('#e2864a').mul(rim.mul(0.2));
+  return m;
+};
