@@ -254,7 +254,7 @@ export function froth(solids) {
             const heap = sat(noise(x * 1.1, z * 1.3, 4) * 2.1 + 0.4),
               out = r() ** 1.6 * (0.03 + 0.17 * heap),
               big = r() ** 5,
-              s = 0.012 + 0.028 * r() * (0.3 + heap) + 0.085 * big * heap;
+              s = (0.012 + 0.028 * r() * (0.3 + heap) + 0.085 * big * heap) * 1.12;
             if (ok && z > -2.4 && r() < 0.1 + heap)
               list.push({
                 p: [x + (gx / l) * out, SEA - s * 0.25 + 0.045 * heap * r() * (1 - out * 2.4), z + (gz / l) * out],
@@ -267,17 +267,17 @@ export function froth(solids) {
         }
       }
     };
-  put(solids.shelf, [-7.5, 1.2, 2.2, 2.4], 3250);
-  put(solids.shelf, [1.8, -2, 2.9, 1.9], 700);
-  put(solids.bank, [6.2, 1.2, 17.2, 2.4], 3250);
-  put(solids.bank, [5.6, -2, 6.6, 1.9], 700);
+  put(solids.shelf, [-7.5, 1.2, 2.2, 2.4], 2100);
+  put(solids.shelf, [1.8, -2, 2.9, 1.9], 450);
+  put(solids.bank, [6.2, 1.2, 17.2, 2.4], 2100);
+  put(solids.bank, [5.6, -2, 6.6, 1.9], 450);
   const g = join([
       balls(
-        list.filter((q) => q.r < 0.04),
+        list.filter((q) => q.r < 0.085),
         0,
       ),
       balls(
-        list.filter((q) => q.r >= 0.04),
+        list.filter((q) => q.r >= 0.085),
         1,
       ),
     ]),
