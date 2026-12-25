@@ -1,8 +1,8 @@
 /** The plain the big ones march over: dry clay with their prints in it, the shelf, the rock at both ends, and what lies far off in the dust. After L9b. */
 // @ts-nocheck
-import { BufferAttribute, PlaneGeometry } from 'three/webgpu';
+import { BufferAttribute, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import { drifters, moss, sprouts } from '../../life';
-import { boulder, dice, fbm, join, noise, spots } from '../../sculpt';
+import { boulder, dice, fbm, join, noise, spots, strand } from '../../sculpt';
 import { AT, clays } from '../canyon/clay';
 import { peak, stone, tone } from '../canyon/shapes';
 import { hollow, ledge } from '../rope/land';
@@ -302,6 +302,30 @@ export function life(ground, rocks) {
   green.root.traverse((q) => {
     q.castShadow = false;
   });
+  /** Dark mineral veins tucked into the high-shelf cliff face (sibling of rope's far-half seams): dark in shade, catching a warm bronze glint from the low sun. */
+  const vein = (y0, dip, seed) => {
+      const x0 = SHELF + 0.12,
+        x1 = 51.5,
+        n = 18,
+        pts = Array.from({ length: n }, (_, i) => {
+          const t = i / (n - 1),
+            x = x0 + (x1 - x0) * t,
+            y = y0 - dip * Math.sin(t * Math.PI * 1.4 + seed) + 0.22 * noise(x * 0.45, seed * 2.3);
+          return [x, y, 1.68 + 0.04 * noise(x * 0.9, seed * 3.1)];
+        });
+      return strand(pts, (t) => (0.055 + 0.05 * Math.sin(t * Math.PI)) * (0.8 + 0.35 * noise(t * 9, seed)), {
+        sides: 6,
+        step: 0.3,
+        bark: 0.16,
+        seed,
+      });
+    },
+    glint = new Mesh(
+      join([vein(TOP - 1.35, 0.35, 13), vein(TOP - 3.05, 0.48, 21), vein(TOP - 4.75, 0.4, 31)]),
+      new MeshStandardNodeMaterial({ color: '#a8643c', roughness: 0.16, metalness: 0.9 }),
+    );
+  glint.castShadow = false;
+  glint.receiveShadow = true;
   return [
     sprouts(GROW, 'berry', { detail: 18 }),
     green,
@@ -313,5 +337,6 @@ export function life(ground, rocks) {
       ],
       'seed',
     ),
+    { root: glint, update() {} },
   ];
 }
