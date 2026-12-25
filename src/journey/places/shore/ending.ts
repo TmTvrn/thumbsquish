@@ -1,6 +1,7 @@
 /** The shore at the end (A-22): whoever he has helped gathers near the cup and celebrates on twos as he comes home, and a wet glossy mirror-stone beside the path shows a faint clay reflection of him when he stands near it. */
 // @ts-nocheck
 import {
+  CircleGeometry,
   CylinderGeometry,
   Group,
   Mesh,
@@ -8,6 +9,7 @@ import {
   MeshPhysicalNodeMaterial,
   MeshStandardNodeMaterial,
   SphereGeometry,
+  Vector2,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import type { Frame } from '../../../core/frame';
@@ -17,7 +19,7 @@ import { scaleOf } from '../../../rules/tuning';
 import { homeOf } from '../../level/cup';
 import { rgb } from '../../materials/living';
 import { boulder, join } from '../../sculpt';
-const { float, mix, normalLocal, positionLocal, pow, smoothstep, uniform } = TSL as any;
+const { exp, float, length, mix, normalLocal, positionLocal, pow, sin, smoothstep, uniform } = TSL as any;
 
 /** Where the wet mirror-stone stands beside the shore path between the cup (11.75) and the end hole (16.1). */
 export const MIRROR = { u: 14.25, y: 1.21, z: -1.18, reach: 2.6 };
@@ -108,17 +110,25 @@ function wetMirror(root: Group) {
   for (let i = 0; i < P.count; i++) if (P.getZ(i) > 0.12) P.setZ(i, 0.12 + (P.getZ(i) - 0.12) * 0.12);
   slab.computeVertexNormals();
 
+  const alpha = uniform(0),
+    uBeat = uniform(0),
+    uHeroLocal = uniform(new Vector2(0, -0.35));
+
   const wetMat = new MeshPhysicalNodeMaterial({
-    color: '#1b273b',
-    roughness: 0.07,
-    metalness: 0.08,
+    color: '#080d17',
+    roughness: 0.045,
+    metalness: 0.06,
     clearcoat: 1,
-    clearcoatRoughness: 0.04,
+    clearcoatRoughness: 0.03,
     reflectivity: 0.96,
+    envMapIntensity: 0.32,
   });
-  // subtle moonlit sheen along the wet stone rim
-  const rim = pow(float(1).sub(normalLocal.z.clamp(0, 1)), 2.2);
-  wetMat.emissiveNode = mix(rgb('#0e1828'), rgb('#4c6b9c'), rim).mul(0.28);
+  // deep obsidian-wet mirror face with subtle cool moonlit bevel rim + faint lime bounce where he stands
+  const rim = pow(float(1).sub(normalLocal.z.clamp(0, 1)), 2.5),
+    bounce = exp(length(positionLocal.xy.sub(uHeroLocal)).mul(-1.6)).mul(alpha).mul(smoothstep(0.2, 0.85, normalLocal.z));
+  wetMat.emissiveNode = mix(rgb('#060a14'), rgb('#4c6da0'), rim)
+    .mul(0.24)
+    .add(rgb('#78bc34').mul(bounce.mul(0.36)));
 
   const stone = new Mesh(slab, wetMat);
   stone.position.set(MIRROR.u, MIRROR.y + 0.92, MIRROR.z);
@@ -127,44 +137,48 @@ function wetMirror(root: Group) {
   stone.receiveShadow = true;
   root.add(stone);
 
-  // faint translucent clay reflection of him on the stone face (only visible when he stands near it)
-  const alpha = uniform(0);
+  // faint translucent clay reflection of him on the stone face + soft lime bounce disc beneath his feet (+0 extra draws)
   const refl = new Group();
   refl.position.set(MIRROR.u, MIRROR.y + 0.06, MIRROR.z + 0.17);
   refl.rotation.y = -0.14;
   root.add(refl);
 
   const limeParts = [
-    // pear-shaped clay body
+    // pear-shaped clay body reflection on the dark stone face
     boulder([0.42, 0.44, 0.12], { seed: 5, rough: 0.07, detail: 10 }).translate(0, 0.42, 0),
     // three little eye stalks
     new CylinderGeometry(0.032, 0.045, 0.22, 6).rotateZ(0.28).translate(-0.16, 0.86, 0.02),
     new CylinderGeometry(0.032, 0.045, 0.28, 6).translate(0, 0.92, 0.02),
     new CylinderGeometry(0.032, 0.045, 0.22, 6).rotateZ(-0.28).translate(0.16, 0.86, 0.02),
+    // faint horizontal lime-green wet-stone bounce right beneath his feet on the wet ledge
+    new CircleGeometry(0.62, 18).rotateX(-Math.PI / 2).translate(0, -0.02, 0.96),
   ];
   const limeMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  limeMat.colorNode = mix(rgb('#5b8e30'), rgb('#a4dc48'), smoothstep(0, 1.1, positionLocal.y));
-  limeMat.opacityNode = alpha.mul(0.56);
+  const ripple = sin(positionLocal.y.mul(22).add(uBeat.mul(0.8))).mul(0.07).add(0.93),
+    isFootGlow = smoothstep(0.35, 0.72, positionLocal.z),
+    footRadial = smoothstep(0.05, 0.62, length(positionLocal.xz.sub(new Vector2(0, 0.96)))).oneMinus();
+  limeMat.colorNode = mix(rgb('#5b942c'), rgb('#a8e24c'), smoothstep(0, 1.1, positionLocal.y)).mul(ripple);
+  limeMat.opacityNode = alpha.mul(mix(float(0.68), footRadial.mul(0.34), isFootGlow));
   const bodyMesh = new Mesh(join(limeParts.map(clean)), limeMat);
   bodyMesh.renderOrder = 10;
   bodyMesh.castShadow = false;
   refl.add(bodyMesh);
 
-  // tiny pale eyes + worried mouth dots on the reflection
+  // tiny pale eyes with crisp contrast on the reflection
   const eyeParts = [
     new SphereGeometry(0.075, 8, 6).scale(1, 1, 0.4).translate(-0.2, 0.98, 0.05),
     new SphereGeometry(0.085, 8, 6).scale(1, 1, 0.4).translate(0, 1.08, 0.05),
     new SphereGeometry(0.075, 8, 6).scale(1, 1, 0.4).translate(0.2, 0.98, 0.05),
   ];
   const eyeMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  eyeMat.colorNode = rgb('#dce6f2');
-  eyeMat.opacityNode = alpha.mul(0.68);
+  eyeMat.colorNode = rgb('#e4eef8');
+  eyeMat.opacityNode = alpha.mul(0.76);
   const eyeMesh = new Mesh(join(eyeParts.map(clean)), eyeMat);
   eyeMesh.renderOrder = 11;
   eyeMesh.castShadow = false;
   refl.add(eyeMesh);
 
-  return { refl, alpha };
+  return { refl, alpha, uBeat, uHeroLocal };
 }
 
 /** Add the gathered friends and the wet mirror-stone to the shore. */
@@ -179,6 +193,7 @@ export function ending() {
     update(w: World, f: Frame) {
       if (f.beat === beat) return;
       beat = f.beat;
+      mirror.uBeat.value = f.beat;
 
       // ---- gathered friends: visible for whoever he helped (or all three once the cup is lit)
       const count = friendsShown(w),
@@ -220,6 +235,7 @@ export function ending() {
           dx = clamp((h.u - MIRROR.u) * 0.36, -0.52, 0.52),
           dy = clamp(h.y - MIRROR.y, -0.1, 0.72),
           tilt = Math.abs(h.vx) < 0.2 && f.beat % 16 < 4 ? 0.08 : 0;
+        mirror.uHeroLocal.value.set(dx, -0.4 + dy * 0.65);
         mirror.refl.position.set(MIRROR.u + dx, MIRROR.y + 0.08 + dy * 0.65, MIRROR.z + 0.17);
         mirror.refl.rotation.z = tilt;
         mirror.refl.scale.set(
