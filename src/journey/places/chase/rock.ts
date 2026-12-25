@@ -557,8 +557,8 @@ async function cut({ xs, ys, D, hole, part = () => true, R = 0, thick = 0, rest 
 const DOOR = [M + 4.36, M + 8.3, -0.8, 3];
 /** The cut face, and from each of its edges back into the rock: all but the end of the crack, that end while it is shut and when it is open, and the pieces it breaks into. */
 export async function face(rest) {
-  const xs = axis(M - 9.6, M + 24, M - 8, M + 8.2, 0.06),
-    ys = axis(-14, 18.5, -1.9, 7.6, 0.06),
+  const xs = axis(M - 9.6, M + 24, M - 8, M + 8.2, 0.105),
+    ys = axis(-14, 18.5, -1.9, 7.6, 0.105),
     nx = xs.length,
     ny = ys.length,
     D = new Float32Array(nx * ny),
@@ -595,8 +595,8 @@ export async function face(rest) {
       inside = (x, y) => Math.min(-shape(x, y), 0.14 - airOpen(x, y)),
       px = p.map((q) => q[0]),
       py = p.map((q) => q[1]),
-      gx = axis(Math.min(...px) - 0.2, Math.max(...px) + 0.2, -1e3, 1e3, 0.075),
-      gy = axis(Math.min(...py) - 0.2, Math.max(...py) + 0.2, -1e3, 1e3, 0.075),
+      gx = axis(Math.min(...px) - 0.2, Math.max(...px) + 0.2, -1e3, 1e3, 0.105),
+      gy = axis(Math.min(...py) - 0.2, Math.max(...py) + 0.2, -1e3, 1e3, 0.105),
       d = new Float32Array(gx.length * gy.length);
     gy.forEach((y, j) => gx.forEach((x, i) => (d[j * gx.length + i] = inside(x, y))));
     const g = await cut({ xs: gx, ys: gy, D: d, hole: inside, R: 0.07, thick: 0.52, rest }),
@@ -631,7 +631,7 @@ const sheet = (nu, nv, at) => {
 };
 /** The wall deep in the hole: craggy and nearly black, so that he is the brightest thing in there. */
 export const deep = () =>
-  sheet(96, 40, (u, v) => {
+  sheet(56, 24, (u, v) => {
     const y = -0.25 + 3.4 * v,
       x0 = M + 0.15 + 0.35 * noise(y * 1.7, 7) + 0.14 * noise(y * 5.1, 2) + 0.06 * noise(y * 12, 4), // torn, where the day begins
       x = x0 + (M + 8.05 - x0) * u,
@@ -663,7 +663,7 @@ export const dug = (x, z) => {
 const crumbs = (x, z) =>
   0.13 * Math.max(0, noise(x * 3.1, z * 3.1, 7) + 0.15) + 0.07 * Math.max(0, noise(x * 6.7, z * 6.7, 9));
 export const ploughed = () =>
-  sheet(150, 62, (u, v) => {
+  sheet(96, 42, (u, v) => {
     const x = M - 9.4 + 10 * u,
       z = 1.45 - 6.2 * v,
       out = ss(1.45, 0.2, z) * ss(-4.7, -3.6, z) * ss(M - 9.4, M - 7.6, x) * ss(M + 0.6, M - 0.6, x),
