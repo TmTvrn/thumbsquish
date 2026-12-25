@@ -1,12 +1,22 @@
 /** The amber lamps: the caps that throw him up, the pore, and small ones on stalks. After dark, whatever helps him glows, and lights the stone round it (clay.ts, LAMPS). */
 // @ts-nocheck
-import { Mesh, MeshPhysicalNodeMaterial } from 'three/webgpu';
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  DoubleSide,
+  Mesh,
+  MeshBasicNodeMaterial,
+  MeshPhysicalNodeMaterial,
+  PlaneGeometry,
+} from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { facing, rgb } from '../../materials/living';
 import { softNoise } from '../../materials/noise';
 import { boulder, join, noise, strand } from '../../sculpt';
 import { tone } from './giant';
-const { float, mix, positionLocal, pow, smoothstep } = TSL as any;
+import { BOUNCES, CAPS, PORE } from './level';
+const { attribute, exp, float, length, mix, positionLocal, pow, smoothstep, uv } = TSL as any;
+
 /** Clear amber honey-jelly with a warm light low in the middle and fine suspended bubbles. high: how tall the thing is */
 export function amber(high = 0.6, power = 1) {
   const m = new MeshPhysicalNodeMaterial(),
@@ -23,14 +33,14 @@ export function amber(high = 0.6, power = 1) {
   m.roughness = 0.24;
   m.clearcoat = 0.9;
   m.clearcoatRoughness = 0.16;
-  m.emissiveNode = mix(rgb('#c85210'), rgb('#ffd478'), pow(f, 2.2).mul(low))
-    .mul(pow(f, 1.25).mul(heart).mul(1.05).add(0.14))
+  m.emissiveNode = mix(rgb('#d45a12'), rgb('#ffda82'), pow(f, 2.0).mul(low))
+    .mul(pow(f, 1.2).mul(heart).mul(1.18).add(0.18))
     .mul(vein)
-    .add(rgb('#ffe299').mul(bubbles).mul(heart.mul(0.65).add(0.35)))
+    .add(rgb('#ffe49e').mul(bubbles).mul(heart.mul(0.65).add(0.35)))
     .add(
-      rgb('#ffaa4c')
-        .mul(pow(float(1).sub(f), 2.4))
-        .mul(0.38),
+      rgb('#ffae52')
+        .mul(pow(float(1).sub(f), 2.3))
+        .mul(0.44),
     )
     .mul(power);
   return m;
@@ -58,6 +68,63 @@ export const stalk = () => {
   return tone(g, (_x, y) => [0.68 + 0.42 * y, 0.52 + 0.3 * y, 0.44 + 0.2 * y]);
 };
 const sin01 = (t) => Math.sin(Math.PI * t);
+
+/** One merged additive mesh of soft warm amber stone-bounce pools and dusk halos around every dome, bounce cushion, pore, and lantern cluster (+1 draw, < 0.2k tris). */
+function warmPools(list, root) {
+  const quads = [];
+  const addQuad = (w: number, h: number, pos: [number, number, number], col: [number, number, number], flat = false) => {
+    const g = new PlaneGeometry(w, h);
+    if (flat) g.rotateX(-Math.PI / 2);
+    g.translate(...pos);
+    const n = g.attributes.position.count,
+      C = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      C[i * 3] = col[0];
+      C[i * 3 + 1] = col[1];
+      C[i * 3 + 2] = col[2];
+    }
+    g.setAttribute('color', new BufferAttribute(C, 3));
+    quads.push(g);
+  };
+
+  // Warm orange bounce pools on the stone terraces + soft dusk halos behind every main amber cap
+  for (const c of CAPS) {
+    addQuad(4.4, 2.5, [c.u, c.on + 0.04, -0.12], [0.46, 0.21, 0.045], true);
+    addQuad(3.9, 2.4, [c.u, c.y - 0.15, -0.48], [0.28, 0.13, 0.032], false);
+  }
+  // Warm bounce pools on the upper terrace beneath the bouncy amber cushions
+  for (const b of BOUNCES) {
+    addQuad(3.5, 2.1, [b.u, b.on + 0.04, -0.1], [0.38, 0.17, 0.038], true);
+    addQuad(3.0, 2.0, [b.u, b.y - 0.14, -0.45], [0.23, 0.1, 0.025], false);
+  }
+  // Warm glow around the breathing pore
+  addQuad(3.2, 2.0, [PORE.u, PORE.y + 0.04, -0.15], [0.32, 0.15, 0.035], true);
+  addQuad(2.8, 2.0, [PORE.u, PORE.y + 0.45, -0.5], [0.2, 0.09, 0.024], false);
+  // Soft warm amber pools beneath and around the glowing stalk lanterns
+  for (const [x, y, z, h] of list) {
+    if (z > 2) continue; // skip foreground out-of-focus lens lantern
+    addQuad(1.9 + h * 0.45, 1.5 + h * 0.35, [x, y + 0.04, z], [0.26, 0.12, 0.028], true);
+    addQuad(1.8 + h * 0.55, 1.7 + h * 0.45, [x, y + h * 0.76, z - 0.14], [0.22, 0.1, 0.026], false);
+  }
+
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+  });
+  const r = length(uv().sub(0.5).mul(2)),
+    falloff = exp(r.mul(r).mul(-3.2)).mul(smoothstep(0.0, 1.0, r).oneMinus());
+  mat.colorNode = attribute('color', 'vec3').mul(falloff);
+
+  const m = new Mesh(join(quads), mat);
+  m.castShadow = false;
+  m.receiveShadow = false;
+  m.frustumCulled = false;
+  m.renderOrder = 6;
+  root.add(m);
+}
+
 /** Lanterns that grow: a few thin stalks, a clear ball on each. at: [x, y, z, how high, seed] */
 export function lanterns(list, stem, root) {
   const stalks = [],
@@ -90,6 +157,7 @@ export function lanterns(list, stem, root) {
     );
   s.castShadow = true;
   root.add(s, b);
+  warmPools(list, root);
 }
 const glass = () => {
   const m = new MeshPhysicalNodeMaterial(),
