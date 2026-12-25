@@ -9,6 +9,8 @@ import { U, SOURCE, LEAN, shaft, dust, beamAt } from './light';
 import { eye } from './eye';
 import { small } from './small';
 import { below } from './below';
+import { caveLife } from './life';
+import { exitAlcove } from './exit';
 import { biggestChunk } from '../../level/cup';
 import { stand } from '../../materials/contact';
 import { bulkOf } from '../../../rules/tuning';
@@ -54,7 +56,9 @@ export const cave: Place = {
     await k.rest();
     const S = small(k.root),
       B = below(k.root),
+      CL = caveLife(k.root),
       said = [];
+    exitAlcove(k.root);
     await k.rest();
     let shake = 9,
       beat = -1;
@@ -106,6 +110,7 @@ export const cave: Place = {
         E.update(w, f);
         S.update(w, f);
         B.update(w, f);
+        CL.update(w, f);
         for (const power of said.splice(0))
           w.events.push({ type: 'land', id: 'giant', shell: 'cave', u: -7, y: 0, power });
         shake += f.dt;

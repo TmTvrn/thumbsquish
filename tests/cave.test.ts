@@ -242,6 +242,28 @@ describe('the cave below', () => {
       expect(clay(w)).toBe(size);
     });
   }
+
+  it('has reactive cave life strictly right of u = 0 that responds on twos', async () => {
+    const { NODDERS, THREADS, nodderPose, peekerPose } = await import('../src/journey/places/cave/life');
+    for (const [u] of NODDERS) expect(u).toBeGreaterThan(0);
+    for (const [u] of THREADS) expect(u).toBeGreaterThan(0);
+
+    const [u, y, , , ph] = NODDERS[0];
+    const far = nodderPose(-5, 0, u, y, 12, ph);
+    const near = nodderPose(u - 0.2, y, u, y, 12, ph);
+    expect(far.shy).toBe(0);
+    expect(near.shy).toBeGreaterThan(0.5);
+    expect(near.scaleY).toBeLessThan(far.scaleY - 0.25);
+
+    const idle = peekerPose(0, 0, 8);
+    const peeking = peekerPose(4.6, BELOW.niche.y, 8);
+    const excited = peekerPose(6.2, BELOW.niche.y, 5);
+    expect(idle.near).toBe(false);
+    expect(peeking.near).toBe(true);
+    expect(peeking.lean).toBeLessThan(0);
+    expect(excited.behind).toBe(true);
+    expect(excited.hop).toBeGreaterThan(0.15);
+  });
 });
 
 describe('its hood', () => {
