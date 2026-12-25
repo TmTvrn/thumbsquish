@@ -532,3 +532,46 @@ export function overhead() {
     waist(48.2, 1.3, 0.4, 7),
   ];
 }
+/** A thin poured salt-glaze coat over the rolling chute so it reads at a run as slick and fast, matching the salt pools below. */
+export function chuteGlaze() {
+  const path = level.CHUTE,
+    x0 = path[0][0] + 0.14,
+    x1 = path[path.length - 1][0] - 0.14,
+    top = (x) => {
+      let i = 0;
+      while (i < path.length - 2 && x > path[i + 1][0]) i++;
+      const [p, q] = [path[i], path[i + 1]];
+      return p[1] + ((x - p[0]) / (q[0] - p[0])) * (q[1] - p[1]);
+    };
+  return skin(
+    48,
+    10,
+    (u, v) => {
+      const x = x0 + (x1 - x0) * u,
+        // softly scalloped poured glaze width along the slide
+        halfZ = 0.74 + 0.08 * noise(x * 0.9, 5) - 0.1 * (1 - sin(u * PI) ** 0.35),
+        z = -0.05 + (v * 2 - 1) * halfZ,
+        edge = Math.abs(v * 2 - 1),
+        curl = edge > 0.78 ? -0.075 * ((edge - 0.78) / 0.22) ** 2 : 0,
+        endDip = u < 0.03 ? -0.05 * ((0.03 - u) / 0.03) ** 2 : u > 0.97 ? -0.05 * ((u - 0.97) / 0.03) ** 2 : 0,
+        y = top(x) + 0.035 + 0.012 * sin(u * PI * 7) * (1 - edge) + curl + endDip;
+      return [x, y, z, 0];
+    },
+    { flip: true },
+  );
+}
+export function glaze() {
+  const m = new MeshPhysicalNodeMaterial(),
+    edge = pow(float(1).sub(facing()), 2.4),
+    ripple = softNoise(positionWorld.mul(0.9));
+  m.colorNode = mix(rgb('#d8e2dc'), rgb('#f4ede0'), ripple.mul(0.5).add(0.5));
+  m.roughness = 0.08;
+  m.metalness = 0;
+  m.clearcoat = 1;
+  m.clearcoatRoughness = 0.05;
+  m.emissiveNode = rgb('#b8dcd0').mul(edge).mul(0.32).add(rgb('#ffe2b4').mul(0.06));
+  m.transparent = true;
+  m.opacityNode = float(0.68).add(edge.mul(0.26));
+  return m;
+}
+
