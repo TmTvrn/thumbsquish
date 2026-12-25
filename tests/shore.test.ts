@@ -8,6 +8,7 @@ import { homeOf } from '../src/journey/level/cup';
 import { JOURNEY_PINCHES } from '../src/rules/tuning';
 import * as canyon from '../src/journey/places/canyon/level';
 import * as shore from '../src/journey/places/shore/level';
+import { MIRROR, friendsShown, mirrorStrength } from '../src/journey/places/shore/ending';
 import { bounceUp, go, leaveOne, solveShore, toCup, walkTo } from './shoreplayer';
 
 const SIZES = [1, 2, 5, 8, 13];
@@ -191,3 +192,29 @@ describe('what is heard and shown there', () => {
     expect(w.shot).toBeNull();
   });
 });
+
+describe('the shore at the end: gathered friends and wet mirror-stone', () => {
+  it('shows whoever he has helped, and gathers all three stand-ins once the cup is lit', () => {
+    const w = at(JOURNEY_PINCHES);
+    expect(friendsShown(w)).toBe(0);
+    w.friends.push('crust');
+    expect(friendsShown(w)).toBe(1);
+    w.friends.push('helper', 'small');
+    expect(friendsShown(w)).toBe(3);
+    // standalone shore with no prior friends still celebrates once the cup is lit
+    const solo = at(JOURNEY_PINCHES);
+    expect(friendsShown(solo)).toBe(0);
+    expect(solveShore(solo)).toBe(true);
+    expect(friendsShown(solo)).toBe(3);
+  });
+
+  it('shows his faint reflection in the wet stone when he stands near it, and fades away when he leaves', () => {
+    const w = at(JOURNEY_PINCHES);
+    expect(mirrorStrength(w)).toBe(0);
+    Object.assign(w.hero, { u: MIRROR.u, y: MIRROR.y });
+    expect(mirrorStrength(w)).toBeGreaterThan(0.95);
+    Object.assign(w.hero, { u: MIRROR.u - 4, y: MIRROR.y });
+    expect(mirrorStrength(w)).toBe(0);
+  });
+});
+
