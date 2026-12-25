@@ -194,31 +194,53 @@ export function ground() {
   );
 }
 
-/** The hump beside the stone: hand-carved moon-chalk block with soft thumb-pressed corners and pale walkable top. */
+/** The hump beside the stone: a swelling in its brow, three thick folds of hide pushed up over each other, worn flat where one stands. */
 export function hump() {
-  const { HUMP } = level;
+  const { u0, u1, top } = level.HUMP,
+    lines = [
+      [0.98, 0.13],
+      [0.46, 0.16],
+      [0.02, 0.14],
+    ],
+    // how deep between two folds
+    seam = (x, y, z) =>
+      Math.max(
+        ...lines.map(([m, w], i) => {
+          const q = (y - m - 0.09 * Math.sin(x * 1.5 + i * 2.1 + z) - 0.05 * Math.sin(x * 3.7 + i)) / w;
+          return Math.exp(-q * q);
+        }),
+      );
   const g = slab({
     edge: [
-      [HUMP.u0, -0.35],
-      [HUMP.u0, HUMP.top],
-      [HUMP.u1, HUMP.top],
-      [HUMP.u1, -0.35],
+      [u0 - 0.95, -0.5],
+      [u0 - 0.62, 0.12],
+      [u0 - 0.3, 0.5],
+      [u0 - 0.2, 0.95],
+      [u0 - 0.04, 1.34],
+      [u0 + 0.2, top],
+      [(u0 + u1) / 2, top],
+      [u1 - 0.2, top],
+      [u1 + 0.05, 1.32],
+      [u1 + 0.16, 0.95],
+      [u1 + 0.36, 0.5],
+      [u1 + 0.6, 0.1],
+      [u1 + 0.95, -0.5],
     ],
-    sharp: true,
-    front: 0.96,
-    back: -1.02,
-    round: 0.22,
-    cell: 0.14,
-    dents: 0.045,
-    dent: 0.55,
-    heave: 0.04,
-    wave: 1.8,
+    front: 1.12,
+    back: -1.35,
+    round: 0.46,
+    cell: 0.1,
+    dents: 0.05,
+    dent: 0.6,
+    heave: 0.08,
+    wave: 1.7,
     seed: 29,
+    carve: (x, y, z) => (y < top - 0.2 ? -0.2 * seam(x, y, z) + 0.05 : 0),
   });
   return clean(
     tone(g, (x, y, z, ny) => {
-      const s = (ny > 0.72 ? 1.05 : 0.92) + 0.07 * noise(x * 1.4, y * 1.4, z * 1.4);
-      return [s, s, s * 0.98];
+      const deep = y < top - 0.2 ? 1 - 0.6 * seam(x, y, z) : 1;
+      return weather(x, y, z, Math.min(ny, 0.5), deep).map((v) => v * (ny > 0.72 ? 1.16 : 0.94));
     }),
   );
 }

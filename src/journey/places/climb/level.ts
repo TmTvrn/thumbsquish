@@ -5,7 +5,7 @@ import type { World } from '../../../core/world';
 import { clamp, smooth } from '../../../core/math';
 import { springOn } from '../../../rules';
 import { mindOf } from '../../../rules/mind';
-import { bulkOf } from '../../../rules/tuning';
+import { bulkOf, gravityFor, jumpOf, launch } from '../../../rules/tuning';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 
 /** One breath takes so long. */
@@ -197,9 +197,29 @@ export const LOOK = { u: 2.5, y: 13, view: 56, secs: 2.4 };
 export const VIEW = { u: 8, y: 15.5, view: 34, secs: 2.4 };
 /** How long after arriving the door back to the cave stays shut, so a stray step left does not send him back. */
 const DOOR_SHUT = 60;
+/** He walks at a cap instead of jumping on it: its soft edge flips him up, and he comes down on top. So he learns what it is without being told. Flat, he slips by below. */
+function edgeOfCap(w: World, m: ReturnType<typeof mindOf>) {
+  const h = w.hero;
+  if (h.shell !== 'climb' || h.mode !== 'ground' || !h.on || Math.abs(h.vx) < 0.8) return;
+  for (const c of CAPS) {
+    const G = c.group ? w.groups[c.group] : undefined,
+      du = c.u + (G?.du ?? 0) - h.u,
+      up = c.y + (G?.dy ?? 0) - h.y;
+    if (Math.abs(du) > 0.95 || Math.abs(du) < 0.4 || du * h.vx < 0 || up < 0.3 || up > 0.95) continue;
+    h.on = null;
+    h.mode = 'air';
+    h.vy = launch(gravityFor(jumpOf(h.size)), up + 0.45);
+    h.vx = Math.sign(du) * Math.min(Math.abs(h.vx), 2.6);
+    m.jumping = false;
+    m.fullRise = true;
+    w.events.push({ type: 'bounce', id: c.id, shell: 'climb', u: h.u, y: h.y, power: 0.3 });
+    return;
+  }
+}
 export function rules(w: World, dt: number) {
   const h = w.hero,
     m = mindOf(w);
+  edgeOfCap(w, m);
   // keep the door back into the cave shut for a while after arriving at the sleeper
   if (h.shell === 'climb') {
     w.flags.cl_in = (w.flags.cl_in ?? 0) + dt;

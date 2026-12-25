@@ -17,6 +17,8 @@ import { wader } from './wader';
 import { gear } from './gear';
 import { ending } from './ending';
 import { foreground } from '../../life/foreground';
+import { CROWD } from '../../life/crowd';
+import { smallLumps } from '../../life/small';
 const look: Look = {
   key: { dir: [0.14, 0.7, -0.62], color: '#b4c9f4', power: 1.4 },
   rim: { dir: [-0.35, 0.75, 0.8], color: '#f1ecff', power: 1.9 },
@@ -97,7 +99,7 @@ export const shore: Place = {
     );
     for (const q of [plants, onHang]) q.root.traverse((m) => (m.castShadow = false)); // they glow
     const end = ending();
-    const alive = [big, plants, flies, end];
+    const alive = [big, plants, flies, end, smallLumps(CROWD.shore)];
     k.root.add(...alive.map((q) => q.root));
     alive.push(onHang); // (it is in the works already)
     let warm = 0,

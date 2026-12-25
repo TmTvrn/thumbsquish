@@ -179,7 +179,9 @@ export function buildRig(root, put) {
   shade.position.x = STONE.u;
   const shadeMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   shadeMat.colorNode = rgb('#161c2e');
-  shadeMat.opacityNode = smoothstep(0.2, 0.98, length(uv().sub(0.5).mul(2))).oneMinus().mul(0.55);
+  shadeMat.opacityNode = smoothstep(0.2, 0.98, length(uv().sub(0.5).mul(2)))
+    .oneMinus()
+    .mul(0.55);
   const shadeMesh = new Mesh(new CircleGeometry(STONE.half, 32).rotateX(-Math.PI / 2), shadeMat);
   shadeMesh.position.set(0, 0.025, -0.1);
   shadeMesh.scale.set(1, 1, 0.86);
@@ -286,33 +288,49 @@ export function buildRig(root, put) {
   capStalk.translate(0, -0.48, 0);
   put(capStalk, CH, cap);
 
-  // ---- moving: the tall three-lobed moon-chalk fold gate with seafoam-teal creases and ring handle
+  // ---- moving: the fold of hide that hangs over the way on: heavy pleats side by side, thick at the hem, gathered by the ring the rope pulls at
   const fold = new Group();
   root.add(fold);
-  const mid = (GATE.u0 + GATE.u1) / 2,
-    wide = (GATE.u1 - GATE.u0) / 2;
-  const foldParts = [
-    boulder([wide + 0.34, 2.75, 1.35], { seed: 3, rough: 0.12, scale: 0.75, detail: 18 }).translate(mid, 2.3, -0.5),
-    boulder([wide + 0.2, 2.35, 1.2], { seed: 7, rough: 0.13, scale: 0.75, detail: 16 }).translate(
-      mid + 0.08,
-      6.2,
-      -0.58,
+  const pleats = [
+    // where it hangs, how far forward, how thick, how low its hem
+    [GATE.u0 + 0.3, 0.42, 0.52, 0.06],
+    [GATE.u0 + 0.95, 0.12, 0.5, 0.2],
+    [GATE.u0 + 1.55, 0.5, 0.55, 0.02],
+    [GATE.u0 + 2.25, 0.05, 0.5, 0.26],
+    [GATE.u0 + 2.85, 0.36, 0.5, 0.1],
+    [GATE.u0 + 0.5, -0.75, 0.62, 0.0],
+    [GATE.u0 + 1.7, -0.85, 0.66, 0.0],
+  ].map(([x, z, r, hem], i) =>
+    strand(
+      Array.from({ length: 15 }, (_, k) => {
+        const y = hem + r * 0.75 + k * 0.92,
+          gather = Math.exp(-(((y - 4.9) / 1.5) ** 2)) * 0.34; // drawn together where the ring sits
+        return [
+          x + (GATE.u0 + 1.4 - x) * gather + 0.13 * noise(y * 0.55, i * 3.1),
+          y,
+          z + 0.16 * noise(y * 0.5, i * 5.7, 2) + 0.12 * gather,
+        ];
+      }),
+      (t) => {
+        const y = t * 13;
+        return (
+          r *
+          (1.22 -
+            0.3 * Math.min(1, y / 2.4) -
+            0.24 * Math.exp(-(((y - 4.6) / 1.1) ** 2)) +
+            0.05 * Math.sin(y * 2.6 + i))
+        );
+      },
+      { sides: 18, step: 0.2, bark: 0.16, seed: i + 5 },
     ),
-    boulder([wide + 0.14, 2.5, 1.05], { seed: 9, rough: 0.13, scale: 0.75, detail: 16 }).translate(
-      mid - 0.14,
-      9.8,
-      -0.72,
-    ),
-    strip(new TorusGeometry(0.36, 0.11, 8, 22).translate(mid + 0.15, 5.1, 0.85)),
-  ];
+  );
   put(
     join(
-      foldParts.map((g) =>
+      [...pleats, new TorusGeometry(0.4, 0.13, 10, 26).translate(GATE.u0 + 1.4, 4.85, 1.02)].map((g) =>
         tone(strip(g), (x, y, z, ny) => {
-          const waist = Math.min(Math.abs(y - 4.35), Math.abs(y - 8.1)),
-            crease = waist < 0.7 ? 0.78 + 0.22 * (waist / 0.7) : 1,
-            s = (0.86 + 0.18 * Math.max(0, ny) + 0.08 * noise(x * 1.6, y * 1.6, z * 1.6)) * crease;
-          return [s, s * 0.99, s * 0.97];
+          const between = Math.min(1, Math.max(0, (z + 0.15) / 0.85)),
+            s = (0.3 + 0.72 * between) * (0.92 + 0.12 * noise(x * 1.8, y * 0.8, z * 1.8)) + 0.12 * Math.max(0, ny);
+          return [s, s * 0.99, s * 0.98];
         }),
       ),
     ),

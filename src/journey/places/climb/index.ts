@@ -21,6 +21,8 @@ import { far, ground, hills, life, mouth, near, stones } from './land';
 import * as level from './level';
 import { night } from './night';
 import { foreground } from '../../life/foreground';
+import { CROWD } from '../../life/crowd';
+import { smallLumps } from '../../life/small';
 
 /** The last warm light along one side, blue everywhere else. */
 const look: Look = {
@@ -225,6 +227,9 @@ export const climb: Place = {
     // the moss breathes with what it grows on
     chest.add(alive[0].root);
     root.add(alive[1].root);
+    const small = smallLumps(CROWD.climb);
+    root.add(small.root);
+    alive.push(small);
     const veil = mist(root, [
       [-13, 0.9, -1.2, 9, 1.9, 0.75],
       [-1, 0.3, -1.1, 6, 0.55, 0.6],

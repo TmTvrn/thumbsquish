@@ -239,3 +239,21 @@ describe('the bouncy stretch, behind its ear, and nearly waking', () => {
   });
 });
 
+
+describe('the edge of a cap', () => {
+  it('walking at the first one flips him up onto it, and it throws him on', async () => {
+    const { createWorld, step } = await import('../src/rules'),
+      { noInput } = await import('../src/core/input'),
+      { journey } = await import('../src/journey/level'),
+      { level } = await import('../src/journey/places/climb/level');
+    const w = createWorld(journey([level]));
+    Object.assign(w.hero, { u: 2.6, y: 0, vx: 0, vy: 0 });
+    let top = 0;
+    for (let i = 0; i < 180; i++) {
+      step(w, { ...noInput(), x: 1 });
+      if (w.hero.u < 8) top = Math.max(top, w.hero.y);
+    }
+    expect(top).toBeGreaterThan(1.8);
+    expect(w.hero.u).toBeGreaterThan(5.8);
+  });
+});

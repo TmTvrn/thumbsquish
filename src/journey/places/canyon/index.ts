@@ -25,6 +25,8 @@ import { buildCrust } from '../../friends/crust';
 import { LADY, ladyOf } from './lady';
 import { at, EYE } from './trace';
 import { foreground } from '../../life/foreground';
+import { CROWD } from '../../life/crowd';
+import { smallLumps } from '../../life/small';
 
 const { attribute, mix, positionWorld, smoothstep, vec3 } = TSL as any;
 const look: Look = {
@@ -658,7 +660,7 @@ export const canyon: Place = {
         { size: [0.12, 0.22], seed: 3 },
       ),
     ];
-    const life = [beast, plants, seeds, ...greens, lowHollow(), buildCrust(ladyOf, LADY)];
+    const life = [beast, plants, seeds, ...greens, lowHollow(), buildCrust(ladyOf, LADY), smallLumps(CROWD.canyon)];
     for (const b of life) root.add(b.root);
     for (const g of greens)
       g.root.traverse((q) => {

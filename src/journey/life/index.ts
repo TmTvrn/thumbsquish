@@ -20,7 +20,7 @@ export { sprouts, type Sprout } from './sprouts';
 export { drifters } from './drifters';
 /** Thick where the places are close together. places: from sculpt.spots(). */
 export { moss, type MossLook } from './moss';
-/** Four small creatures as grey lumps (B-8): stack, flyer, jumper, glow. */
+/** The four small creatures: a pile of pucks, a peg, a lump with a light in its mouth, a ring that flies. Who lives where: crowd.ts. */
 export { smallLumps, type SmallKind, type SmallSpot } from './small';
 /** Four reactive grey plants (B-9): puff, ring, cling, spit. */
 export { reactivePlants, type PlantKind, type PlantSpot } from './plants';

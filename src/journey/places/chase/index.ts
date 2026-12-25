@@ -39,6 +39,8 @@ import {
 import * as level from './level';
 import { nook } from './nook';
 import { foreground } from '../../life/foreground';
+import { CROWD } from '../../life/crowd';
+import { smallLumps } from '../../life/small';
 
 /** Early light, low from the left behind his back: gold on whatever faces it, a clear teal sky on the other side. */
 const look: Look = {
@@ -147,6 +149,7 @@ export const chase: Place = {
     put(pebbles(), P, root, false);
     await rest();
     const alive = life(join(tops), join(low), den);
+    alive.push(smallLumps(CROWD.chase));
     for (const b of alive) root.add(b.root);
     const air = sky(stage.renderer, MORNING);
     root.add(...air.root, foreground('chase'));

@@ -23,6 +23,8 @@ import { far, ground, hump, life, mountain, near, plain, rocks, SHADE, stones } 
 import * as level from './level';
 import { sideRoads } from './side';
 import { foreground } from '../../life/foreground';
+import { CROWD } from '../../life/crowd';
+import { smallLumps } from '../../life/small';
 
 /** Low red sun from behind his left shoulder, and dust that takes everything away soon. */
 const look: Look = {
@@ -72,7 +74,9 @@ function blob(root) {
   const d = length(uv().sub(0.5).mul(2));
   // smoothstep requires edge0 < edge1 in WGSL/GLSL; invert via (1 - smoothstep(edge, 1, d))
   const core = float(1).sub(smoothstep(edge, float(1), d));
-  const rim = float(1).sub(smoothstep(float(0.55), float(1), d)).mul(0.55);
+  const rim = float(1)
+    .sub(smoothstep(float(0.55), float(1), d))
+    .mul(0.55);
   m.opacityNode = core.add(rim).clamp(0, 1).mul(dark);
   // Covers the full ground crust (y = 0.19, z = -1.2..1.62) and wraps gently over the bright front lip
   const g = new PlaneGeometry(2, 2, 1, 2);
@@ -261,6 +265,7 @@ export const feet: Place = {
       });
       alive.push(beast);
     }
+    alive.push(smallLumps(CROWD.feet));
     for (const b of alive) root.add(b.root);
     const air = sky(stage.renderer, DUSK);
     root.add(...air.root);
