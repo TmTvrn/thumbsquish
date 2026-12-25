@@ -60,7 +60,46 @@ describe('small grey-lump creatures (B-8)', () => {
     const jumper = items.find((c) => c.kind === 'jumper')!;
     expect(jumper.phase).toBe('act');
     for (const c of items) {
-      expect([c.x, c.y, c.rot, c.sx, c.sy, c.sz, c.glow].every(Number.isFinite)).toBe(true);
+      expect([c.x, c.y, c.rot, c.sx, c.sy, c.sz, c.glow, c.zOff].every(Number.isFinite)).toBe(true);
     }
+  });
+
+  it('freezes late and dodges out of a charging beast lane in four distinct ways (B-19)', () => {
+    const items = createSmallState([
+      { x: 5, y: 0, z: -0.4, kind: 'stack' },
+      { x: 5, y: 0, z: -0.6, kind: 'flyer' },
+      { x: 5, y: 0, z: -0.3, kind: 'jumper' },
+      { x: 5, y: 0, z: -0.5, kind: 'glow' },
+    ]);
+
+    // Beast charging at x = 1 (4 units away): all freeze/tremble in notice, waiting late
+    stepSmallBeat(items, { x: -10, y: 0, vx: 0, chunks: [], threat: { x: 1, y: 0, dir: 1, charging: true } });
+    expect(items.every((c) => c.phase === 'notice')).toBe(true);
+
+    // Beast closes to x = 3.2 (1.8 units away): all four dodge at the last split second
+    stepSmallBeat(items, { x: -10, y: 0, vx: 0, chunks: [], threat: { x: 3.2, y: 0, dir: 1, charging: true } });
+    expect(items.every((c) => c.phase === 'dodge')).toBe(true);
+
+    // Step a few beats as beast barrels past at x = 6
+    for (let i = 0; i < 4; i++) {
+      stepSmallBeat(items, { x: -10, y: 0, vx: 0, chunks: [], threat: { x: 6, y: 0, dir: 1, charging: true } });
+    }
+    const stackTop = items.find((c) => c.kind === 'stack' && c.tier === 2)!,
+      flyer = items.find((c) => c.kind === 'flyer')!,
+      jumper = items.find((c) => c.kind === 'jumper')!,
+      glow = items.find((c) => c.kind === 'glow')!;
+
+    // Stack exploded apart sideways & out of lane
+    expect(Math.abs(stackTop.x - stackTop.homeX)).toBeGreaterThan(0.5);
+    expect(stackTop.zOff).toBeLessThan(-0.5);
+    // Flyer zipped straight up high
+    expect(flyer.y).toBeGreaterThan(2.5);
+    // Jumper vaulted comically high & sideways
+    expect(jumper.y).toBeGreaterThan(1.5);
+    expect(jumper.zOff).toBeLessThan(-0.5);
+    // Glow pancaked flat and snapped its light dark
+    expect(glow.sy).toBeLessThan(0.35);
+    expect(glow.glow).toBeLessThan(0.05);
+    expect(glow.zOff).toBeLessThan(-0.5);
   });
 });
