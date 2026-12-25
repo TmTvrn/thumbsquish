@@ -42,7 +42,7 @@ const GRID = [
   '928986 908884 8c8684 8c8b8a 80888a 7a8589 6f7f86',
   '8a7a78 887876 86767a 86787c 7d777c 76747c 6c7078',
   '6e5a5c 6e5a5c 6c585c 6a585e 68585e 625660 5c545e',
-].map((r) => r.split(' ').map((c) => seen('#' + c)));
+];
 /** Where on the picture (0..1, y down) a point far away lands. Fixed to the camera's direction, so it never slides. */
 const where = () => {
   const d = positionWorld.sub(cameraPosition);
@@ -60,8 +60,10 @@ const CLOUDS = { x: -0.1, y: 0, w: 1.2, h: 0.46 };
 /** Clouds and rays move by a hundredth of a picture in a second: so many times a second they are painted anew. */
 const CLOUDS_OFTEN = 2,
   RAYS_OFTEN = 6;
-export function sky(renderer) {
-  const g = new PlaneGeometry(2, 2, 72, 48),
+/** Another hour: its own grid of colours, the clouds in and out of the light, and the colour of the rays. */
+export function sky(renderer, o = {}) {
+  const grid = (o.grid ?? GRID).map((r) => r.split(' ').map((c) => seen('#' + c))),
+    g = new PlaneGeometry(2, 2, 72, 48),
     n = g.attributes.position.count,
     c = new Float32Array(n * 3),
     time = uniform(0),
@@ -77,17 +79,17 @@ export function sky(renderer) {
       [i, a] = find(X, x),
       [j, b] = find(Y, y),
       q = new Color()
-        .copy(GRID[j][i])
-        .lerp(GRID[j][i + 1], a)
-        .lerp(new Color().copy(GRID[j + 1][i]).lerp(GRID[j + 1][i + 1], a), b);
+        .copy(grid[j][i])
+        .lerp(grid[j][i + 1], a)
+        .lerp(new Color().copy(grid[j + 1][i]).lerp(grid[j + 1][i + 1], a), b);
     c.set([q.r, q.g, q.b], k * 3);
   }
   for (let k = 0; k <= 72; k++) g.attributes.position.setY(k, 6.2); // held upright, the picture looks far up: the top row reaches about 62 degrees above the horizon
   g.setAttribute('color', new BufferAttribute(c, 3));
   const m = new MeshBasicNodeMaterial(),
     p = varying(where()),
-    pink = seen('#b18a82'),
-    dusk = seen('#6d7079');
+    pink = seen(o.lit ?? '#b18a82'),
+    dusk = seen(o.shade ?? '#6d7079');
   m.fog = false;
   m.depthWrite = false;
   // clouds: soft heaps, each a few round puffs [x, y, half width, half height] on a sheet 1280 x 720, their edges pulled about by noise
@@ -157,6 +159,18 @@ export function sky(renderer) {
     clouds = slowPicture(renderer, vec4(smoothstep(0.16, 0.85, all), lit, 0, 1), 768, 166, CLOUDS_OFTEN),
     cloud = texture(clouds.texture, p.sub(vec2(CLOUDS.x, CLOUDS.y)).div(vec2(CLOUDS.w, CLOUDS.h)));
   col = mix(col, mix(vec3(dusk.r, dusk.g, dusk.b), vec3(pink.r, pink.g, pink.b), cloud.y), cloud.x.mul(0.8));
+  // the sun itself, where it stands low enough to be seen: [x, y on the picture, how big]
+  if (o.sun) {
+    const S = seen(o.sunColor ?? '#ffcf70'),
+      d = p
+        .sub(vec2(o.sun[0], o.sun[1]))
+        .mul(vec2(16 / 9, 1))
+        .length()
+        .div(o.sun[2]);
+    col = mix(col, vec3(S.r, S.g, S.b), smoothstep(1.06, 0.9, d)).add(
+      vec3(S.r, S.g, S.b).mul(exp(d.mul(-0.42)).mul(0.3)),
+    );
+  }
   const grain = fract(sin(dot(p.mul(911), vec2(12.99, 78.23))).mul(43758.5)).sub(0.5);
   const here = where();
   m.colorNode = col.mul(grain.mul(0.03).add(1)).mul(
@@ -191,7 +205,7 @@ export function sky(renderer) {
         0.5,
       ),
     ).x,
-    warm = seen('#ffd4a8');
+    warm = seen(o.warm ?? '#ffd4a8');
   r.fog = false;
   r.transparent = true;
   r.depthWrite = false;

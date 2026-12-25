@@ -4,7 +4,7 @@ As of 24 December. Take things out when they are done. **The plan for the first 
 
 ## Waiting for the owner's word
 
-- **The rope lift is built** after `look-1/L8.png` (25 December). Next: **the feet and the sleeper**, from ChatGPT's paintings in `art/thumbsquish`: `look-1/L8.png`, `look-1/L9b.png` (not `L9`: its distant feet float) and `look-1/L10.png`. Playable now in grey blocks. In `L10`, keep the bouncy cap on the ground as amber as the three higher ones.
+- **The rope lift and the feet are built** after `look-1/L8.png` and `look-1/L9b.png` (25 December). Next: **the sleeper**, from ChatGPT's paintings in `art/thumbsquish`: `look-1/L8.png`, `look-1/L9b.png` (not `L9`: its distant feet float) and `look-1/L10.png`. Playable now in grey blocks. In `L10`, keep the bouncy cap on the ground as amber as the three higher ones.
 - **His big body**, from the pose sheet `reference/whole.png`, also there: above all the arm that pulls like taffy, and the roll with an eyestalk popping out from under him. In pose five he has little feet; he has none.
 - Also there: `textures/tiles/sky-canyon-loop.webp` (its edges meet) and `textures/tiles/shorestone-wet`.
 - **What to carry over from the old game** (below).
@@ -38,7 +38,7 @@ Eight places now, from the title to the cup; what each asks is in [places.md](pl
 - **Refining it** has begun: the owner makes a turnaround, a sheet of twelve seamless materials and their maps with Nano Banana ([prompts and order](../art/thumbsquish/creature/nano/README.md); `tools/creature-kit.py` makes the pictures to attach). When the turnaround is there: mark it again in red, then the shape before the material. Lay the sculpt over each view (outlines on top of each other, cell by cell, always the worst cell next), then light, then colour, then fine detail. The twelve tiles still need a place in `beast/hide.ts`, by region and along the folds; so far it takes only whole painted parts.
 - **The land of the chase**: which of `E2a`, `E2b`, `E2c`? Until the owner says, only the rock at its end is built.
 - **A painting for the sleeper's top.** The new second halves of the rope, the feet and the sleeper are not in their paintings either.
-- **`L9b` needs its feet painted again**: they look like an elephant's, and nothing here comes from Earth.
+- `L9b` shows an elephant's feet. The built ones are not: wrapped clay, a knotted leg, three stones for toes (`places/feet/foot.ts`).
 - **Somebody who has never seen it should play it**, without being told anything. Above all: do they see that a dish lifts a stone, that calling drops it, that the cave's eye loses interest, and that the shore's half moon lifts the lid?
 - **Is it fair?** Is the last run of the chase breathless or only tiring, and does anyone stay to watch the eye? Is a bite worth two pinches, and does he get them back often enough? Should the eye give up after many bumps?
 - **Is it long enough?** Only counted with players made of code, who know everything.

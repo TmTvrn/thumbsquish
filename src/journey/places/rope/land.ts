@@ -15,9 +15,9 @@ const J = level.BANK,
   { UP, LIP, DECK, CREST } = level;
 
 /** A bank: flat where he walks, its corners rounded, clays in slow waves down its face. `feet`: what stands on it and darkens it, [x, z, how wide]. */
-function bank(id, x0, x1, to, seed, feet = [], o = {}) {
-  const path = level.shell.ledges.find((l) => l.id === id).path,
-    y0 = path[0][1],
+const bank = (id, ...rest) => ledge(level.shell.ledges.find((l) => l.id === id).path, ...rest);
+export function ledge(path, x0, x1, to, seed, feet = [], o = {}) {
+  const y0 = path[0][1],
     y1 = path[path.length - 1][1],
     inner = path.filter(([x]) => x > x0 + 0.6 && x < x1 - 0.6),
     top = (x) => y0 + (y1 - y0) * smooth(x0, x1, x);
@@ -68,7 +68,7 @@ function bank(id, x0, x1, to, seed, feet = [], o = {}) {
   });
 }
 /** A big round rock with bands going round a hollow. */
-function hollow(edge, hole, mid, front, back, seed) {
+export function hollow(edge, hole, mid, front, back, seed) {
   return tone(
     slab({
       edge,
@@ -230,7 +230,7 @@ const sheet =
     const d = EYE.pos[2] - z;
     return [640 * (1 + (x - EYE.pos[0]) / (T * (16 / 9) * d)), 360 * (1 - ((y - EYE.pos[1]) / d - PITCH) / T)];
   };
-const wave = (z, o, pts) => hill({ z, ...o, crest: pts.map(sheet(z)) });
+export const wave = (z, o, pts) => hill({ z, ...o, crest: pts.map(sheet(z)) });
 export function hills() {
   return [
     wave(-8.5, { seed: 1, size: 1.8, cols: 190, rows: 26 }, [
