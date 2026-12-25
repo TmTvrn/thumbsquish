@@ -31,8 +31,13 @@ export const NIGHT = {
   sunColor: '#8791a8',
 };
 const PUFFS = 9;
+const ARCH_MIST = [
+  [-6.4, 0.45, -0.95, 3.6, 0.65, 0.55],
+  [-3.8, 0.5, -1.15, 3.2, 0.7, 0.48],
+];
 export function mist(root, at) {
-  const n = at.length + PUFFS,
+  const banks = [...at, ...ARCH_MIST],
+    n = banks.length + PUFFS,
     a = new InstancedBufferAttribute(new Float32Array(n * 2), 2),
     g = new PlaneGeometry(2, 2),
     m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
@@ -52,7 +57,7 @@ export function mist(root, at) {
   root.add(it);
   /** puffs: [x, y, size, how thick] each, on the beat */
   return (t, puffs) => {
-    at.forEach(([x, y, z, w, h, k], i) => {
+    banks.forEach(([x, y, z, w, h, k], i) => {
       M.makeScale(w, h, 1);
       M.setPosition(x + 1.6 * Math.sin(t * 0.07 + i * 2.1), y, z);
       it.setMatrixAt(i, M);
@@ -62,8 +67,8 @@ export function mist(root, at) {
       const [x, y, r, k] = puffs[i] ?? [0, 0, 0, 0];
       M.makeScale(r, r, 1);
       M.setPosition(x, y, -0.75);
-      it.setMatrixAt(at.length + i, M);
-      a.setXY(at.length + i, k, i * 2.3);
+      it.setMatrixAt(banks.length + i, M);
+      a.setXY(banks.length + i, k, i * 2.3);
     }
     it.instanceMatrix.needsUpdate = a.needsUpdate = true;
   };
