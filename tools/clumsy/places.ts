@@ -1,0 +1,357 @@
+/** Clumsy players for all eight places: spoiled versions of tests/players/*.ts with exploration and retries. */
+import type { World } from '../../src/core/world';
+import { PANT, beastOf } from '../../src/journey/beast/rules';
+import * as rope from '../../src/journey/places/rope/level';
+import * as feet from '../../src/journey/places/feet/level';
+import { ROCKS } from '../../src/journey/places/chase/level';
+import { isWatched } from '../../src/journey/places/cave/level';
+import { CAPS, PORE, phase, breath } from '../../src/journey/places/climb/level';
+import { CAP, DISH, HUMP, STONE, inDish, isDone, needOf, roundOf } from '../../src/journey/places/crown/level';
+import { homeOf } from '../../src/journey/level/cup';
+import type { ClumsyHands } from './hands';
+
+export function playCanyon(w: World, h: ClumsyHands): boolean {
+  for (let tries = 0; tries < 6 && w.hero.shell === 'canyon' && !h.timedOut(w); tries++) {
+    h.to(w, 0.4);
+    h.face(w, 1);
+    if (!h.skills.throw) h.explore(w, Math.min(h.profile.patience, 4), 'throw');
+    h.to(w, 0.4);
+    h.face(w, 1);
+    const wind = 0.55 + h.rng() * 0.25;
+    h.go(w, wind, { throw: true, y: 1 });
+    h.go(w, 2.0);
+    h.callAll(w);
+    if (h.walkOut(w, () => false, 20)) return true;
+    h.explore(w, Math.min(h.profile.patience * 0.6, 2.5), 'throw');
+  }
+  return w.hero.shell === 'rope';
+}
+
+export function playRope(w: World, h: ClumsyHands): boolean {
+  const feed = (gap: number, enough: (q: World) => boolean) => {
+    for (let n = 0; n < 14 && !enough(w) && !h.timedOut(w); n++) {
+      if (!h.skills.throw) h.explore(w, Math.min(h.profile.patience * 0.7, 3), 'throw');
+      h.go(w, 0.06, { throw: true });
+      h.go(w, gap + h.rng() * 0.25);
+    }
+  };
+  for (let tries = 0; tries < 5 && w.hero.shell === 'rope' && !h.timedOut(w); tries++) {
+    if (w.hero.u < 5) {
+      h.to(w, 2.95);
+      h.face(w, 1);
+      if (!h.skills.throw) h.explore(w, Math.min(h.profile.patience, 4), 'throw');
+      h.to(w, 2.95);
+      h.face(w, 1);
+      for (let n = 0; n < 4 && !h.timedOut(w); n++) {
+        h.go(w, 0.65 + h.rng() * 0.25, { throw: true, y: 1 });
+        h.go(w, 0.9);
+      }
+      h.go(w, 2.6);
+      h.go(w, 5, { x: 1 }, () => w.hero.u > 6.2);
+      h.callAll(w);
+    }
+    if (w.hero.u >= 4.5 && w.hero.u < rope.DECK[1]) {
+      h.to(w, rope.LIP - 0.4);
+      h.face(w, 1);
+      feed(0.45, (q) => rope.panLoad(q) >= rope.NEED);
+      h.go(w, 3.2, {}, (q) => q.groups.deck.dy > -0.1);
+      h.go(w, 4.5, { x: 1 }, () => w.hero.u > rope.DECK[1] - 0.9);
+      h.go(w, 0.3);
+      h.go(w, 1.8, { x: 1, jump: true }, () => w.hero.on === 'overthere');
+      h.go(w, 0.3, { x: 1 });
+      h.callAll(w);
+    }
+    if (w.hero.u >= rope.DECK[1] - 1.5) {
+      h.to(w, (rope.SEAT[0] + rope.SEAT[1]) / 2 + 0.5);
+      h.face(w, 1);
+      feed(0.65, (q) => rope.counterLoad(q) > q.hero.size);
+      h.go(w, 4.2, {}, (q) => q.groups.seat.dy > rope.RISE - 0.15);
+      h.go(w, 0.9, { x: 1 }, () => w.hero.u > rope.SEAT[1] - 0.3);
+      h.go(w, 2.0, { x: 1, jump: true }, () => w.hero.on === 'crest');
+      h.go(w, 0.3, { x: 1 });
+      h.callAll(w);
+      if (h.walkOut(w, () => false, 15)) return true;
+    }
+    if (w.hero.shell === 'rope') {
+      h.callAll(w);
+      h.explore(w, Math.min(h.profile.patience * 0.5, 2.5));
+    }
+  }
+  return w.hero.shell !== 'rope';
+}
+
+export function playFeet(w: World, h: ClumsyHands): boolean {
+  const hero = w.hero;
+  let waited = 0;
+  let bulbWaited = 0;
+  while (hero.shell === 'feet' && !h.timedOut(w)) {
+    let x = 1;
+    let shouldWait = false;
+    feet.FEET.forEach((F, i) => {
+      const p = feet.step(w, i);
+      const d = F.u - F.half - hero.u;
+      if (Math.abs(hero.y - (F.y ?? 0)) < 1 && d > 0.1 && d < 0.85 && !(p > 2.5 && p < 3.9)) shouldWait = true;
+    });
+    if (shouldWait) {
+      waited += 1 / 120;
+      if (waited > h.profile.patience) {
+        shouldWait = false;
+        waited = 0;
+      }
+    } else {
+      waited = 0;
+    }
+    if (shouldWait) x = 0;
+
+    const onBulb = Math.abs(hero.u - feet.BULB.u) < 0.45 && hero.y < 1;
+    if (hero.y < 1 && hero.u > feet.BULB.u + 0.45) {
+      // Overshot the bladder against the shelf wall: step back onto it.
+      x = -1;
+    } else if (onBulb) {
+      bulbWaited += 1 / 120;
+      // Impatient players walk off the bulb too soon before the foot stamps it!
+      if (bulbWaited < h.profile.patience * 1.15) x = 0;
+      else if (bulbWaited > h.profile.patience * 1.15 + 1.5) bulbWaited = 0;
+    } else {
+      bulbWaited = 0;
+    }
+
+    h.tick(w, { x });
+  }
+  return hero.shell !== 'feet';
+}
+
+export function playChase(w: World, h: ClumsyHands): boolean {
+  const hero = w.hero;
+  let jump = 0;
+  let waited = 0;
+  while (hero.shell === 'chase' && !h.timedOut(w)) {
+    const b = beastOf(w, 'chase');
+    const atEdge = (r: (typeof ROCKS)[number]) => hero.u > r.u1 - 0.85 && hero.u < r.u1 && hero.y > 1.2;
+    let isWaiting = (atEdge(ROCKS[0]) || atEdge(ROCKS[2])) && !(b.s === PANT && b.t < 1.1);
+    if (isWaiting) {
+      waited += 1 / 120;
+      if (waited > h.profile.patience) {
+        isWaiting = false;
+        waited = 0;
+      }
+    } else {
+      waited = 0;
+    }
+    if (
+      !jump &&
+      hero.on &&
+      !isWaiting &&
+      ROCKS.some((r) => r.u0 - hero.u > 0 && r.u0 - hero.u < 1.65 && hero.y < r.top - 0.25)
+    ) {
+      jump = Math.round(58 + h.rng() * 24);
+    }
+    h.tick(w, { x: isWaiting ? 0 : 1, jump: jump > 0 });
+    if (jump > 0) jump--;
+  }
+  return hero.shell !== 'chase';
+}
+
+export function playCave(w: World, h: ClumsyHands): boolean {
+  return h.walkOut(w, isWatched, 90);
+}
+
+export function playClimb(w: World, h: ClumsyHands): boolean {
+  const hero = w.hero;
+  const hop = (cap: number, x: number, land: string) => {
+    const c = CAPS[cap];
+    for (let n = 0; n < 10 && hero.on !== land && !h.timedOut(w); n++) {
+      h.to(w, c.u - x * 1.5);
+      h.go(
+        w,
+        0.55,
+        { x, jump: true },
+        () => hero.y > c.y + 0.3 + (w.groups[c.group!]?.dy ?? 0) && Math.abs(hero.u - c.u) < 0.55,
+      );
+      h.go(w, 1.2, { jump: true }, () => hero.vy > 6);
+      h.go(w, 1.8, { jump: true, x }, () => hero.on === land);
+    }
+  };
+  for (let tries = 0; tries < 3 && hero.shell === 'climb' && !h.timedOut(w); tries++) {
+    if (hero.y < 2.5) hop(0, 1, 't1');
+    if (hero.y < 5.0) hop(1, -1, 't2');
+    if (hero.on === 't2' || hero.u > -2.5) h.go(w, 4, { x: -1 }, () => hero.u < -2.8);
+    if (hero.y < 8.0) hop(2, 1, 't4');
+
+    // Chest lift
+    for (let n = 0; n < 5 && hero.on !== 't5' && hero.y < 12 && !h.timedOut(w); n++) {
+      h.to(w, 8.3);
+      h.go(w, Math.min(6, h.profile.patience + 2), {}, () => breath(w.t) < 0.04);
+      h.go(w, 0.5, { x: 1, jump: true });
+      h.go(w, 1.1, { x: 1 }, () => hero.on === 'chest' && hero.u > 9.7);
+      if (hero.on === 'chest') h.to(w, 9.35);
+      h.go(w, Math.min(6, h.profile.patience + 2), {}, () => breath(w.t) > 0.9);
+      h.go(w, 1.6, { x: -1, jump: true }, () => hero.on === 't5');
+    }
+
+    // Pore (needs to shed clay)
+    if (hero.on === 't5' || (hero.y >= 11 && hero.y < 16)) {
+      h.to(w, PORE.u + 1.2);
+      h.go(w, 0.1, { x: -1 });
+      if (!h.skills.throw) h.explore(w, Math.min(h.profile.patience, 4), 'throw');
+      for (let n = 0; n < 7 && hero.size > 7 && !h.timedOut(w); n++) {
+        h.go(w, 0.06, { throw: true });
+        h.go(w, 0.45);
+      }
+      for (let n = 0; n < 5 && hero.on !== 't6' && !h.timedOut(w); n++) {
+        h.to(w, PORE.u);
+        h.go(w, Math.min(8, h.profile.patience + 2), {}, () => !hero.on || phase(w.t) > PORE.from);
+        h.go(w, 0.4, {}, () => hero.vy > 2);
+        h.go(w, 2.0, { x: -1 }, () => hero.on === 't6');
+      }
+      h.callAll(w);
+    }
+
+    // Brow cap
+    const c = CAPS[4];
+    const toward = () => (Math.abs(c.u - hero.u) > 0.15 ? Math.sign(c.u - hero.u) : 0);
+    for (let n = 0; n < 6 && hero.on !== 'brow' && !h.timedOut(w); n++) {
+      h.to(w, c.u + 1.9);
+      h.go(w, Math.min(8, h.profile.patience + 2), {}, () => breath(w.t) < 0.08);
+      h.go(w, 0.35, { x: -1, jump: true });
+      let over = false;
+      for (let k = 0; k < 12 * 120 && !(hero.on && k > 60) && !h.timedOut(w); k++) {
+        const was = hero.vy;
+        h.tick(w, { jump: true, x: over ? 1 : toward() });
+        if (was <= 0 && hero.vy > 6) over = breath(w.t) > 0.62;
+      }
+    }
+    if (h.walkOut(w, () => false, 12)) return true;
+  }
+  return hero.shell !== 'climb';
+}
+
+export function playCrown(w: World, h: ClumsyHands): boolean {
+  const hero = w.hero;
+  const toss = (extra: { y?: number } = {}) => {
+    if (!h.skills.throw) h.explore(w, Math.min(h.profile.patience * 0.7, 3), 'throw');
+    h.go(w, 0.06, { ...extra, throw: true });
+    h.go(w, 0.6);
+  };
+  const onHump = () => {
+    for (let k = 0; k < 12 * 120 && !h.timedOut(w); k++) {
+      const x = hero.u < HUMP.u0 + 0.6 ? 1 : hero.u > HUMP.u1 - 0.6 ? -1 : 0;
+      if (!x && hero.on === HUMP.id) return true;
+      const near = x > 0 ? HUMP.u0 - hero.u < 1.35 : hero.u - HUMP.u1 < 1.35;
+      h.tick(w, { x, jump: near && hero.y < HUMP.top + 0.3 && k % 90 < 70 });
+    }
+    return false;
+  };
+  const load = () => {
+    const need = needOf(w);
+    if ((inDish(w) ?? 0) < need) h.callAll(w);
+    for (let n = 0; n < 12 && (inDish(w) ?? 0) < need && !h.timedOut(w); n++) {
+      if (roundOf(w) < 2) {
+        h.to(w, DISH.u - 3);
+        h.go(w, 0.06, { x: 1 });
+        toss();
+      } else {
+        for (let k = 0; k < 6 && hero.on !== 'seesaw' && !h.timedOut(w); k++) {
+          h.to(w, CAP.u - 2.4);
+          h.go(w, 0.9, { x: 1, jump: true }, () => hero.vy < 0 && hero.u > CAP.u - 0.6);
+          h.go(w, 1.5, { jump: true, x: hero.u < CAP.u - 0.2 ? 1 : 0 }, () => hero.vy > 5);
+          h.go(w, 1.8, { jump: true, x: 1 }, () => hero.on === 'seesaw' || (hero.u > DISH.u - 0.2 && !hero.on));
+          h.go(w, 0.8, {}, () => hero.on === 'seesaw');
+        }
+        for (let k = 0; k < need + 2 && hero.y > DISH.y && (inDish(w) ?? 0) - hero.size < need && !h.timedOut(w); k++) {
+          toss({ y: -1 });
+        }
+        h.go(w, 1);
+        return;
+      }
+    }
+  };
+  const strike = () => {
+    const under = () => {
+      const b = beastOf(w, 'crown');
+      return b.s === PANT && Math.abs(b.u - STONE.u) < STONE.half + 0.55;
+    };
+    const r = w.flags.cr_round ?? 0;
+    if (!h.go(w, Math.min(20, h.profile.patience * 2.5 + 4), {}, under)) return false;
+    if (!h.skills.call) h.explore(w, Math.min(h.profile.patience * 0.7, 3), 'call');
+    h.go(w, 0.06, { call: true });
+    h.go(w, 2.2);
+    return (w.flags.cr_round ?? 0) > r;
+  };
+
+  h.to(w, -2);
+  for (let tries = 0; tries < 9 && !isDone(w) && !h.timedOut(w); tries++) {
+    load();
+    if (!onHump()) continue;
+    strike();
+    h.callAll(w);
+    for (const l of [...w.chunks]) if (l.state === 'taken' && l.y > -1) h.to(w, l.u, 4);
+    h.go(w, 1.2);
+  }
+  if (!isDone(w)) return false;
+  h.go(w, 2);
+  h.callAll(w);
+  for (const l of [...w.chunks]) if (l.state === 'taken' && l.y > -1) h.to(w, l.u, 4);
+  h.go(w, 1.2);
+  onHump();
+  return h.walkOut(w, () => false, 15);
+}
+
+export function playShore(w: World, h: ClumsyHands): boolean {
+  const hero = w.hero;
+  const walkTo = (u: number, secs = 18) => {
+    let still = 0;
+    let last = hero.u;
+    const n = Math.ceil(secs * 120);
+    for (let k = 0; k < n && !h.timedOut(w); k++) {
+      const d = u - hero.u - hero.vx * 0.12;
+      if (Math.abs(u - hero.u) < 0.25 && Math.abs(hero.vx) < 0.35 && hero.on) return true;
+      still = Math.abs(hero.u - last) < 0.002 ? still + 1 : 0;
+      last = hero.u;
+      h.tick(w, { x: Math.abs(d) < 0.12 ? 0 : Math.sign(d), jump: still > 60 && Math.abs(d) > 0.4 });
+      if (still > 100) still = 0;
+    }
+    return false;
+  };
+
+  for (let tries = 0; tries < 5 && homeOf(w) < 1 && !h.timedOut(w); tries++) {
+    if (!w.flags.open) {
+      walkTo(8.05);
+      h.go(w, 0.3);
+      for (let k = 0; k < 5 * 120 && !h.timedOut(w); k++) {
+        if (hero.on === 'hang') break;
+        const sprung = !!w.flags.sprung;
+        h.tick(w, { jump: true, x: sprung ? (hero.u > 5.9 + Math.max(0, -hero.vx) * 0.12 ? -1 : 0) : 0 });
+      }
+      h.go(w, 1.1);
+      if ((hero.on === 'hang' || hero.on?.startsWith('chunk')) && hero.size > 1) {
+        if (!h.skills.throw) h.explore(w, Math.min(h.profile.patience * 0.6, 2.5), 'throw');
+        h.go(w, 0.06, { y: -1, throw: true });
+        h.go(w, 1.2);
+      }
+    }
+    if (w.flags.open) {
+      let still = 0;
+      let last = hero.u;
+      for (let k = 0; k < 25 * 120 && homeOf(w) < 1 && !h.timedOut(w); k++) {
+        still = Math.abs(hero.u - last) < 0.002 ? still + 1 : 0;
+        last = hero.u;
+        const d = 11.75 - hero.u - hero.vx * 0.12;
+        h.tick(w, { x: Math.abs(d) < 0.15 ? 0 : Math.sign(d), jump: still > 60 && Math.abs(d) > 0.5 });
+        if (still > 100) still = 0;
+      }
+    }
+  }
+  return homeOf(w) >= 1;
+}
+
+export const PLAYERS: Record<string, (w: World, h: ClumsyHands) => boolean> = {
+  canyon: playCanyon,
+  rope: playRope,
+  feet: playFeet,
+  chase: playChase,
+  cave: playCave,
+  climb: playClimb,
+  crown: playCrown,
+  shore: playShore,
+};
