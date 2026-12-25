@@ -331,7 +331,8 @@ export function small(root: Group) {
   wm.clearcoatRoughness = 0.03;
   wm.emissiveNode = lin('#c06a34')
     .mul(
-      smoothstep(0.1, -0.75, normalView.y)
+      smoothstep(-0.75, 0.1, normalView.y)
+        .oneMinus()
         .mul(0.55)
         .add(pow(float(1).sub(f0), 2).mul(0.35)),
     )

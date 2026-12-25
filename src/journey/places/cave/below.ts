@@ -66,7 +66,7 @@ function withCaveLight(m: any, darkDeep = 0.0) {
   const pw = positionWorld,
     sapPos = vec3(BELOW.sap.u, -1.85, 0.22),
     dist = length(pw.sub(sapPos)),
-    sapGlow = exp(dist.mul(-0.72)).mul(smoothstep(-0.92, -1.35, pw.y)),
+    sapGlow = exp(dist.mul(-0.72)).mul(smoothstep(-1.35, -0.92, pw.y).oneMinus()),
     // Warm sunbeam bounce spilling faintly into the left side of the lower pocket
     sunSpill = exp(pow(pw.x.add(0.8).div(2.4), 2).negate())
       .mul(smoothstep(-3.6, -1.6, pw.y))
@@ -137,7 +137,7 @@ export function below(root: Group) {
       const c2 = exp(pow(d.sub(r2).div(0.045), 2).negate())
         .mul(smoothstep(0.16, 0.3, p))
         .mul(0.55);
-      const fade = smoothstep(0.0, 0.08, p).mul(smoothstep(1.0, 0.25, p));
+      const fade = smoothstep(0.0, 0.08, p).mul(smoothstep(0.25, 1.0, p).oneMinus());
       return c1.add(c2).mul(fade).mul(strength);
     };
 
@@ -200,11 +200,11 @@ export function below(root: Group) {
     const d = float(BELOW.poolY).sub(pw.y);
     cut.colorNode = vec3(0.004, 0.003, 0.004);
     cut.emissiveNode = mix(lin('#ffb868'), lin('#c8a090'), smoothstep(-3.5, 1.5, pw.x))
-      .mul(smoothstep(0.035, 0.0, d))
+      .mul(smoothstep(0.0, 0.035, d).oneMinus())
       .mul(0.4)
       .add(
         lin('#6a2c14')
-          .mul(smoothstep(0.5, 0, d))
+          .mul(smoothstep(0, 0.5, d).oneMinus())
           .mul(0.1),
       );
     cut.opacityNode = mix(float(0.86), float(0.985), smoothstep(0.0, 0.8, d));
