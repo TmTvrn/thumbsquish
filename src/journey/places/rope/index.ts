@@ -60,7 +60,7 @@ export const rope: Place = {
       ]);
     },
   },
-  camera: { back: 18.5, up: 2.0, high: 0.4, fov: 27, stop: [-9.4, 39.2, 2.4, 12.4] },
+  camera: { back: 24, up: 3.5, high: 0.4, fov: 27, stop: [-9.4, 39.2, 3.6, 13.8] },
   async build(k) {
     const { root, rest } = k,
       G = gear(root),

@@ -43,7 +43,7 @@ export const crown: Place = {
   ...level.level,
   look,
   painting: { file: '', pos: [6.5, 5, 33], to: [6.5, 3.8, 0], fov: 28, act: 'run', at: [-3, 0] },
-  camera: { back: 23, up: 3.4, high: 0.2, fov: 27, stop: [-9.4, 23.4, 3.6, 6] },
+  camera: { back: 29.5, up: 4.9, high: 0.2, fov: 27, stop: [-9.4, 23.4, 4.9, 7.5] },
   async build({ root, rest, stage }) {
     const put = (g, m, to = root, cast = true, whole = false) => {
       const q = new Mesh(g, m);

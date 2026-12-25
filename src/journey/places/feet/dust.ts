@@ -36,17 +36,30 @@ export function dust(root, crumbs) {
   m.colorNode = mix(rgb('#a04a34'), rgb('#f59a72'), q.y.sub(q.x).mul(0.42).add(0.5).add(rag).clamp(0, 1)).mul(
     float(0.95),
   );
-  const clouds = new InstancedMesh(g, m, n),
+  const sg = new PlaneGeometry(2, 2);
+  sg.rotateX(-Math.PI / 2 + 0.16);
+  const sa = new InstancedBufferAttribute(new Float32Array(level.FEET.length * 2), 2),
+    sm = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  sa.setUsage(DynamicDrawUsage);
+  sg.setAttribute('how', sa);
+  const show = attribute('how', 'vec2'),
+    sq = uv().sub(0.5).mul(2),
+    srag = softNoise(vec3(sq.mul(2.4), show.y)).mul(0.18);
+  sm.opacityNode = smoothstep(1, 0.12, length(sq).add(srag)).mul(show.x);
+  sm.colorNode = rgb('#1a0806');
+  const shadows = new InstancedMesh(sg, sm, level.FEET.length),
+    clouds = new InstancedMesh(g, m, n),
     bits = new InstancedMesh(
       tone(stone(1, 3, 6), () => 1),
       crumbs,
       level.FEET.length * BITS,
     ),
     at = new Matrix4();
-  for (const q of [clouds, bits]) {
+  for (const q of [shadows, clouds, bits]) {
     q.frustumCulled = false;
     root.add(q);
   }
+  shadows.renderOrder = 8;
   clouds.renderOrder = 15;
   const rnd = (k, s) => (((k * s) % 1) + 1) % 1;
   return (w: World) => {
@@ -55,6 +68,17 @@ export function dust(root, crumbs) {
         t = p - level.DOWN,
         y0 = F.y ?? 0,
         sole = level.soleY(w, i);
+      // soft dark warning patch on the ground under each foot, growing and darkening before impact
+      const warn = clamp((p - level.WARN) / (level.FALL - level.WARN), 0, 1),
+        drop = clamp((p - level.FALL) / (level.DOWN - level.FALL), 0, 1),
+        near = clamp(1 - sole / (level.HIGH + level.GATHER), 0, 1),
+        grow = p < level.DOWN ? 0.3 + 0.5 * warn + 0.2 * drop : Math.max(0.25, near),
+        sr = F.half * (0.68 + 0.62 * grow),
+        so = p < level.DOWN ? 0.28 + 0.48 * warn + 0.14 * drop : 0.24 + 0.62 * near;
+      at.makeScale(sr, 1, F.half * (0.85 + 0.55 * grow));
+      at.setPosition(F.u, y0 + 0.16, 0.15);
+      shadows.setMatrixAt(i, at);
+      sa.setXY(i, so, i * 2.3);
       for (let k = 0; k < PUFFS; k++) {
         const j = i * PUFFS + k,
           side = k % 2 ? 1 : -1,
@@ -114,6 +138,11 @@ export function dust(root, crumbs) {
       clouds.setMatrixAt(level.FEET.length * PUFFS + k, at);
       a.setXY(level.FEET.length * PUFFS + k, 0.3 * Math.min(1, 8 * q, 8 * (1 - q)), k * 3.1);
     }
-    clouds.instanceMatrix.needsUpdate = bits.instanceMatrix.needsUpdate = a.needsUpdate = true;
+    shadows.instanceMatrix.needsUpdate =
+      sa.needsUpdate =
+      clouds.instanceMatrix.needsUpdate =
+      bits.instanceMatrix.needsUpdate =
+      a.needsUpdate =
+        true;
   };
 }

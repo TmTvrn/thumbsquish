@@ -74,7 +74,7 @@ export function createCamera() {
       const h = w.hero,
         shot = w.shot?.shell === h.shell ? w.shot : null,
         /** 0 wide .. 1 a phone held upright */ upright = clamp((1 - camera.aspect) / 0.5, 0, 1),
-        further = clamp(1.5 / camera.aspect, 1, 1.75),
+        further = clamp(1.5 / camera.aspect, 1, 2.25),
         normal = c.back * further * (1 + 0.15 * upright * (h.wind ?? 0)),
         gap = (w.company ?? Infinity) - h.u,
         both = upright > 0 && Math.abs(gap) < COMPANY.far,
@@ -85,7 +85,8 @@ export function createCamera() {
               normal * COMPANY.back,
             )
           : normal,
-        ahead = h.face * (1.2 + 3 * (h.wind ?? 0)) + h.vx * 0.16,
+        baseAhead = 1.2 + 1.4 * upright,
+        ahead = h.face * (baseAhead + 3 * (h.wind ?? 0)) + h.vx * 0.16,
         wind = (h.wind ?? 0) > 0,
         jolt = shake(w, dt);
       snap ||= state.shell !== h.shell;
@@ -97,7 +98,7 @@ export function createCamera() {
         room = Math.max(0, side - INSIDE);
       // (with company the picture leans over to it, but he keeps a view of where he is going)
       const want = both ? mix(ahead, clamp(gap / 2, -0.6 * room, 0.6 * room), upright) : ahead;
-      lead = clamp(snap ? h.face * 1.2 : damp(lead, want, wind ? 3.4 : both ? 3 : 1.7, dt), -room, room);
+      lead = clamp(snap ? h.face * baseAhead : damp(lead, want, wind ? 3.4 : both ? 3 : 1.7, dt), -room, room);
       const stopped = clamp(h.u + lead, left + side, Math.max(left + side, right - side)),
         x = clamp(stopped, h.u - room, h.u + room),
         y = clamp(h.y + c.up, low, high);
