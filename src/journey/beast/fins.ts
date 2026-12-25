@@ -16,7 +16,7 @@ export const FINS = [
   { x: -1.5, y: 0.8, size: 0.75, ribs: 7, seed: 9 },
 ];
 /** Across it, and from the root to the edge. */
-const M = 120,
+const M = 70,
   /** how far up the rows lie: close together where the edge rolls over */ UP = [0, 0.3, 0.58, 0.8, 0.93, 1],
   N = UP.length - 1,
   SIDE = (M + 1) * (N + 1);

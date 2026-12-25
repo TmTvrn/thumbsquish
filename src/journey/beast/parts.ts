@@ -338,18 +338,18 @@ const rimAt = (mid, slant, bow, x) => mid + slant * x + bow * x * x;
 /** The stalk's radius at the most, for a ball of 1. */
 const THICKEST = 0.44;
 export function hooded(skin, lit = null) {
-  const M = 72,
-    TUBE = 84,
-    HEAD = 38,
-    ROLL = 8,
-    IN = 3,
+  const M = 44,
+    TUBE = 46,
+    HEAD = 22,
+    ROLL = 6,
+    IN = 2,
     ROWS = TUBE + HEAD + ROLL + IN,
     n = ROWS * M,
     pos = new Float32Array(n * 3),
     lidA = new Float32Array(n),
     I = [],
     lids: Lids = { ...LIDS },
-    /** what each column ends at: a place on the upper rim, on the lower one, or a corner */ SIDE = 5,
+    /** what each column ends at: a place on the upper rim, on the lower one, or a corner */ SIDE = 3,
     cols = Array.from({ length: M }, (_, j) => {
       const h = M / 2,
         a = (j + SIDE) % M,
@@ -390,7 +390,7 @@ export function hooded(skin, lit = null) {
       lo: uniform(new Vector3()),
     },
     { material, pupil } = eyeball(lit, shade),
-    ball = new Mesh(new SphereGeometry(R, 64, 44), material),
+    ball = new Mesh(new SphereGeometry(R, 36, 26), material),
     root = new Group();
   head.add(ball);
   root.add(mesh, head);
