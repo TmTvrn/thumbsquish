@@ -293,9 +293,9 @@ export function wet(o) {
     streak = stone
       ? hump('moss', vec2(P.x.mul(0.42).add(P.y.mul(0.3)), P.z.mul(0.9).sub(P.y.mul(0.25))), 0.6)
       : float(0),
-    slant = smoothstep(0.97, 0.7, n.y),
+    slant = smoothstep(0.7, 0.97, n.y).oneMinus(),
     tilt = smoothstep(0.18, 0.5, R.y)
-      .mul(smoothstep(0.25, -0.45, R.z))
+      .mul(smoothstep(-0.45, 0.25, R.z).oneMinus())
       .mul(
         mix(
           float(1),
@@ -340,7 +340,7 @@ export function wet(o) {
     m.emissiveNode = m.emissiveNode.add(
       rgb('#c9a58c').mul(
         smoothstep(-0.325, -0.283, P.y)
-          .mul(smoothstep(-0.2, -0.28, P.y))
+          .mul(smoothstep(-0.28, -0.2, P.y).oneMinus())
           .mul(grain.mul(0.8).add(0.2))
           .mul(0.13),
       ),

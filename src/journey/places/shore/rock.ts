@@ -261,11 +261,11 @@ export async function rocks(rest) {
             .sub(1)
             .mul(2.2);
         return rgb('#ff8a2a')
-          .mul(smoothstep(0.12, -0.02, i).mul(smoothstep(-0.5, -0.05, i)))
-          .mul(smoothstep(-3.6, -3.8, P.x))
+          .mul(smoothstep(-0.02, 0.12, i).oneMinus().mul(smoothstep(-0.5, -0.05, i)))
+          .mul(smoothstep(-3.8, -3.6, P.x).oneMinus())
           .mul(smoothstep(0.02, 0.2, P.y))
           .mul(smoothstep(-2.0, -1.0, P.z))
-          .mul(smoothstep(3.4, 0, P.y).mul(0.8).add(0.2))
+          .mul(smoothstep(0, 3.4, P.y).oneMinus().mul(0.8).add(0.2))
           .mul(
             col
               .dot(vec3(1, 1, 1))
@@ -306,7 +306,7 @@ export async function rocks(rest) {
   const more = ({ P, c: col }) =>
     rgb('#ff8a2a')
       .mul(smoothstep(5, 9.5, a.z))
-      .mul(smoothstep(2.35, 1.35, P.y).mul(1.6).add(0.35))
+      .mul(smoothstep(1.35, 2.35, P.y).oneMinus().mul(1.6).add(0.35))
       .mul(col.dot(float(1).toVec3()).mul(5).add(0.25))
       .mul(cupGlow);
   const bowl = wetStone({
@@ -317,8 +317,8 @@ export async function rocks(rest) {
     more: (q) =>
       more(q).add(
         rgb('#ff8a2a')
-          .mul(smoothstep(1.85, 1.1, P2.y).pow(1.5))
-          .mul(smoothstep(5, 2, a.z))
+          .mul(smoothstep(1.1, 1.85, P2.y).oneMinus().pow(1.5))
+          .mul(smoothstep(2, 5, a.z).oneMinus())
           .mul(exp(P2.x.sub(11.8).div(0.62).pow(2).negate()))
           .mul(
             q.c

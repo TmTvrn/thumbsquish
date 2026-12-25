@@ -70,7 +70,7 @@ export function wader(big: any) {
         .mul(beat),
     )
     .add(skin.mul(0.6))
-    .add(rgb('#6b4a3e').mul(smoothstep(0.5, -0.5, up).mul(0.3)))
+    .add(rgb('#6b4a3e').mul(smoothstep(-0.5, 0.5, up).oneMinus().mul(0.3)))
     .add(rgb('#9fb4e4').mul(edge.mul(smoothstep(-0.1, 0.9, up)).mul(0.6)));
   {
     const c = modelWorldMatrix.mul(vec4(-2.3, 5.9, 1.2, 1)).xyz;

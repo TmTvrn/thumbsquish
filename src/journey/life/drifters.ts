@@ -150,7 +150,7 @@ export function drifters(at: { x: number; y: number; z: number; s: number; perch
         contrast: 1.6,
         then: (c) => {
           const y = positionGeometry.y,
-            fold = smoothstep(0.035, 0, y.sub(0.068).abs()).mul(0.5);
+            fold = smoothstep(0, 0.035, y.sub(0.068).abs()).oneMinus().mul(0.5);
           return c.mul(mix(float(0.62), float(1.08), smoothstep(-0.18, 0.06, y))).mul(float(1).sub(fold));
         },
       }),
@@ -206,8 +206,8 @@ export function drifters(at: { x: number; y: number; z: number; s: number; perch
       t = l.x,
       u = l.y,
       rim = smoothstep(0.72, 0.97, u.abs()).max(smoothstep(0.93, 0.99, t)),
-      vein = smoothstep(0.09, 0.02, u.abs()).max(
-        smoothstep(0.14, 0.03, u.abs().mul(2.2).add(t.mul(5)).fract().sub(0.5).abs()).mul(0.45),
+      vein = smoothstep(0.02, 0.09, u.abs()).oneMinus().max(
+        smoothstep(0.03, 0.14, u.abs().mul(2.2).add(t.mul(5)).fract().sub(0.5).abs()).oneMinus().mul(0.45),
       ),
       line = clamp(rim.add(vein.mul(0.55)), 0, 1);
     w.side = DoubleSide;

@@ -154,8 +154,8 @@ export function water() {
       hy = P.y.add(R.y.mul(back)),
       left = float(1)
         .sub(smoothstep(2.1, 2.5, hx))
-        .mul(smoothstep(0.1, -0.1, hy)),
-      right = smoothstep(5.9, 6.4, hx).mul(smoothstep(0.1, -0.1, hy.sub(smoothstep(8, 10.7, hx).mul(1.15)))),
+        .mul(smoothstep(-0.1, 0.1, hy).oneMinus()),
+      right = smoothstep(5.9, 6.4, hx).mul(smoothstep(-0.1, 0.1, hy.sub(smoothstep(8, 10.7, hx).mul(1.15))).oneMinus()),
       rock = max(left, right)
         .mul(smoothstep(1.7, 1.95, P.z))
         .toVar();
@@ -205,7 +205,7 @@ export function water() {
       fo = smoothstep(
         0.35,
         0.8,
-        lace.mul(smoothstep(breathe.add(0.18), breathe.mul(0.2), edge)).add(smoothstep(0.12, 0.0, edge).mul(0.3)),
+        lace.mul(smoothstep(breathe.mul(0.2), breathe.add(0.18), edge).oneMinus()).add(smoothstep(0.0, 0.12, edge).oneMinus().mul(0.3)),
       );
     col.assign(mix(col, rgb('#8f909f').mul(lace.mul(0.4).add(0.1)), fo.mul(0.7)));
     // the light that runs out when his mass is home
@@ -303,7 +303,7 @@ export function froth(solids) {
   m.emissiveNode = rgb('#a3a3b6')
     .mul(pow(f.oneMinus(), 1.8).mul(0.17).add(0.07))
     .add(rgb('#dbe6ff').mul(smoothstep(0.95, 0.99, dot(n, normalize(vec3(-0.25, 0.7, 0.62)))).mul(0.3)))
-    .add(rgb('#c9a593').mul(smoothstep(0.2, -0.7, n.y).mul(0.12)));
+    .add(rgb('#c9a593').mul(smoothstep(-0.7, 0.2, n.y).oneMinus().mul(0.12)));
   m.metalness = 0;
   const mesh = new Mesh(g, m);
   mesh.receiveShadow = true;
@@ -321,7 +321,7 @@ export function glass(m = new MeshStandardNodeMaterial()) {
   m.emissiveNode = mix(
     rgb('#0b1120'),
     rgb('#b9a9a0'),
-    smoothstep(0.45, -0.7, n.y).mul(0.6).add(pow(f.oneMinus(), 2).mul(0.5)).add(0.12),
+    smoothstep(-0.7, 0.45, n.y).oneMinus().mul(0.6).add(pow(f.oneMinus(), 2).mul(0.5)).add(0.12),
   )
     .mul(0.9)
     .add(
