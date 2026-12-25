@@ -75,7 +75,7 @@ export const mouth = () =>
     3,
   );
 export const hills = () => [
-  wave(-34, { seed: 4, size: 2.6, out: 7, cols: 110, rows: 18 }, [
+  wave(-34, { seed: 4, size: 2.6, out: 7, cols: 72, rows: 14 }, [
     [-80, 3],
     [-52, 6],
     [-34, 2.4],
@@ -87,7 +87,7 @@ export const hills = () => [
     [60, 6.4],
     [90, 3],
   ]),
-  wave(-56, { seed: 9, size: 3, out: 9, cols: 80, rows: 16 }, [
+  wave(-56, { seed: 9, size: 3, out: 9, cols: 56, rows: 12 }, [
     [-120, 6],
     [-80, 10],
     [-48, 5],
@@ -118,12 +118,12 @@ export function stones() {
     [-13.6, -4.6, 1.9, 1.5],
     [19.5, -5, 2.2, 1.7],
   ]) {
-    const g = boulder([r, h, r * 0.8], { seed: x + 40, rough: 0.12, scale: 0.9, detail: 22 });
+    const g = boulder([r, h, r * 0.8], { seed: x + 40, rough: 0.12, scale: 0.9, detail: 14 });
     g.translate(x, h * 0.35, z);
     lay(g, 1);
   }
   // the camera is low here: what is in front stays under his feet
-  const g = boulder([1.9, 0.95, 0.9], { seed: 5, rough: 0.12, scale: 0.8, detail: 22 });
+  const g = boulder([1.9, 0.95, 0.9], { seed: 5, rough: 0.12, scale: 0.8, detail: 14 });
   g.translate(8.4, -1.2, 6);
   lay(g, 0.45);
   const crumbs = [
@@ -134,10 +134,10 @@ export function stones() {
     }),
   ];
   crumbs.forEach(([a, b, y], k) => {
-    for (let i = 0; i < (b - a) * 4; i++) {
+    for (let i = 0; i < (b - a) * 3; i++) {
       const back = i % 3 === 0,
         r = back ? 0.03 + 0.08 * d() ** 2 : 0.012 + 0.025 * d() ** 2,
-        s = stone(r, i + k, r > 0.06 ? 9 : 5);
+        s = stone(r, i + k, r > 0.06 ? 7 : 5);
       s.translate(a + d() * (b - a), y + r * 0.35, back ? -1.4 - d() : i % 2 ? 0.5 + 0.4 * d() : -1 + d());
       lay(s, 1.3);
     }
@@ -149,15 +149,15 @@ export function life(body, limbs, ledges, soil) {
   const at = [
       ...spots(
         body,
-        3400,
+        2000,
         (s) => s.n.y > 0.3 && s.n.z > -0.4 && s.p.y > 1 && noise(s.p.x * 0.7, s.p.y * 0.7, 3) > -0.1,
         3,
       ),
-      ...spots(limbs, 900, (s) => s.n.y > 0.45 && s.p.y > 1.5 && noise(s.p.x * 0.8, s.p.y * 0.8, 8) > -0.05, 5),
-      ...spots(ledges, 1700, (s) => s.n.y > 0.75 && s.p.z < -1.25 && noise(s.p.x * 0.9, s.p.z * 0.9, 6) > -0.1, 6),
+      ...spots(limbs, 550, (s) => s.n.y > 0.45 && s.p.y > 1.5 && noise(s.p.x * 0.8, s.p.y * 0.8, 8) > -0.05, 5),
+      ...spots(ledges, 1000, (s) => s.n.y > 0.75 && s.p.z < -1.25 && noise(s.p.x * 0.9, s.p.z * 0.9, 6) > -0.1, 6),
       ...spots(
         soil,
-        1500,
+        900,
         (s) =>
           s.n.y > 0.75 &&
           s.p.z < -1.6 &&
@@ -168,9 +168,9 @@ export function life(body, limbs, ledges, soil) {
         7,
       ),
     ],
-    green = moss(at, { size: [0.15, 0.32], seed: 2 });
+    green = moss(at, { size: [0.17, 0.34], seed: 2 });
   green.root.traverse((q) => {
     q.castShadow = false;
   });
-  return [green, sprouts(GROW, 'berry', { detail: 16, ball: ['#8a5a5c', '#7c5660'], stalk: '#5c4444' })];
+  return [green, sprouts(GROW, 'berry', { detail: 11, ball: ['#8a5a5c', '#7c5660'], stalk: '#5c4444' })];
 }
