@@ -83,15 +83,16 @@ The owner looks at all of it at once and picks. **Round 2** is turnarounds of wh
 **It must look like a photograph of a real stop-motion set, never like an illustration.** Put this first in every prompt and be bold in what comes after it:
 
 ```text
-A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
 ```
 
 And this last:
 
 ```text
-No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
 ```
 
+- **The first test picture** (24 December) had perfect clay, but it lay on a workbench among tools. That is why both texts now speak of the set; keep those sentences. For a single creature or thing: "on a plain, flat, neutral grey background" instead.
 - **Over grey blocks:** attach the clean picture (`node tools/look.mjs <place> shots/x.png`), then `reference/thumbsquish.jpg`. Say that camera, layout and outlines stay exactly.
 - **Not bland:** ask for three that disagree with each other, not three of the same. Throw away the one that anybody would have made.
 - **Turnaround:** side, front, back, three-quarter; one scale, one ground line, a very long lens, flat light, plain grey. [An example with its settings](../art/thumbsquish/creature/nano/README.md).
