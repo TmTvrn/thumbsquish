@@ -37,7 +37,7 @@ export function ledge(path, x0, x1, to, seed, feet = [], o = {}) {
     ],
     front: o.front ?? 1.7,
     back: o.back ?? -3.4,
-    round: 0.4,
+    round: o.bevel ? 0.58 : 0.4,
     cell: o.cell ?? 0.17,
     heave: o.heave ?? 0.1,
     wave: 2.6,
@@ -56,6 +56,28 @@ export function ledge(path, x0, x1, to, seed, feet = [], o = {}) {
     carve: (x, y, z, b) => -0.05 * smooth(0.58, 0.68, b) - 0.05 * smooth(1.68, 1.76, b) - 0.04 * smooth(2.88, 2.96, b),
   });
   settle(g, path);
+  if (o.bevel) {
+    // soften the sharp 90° vertical cliff corners with a hand-pressed chamfer and organic clay wobble (keeping walkable top untouched)
+    const P = g.attributes.position,
+      frontZ = o.front ?? 1.7;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i),
+        y = P.getY(i),
+        z = P.getZ(i),
+        topY = top(x);
+      if (y > topY - 0.14) continue;
+      const dL = abs(x - x0),
+        dR = abs(x - x1),
+        edgeX = min(dL, dR);
+      if (edgeX > 0.78) continue;
+      const k = smooth(0.78, 0.0, edgeX) * smooth(topY - 0.14, topY - 0.55, y),
+        frontK = smooth(frontZ - 0.65, frontZ, z),
+        sideSign = dL < dR ? 1 : -1,
+        wobble = fbm(y * 1.15, z * 0.85, seed + 17) * 0.12 + noise(y * 3.1, z * 2.2, seed + 5) * 0.035;
+      P.setXYZ(i, x + sideSign * (0.14 * frontK + wobble) * k, y, z - (0.15 * frontK - wobble * 0.45) * k);
+    }
+    g.computeVertexNormals();
+  }
   return tone(g, (x, y, z, ny) => {
     let s = 1;
     if (ny > 0.4) {
@@ -63,7 +85,14 @@ export function ledge(path, x0, x1, to, seed, feet = [], o = {}) {
         const d = ((x - a - r * 0.3) ** 2 + (z - b) ** 2) / (r * r);
         if (d < 6) s *= 1 - 0.55 * exp(-d);
       }
-    } else s *= 1 - 0.4 * smooth(2.5, 9, top(x) - y);
+    } else {
+      s *= 1 - 0.4 * smooth(2.5, 9, top(x) - y);
+      if (o.bevel) {
+        const edgeX = min(abs(x - x0), abs(x - x1)),
+          wear = smooth(0.55, 0.06, edgeX) * smooth(to + 1.5, top(x), y);
+        s *= 1 + 0.1 * wear - 0.16 * smooth(0.45, -0.25, y) * smooth(0.75, 0.0, edgeX);
+      }
+    }
     return s * (o.dark ?? 1);
   });
 }
@@ -135,10 +164,10 @@ export function clay(feet) {
   return [
     bank('lead', -19, 2.1, -4.6, 2, feet),
     bank('pit', 2.0, 5.12, -4.6, 9, [], { front: 1.5, dark: 0.78, cell: 0.13 }),
-    bank('top', 4.99, LIP, -7, 5, feet),
-    bank('overthere', 21.5, 26.55, -7, 7, feet),
+    bank('top', 4.99, LIP, -7, 5, feet, { bevel: true }),
+    bank('overthere', 21.5, 26.55, -7, 7, feet, { bevel: true }),
     bank('hollow', 26.4, 32.5, -7, 11, feet, { front: 1.62, dark: 0.85 }),
-    bank('crest', 32.4, 48, -4, 13, feet, { cell: 0.18 }),
+    bank('crest', 32.4, 48, -4, 13, feet, { cell: 0.18, bevel: true }),
     // the floor of the chasm
     tone(
       slab({
