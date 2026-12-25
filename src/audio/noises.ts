@@ -677,4 +677,206 @@ export const NOISES: Record<string, () => Snd[]> = {
       371,
     ),
   ],
+  /** Small wet clay grab on a ledge lip: short, light, a little suction. */
+  lip: () =>
+    takes(3, (k) =>
+      done(
+        mix(
+          [bubble(420 + 40 * k, 1.4, 0.028), 0.9],
+          [squelch(0.11, 520, 1850, 501 + k, 0.7), 0.55, 0.015],
+          [thump(190 + 15 * k, 0.016, 511 + k), 0.45],
+        ),
+        0.52,
+      ),
+    ),
+  /** Clay plumping back after a break: short, bright, wet swell. */
+  regrow: () =>
+    takes(2, (k) =>
+      done(
+        mix(
+          [
+            tone(
+              0.26,
+              (t) => (230 + 25 * k) * (1 + 1.15 * Math.min(1, t / 0.18)),
+              (t) => Math.sin(Math.min(1, t / 0.24) * Math.PI) ** 1.1,
+              [1, 0.3, 0.12],
+            ),
+            0.75,
+          ],
+          [bubble(520 + 45 * k, 1.2, 0.035), 0.75, 0.12],
+          [squelch(0.14, 480, 1750, 521 + k, 0.6), 0.45, 0.03],
+        ),
+        0.55,
+      ),
+    ),
+  /** Small clay bit lightly clinking glazed or hard rock: short, high, delicate, faintly wet. */
+  clink: () =>
+    takes(3, (k) =>
+      done(
+        mix(
+          [
+            ring(0.13, [
+              [1680 + 180 * k, 0.85, 0.042],
+              [2740 + 210 * k, 0.45, 0.025],
+            ]),
+            0.7,
+          ],
+          [squelch(0.05, 900, 2200, 531 + k, 0.3), 0.25],
+        ),
+        0.46,
+      ),
+    ),
+  /** Wet clay bladder swelling and launching him: low-mid rubbery thwump + wet burst. */
+  bladder: () =>
+    takes(2, (k) =>
+      done(
+        mix(
+          [
+            tone(
+              0.42,
+              (t) => (92 + 8 * k) * (1 + 1.55 * Math.min(1, t / 0.16) * Math.exp(-t / 0.28)),
+              (t) => Math.min(1, t / 0.012) * Math.exp(-t / 0.15),
+              [1, 0.45, 0.18, 0.08],
+            ),
+            0.95,
+          ],
+          [thump(68 + 5 * k, 0.075, 541 + k), 0.85],
+          [squelch(0.28, 220, 1280, 545 + k, 1.8), 0.75, 0.02],
+        ),
+        0.72,
+      ),
+    ),
+  /** Heavy stone plug or boulder grinding slowly over clay: low, slow, gritty-wet. */
+  stoneDrag: () =>
+    takes(2, (k) =>
+      done(
+        mix(
+          [
+            tone(
+              0.65,
+              (t) => (66 + 6 * k) * (1 + 0.06 * Math.sin(t * 27)),
+              (t) => Math.sin(Math.min(1, t / 0.65) * Math.PI) ** 0.9,
+              [1, 0.5, 0.25, 0.12],
+            ),
+            0.65,
+          ],
+          [
+            hiss(
+              0.62,
+              (t) => 220 + 140 * Math.sin(t * 11 + k),
+              (t) => Math.sin(Math.min(1, t / 0.62) * Math.PI) * (0.75 + 0.25 * Math.sin(t * 38)),
+              1.6,
+              1,
+              551 + k,
+            ),
+            0.95,
+          ],
+          [squelch(0.42, 160, 680, 555 + k, 1.3), 0.45, 0.08],
+        ),
+        0.64,
+      ),
+    ),
+  /** Massive hanging stone slamming into clay: deep sub-thud + dense crunch + wet splat. */
+  stoneDrop: () =>
+    takes(2, (k) =>
+      done(
+        mix(
+          [thump(48 + 3 * k, 0.14, 561 + k), 1.25],
+          [hiss(0.26, (t) => 1100 * Math.exp(-t / 0.06) + 140, hit(0.002, 0.08), 0.9, 0, 565 + k), 1.0],
+          [squelch(0.36, 150, 960, 569 + k, 1.9), 0.65, 0.03],
+        ),
+        0.82,
+        0.2,
+      ),
+    ),
+  /** Braided rope running over a dry wooden pulley wheel: woody mid-low resonance + taut fiber ticks. */
+  ropeRun: () =>
+    takes(3, (k) => {
+      const r = dice(571 + k),
+        p: Part[] = [
+          [
+            hiss(
+              0.44,
+              (t) => 380 + 120 * Math.sin(t * 16 + k),
+              (t) => Math.sin(Math.min(1, t / 0.44) * Math.PI) * (0.65 + 0.35 * Math.sin(t * 48)),
+              2.6,
+              1,
+              575 + k,
+            ),
+            0.8,
+          ],
+          [squelch(0.22, 240, 780, 579 + k, 0.6), 0.3, 0.06],
+        ];
+      for (let i = 0; i < 6; i++)
+        p.push([
+          ring(0.06, [
+            [270 + 70 * r() + 20 * k, 0.7, 0.028],
+            [620 + 90 * r(), 0.35, 0.018],
+          ]),
+          0.35 + 0.2 * r(),
+          0.03 + i * 0.065 + 0.01 * r(),
+        ]);
+      return done(mix(...p), 0.56);
+    }),
+  /** Tiny clay friend greeting: short, high, cheerful wet clay chirp. */
+  friendChirp: () =>
+    takes(3, (k) =>
+      done(
+        mix(
+          [bubble(520 + 55 * k, 1.35, 0.045), 0.9],
+          [bubble(740 + 65 * k, 1.25, 0.055), 0.85, 0.08],
+          [squelch(0.09, 680, 2100, 585 + k, 0.5), 0.32, 0.02],
+        ),
+        0.54,
+      ),
+    ),
+  /** Sleeping giant's slow, deep clay-cavern breath and pore updraft. */
+  giantBreath: () =>
+    takes(2, (k) =>
+      done(
+        mix(
+          [
+            hiss(
+              1.6,
+              (t) => 135 + 95 * Math.sin(Math.min(1, t / 1.6) * Math.PI) + 12 * k,
+              (t) => Math.sin(Math.min(1, t / 1.6) * Math.PI) ** 1.4,
+              1.9,
+              1,
+              591 + k,
+            ),
+            1.1,
+          ],
+          [
+            tone(
+              1.6,
+              (t) => 68 + 10 * Math.sin(Math.min(1, t / 1.6) * Math.PI) + 4 * k,
+              (t) => Math.sin(Math.min(1, t / 1.6) * Math.PI) ** 1.6,
+              [1, 0.35, 0.12],
+            ),
+            0.35,
+          ],
+          [squelch(0.6, 120, 420, 595 + k, 0.8), 0.25, 0.3],
+        ),
+        0.52,
+      ),
+    ),
+  /** Single water droplet falling from a wet clay ceiling into a damp pool. */
+  caveDrip: () =>
+    takes(3, (k) =>
+      done(
+        mix(
+          [bubble(920 + 160 * k, 1.55, 0.026), 0.95],
+          [
+            ring(0.14, [
+              [1480 + 220 * k, 0.4, 0.045],
+              [2350 + 180 * k, 0.22, 0.024],
+            ]),
+            0.45,
+            0.012,
+          ],
+          [squelch(0.05, 800, 2400, 601 + k, 0.35), 0.22, 0.01],
+        ),
+        0.48,
+      ),
+    ),
 };

@@ -202,4 +202,43 @@ describe('the sound of the journey', () => {
     expect(home(12)).toEqual([4, 0]);
     expect(home(13)).toEqual([5, 1]);
   });
+
+  it('answers previously silent events and distinguishes heavy stone, rope, bladder and friends', () => {
+    const { s } = master(),
+      hear = (ev: Ev) => {
+        played = [];
+        s.update(world(), frame([ev]));
+        return played.map((p) => p[0]);
+      };
+    expect(hear({ type: 'lip', shell: 'canyon', u: 0, y: 0 })).toEqual(['lip']);
+    expect(hear({ type: 'regrow', shell: 'canyon', u: 0, y: 0 })).toEqual(['regrow']);
+    expect(hear({ type: 'clink', shell: 'canyon', u: 0, y: 0, power: 0.5 })).toEqual(['clink']);
+    expect(hear({ type: 'friend', shell: 'rope', u: 0, y: 0 })).toEqual(['friendChirp']);
+    expect(hear({ type: 'bounce', id: 'bladder', shell: 'feet', u: 0, y: 0, power: 1 })).toEqual(['bladder', 'fling']);
+    expect(hear({ type: 'gear', id: 'creak', shell: 'crown', u: 0, y: 0, power: 1 })[0]).toBe('stoneDrag');
+    expect(hear({ type: 'gear', id: 'knock', shell: 'crown', u: 0, y: 0, power: 1 })[0]).toBe('stoneDrop');
+    expect(hear({ type: 'gear', id: 'creak', shell: 'rope', u: 0, y: 0, power: 1 })[0]).toBe('ropeRun');
+  });
+
+  it('gives every place its own quiet background while keeping cave echo and slow piece intact', () => {
+    const hum = vi.spyOn(Band.prototype, 'hum'),
+      { s, band } = master(),
+      checkPlace = (shell: string, expectedLoop: string) => {
+        hum.mockClear();
+        const w = world();
+        w.hero.shell = shell;
+        s.update(w, frame());
+        const active = hum.mock.calls.filter(([, gain]) => gain > 0).map(([name]) => name);
+        expect(active).toContain(expectedLoop);
+      };
+    checkPlace('canyon', 'canyonWind');
+    checkPlace('rope', 'canyonWind');
+    checkPlace('feet', 'dustHaze');
+    checkPlace('chase', 'dustHaze');
+    checkPlace('cave', 'caveAir');
+    expect(band.scene).toBe('deep');
+    checkPlace('climb', 'giantSleep');
+    checkPlace('crown', 'giantSleep');
+    checkPlace('shore', 'slip');
+  });
 });

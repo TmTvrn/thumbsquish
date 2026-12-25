@@ -34,17 +34,38 @@ const quiet = (p: Promise<void>) => void p.catch(() => {});
 function gear(b: Band, e: Ev, o: Say, t: number) {
   const g = (o.gain ?? 1) * (0.6 + 0.4 * (e.power ?? 1));
   if (e.id === 'creak') {
-    b.play('creak', { ...o, gain: 0.9 * g, rate: 0.72, k: 0 });
-    b.play('creak', { ...o, gain: 0.6 * g, rate: 0.85, k: 1, at: t + 0.35 });
+    if (e.shell === 'canyon' || e.shell === 'crown') {
+      b.play('stoneDrag', { ...o, gain: 0.8 * g, rate: 0.92 });
+      b.play('creak', { ...o, gain: 0.45 * g, rate: 0.72, k: 0, at: t + 0.08 });
+    } else if (e.shell === 'climb') {
+      b.play('giantBreath', { ...o, gain: 0.45 * g, rate: 1.05, tag: 'breath' });
+      b.play('creak', { ...o, gain: 0.4 * g, rate: 0.68, k: 0 });
+    } else {
+      b.play('ropeRun', { ...o, gain: 0.75 * g, rate: 0.95 });
+      b.play('creak', { ...o, gain: 0.5 * g, rate: 0.82, k: 1, at: t + 0.12 });
+    }
   } else if (e.id === 'knock') {
-    b.play('knock', { ...o, gain: 0.9 * g, rate: 0.55 });
-    b.play('land', { ...o, gain: 0.5 * g, rate: 0.6 });
-    b.note('cup', 62, t + 0.06, 0.3 * g, 0, o.pan);
-    b.note('cup', 69, t + 0.17, 0.32 * g, 0, o.pan);
+    if (e.shell === 'crown' || e.shell === 'canyon') {
+      b.play('stoneDrop', { ...o, gain: 0.9 * g, rate: e.shell === 'crown' ? 0.88 : 1.0 });
+      b.play('land', { ...o, gain: 0.45 * g, rate: 0.55 });
+    } else {
+      b.play('stoneDrop', { ...o, gain: 0.55 * g, rate: 1.15 });
+      b.play('knock', { ...o, gain: 0.85 * g, rate: 0.58 });
+      b.note('cup', 62, t + 0.06, 0.28 * g, 0, o.pan);
+      b.note('cup', 69, t + 0.17, 0.3 * g, 0, o.pan);
+    }
   } else if (e.id === 'snap') {
-    b.play('crack', { ...o, gain: 0.8 * g, rate: 1.2 });
-    b.play('zip', { ...o, gain: 0.5 * g, rate: 0.9, at: t + 0.04 });
-  } else if (e.id === 'nod') b.play('creak', { ...o, gain: 0.55 * g, rate: 1.05, k: 2 });
+    if (e.shell === 'feet') {
+      b.play('bladder', { ...o, gain: 0.85 * g, rate: 1.05 });
+      b.play('crack', { ...o, gain: 0.45 * g, rate: 1.1 });
+    } else {
+      b.play('crack', { ...o, gain: 0.8 * g, rate: 1.2 });
+      b.play('zip', { ...o, gain: 0.5 * g, rate: 0.9, at: t + 0.04 });
+    }
+  } else if (e.id === 'nod') {
+    b.play('creak', { ...o, gain: 0.55 * g, rate: 1.05, k: 2 });
+    if (e.shell === 'rope' || e.shell === 'shore') b.play('ropeRun', { ...o, gain: 0.35 * g, rate: 1.15 });
+  }
 }
 /** Its eye, on its stalk, after him in the cave. It has no mouth in there: it is all throat, wet clay and rubbing. */
 function longing(b: Band, e: Ev, o: Say, t: number) {
@@ -169,7 +190,9 @@ export function createSound() {
     nextChime = 0,
     /** Chimes rung so far; -1 when there is no phrase going. */
     rung = -1,
-    away = false;
+    away = false,
+    nextDrip = 0,
+    lastBreath = -1;
   const file: Promise<ArrayBuffer | null> = air.startsWith('data:')
     ? Promise.resolve().then(
         () => Uint8Array.from(atob(air.slice(air.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer as ArrayBuffer,
@@ -332,12 +355,26 @@ export function createSound() {
           b.play('stick', { ...o, gain: 0.45 + 0.4 * (e.power ?? 0.5), rate: 0.75 });
           b.play('squash', { ...o, gain: 0.4, rate: 0.8 });
         } else if (e.type === 'dip') b.play('squash', { ...o, gain: 0.5 + 0.3 * (e.power ?? 0.5), rate: 0.6 });
+        else if (e.type === 'lip') b.play('lip', { ...o, gain: 0.5 * (o.gain ?? 1) });
+        else if (e.type === 'regrow') b.play('regrow', { ...o, gain: 0.55 * (o.gain ?? 1) });
+        else if (e.type === 'clink')
+          b.play('clink', {
+            ...o,
+            gain: (0.32 + 0.4 * (e.power ?? 0.5)) * (o.gain ?? 1),
+            rate: 0.95 + 0.2 * (e.power ?? 0.5),
+          });
+        else if (e.type === 'friend') b.play('friendChirp', { ...o, gain: 0.6 * (o.gain ?? 1) });
         else if (e.type === 'bounce') {
           const p = e.power ?? 0.5;
-          b.play('boing', { ...o, gain: 0.4 + 0.55 * p, rate: p > 0.8 ? 0.8 : 1.15 });
-          if (p > 0.8) {
-            b.play('fling', { ...o, gain: 0.5, rate: 1.1 });
-            b.play('wow', { ...o, gain: 0.3, at: t + 0.1 });
+          if (e.id === 'bladder') {
+            b.play('bladder', { ...o, gain: (0.55 + 0.4 * p) * (o.gain ?? 1), rate: 0.92 });
+            b.play('fling', { ...o, gain: 0.45 * (o.gain ?? 1), rate: 1.05 });
+          } else {
+            b.play('boing', { ...o, gain: 0.4 + 0.55 * p, rate: p > 0.8 ? 0.8 : 1.15 });
+            if (p > 0.8) {
+              b.play('fling', { ...o, gain: 0.5, rate: 1.1 });
+              b.play('wow', { ...o, gain: 0.3, at: t + 0.1 });
+            }
           }
         } else if (e.type === 'land' && bulkOf(h.size) > 0.3 && Math.abs(e.u - h.u) < 0.1) {
           b.play('squash', { ...o, gain: 0.35 + 0.4 * (e.power ?? 0), rate: 0.55 });
@@ -379,7 +416,26 @@ export function createSound() {
           if (PAN[k] && tins > 0.5) b.note('rim', PAN[k], at, 0.1 * tins);
         }
       }
+      // Each place keeps its own quiet background when he stands still (slow piece and cave echo untouched).
+      b.hum('canyonWind', seen === 'canyon' ? 0.06 : seen === 'rope' ? 0.08 : 0, seen === 'rope' ? 1.12 : 0.92, b.amb);
+      b.hum('dustHaze', seen === 'feet' ? 0.07 : seen === 'chase' ? 0.08 : 0, seen === 'chase' ? 1.15 : 0.95, b.amb);
+      b.hum('caveAir', seen === 'cave' ? 0.045 : 0, 1.0, b.amb);
+      b.hum('giantSleep', seen === 'climb' ? 0.08 : seen === 'crown' ? 0.07 : 0, seen === 'crown' ? 0.84 : 1.0, b.amb);
       b.hum('slip', seen === 'shore' ? 0.09 : 0, 0.55, b.amb); // the sea
+      if (seen === 'cave') {
+        if (!nextDrip) nextDrip = t + 2.4;
+        else if (t >= nextDrip) {
+          b.play('caveDrip', { gain: 0.24, pan: ((Math.floor(t * 7) % 5) - 2) * 0.28, tag: 'drip' });
+          nextDrip = t + 3.4 + ((Math.floor(t * 13) % 5) * 0.55);
+        }
+      } else nextDrip = 0;
+      if (seen === 'climb') {
+        const cyc = Math.floor((w.t ?? t) / 5.2);
+        if (cyc !== lastBreath) {
+          lastBreath = cyc;
+          b.play('giantBreath', { gain: 0.24, rate: 0.95, tag: 'breath' });
+        }
+      } else lastBreath = -1;
       if (h.on && h.mode === 'ground' && Math.abs(h.vx) > 1) {
         stride += Math.abs(h.vx) * f.dt;
         if (stride > 1.15) {

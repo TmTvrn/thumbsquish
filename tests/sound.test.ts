@@ -18,7 +18,19 @@ describe('the sounds', () => {
           wrong.push(`${name} ${i}: ${bad} of ${x.length} are not numbers, peak ${peak.toFixed(2)}`);
       });
     expect(wrong).toEqual([]); // one bad sample and the whole mix is silent for the rest of the evening
-    for (const name of ['wheel', 'rain', 'rub', 'frost', 'slip', 'radio', 'saw']) {
+    for (const name of [
+      'wheel',
+      'rain',
+      'rub',
+      'frost',
+      'slip',
+      'radio',
+      'saw',
+      'canyonWind',
+      'dustHaze',
+      'caveAir',
+      'giantSleep',
+    ]) {
       const x = kiln.made.get(name)![0],
         jump = Math.abs(x[0] - x[x.length - 1]);
       let most = 0;
