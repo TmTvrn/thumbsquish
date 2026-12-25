@@ -99,7 +99,7 @@ export function ropeAtSize(w: World): boolean {
 
 /** Climb: at 13 and 1 uses solveClimb; at 8 and 4 steers cleanly onto terraces and chest so lighter jump arcs never overshoot. */
 export function climbAtSize(w: World): boolean {
-  if (w.hero.size >= 13 || w.hero.size <= 1) return solveClimb(w);
+  if (w.hero.size >= 13) return solveClimb(w);
   const h = w.hero;
   const hop = (cap: number, x: number, land: string, landU: number) => {
     const c = CAPS[cap];
@@ -111,24 +111,24 @@ export function climbAtSize(w: World): boolean {
         { x, jump: true },
         () => h.y > c.y + 0.25 + (w.groups[c.group!]?.dy ?? 0) && Math.abs(h.u - c.u) < 0.55,
       );
-      go(w, 1.2, { jump: true }, () => h.vy > 6);
+      go(w, 1.2, { jump: true }, () => h.vy > (h.size <= 1 ? 10 : 6));
       steerTo(w, landU, land, 2.2, true);
     }
   };
-  hop(0, 1, 't1', 4.5);
-  hop(1, -1, 't2', -0.5);
+  hop(0, 1, 't1', 8.5);
+  hop(1, -1, 't2', 5.5);
   go(w, 4, { x: -1 }, () => h.u < -2.8);
   hop(2, 1, 't4', 4.5);
   for (let n = 0; n < 4 && h.on !== 't5'; n++) {
     if (h.y < 6) {
-      hop(0, 1, 't1', 4.5);
-      hop(1, -1, 't2', -0.5);
+      hop(0, 1, 't1', 8.5);
+      hop(1, -1, 't2', 5.5);
       go(w, 4, { x: -1 }, () => h.u < -2.8);
       hop(2, 1, 't4', 4.5);
     }
     to(w, 8.3);
     go(w, 6, {}, () => breath(w.t) < 0.02);
-    go(w, 0.25, { x: 1, jump: true });
+    go(w, h.size <= 1 ? 0.08 : 0.25, { x: 1, jump: true });
     steerTo(w, 9.8, 'chest', 1.4, false);
     if (h.on === 'chest') to(w, 9.35);
     go(w, 6, {}, () => breath(w.t) > 0.93);
@@ -137,7 +137,7 @@ export function climbAtSize(w: World): boolean {
       for (let k = 0; k < 2.2 * 120 && h.on !== 't5' && h.on !== 't6'; k++) {
         const target = h.y > 17.8 ? -2.0 : 4.0;
         const d = target - h.u;
-        go(w, 1 / 120, { x: Math.abs(d) < 0.25 ? 0 : Math.sign(d), jump: h.vy > 0 && h.y < 16.5 });
+        go(w, 1 / 120, { x: Math.abs(d) < 0.25 ? 0 : Math.sign(d), jump: h.vy > 0 && (h.size <= 1 || h.y < 16.5) });
       }
       if (h.on === 't6') break;
     } else {
@@ -169,7 +169,7 @@ export function climbAtSize(w: World): boolean {
     for (let k = 0; k < 12 * 120 && !(h.on && k > 60); k++) {
       const was = h.vy;
       const x = over ? (h.u < 0.2 ? 1 : h.u > 1.8 ? -1 : 0) : toward();
-      go(w, 1 / 120, { jump: true, x });
+      go(w, 1 / 120, { jump: !over || h.y < 23.6, x });
       if (was <= 0 && h.vy > 6) over = breath(w.t) > 0.65;
     }
   }
