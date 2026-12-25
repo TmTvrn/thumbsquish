@@ -38,7 +38,7 @@ export function ledge(path, x0, x1, to, seed, feet = [], o = {}) {
     front: o.front ?? 1.7,
     back: o.back ?? -3.4,
     round: 0.4,
-    cell: o.cell ?? 0.13,
+    cell: o.cell ?? 0.17,
     heave: o.heave ?? 0.1,
     wave: 2.6,
     dents: 0.045,
@@ -76,7 +76,7 @@ export function hollow(edge, hole, mid, front, back, seed) {
       front,
       back,
       round: 0.75,
-      cell: 0.13,
+      cell: 0.18,
       dents: 0.06,
       dent: 0.8,
       seed,
@@ -96,7 +96,7 @@ export function horn(pts, r, seed, rings = 1.5) {
           q = L - Math.floor(L);
         return r * (1.12 - 0.3 * t + 0.13 * exp(-t * 9)) * (1 + 0.075 * (1 - q) ** 3 + 0.05 * noise(L * 0.8, seed));
       },
-      { sides: 20, step: 0.085, bark: 0.12, seed },
+      { sides: 14, step: 0.12, bark: 0.12, seed },
     ),
     P = g.attributes.position,
     low = pts[0][1],
@@ -134,11 +134,11 @@ export function thorns(x0, x1, y, n, h, seed) {
 export function clay(feet) {
   return [
     bank('lead', -19, 2.1, -4.6, 2, feet),
-    bank('pit', 2.0, 5.12, -4.6, 9, [], { front: 1.5, dark: 0.78 }),
+    bank('pit', 2.0, 5.12, -4.6, 9, [], { front: 1.5, dark: 0.78, cell: 0.13 }),
     bank('top', 4.99, LIP, -7, 5, feet),
     bank('overthere', 21.5, 26.55, -7, 7, feet),
     bank('hollow', 26.4, 32.5, -7, 11, feet, { front: 1.62, dark: 0.85 }),
-    bank('crest', 32.4, 48, -4, 13, feet, { cell: 0.14 }),
+    bank('crest', 32.4, 48, -4, 13, feet, { cell: 0.18 }),
     // the floor of the chasm
     tone(
       slab({
@@ -150,7 +150,7 @@ export function clay(feet) {
         ],
         front: 1.6,
         back: -3.4,
-        cell: 0.2,
+        cell: 0.24,
         seed: 4,
         band: (x, y) => 2.4 + max(0, -4.4 - y),
       }),
@@ -213,7 +213,7 @@ export function rocks() {
 }
 /** The red shoulder of rock behind the cliff. */
 export const shoulder = () => {
-  const g = boulder([4.4, 7.4, 2.6], { seed: 8, rough: 0.07, scale: 0.5, detail: 60 });
+  const g = boulder([4.4, 7.4, 2.6], { seed: 8, rough: 0.07, scale: 0.5, detail: 32 });
   g.translate(14.4, 0.4, -7.2);
   const P = g.attributes.position,
     B = g.attributes.band;
@@ -233,7 +233,7 @@ const sheet =
 export const wave = (z, o, pts) => hill({ z, ...o, crest: pts.map(sheet(z)) });
 export function hills() {
   return [
-    wave(-8.5, { seed: 1, size: 1.8, cols: 190, rows: 26 }, [
+    wave(-8.5, { seed: 1, size: 1.8, cols: 120, rows: 18 }, [
       [-30, 5],
       [-22, 3.4],
       [-14, 5.2],
@@ -256,7 +256,7 @@ export function hills() {
       [54, 11],
       [64, 9],
     ]),
-    wave(-20, { seed: 4, size: 2, out: 6, cols: 120 }, [
+    wave(-20, { seed: 4, size: 2, out: 6, cols: 80, rows: 14 }, [
       [-46, 9],
       [-32, 7],
       [-20, 8],
@@ -271,7 +271,7 @@ export function hills() {
       [70, 11],
       [86, 13],
     ]),
-    wave(-34, { seed: 9, size: 3, out: 9, cols: 80, rows: 20 }, [
+    wave(-34, { seed: 9, size: 3, out: 9, cols: 60, rows: 14 }, [
       [-64, 11],
       [-40, 10],
       [-22, 9],
