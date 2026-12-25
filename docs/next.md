@@ -4,7 +4,7 @@ As of 24 December. Take things out when they are done. **The plan for the first 
 
 ## Waiting for the owner's word
 
-- **The rope lift, the feet, the sleeper and the land of the chase are built** after `look-1/L8.png`, `L9b.png`, `L10.png` and `creature/E2a.png` (25 December). The top of the sleeper is built too: its three shut eyes behind the fight, and light in the cracks after each blow. Still grey: the side roads at the rope and under the feet.
+- **The rope lift, the feet, the sleeper and the land of the chase are built** after `look-1/L8.png`, `L9b.png`, `L10.png` and `creature/E2a.png` (25 December). The top of the sleeper is built too: its three shut eyes behind the fight, and light in the cracks after each blow. The side roads are built as well. Not in the level yet: the friends, the small creatures, plants and litter (`src/journey/friends`, `src/journey/life`), which so far live in the yard only.
 - **His big body**, from the pose sheet `reference/whole.png`, also there: above all the arm that pulls like taffy, and the roll with an eyestalk popping out from under him. In pose five he has little feet; he has none.
 - Also there: `textures/tiles/sky-canyon-loop.webp` (its edges meet) and `textures/tiles/shorestone-wet`.
 - **What to carry over from the old game** (below).
