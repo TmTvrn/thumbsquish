@@ -51,11 +51,11 @@ const CLAY = [
   [0.98, 0.6, 0.53],
 ];
 export function leg(seed: number, o: { cols?: number; tall?: number } = {}) {
-  const N = o.cols ?? 56,
+  const N = o.cols ?? 38,
     tall = o.tall ?? 13,
     K = PAD.length - 1,
-    padRows = K * 2,
-    up = Math.round((tall - 2.26) * 6),
+    padRows = Math.round(K * 1.4),
+    up = Math.round((tall - 2.26) * 3.8),
     all = padRows + up;
   const g = skin(
     N,
@@ -111,7 +111,7 @@ export function leg(seed: number, o: { cols?: number; tall?: number } = {}) {
   });
 }
 /** Three stones for toes, no two alike, set into the pad. */
-export function toes(seed: number, detail = 26) {
+export function toes(seed: number, detail = 16) {
   return join(
     [
       [-1.1, 0.4, 0.68, 0.4, 0.36, 0.36],
