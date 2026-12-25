@@ -32,14 +32,14 @@ export const HUMP = { id: 'hump', u0: 11, u1: 13.8, top: 1.5 };
 /** The stone: its middle, half its width, and how high its underside hangs at rest and how much higher when fully hoisted. */
 export const STONE = { u: 8.7, half: 1.6, rest: 4.3, hoist: 2.4 };
 /** The dish: its middle, width and height, how far it sinks, and how much higher it hangs in the last round. */
-export const DISH = { u: 3, w: 2.6, y: 1.9, sink: 0.45, raise: 1.3 };
+export const DISH = { u: 3, w: 2.8, y: 1.9, sink: 0.45, raise: 0.95 };
 /** The amber cap that comes up for the last round. */
-export const CAP = { u: -0.2, w: 1.8 };
+export const CAP = { u: -0.2, w: 2.2 };
 /** Each round: pinches the stone wants, and how the thing is. */
 export const ROUNDS = [
-  { need: 1, speed: 6.6, run: 4.6, pant: 3 },
-  { need: 3, speed: 7, run: 5.4, pant: 2.8 },
-  { need: 5, speed: 7.3, run: 6, pant: 2.6 },
+  { need: 1, speed: 6.8, run: 3.4, pant: 3.4 },
+  { need: 3, speed: 7.0, run: 3.8, pant: 3.4 },
+  { need: 5, speed: 6.4, run: 3.4, pant: 4.5 },
 ];
 /** The fold that shuts the way on: where, and how far it is hauled up. */
 export const GATE = { u0: 18, u1: 19.2, up: 9 };
@@ -95,7 +95,7 @@ export const lairOf = (w: World): Lair => {
   const r = ROUNDS[roundOf(w)];
   return {
     shell: 'crown',
-    lo: 3.6,
+    lo: 4.4,
     hi: 15.9,
     ground: () => 0,
     rocks: [HUMP],

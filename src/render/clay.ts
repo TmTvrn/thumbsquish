@@ -188,7 +188,7 @@ const lit = (n: any, c: any, rough: any, metal: any) => {
     .mul(vec3(1.25, 0.82, 0.42))
     .mul(edge.mul(edge).mul(1.5).add(0.05))
     .mul(side.mul(side).mul(0.85).add(0.15))
-    .mul(smoothstep(0.35, 0.15, rough))
+    .mul(smoothstep(0.15, 0.35, rough).oneMinus())
     .mul(metal.oneMinus())
     .mul(SUN.k);
 };
@@ -332,11 +332,11 @@ export const frostAt = (side: number, a: any, y: any): any =>
         cover = smoothstep(0, 0.045, v).mul(live),
         bead = v.sub(0.15).div(0.13).pow(2).negate().exp().mul(live),
         fall = smoothstep(0.0, 0.05, v)
-          .mul(smoothstep(0.24, 0.05, v))
+          .mul(smoothstep(0.05, 0.24, v).oneMinus())
           .mul(3.2)
           .sub(
             smoothstep(0.17, 0.3, v)
-              .mul(smoothstep(0.62, 0.32, v))
+              .mul(smoothstep(0.32, 0.62, v).oneMinus())
               .mul(1.1),
           )
           .mul(live);
@@ -533,7 +533,7 @@ export function dress(m: MeshStandardNodeMaterial, s: Skin): void {
       );
       return abs(sin(p.x.add(p.y.mul(0.8)).add(a)).add(sin(p.y.mul(1.4).sub(p.x.mul(0.7)))));
     };
-    const net = smoothstep(0.75, 0, g(0, 1.5).add(g(0.3, 2.1).mul(0.5)));
+    const net = smoothstep(0, 0.75, g(0, 1.5).add(g(0.3, 2.1).mul(0.5))).oneMinus();
     e = e.add(
       vec3(0.032, 0.066, 0.092)
         .mul(net)

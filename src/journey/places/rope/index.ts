@@ -11,6 +11,7 @@ import { sky } from '../canyon/sky';
 import { layChunks } from '../grey-place';
 import type { Look, Place } from '../place';
 import { bone, far, near, pebble } from './clay';
+import { ropeCloth } from './cloth';
 import { dress, FEET, stones } from './dress';
 import { gear } from './gear';
 import { highRoad } from './high';
@@ -117,7 +118,7 @@ export const rope: Place = {
     beast.root.traverse((q) => {
       q.castShadow = false;
     });
-    life.push(beast);
+    life.push(beast, ropeCloth());
     for (const b of life) root.add(b.root);
     const air = sky(k.stage.renderer);
     root.add(...air.root);

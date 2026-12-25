@@ -58,7 +58,7 @@ export const climb: Place = {
         to.add(q);
         return q;
       },
-      S = stony(),
+      S = stony({ crack: 0.62, tile: 24 }),
       C = near();
     await rest();
     // ---- the sleeper swells and sinks as one
@@ -81,7 +81,7 @@ export const climb: Place = {
     );
     put(new CircleGeometry(YAWN.r * 1.06, 40), throat, chest, false).position.set(YAWN.x, YAWN.y, -1.98);
     // ---- the terraces, one stone
-    const T = stony({ tile: 15, crack: 0.8, tint: '#828a92' }),
+    const T = stony({ tile: 21, crack: 0.5, tint: '#828a92' }),
       shelves = [];
     for (const [id, to] of [
       ['t1', 1.75],

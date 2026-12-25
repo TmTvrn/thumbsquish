@@ -23,8 +23,8 @@ export const UP = 3.8,
   /** A bridge that hangs lower than this cannot be stood on (nobody gets back up from there). */ SOLID = -1.2,
   /** The bank beyond the chasm: from the bridge it is a high jump. */ BANK = UP + 2.1,
   /** The balance: the dish he stands on, the one he throws into, how high his goes and how low the other. */
-  SEAT: [number, number] = [27, 29.2],
-  COUNTER: [number, number] = [29.5, 31.6],
+  SEAT: [number, number] = [27, 29.5],
+  COUNTER: [number, number] = [29.7, 31.9],
   COUNTER_Y = BANK + 1,
   RISE = 4.6,
   SINK = 2.2,
@@ -187,9 +187,9 @@ function balance(w: World, dt: number) {
   const n = counterLoad(w),
     up = n > seatLoad(w),
     part = up ? 1 : n * 0.03;
-  tell(w, 'seatGoes', up ? RISE : 0, w.groups.seat.dy, 28, BANK + w.groups.seat.dy);
-  move(w.groups.seat, RISE * part, 1.9, dt);
-  move(w.groups.counter, -SINK * part, 1.9, dt);
+  tell(w, 'seatGoes', up ? RISE + 0.25 : 0, w.groups.seat.dy, 28, BANK + w.groups.seat.dy);
+  move(w.groups.seat, (RISE + 0.25) * part, 2.3, dt);
+  move(w.groups.counter, -SINK * part, 2.3, dt);
 }
 export function rules(w: World, dt: number) {
   if (!w.groups.lift) return;

@@ -49,8 +49,8 @@ export const shell: Shell = land('canyon', {
     ledge(
       'dish',
       [
-        [3.72, 3.41],
-        [5.58, 3.41],
+        [3.45, 3.41],
+        [5.85, 3.41],
       ],
       { group: 'dish' },
     ), // sinks under whatever stands on it
@@ -67,7 +67,7 @@ export const shell: Shell = land('canyon', {
 /** The first bouncy thing: under the first hanging ledge, its top low enough to walk up on. A plain bounce does not reach the ledge; with jump held it does. */
 export const CAP = { u: -2.8, top: 0.34, w: 1.5 };
 /** The dish on its rope is also the way in: what weighs on it pulls the plug up. It sinks DOWN and the plug rises UP; DISH: its middle, width and top. */
-export const DISH = { u: 4.65, w: 1.86, y: 3.41 },
+export const DISH = { u: 4.65, w: 2.4, y: 3.41 },
   DOWN = 0.62,
   UP = 2.25;
 export const things: ThingDef[] = [

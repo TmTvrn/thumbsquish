@@ -53,7 +53,7 @@ const patted = Fn(([p, s, k]) => {
       .add(sin(a.mul(5).add(n.mul(0.6))).mul(0.035)),
     rim = p.xy.length();
   // squeezed out over what it lies on: widest low down, a fat rounded lip, flat underneath
-  const foot = smoothstep(0.75, -0.1, p.z),
+  const foot = smoothstep(-0.1, 0.75, p.z).oneMinus(),
     wide = mix(float(1), lobe.add(1.0).add(foot.mul(0.16)).add(s.w.mul(foot).mul(0.16)), s.x),
     up = p.z.max(0).pow(mix(1, 0.72, s.x)),
     top = p.z.greaterThan(0).select(up, p.z.mul(mix(float(1), float(0.22), s.x)));
@@ -229,14 +229,14 @@ export function createPats(max_) {
       hole = exp(dot(d, d).mul(-7))
         .mul(s.y)
         .mul(smoothstep(-0.05, 0.35, p.z)),
-      foot = smoothstep(0.5, 0.0, q.z).mul(s.x); // where light has a hard time getting in: down the dent, and under the lip
+      foot = smoothstep(0.0, 0.5, q.z).oneMinus().mul(s.x); // where light has a hard time getting in: down the dent, and under the lip
     vO.assign(vec4(hole, foot, col.x, s.z));
     return w;
   })();
   const tx = texture(detail(), vP.xy.mul(0.42).add(vO.w)),
     sx = texture(detail(), vP.yz.mul(0.42).add(vO.w)),
     n = normalize(vN).toVar(),
-    side = smoothstep(0.75, 0.35, abs(normalize(vB).z)),
+    side = smoothstep(0.35, 0.75, abs(normalize(vB).z)).oneMinus(),
     slope = mix(tx.xy, sx.xy, side).mul(2).sub(1),
     relief = mix(tx.z, sx.z, side).mul(2).sub(1),
     mott = mix(tx.w, sx.w, side).mul(2).sub(1);
@@ -262,7 +262,7 @@ export function createPats(max_) {
       .reduce((a, b) => min(a, b))
       .add(relief.mul(0.025))
       .toVar(),
-    inlay = smoothstep(0.012, -0.012, d).toVar(),
+    inlay = smoothstep(-0.012, 0.012, d).oneMinus().toVar(),
     seam = exp(d.div(0.028).pow2().negate());
   const dd = vec2(vB.x.mul(1.15), vB.y.sub(col.w)),
     print = sin(
@@ -275,7 +275,7 @@ export function createPats(max_) {
   const hollow = clamp(
     vO.x
       .mul(0.45)
-      .add(smoothstep(0.1, -0.9, relief).mul(0.5))
+      .add(smoothstep(-0.9, 0.1, relief).oneMinus().mul(0.5))
       .add(seam.mul(0.55)),
     0,
     1,

@@ -144,11 +144,11 @@ function cupShape() {
       [0.3, 0.3],
       [0.0, 0.3],
     ],
-    g = new LatheGeometry(smoothLine(P), 110),
+    g = new LatheGeometry(smoothLine(P), 56),
     p = g.attributes.position,
     n = p.count,
     A = new Float32Array(n * 3),
-    rows = p.count / 111;
+    rows = p.count / 57;
   for (let i = 0; i < n; i++) {
     const x = p.getX(i),
       y = p.getY(i),
@@ -188,8 +188,8 @@ const smoothLine = (P) => {
       b = P[i],
       c = P[i + 1],
       d = P[Math.min(P.length - 1, i + 2)];
-    for (let k = 0; k < 4; k++) {
-      const t = k / 4,
+    for (let k = 0; k < 3; k++) {
+      const t = k / 3,
         f = (q) =>
           0.5 *
           (2 * b[q] +
@@ -220,15 +220,15 @@ export async function rocks(rest) {
     return nets(...solid);
   };
   const G = {
-    shelf: await piece(shelf, [-10.5, -1.7, -3.3, 2.9, 0.4, 2.4], 0.1, growth(shelfTop)),
-    bank: await piece(bank, [5.6, -1.7, -3.3, 19.5, 1.7, 2.4], 0.1, growth(bankTop)),
-    hood: await piece(hood, [-11, -0.3, -5.1, -1.6, 7.6, 1.4], 0.125, hoodGrow),
-    ramp: await piece(ramp, [9.2, 0.2, -1.1, 11.0, 2.2, 1.1], 0.055, (x, y) => 0.4 * step3(0.5, 0, y - 0.6)),
-    hang: await piece(hang, [4.4, 3.1, -1.5, 7.2, 4.35, 1.1], 0.05, (x, y) => 0.55 * step3(3.9, 3.4, y)),
+    shelf: await piece(shelf, [-10.5, -1.7, -3.3, 2.9, 0.4, 2.4], 0.14, growth(shelfTop)),
+    bank: await piece(bank, [5.6, -1.7, -3.3, 19.5, 1.7, 2.4], 0.14, growth(bankTop)),
+    hood: await piece(hood, [-11, -0.3, -5.1, -1.6, 7.6, 1.4], 0.17, hoodGrow),
+    ramp: await piece(ramp, [9.2, 0.2, -1.1, 11.0, 2.2, 1.1], 0.085, (x, y) => 0.4 * step3(0.5, 0, y - 0.6)),
+    hang: await piece(hang, [4.4, 3.1, -1.5, 7.2, 4.35, 1.1], 0.08, (x, y) => 0.55 * step3(3.9, 3.4, y)),
     cliff: await piece(
       cliff,
       [14.6, 0.6, -5.5, 19.6, 10, 2.6],
-      0.17,
+      0.22,
       (x, y, z, ny) => 0.4 * step3(0.1, 0.8, ny) + 0.3 * step3(3, 1, y),
     ),
   };
@@ -247,7 +247,7 @@ export async function rocks(rest) {
       await piece(
         stone(s),
         [s[0] - s[3] - 0.3, -1.6, s[2] - s[5] - 0.3, s[0] + s[3] + 0.3, s[1] + s[4] + 0.3, s[2] + s[5] + 0.3],
-        0.12,
+        0.18,
         (x, y) => 0.3 * step3(0.2, -0.8, y),
       ),
     );

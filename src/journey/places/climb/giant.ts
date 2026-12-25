@@ -50,7 +50,7 @@ export const weather = (x, y, z, ny, fold) => {
     (1.0 + 0.06 * violet - 0.62 * green) * s,
   ];
 };
-export function body(cols = 150, rows = 120) {
+export function body(cols = 96, rows = 76) {
   const g = skin(
     cols,
     rows,
@@ -79,12 +79,12 @@ export function arms() {
         [MID + k * 7.4, 0.55, k < 0 ? -4.0 : -2.3],
       ],
       (t) => 1.25 + 0.5 * sin(PI * min(1, t * 1.15)) + 0.12 * sin(t * 19) * smooth(0.5, 0.9, t),
-      { sides: 30, step: 0.28, bark: 0.02, seed: 4 + k },
+      { sides: 18, step: 0.36, bark: 0.02, seed: 4 + k },
     );
     g.deleteAttribute('uv');
     out.push(tone(g, (x, y, z, ny) => weather(x, y, z, ny, 1)));
     for (const j of [0, 1, 2]) {
-      const f = boulder([0.66, 0.55, 1.05], { seed: 3 + j + k, rough: 0.05, detail: 18 });
+      const f = boulder([0.66, 0.55, 1.05], { seed: 3 + j + k, rough: 0.05, detail: 12 });
       f.rotateY(k * (0.1 + 0.25 * j));
       f.translate(MID + k * ((k < 0 ? 5.6 : 6.4) + 1.02 * j), 0.42, (k < 0 ? -2.9 : -1.4) - 0.18 * j);
       out.push(tone(f, (x, y, z, ny) => weather(x, y, z, ny, 0.6 + 0.4 * smooth(0, 0.6, y))));
@@ -123,7 +123,7 @@ export function eye([x, y, r, tilt, z = -4.7], n) {
     weather(X, Y, Z, ny, over > 0 ? 1 - 0.25 * exp(-over / 0.06) : 1 - 0.95 * exp(over / 0.16)),
   );
 }
-export function eyes(n = 54) {
+export function eyes(n = 34) {
   return join(
     EYES.flatMap((e) => {
       const [x, y, r, , z] = e,
@@ -141,7 +141,7 @@ export function eyes(n = 54) {
                 [x, y - r * 0.7, -4.8],
               ],
           (t) => (z ? 0.66 : 1.05) - (z ? 0.14 : 0.45) * t + 0.07 * sin(t * 24),
-          { sides: 18, step: 0.2, bark: 0.02, seed: 2 },
+          { sides: 12, step: 0.26, bark: 0.02, seed: 2 },
         );
       s.deleteAttribute('uv');
       return [...(e === EYES[1] ? [] : [eye(e, n)]), tone(s, (X, Y, Z, ny) => weather(X, Y, Z, ny, 0.85))];
@@ -157,7 +157,7 @@ export function lips() {
       return [YAWN.x + cos(a) * YAWN.r * 1.04, YAWN.y + sin(a) * YAWN.r, -2.0 - 0.25 * abs(cos(a))];
     }),
     (t) => 0.4 + 0.05 * noise(t * 9, 2) + 0.05 * sin(t * PI),
-    { sides: 18, step: 0.14, bark: 0.03, seed: 7 },
+    { sides: 12, step: 0.2, bark: 0.03, seed: 7 },
   );
   g.deleteAttribute('uv');
   return tone(g, (x, y, z, ny) => weather(x, y, z, ny * 0.5, 0.95));
@@ -180,7 +180,7 @@ export function teeth() {
         front: 0.22,
         back: -0.22,
         round: 0.14,
-        cell: 0.07,
+        cell: 0.11,
         dents: 0.03,
         dent: 0.3,
         seed: 3 + i,
@@ -229,7 +229,7 @@ export function terrace(path, to, z0, z1 = -3.4, seed = 1) {
     front: z0,
     back: z1,
     round: min(0.5, h * 0.55),
-    cell: 0.13,
+    cell: 0.175,
     dents: 0.03,
     dent: 0.7,
     heave: 0.1,

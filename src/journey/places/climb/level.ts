@@ -69,7 +69,7 @@ export const shell: Shell = land('climb', {
     {
       id: 'road',
       path: [
-        [-6, 7.7],
+        [-7.2, 7.7],
         [-4, 7.6],
         [-1, 6.8],
         [1.6, 5.95],
@@ -135,7 +135,11 @@ export const shell: Shell = land('climb', {
       [11.0, 24.0],
     ]),
   ],
-  blocks: [wall('left', -12, -7.2, -4, 32), wall('right', 21.2, 24, -4, 32)],
+  blocks: [
+    wall('left', -12, -7.2, -4, 32),
+    wall('lower_right', 12.2, 24, -4, 15.8),
+    wall('right', 21.2, 24, 15.8, 32),
+  ],
 });
 /** The caps: where, and how high their tops are. cap5 goes up and down with the breath (`group`). */
 export const CAPS: { id: string; u: number; y: number; on: number; group?: string }[] = [
@@ -176,7 +180,7 @@ export const things: ThingDef[] = [
     shell: 'climb',
     u: c.u,
     y: c.y - 0.35,
-    w: 1.7,
+    w: 2.2,
     group: c.group,
   })),
   ...BOUNCES.map((b): ThingDef => ({
@@ -195,9 +199,18 @@ export const from = { u: -5.4, y: 0.02 },
 export const LOOK = { u: 2.5, y: 13, view: 56, secs: 2.4 };
 /** From the perch: out over the land, once. */
 export const VIEW = { u: 8, y: 15.5, view: 34, secs: 2.4 };
+/** How long after arriving the door back to the cave stays shut, so a stray step left does not send him back. */
+const DOOR_SHUT = 60;
 export function rules(w: World, dt: number) {
   const h = w.hero,
     m = mindOf(w);
+  // keep the door back into the cave shut for a while after arriving at the sleeper
+  if (h.shell === 'climb') {
+    w.flags.cl_in = (w.flags.cl_in ?? 0) + dt;
+    if (w.flags.cl_in < DOOR_SHUT && h.u < 0 && (!m.doorLock || m.doorLock === 'cave-climb')) {
+      m.doorLock = 'cave-climb';
+    }
+  }
   // nearly wakes once, when he steps onto the brow: breath pauses, lid lifts a crack, never punishes
   if (h.shell === 'climb') {
     if (w.flags.wake === undefined && h.on === 'brow') {
@@ -239,6 +252,7 @@ export function rules(w: World, dt: number) {
     if (w.shot?.shell === 'climb') w.shot = null;
   };
   if (h.shell !== 'climb') {
+    delete w.flags.cl_in;
     delete w.flags.seen; // (deleted, not nought: a new round leaves no flags behind)
     delete w.flags.view;
     delete w.flags.wake;

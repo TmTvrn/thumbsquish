@@ -626,7 +626,7 @@ export function clay(inside = false) {
       lin('#933c35'),
       smoothstep(-0.2, 0.5, hue),
     ),
-    dark = mix(lin(inside ? '#3a1a1c' : '#5a1a1c'), lin('#7a3a50'), smoothstep(-0.7, -1, hue)).toVar(),
+    dark = mix(lin(inside ? '#3a1a1c' : '#5a1a1c'), lin('#7a3a50'), smoothstep(-1, -0.7, hue).oneMinus()).toVar(),
     want = pick(
       wantO,
       inside ? dark : mix(dark, lin('#6e3a22'), more.y),
@@ -657,7 +657,7 @@ export function clay(inside = false) {
       : (() => {
           const v = varying(attribute('crack', 'vec2')),
             wide = mix(float(0.006), float(0.04), smoothstep(0.25, 0.7, fine.a));
-          return smoothstep(wide, wide.mul(0.25), abs(v.x).add(v.y.mul(0.12)));
+          return smoothstep(wide.mul(0.25), wide, abs(v.x).add(v.y.mul(0.12))).oneMinus();
         })(),
     under = isO.select(exp(o.div(0.1)), float(0)); // the brick hangs over the ochre: a soft dark along it
   // near a tunnel's lip the brick is thin and takes on the ochre's warmth
@@ -680,7 +680,7 @@ export function clay(inside = false) {
     .mul(k.z);
   // where he leaves: the clay behind and under him is darker and cooler, so that he stands out
   const nook = smoothstep(2.5, 3.9, p.x)
-      .mul(smoothstep(0.75, 0.2, p.y))
+      .mul(smoothstep(0.2, 0.75, p.y).oneMinus())
       .mul(smoothstep(-1.55, -1.2, p.y)),
     cool = mix(vec3(1), vec3(0.34, 0.4, 0.68), nook).toVar();
   c = c.mul(cool).toVar();
@@ -798,7 +798,7 @@ export function clay(inside = false) {
     c
       .mul(vec3(1, 0.5, 0.16))
       .mul(exp(length(p.sub(vec3(BELOW.sap.u, -1.9, 0.6)).mul(vec3(0.8, 1, 0.8))).mul(-1.15)))
-      .mul(smoothstep(-0.9, -1.4, p.y))
+      .mul(smoothstep(-1.4, -0.9, p.y).oneMinus())
       .mul(float(2.2).add(fine.a.mul(2))),
   );
   if (!inside)
@@ -807,7 +807,7 @@ export function clay(inside = false) {
       vec3(0.035, 0.13, 0.3)
         .mul(exp(pow(p.x.sub(out.u + 1.6).div(1.2), 2).negate()))
         .mul(smoothstep(0.45, 0.9, normalWorld.y))
-        .mul(smoothstep(-0.7, -0.9, p.y))
+        .mul(smoothstep(-0.9, -0.7, p.y).oneMinus())
         .mul(smoothstep(-1.3, -1.05, p.y))
         .mul(fine.a.add(0.4)),
     );
