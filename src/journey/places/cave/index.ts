@@ -10,6 +10,7 @@ import { eye } from './eye';
 import { small } from './small';
 import { below } from './below';
 import { caveLife } from './life';
+import { exitAlcove } from './exit';
 import { biggestChunk } from '../../level/cup';
 import { stand } from '../../materials/contact';
 import { bulkOf } from '../../../rules/tuning';
@@ -57,6 +58,7 @@ export const cave: Place = {
       B = below(k.root),
       CL = caveLife(k.root),
       said = [];
+    exitAlcove(k.root);
     await k.rest();
     let shake = 9,
       beat = -1;
