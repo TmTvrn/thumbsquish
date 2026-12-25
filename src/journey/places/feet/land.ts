@@ -43,7 +43,7 @@ export const far = () =>
   );
 
 /** Where they always tread, the ground is worn into a print: sunk, with a wall of pressed-out clay round it. */
-const print = (x, z) => {
+const print = (x, z, y) => {
   let up = 0,
     dark = 1;
   for (const F of level.FEET) {
@@ -51,6 +51,22 @@ const print = (x, z) => {
     if (d > 1.7) continue;
     up += 0.12 * exp(-(((d - 1.06) / 0.1) ** 2)) - 0.075 * smooth(1.02, 0.86, d);
     dark *= 1 - 0.3 * smooth(1.04, 0.9, d) + 0.16 * exp(-(((d - 1.1) / 0.09) ** 2));
+  }
+  if (y < 1) {
+    // sunken clay bed with a pale pressed-out collar around the bladder bulb
+    const B = level.BULB,
+      bd = hypot((x - B.u) / (B.w * 0.62), z / 0.82) + 0.05 * noise(x * 2.1, z * 2.1, 7);
+    if (bd < 1.8) {
+      up += 0.13 * exp(-(((bd - 1.06) / 0.13) ** 2)) - 0.08 * smooth(0.98, 0.78, bd);
+      dark *= 1 - 0.28 * smooth(1.0, 0.82, bd) + 0.18 * exp(-(((bd - 1.08) / 0.11) ** 2));
+    }
+    // subtle pressed clay fillet where the flat plain meets the sheer base of the high shelf
+    const wall = SHELF - x;
+    if (wall > -0.15 && wall < 0.65) {
+      const k = smooth(0.65, 0.02, wall) * (0.75 + 0.25 * noise(x * 3, z * 2.4, 11));
+      up += 0.11 * k;
+      dark *= 1 - 0.14 * k;
+    }
   }
   return [up, dark];
 };
@@ -94,7 +110,7 @@ function stamped(g) {
     C = g.attributes.color;
   for (let i = 0; i < P.count; i++) {
     if (N.getY(i) < 0.6) continue;
-    const [up, dark] = print(P.getX(i), P.getZ(i));
+    const [up, dark] = print(P.getX(i), P.getZ(i), P.getY(i));
     P.setY(i, P.getY(i) + up);
     C.setXYZ(i, C.getX(i) * dark, C.getY(i) * dark, C.getZ(i) * dark);
   }
@@ -220,6 +236,21 @@ export function stones() {
     lay(r, x, up + r * 0.35, z, i);
   }
   for (let i = 0; i < 24; i++) lay(0.06 + 0.1 * d(), -10 + d() * 44, -0.6 - 1.6 * d(), 1.6, i); // sunk into the face
+  // nestled clay clods ringing the bladder bed and grounding the sheer base of the high shelf
+  for (const [r, x, y, z, s] of [
+    [0.13, 32.58, 0.05, 0.78, 401],
+    [0.09, 32.92, 0.04, 0.92, 402],
+    [0.11, 34.12, 0.05, 0.86, 403],
+    [0.08, 34.45, 0.04, 0.72, 404],
+    [0.15, 32.75, 0.06, -0.92, 405],
+    [0.12, 33.88, 0.05, -0.96, 406],
+    [0.22, SHELF - 0.18, 0.12, -1.28, 407],
+    [0.18, SHELF - 0.16, 0.1, -0.68, 408],
+    [0.16, SHELF - 0.2, 0.08, 0.88, 409],
+    [0.24, SHELF - 0.16, 0.13, 1.32, 410],
+    [0.12, SHELF - 0.36, 0.05, 1.15, 411],
+  ])
+    lay(r, x, y, z, s);
   return join(out);
 }
 /** close to the lens, soft: a hump of the same ground */
