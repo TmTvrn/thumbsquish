@@ -32,19 +32,19 @@ const { ROCKS, STUMPS, CRACK } = level;
 export const near = () =>
   clays(
     [
-      { to: 0.085, layer: 'ochre', tint: '#e2ab7c', size: 2.3, rough: 0.55 },
-      { to: 0.6, layer: 'ochre', tint: '#c07434', size: 2.3, rough: 0.5 },
-      { to: 1.7, layer: 'brick', tint: '#a04a36', size: 2.3, rough: 0.6 },
-      { to: 2.5, layer: 'ochre', tint: '#b8692e', size: 2.3, rough: 0.55 },
-      { to: 4.4, layer: 'oxblood', tint: '#843a34', size: 2.3, rough: 0.66 },
-      { to: 19, layer: 'brick', tint: '#8a4032', size: 2.3, rough: 0.66 },
-      { to: AT.rock + 0.75, layer: 'brick', tint: '#a4482f', size: 2.3, rough: 0.6 },
-      { to: AT.rock + 1.35, layer: 'ochre', tint: '#cb7a30', size: 2.3, rough: 0.52 },
-      { to: AT.rock + 2.3, layer: 'oxblood', tint: '#8c3a34', size: 2.3, rough: 0.6 },
-      { to: AT.rock + 2.9, layer: 'ochre', tint: '#c06f2c', size: 2.3, rough: 0.55 },
-      { to: AT.rock + 19, layer: 'oxblood', tint: '#84363a', size: 2.3, rough: 0.62 },
+      { to: 0.085, layer: 'ochre', tint: '#e2ab7c', size: 2.3, rough: 0.8 },
+      { to: 0.6, layer: 'ochre', tint: '#c07434', size: 2.3, rough: 0.78 },
+      { to: 1.7, layer: 'brick', tint: '#a04a36', size: 2.3, rough: 0.84 },
+      { to: 2.5, layer: 'ochre', tint: '#b8692e', size: 2.3, rough: 0.8 },
+      { to: 4.4, layer: 'oxblood', tint: '#843a34', size: 2.3, rough: 0.88 },
+      { to: 19, layer: 'brick', tint: '#8a4032', size: 2.3, rough: 0.88 },
+      { to: AT.rock + 0.75, layer: 'brick', tint: '#a4482f', size: 2.3, rough: 0.84 },
+      { to: AT.rock + 1.35, layer: 'ochre', tint: '#cb7a30', size: 2.3, rough: 0.78 },
+      { to: AT.rock + 2.3, layer: 'oxblood', tint: '#8c3a34', size: 2.3, rough: 0.85 },
+      { to: AT.rock + 2.9, layer: 'ochre', tint: '#c06f2c', size: 2.3, rough: 0.8 },
+      { to: AT.rock + 19, layer: 'oxblood', tint: '#84363a', size: 2.3, rough: 0.86 },
     ],
-    { pits: 1, seam: 0.7, top: '#d18a5e', under: contact },
+    { pits: 1, seam: 0.7, top: '#d89a6a', under: contact },
   );
 export const far = () =>
   clays(
