@@ -20,3 +20,5 @@ export { sprouts, type Sprout } from './sprouts';
 export { drifters } from './drifters';
 /** Thick where the places are close together. places: from sculpt.spots(). */
 export { moss, type MossLook } from './moss';
+/** Four small creatures as grey lumps (B-8): stack, flyer, jumper, glow. */
+export { smallLumps, type SmallKind, type SmallSpot } from './small';
