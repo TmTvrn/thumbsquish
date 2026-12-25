@@ -203,7 +203,17 @@ export function way() {
     tone(horns, () => [1, 1, 1]),
     bone,
   );
-  // ---- the rope: the span between them, what holds the crook up, and the two ends that move
+  // ---- the rope: the span between them, what holds the crook up, coiled lashings at the crook/horn/plug, and the two ends that move
+  const coil = (x: number, y: number, z: number, r = 0.13, turns = 3, h = 0.24) =>
+    longRope(
+      Array.from({ length: turns * 6 + 1 }, (_, i) => {
+        const t = i / (turns * 6),
+          a = t * turns * Math.PI * 2;
+        return [x + Math.cos(a) * r, y + (t - 0.5) * h, z + Math.sin(a) * r];
+      }),
+      0.042,
+    );
+  const twine = ropeMat(true);
   put(
     join([
       longRope(
@@ -226,10 +236,14 @@ export function way() {
         ],
         0.085,
       ),
+      coil(CROOK.x, CROOK.y - 0.04, -0.42, 0.14, 3, 0.26),
+      coil(HORN.x, HORN.y - 0.02, HORN.z, 0.14, 3, 0.24),
     ]),
-    ropeMat(true),
+    twine,
     false,
   );
+  // knot tied onto the plug's clay ring (rides up with the stone)
+  put(coil(0, KNOB + 0.07, 0, 0.11, 3, 0.22), twine, false, stone);
   const toDish = hanging(CROOK.y - 4.24 + 0.7),
     toPlug = hanging(HORN.y - AT.y - KNOB);
   toDish.mesh.position.set(CROOK.x, CROOK.y, -0.36);
