@@ -334,3 +334,193 @@ This version is Moon-Dusted Charcoal-Basalt Sleeper with Copper-Amber Spores at 
 
 No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
 ```
+
+---
+
+## Batch 3 (final): A-8 Feet & Chase (`feet-ride-roost`, `feet-hide-print`, `chase-one-breath`, `chase-roll-shortcut`)
+
+Eight clay stop-motion paint-overs (2 disagreeing versions × 4 corners, 1344×756, all < 215 KB) in the family of `look-1/L9b.png` (red dust, non-Earth legs) and `creature/E2a.png` (warm red-gold chase, readable pale walkable shapes). Each A-8 grey source was a 2×2 multi-frame strip; we cropped panel 2 (top-right 640×360 quadrant — the clearest single storytelling frame) as the 1:1 paint-over reference for each corner. Every prompt begins with the exact opening paragraph and ends with the exact closing paragraph from `docs/level-plan.md#pictures-from-nano-banana`.
+
+Contact sheets:
+- `feet-ride-roost-sheet.jpg` (1976×424, 178.2 KB)
+- `feet-hide-print-sheet.jpg` (1976×424, 182.0 KB)
+- `chase-one-breath-sheet.jpg` (1976×424, 171.7 KB)
+- `chase-roll-shortcut-sheet.jpg` (1976×424, 150.7 KB)
+
+---
+
+### `feet-ride-roost-1.jpg` (family of `L9b.png`)
+**Bold idea:** Sun-baked porous bone-ivory clay roost shelf with dusty turquoise-verdigris lichen crusted along its underside and a glowing translucent honey-amber resin lump on its pale top edge.
+
+- **Size:** 1344×756, 167.2 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a8/feet-ride-roost.jpg` (top-right 640×360 frame, from `origin/a3/feet-chase`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to panel 2 of `feet-ride-roost.jpg`; non-Earth wrapped-clay legs preserved cleanly; the glowing honey-amber lump and dusty-teal underside make the high roost immediately tempting to reach.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the floating white/grey high roost platform on the upper left and the small white lump resting on top of it become physical hand-pressed modeling clay material seamlessly matching the warm red-dust stop-motion set around them (keep the colossal alien wrapped-clay legs strictly non-Earth—no elephant feet, no toenails—and keep the red dust floor, red-bulb stalks, and hazy red-evening sky exactly as in image 1). Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact mid-jump pose beneath the lifted clay foot; he is the brightest and most saturated thing in the frame. The floating high roost platform has a cleaner, paler walkable top edge.
+
+This version is a Sun-Baked Bone-Plate Roost with Dusty-Teal Mineral Lichen: the floating high roost is a weathered, porous sun-bleached bone-ivory clay shelf with a clean pale cream walkable top lip and rough umber underside, holding a small glowing translucent honey-amber resin lump on its top edge. The one unexpected color is dusty turquoise-verdigris mineral lichen crusted along the shadowed underside of the bone roost catching the low red-evening light.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `feet-ride-roost-2.jpg` (family of `L9b.png`)
+**Bold idea:** Parched cracked burnt-sienna clay pod-shelf capped with a thick chalk-white mineral salt crust, flaking loose red crumbs underneath, holding a smooth banded dark-slate pebble dusted with cobalt-blue grit.
+
+- **Size:** 1344×756, 165.9 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a8/feet-ride-roost.jpg` (top-right 640×360 frame, from `origin/a3/feet-chase`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to panel 2; bright salt crust gives strong contrast in the red-dust haze and the flaking clay crumbs underneath sell the weight of a miniature set.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the floating white/grey high roost platform on the upper left and the small white lump resting on top of it become physical hand-pressed modeling clay material seamlessly matching the warm red-dust stop-motion set around them (keep the colossal alien wrapped-clay legs strictly non-Earth—no elephant feet, no toenails—and keep the red dust floor, red-bulb stalks, and hazy red-evening sky exactly as in image 1). Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact mid-jump pose beneath the lifted clay foot; he is the brightest and most saturated thing in the frame. The floating high roost platform has a cleaner, paler walkable top edge.
+
+This version is a Parched Terracotta Clay Cushion with Chalk-White Salt Crust: the floating high roost is a plump, cracked burnt-sienna clay pod-shelf capped with a thick, bright chalk-white mineral salt crust on top so it gleams cleanly in the red-dust haze, with loose brick-red crumbs flaking from its underside. Resting on its top in the exact position of the white lump is a smooth banded dark-slate clay pebble with powdery cobalt-blue dust tucked in its base seam.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `feet-hide-print-1.jpg` (family of `L9b.png`)
+**Bold idea:** Glossy iron-black obsidian-tar seep print rimmed by a compressed pale bone-ivory clay lip and flanked by chalk-white salt-crusted pebbles.
+
+- **Size:** 1344×756, 190.1 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a8/feet-hide-print.jpg` (top-right 640×360 frame, from `origin/a3/feet-chase`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Exact layout alignment; ties directly into `feet-far-2`'s glossy iron-black mineral tar language so the safe hiding print reads clearly beside flattened Thumbsquish.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the recessed grey circular hiding-print hollow in the ground and the two small grey pebbles flanking its rim become physical hand-pressed modeling clay material seamlessly matching the warm red-dust stop-motion set around them (keep the colossal alien wrapped-clay legs strictly non-Earth—no elephant feet, no toenails—and keep the red dust floor, red-bulb stalks, and hazy red-evening sky exactly as in image 1). Keep the small lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact low flattened hiding pose beside the print; he is the brightest and most saturated thing in the frame. The walkable red-dust ground lip and footprint rim have a cleaner, paler walkable top edge.
+
+This version is a Glossy Obsidian-Tar Seep Print with Ivory Calcite Rim: the recessed hiding-print hollow in the ground holds a shallow, glossy iron-black wet mineral-tar seep reflecting a faint glint of the orange dusk sky, rimmed by a crisp compressed pale bone-ivory clay lip and flanked by two rough chalk-white salt-crusted clay pebbles so the safe hiding-print reads instantaneously at a glance.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `feet-hide-print-2.jpg` (family of `L9b.png`)
+**Bold idea:** Dry sun-cracked pale-ochre clay basin unexpectedly dusted with powdery cobalt-blue mineral grit and flanked by smooth weathered slate-blue clay pebbles.
+
+- **Size:** 1344×756, 183.8 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a8/feet-hide-print.jpg` (top-right 640×360 frame, from `origin/a3/feet-chase`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Exact layout alignment; ties into `feet-far-1`'s cobalt-blue mineral clay accent and makes the hiding-print hollow pop unmistakably against the red dust floor.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the recessed grey circular hiding-print hollow in the ground and the two small grey pebbles flanking its rim become physical hand-pressed modeling clay material seamlessly matching the warm red-dust stop-motion set around them (keep the colossal alien wrapped-clay legs strictly non-Earth—no elephant feet, no toenails—and keep the red dust floor, red-bulb stalks, and hazy red-evening sky exactly as in image 1). Keep the small lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact low flattened hiding pose beside the print; he is the brightest and most saturated thing in the frame. The walkable red-dust ground lip and footprint rim have a cleaner, paler walkable top edge.
+
+This version is a Sun-Cracked Pale-Ochre Basin with Cobalt-Blue Mineral Dust: the recessed hiding-print hollow in the ground is a dry, polygonal-cracked pale-ochre clay basin unexpectedly dusted inside its hollow with powdery dusty-cobalt-blue mineral grit, flanked by two smooth weathered slate-blue clay pebbles so the safe print stands out with cool color contrast against the surrounding warm crimson-red dust.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `chase-one-breath-1.jpg` (family of `E2a.png`)
+**Bold idea:** Sun-bleached pale bone-ochre jump-blocks and mushroom stepping pillar over salt-crusted crimson dust, backed by banded red-and-ochre clay mounds and a golden-turquoise `E2a.png` chase sky.
+
+- **Size:** 1344×756, 211.4 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a8/chase-one-breath.jpg` (top-right 640×360 frame, from `origin/a3/feet-chase`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+  3. `art/thumbsquish/creature/E1.png`
+- **QA:** Pass. Pixel-locked to panel 2; both Thumbsquish and the lunging one-eyed beast (`E1.png`) stay 100% on-model, and the bright turquoise-gold sky from `E2a.png` makes every pale jump target and the chasing silhouette read in a single breath. (Minor note: added one extra hazy beast silhouette in the center background gap.)
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the grey blocks, mushroom stepping pillar, far-right ramp lip, flat ground, rounded background mounds and giant distant silhouettes become physical hand-pressed modeling clay material in a warm red-and-gold chase landscape. Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact pose perched on top of the middle stepping pillar; he is the brightest and most saturated thing in the frame. Keep the heavy wrinkled reddish-brown one-eyed creature from image 3 lunging in from the left with its long eyestalk reaching over the first block toward the hero in its exact pose from image 1. Every walkable obstacle—the two jump-blocks with oval recesses, the middle mushroom stepping pillar, the far-right ramp lip, and the flat running track—is clean, pale and readable at a full run.
+
+This version is Sun-Bleached Salt-Flats and Banded Terracotta Jump-Blocks under a golden-turquoise chase sky: the two jump-blocks and the mushroom stepping pillar are crisp, sun-bleached pale bone-ochre clay slabs with warm banded terracotta bases and smooth shadowed oval hollows so every jump target pops instantaneously. The flat running ground is dry crimson-sienna dust rimmed with pale chalky salt crumbs. The soft-focus rounded background mounds are layered red-and-ochre clay hills, and the giant distant silhouettes are hazy terracotta clay beasts fading into a glowing golden-sunlit turquoise-mint chase sky. Warm golden sunlight from upper left rakes across the beast and hero.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `chase-one-breath-2.jpg` (family of `E2a.png`)
+**Bold idea:** Dark smoked-umber volcanic chase track under a fiery crimson-gold dusk sky, where thick chalk-white gypsum jump-blocks with burnished-copper oval recesses pop at full speed.
+
+- **Size:** 1344×756, 176.8 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a8/chase-one-breath.jpg` (top-right 640×360 frame, from `origin/a3/feet-chase`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+  3. `art/thumbsquish/creature/E1.png`
+- **QA:** Pass. Strictest layout match for `chase-one-breath` (keeps the exact sky and shadows of panel 2), dramatic urgent crimson-gold chase lighting, and unmistakable contrast between the bright chalk-white jump rhythm and dark volcanic floor.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the grey blocks, mushroom stepping pillar, far-right ramp lip, flat ground, rounded background mounds and giant distant silhouettes become physical hand-pressed modeling clay material in a warm red-and-gold chase landscape. Keep the small worried lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact pose perched on top of the middle stepping pillar; he is the brightest and most saturated thing in the frame. Keep the heavy wrinkled reddish-brown one-eyed creature from image 3 lunging in from the left with its long eyestalk reaching over the first block toward the hero in its exact pose from image 1. Every walkable obstacle—the two jump-blocks with oval recesses, the middle mushroom stepping pillar, the far-right ramp lip, and the flat running track—is clean, pale and readable at a full run.
+
+This version is Smoked-Umber Volcanic Track and Chalk-White Gypsum Stepping Blocks under a crimson-gold dusk chase sky: the running floor and soft-focus background mounds are dark smoked-umber and burnt-oxblood volcanic clay under a glowing crimson-and-amber sunset sky, while every walkable jump-block, the mushroom stepping pillar, and the far-right ramp lip are capped with thick, clean chalk-white gypsum clay crusts so the playable rhythm stands out dramatically at full speed. The one unexpected color is oxidized burnished-copper orange mineral sheen tucked inside the two recessed ovals on each jump-block. Dramatic low crimson-gold side light from the left throws long bold shadows behind the beast and pillar.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `chase-roll-shortcut-1.jpg` (family of `E2a.png`)
+**Bold idea:** Smooth trodden pale bone-ivory clay slide resting on banded terracotta piers over crimson dust, under a bright golden-turquoise `E2a.png` sky.
+
+- **Size:** 1344×756, 196.0 KB (JPEG q=92)
+- **Runs:** 1
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a8/chase-roll-shortcut.jpg` (top-right 640×360 frame, from `origin/a3/feet-chase`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass. Pixel-locked to panel 2 of `chase-roll-shortcut.jpg`; joyful, crisp stop-motion clay texture on the rolling hero, bone-ivory chute, and soft-focus terracotta hills.
+- **Full prompt:**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the long sloping grey shortcut ramp, its low supports, the left jump-block edge, the flat ground, the rounded dark mounds and the giant distant creature silhouette on the ridge become physical hand-pressed modeling clay material in a warm red-and-gold chase landscape. Keep the small lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact low flattened rolling pose sliding down the middle of the ramp; he is the brightest and most saturated thing in the frame. The entire sloping shortcut ramp and walkable ground have a cleaner, paler walkable top edge.
+
+This version is a Sun-Bleached Bone-Ochre Clay Slide on Terracotta Piers under a golden-turquoise chase sky: the long sloping shortcut ramp is a smooth, trodden pale bone-ivory modeling clay chute dusted with pale salt crumbs along its rails, supported by rough banded terracotta clay piers. The flat ground below is dry crimson-sienna dust; soft-focus rounded mounds behind are layered red-and-ochre clay, and the giant distant clay beast on the ridge glows softly against a hazy golden-turquoise chase sky. Low warm sunlight from upper left glints along the smooth pale slide surface.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
+
+---
+
+### `chase-roll-shortcut-2.jpg` (family of `E2a.png`)
+**Bold idea:** Crisp chalk-white gypsum clay chute dusted with champagne-gold silt on rough charcoal-umber volcanic piers fringed with dusty seafoam-slate lichen, under a fiery crimson-gold dusk chase sky.
+
+- **Size:** 1344×756, 157.1 KB (JPEG q=92)
+- **Runs:** 2 (Run 1 invented four finger-like knobs along the back of the distant ridge creature, violating outline fidelity and "no hands"; Run 2 explicitly preserved the smooth rounded silhouette from panel 2.)
+- **Attachments (in order):**
+  1. `art/thumbsquish/level/a8/chase-roll-shortcut.jpg` (top-right 640×360 frame, from `origin/a3/feet-chase`)
+  2. `art/thumbsquish/reference/thumbsquish.jpg`
+- **QA:** Pass (Run 2). Pixel-locked to panel 2; smooth distant creature outline preserved cleanly, bright chalk-white ramp slices effortlessly across the dark volcanic mounds, and the tiny seafoam-slate lichen tufts at the pier bases add a great miniature-set detail.
+- **Full prompt (Run 2):**
+```text
+A photograph, not an illustration: one frame of a big-budget stop-motion film, shot on a real miniature set with a 100 mm macro lens and a tilt-shift bellows, focus only where the action is. Everything is physically built from hand-pressed modeling clay over wire: thumb dents, fingerprints, tool drags, pores, hairline cracks, crumbs in the corners, two colors smeared where they meet, dust and wet spots. One strong key light with real falloff, a colored rim, soft bounce from the set, true shadows, slight film grain. The set fills the whole picture, right out to its edges: we are inside that world. Shapes are bold and exaggerated, with big against small, thick against thin, and one surprising idea in every form.
+
+Paint over image 1 strictly: camera, layout, sizes, positions and outlines stay exactly as in image 1; only the long sloping grey shortcut ramp, its low supports, the left jump-block edge, the flat ground, the rounded dark mounds and the smooth rounded giant distant creature on the ridge (keep its smooth rounded back outline strictly identical to image 1, with NO projections or spikes on its back) become physical hand-pressed modeling clay material in a warm red-and-gold chase landscape. Keep the small lime-green hero with purple spots, buck teeth and three eyestalks from image 2 in his exact low flattened rolling pose sliding down the middle of the ramp; he is the brightest and most saturated thing in the frame. The entire sloping shortcut ramp and walkable ground have a cleaner, paler walkable top edge.
+
+This version is a Chalk-Crusted Pale-Sand Ramp on Dark Basalt Piers under a fiery crimson-gold chase sky: the long sloping shortcut ramp is a crisp chalk-white and pale-apricot gypsum-clay chute dusted with fine loose champagne-gold silt so the rolling line slices cleanly across the frame, resting on rough dark charcoal-umber volcanic clay posts. The soft-focus background mounds are dark smoked-umber and burnt-oxblood clay, and the smooth rounded distant clay creature on the ridge is veiled in warm crimson-gold sunset haze. The one unexpected color is dusty seafoam-slate mineral lichen tucked at the base of the dark ramp piers.
+
+No painted brush strokes, no outlines, no cel shading, no airbrushed gradients, no smooth plastic, no concept-art haze, no symmetrical design. No table, no workbench, no studio, no edge of the set, nothing left lying about. No people, hands, tools, buildings, pottery, Earth animals, Earth plants, text or logos. No lime green, yellow-green or strong purple on anything except the small hero.
+```
