@@ -301,3 +301,6 @@ Which land lies outside (`E2a`, `E2b`, `E2c`) is not said yet.
 
 ### The size of the pictures (the owner, 25 December)
 About the second team, who "got confused by the whole 2K thing": "It's fine that we can use whatever best images they can make."
+
+### Teams that cannot see well (the owner, 25 December)
+"If the agents are having trouble looking at things, then you need to find other tasks for them. See if they're able to look at stuff just enough to do anything. Yeah, just figure out ways to keep everyone busy and productive."
