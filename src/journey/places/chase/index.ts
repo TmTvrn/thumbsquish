@@ -162,6 +162,65 @@ export const chase: Place = {
       -40,
       -43,
     );
+    // one breath: overhanging grey perch after rock2, on a recessed back pillar
+    const { BREATH, CHUTE } = level;
+    K.slab(
+      WALK,
+      [
+        [BREATH.u0, BREATH.y],
+        [BREATH.u1, BREATH.y],
+        [BREATH.u1 - 0.14, BREATH.y - 0.34],
+        [BREATH.u0 + 0.14, BREATH.y - 0.34],
+      ],
+      0.86,
+      -0.92,
+      [],
+      { bevel: 0.08, cast: false },
+    );
+    K.slab(
+      MID,
+      [
+        [(BREATH.u0 + BREATH.u1) / 2 - 0.35, BREATH.y - 0.3],
+        [(BREATH.u0 + BREATH.u1) / 2 + 0.35, BREATH.y - 0.3],
+        [(BREATH.u0 + BREATH.u1) / 2 + 0.45, -0.3],
+        [(BREATH.u0 + BREATH.u1) / 2 - 0.45, -0.3],
+      ],
+      -0.86,
+      -1.45,
+      [],
+      { sharp: true, bevel: 0.06, cast: false },
+    );
+    // rolling shortcut: smooth downhill grey chute over the long bare stretch from rock3 to rock4
+    K.slab(
+      WALK,
+      [
+        ...CHUTE,
+        ...CHUTE.slice()
+          .reverse()
+          .map(([x, y]) => [x, y - 0.34]),
+      ],
+      0.86,
+      -0.88,
+      [],
+      { sharp: true, bevel: 0.08, cast: false },
+    );
+    for (const [px, py] of [
+      [34.8, 2.75],
+      [48.2, 1.55],
+    ])
+      K.slab(
+        MID,
+        [
+          [px - 0.32, py - 0.25],
+          [px + 0.32, py - 0.25],
+          [px + 0.42, -0.3],
+          [px - 0.42, -0.3],
+        ],
+        -0.86,
+        -1.45,
+        [],
+        { sharp: true, bevel: 0.06, cast: false },
+      );
     await joinStill(root, rest);
     const end = await nook(root, rest);
     await rest();

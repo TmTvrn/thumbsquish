@@ -10,7 +10,15 @@ import { check, land, wall, type Stretch } from '../../level/stretch';
 /** How high the shelf is that only the bladder reaches, and where it begins. */
 export const TOP = 6.2,
   SHELF = 35.2,
-  /** The fat end of the bladder, and how wide. */ BULB = { u: 33.5, w: 1.4 };
+  /** The fat end of the bladder, and how wide. */ BULB = { u: 33.5, w: 1.4 },
+  /** The foot he can jump on top of and ride up, its pad height, and the perch only reachable from it. */
+  RIDE_FOOT = 1,
+  RIDE_TOP = 1.25,
+  ROOST: [number, number] = [5.4, 7.8],
+  ROOST_Y = 6.2,
+  /** The foot with a deep print under it: pressed flat there, he is safe as it comes down over him. */
+  HIDE_FOOT = 3,
+  HIDE_DEPTH = -0.35;
 export const shell: Shell = land('feet', {
   floor: -5,
   ledges: [
@@ -25,7 +33,29 @@ export const shell: Shell = land('feet', {
         [11.4, 0],
         [16, 0.02],
         [18, 0],
+        [18.55, HIDE_DEPTH],
+        [20.25, HIDE_DEPTH],
+        [20.8, 0],
         [SHELF, 0],
+      ],
+      depth: 2,
+      clay: 'firm',
+    },
+    {
+      id: 'ride',
+      path: [
+        [7.85, RIDE_TOP],
+        [10.55, RIDE_TOP],
+      ],
+      depth: 2,
+      clay: 'firm',
+      group: 'ride',
+    },
+    {
+      id: 'roost',
+      path: [
+        [ROOST[0], ROOST_Y],
+        [ROOST[1], ROOST_Y],
       ],
       depth: 2,
       clay: 'firm',
@@ -144,6 +174,19 @@ export function rules(w: World, dt: number) {
     isHere = h.shell === 'feet';
   if (isHere && !w.flags.here) w.flags.march = w.t;
   w.flags.here = isHere ? 1 : 0;
+  // the top of foot #1 moves with it while it is down and rising (parked high while falling so it never blocks a stomp)
+  const R = w.groups.ride;
+  if (R) {
+    const p = step(w, RIDE_FOOT),
+      active = p >= DOWN && p < 3.9,
+      next = active ? soleY(w, RIDE_FOOT) : 30;
+    R.vy = active && R.dy < 20 ? (next - R.dy) / dt : 0;
+    R.dy = next;
+  }
+  const isHidden = (i: number) =>
+    i === HIDE_FOOT && h.squash > 0.85 && Math.abs(h.u - FEET[HIDE_FOOT].u) < 0.9 && h.y < 0.1;
+  const isRiding = (i: number, y: number) =>
+    i === RIDE_FOOT && (h.on === 'ride' || h.y >= (FEET[RIDE_FOOT].y ?? 0) + y + 0.85);
   for (let i = 0; i < FEET.length; i++) {
     const F = FEET[i],
       base = F.y ?? 0,
@@ -189,6 +232,8 @@ export function rules(w: World, dt: number) {
       falls &&
       isHere &&
       !w.flags.sole &&
+      !isHidden(i) &&
+      !isRiding(i, y) &&
       level &&
       Math.abs(h.u - F.u) < F.half &&
       base + y < h.y + 0.8 &&
@@ -210,6 +255,7 @@ export function rules(w: World, dt: number) {
       const y = soleY(w, i),
         d = h.u - F.u,
         room = F.half + 0.45;
+      if (isHidden(i) || isRiding(i, y)) return;
       if (step(w, i) < 1.7 || y > 0.8 || Math.abs(d) >= room || Math.abs(h.y - (F.y ?? 0)) > 1.5) return;
       h.u = F.u + Math.sign(d || -1) * room;
       if (h.vx * d < 0) h.vx = 0;

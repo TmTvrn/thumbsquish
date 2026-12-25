@@ -215,3 +215,51 @@ describe('the bladder', () => {
       }
   }, 60000);
 });
+
+describe('riding a foot and hiding in a print', () => {
+  it('lets him jump on top of foot #1 while it is down, ride up, and hop onto the roost at size 13 and size 1', () => {
+    const F = feet.FEET[feet.RIDE_FOOT];
+    for (const size of [JOURNEY_PINCHES, 1]) {
+      const w = start({ u: F.u - F.half - 0.8, y: 0.02 }, size);
+      // wait until foot #1 is down
+      go(w, 6, {}, (q) => feet.step(q, feet.RIDE_FOOT) >= feet.DOWN + 0.05 && feet.step(q, feet.RIDE_FOOT) < 2.1);
+      // jump right onto top of foot #1 (steer toward its center so nimble size 1 does not overshoot)
+      for (let k = 0; k < 1.5 * 120 && w.hero.on !== 'ride'; k++)
+        go(w, 1 / 120, { x: Math.abs(F.u - w.hero.u) > 0.2 ? Math.sign(F.u - w.hero.u) : 0, jump: k < 18 });
+      expect(w.hero.on, `size ${size} on ride`).toBe('ride');
+      // ride up with the foot until near the top, then hop left onto the roost
+      go(w, 2.5, {}, (q) => q.hero.y > feet.ROOST_Y + 0.35);
+      expect(w.hero.y, `size ${size} lifted`).toBeGreaterThan(feet.ROOST_Y + 0.35);
+      for (let k = 0; k < 2.5 * 120 && w.hero.on !== 'roost'; k++)
+        go(w, 1 / 120, { x: Math.abs(6.6 - w.hero.u) > 0.25 ? Math.sign(6.6 - w.hero.u) : 0, jump: k < 18 });
+      expect(w.hero.on, `size ${size} on roost`).toBe('roost');
+      expect(w.hero.size, `size ${size}`).toBe(size);
+    }
+  });
+  it('the roost cannot be reached from the ground, even with a spring jump at size 1', () => {
+    const w = start({ u: 6.6, y: 0.02 }, 1);
+    go(w, 0.35, { squash: true });
+    go(w, 0.05, { squash: true, jump: true });
+    let high = 0;
+    go(w, 2, { jump: true }, (q) => {
+      high = Math.max(high, q.hero.y);
+      return q.hero.on === 'roost';
+    });
+    expect(w.hero.on).not.toBe('roost');
+    expect(high).toBeLessThan(feet.ROOST_Y);
+  });
+  it('keeps him safe when pressed flat in the deep print under foot #3 at size 13 and size 1', () => {
+    const F = feet.FEET[feet.HIDE_FOOT];
+    for (const size of [JOURNEY_PINCHES, 1]) {
+      const w = start({ u: F.u, y: 0.02 }, size);
+      // settle into the deep print before foot #3 falls
+      go(w, 6, { squash: true }, (q) => q.t > 0.3 && feet.step(q, feet.HIDE_FOOT) > 1.2 && feet.step(q, feet.HIDE_FOOT) < 1.4);
+      const said = go(w, 2.5, { squash: true }, (q) => feet.step(q, feet.HIDE_FOOT) > 2.6);
+      expect(said.map((e) => e.type), `size ${size} thumped`).toContain('thump');
+      expect(said.map((e) => e.type), `size ${size} no splat`).not.toContain('splat');
+      expect(w.hero.mode, `size ${size}`).not.toBe('held');
+      expect(w.hero.size, `size ${size}`).toBe(size);
+    }
+  });
+});
+

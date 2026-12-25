@@ -294,3 +294,39 @@ describe('the one that gets tired', () => {
     expect(w.hero.size).toBe(13);
   });
 });
+
+describe('one breath and the rolling shortcut', () => {
+  it('after the second rock, he is safe on the overhang while the creature pancakes flat and peels itself up', () => {
+    for (const size of [13, 1]) {
+      const w = world((chase.BREATH.u0 + chase.BREATH.u1) / 2, chase.BREATH.y + 0.1, size);
+      expect(w.hero.on, `size ${size}`).toBe('breath');
+      set(w, 'chase', 15, 1, RUN);
+      const states = new Set<number>();
+      play(w, 5.5, {}, () => states.add(beastOf(w, 'chase').s));
+      expect(states.has(11 /* FLAT */), `size ${size} flat`).toBe(true);
+      expect(states.has(12 /* PEEL */), `size ${size} peel`).toBe(true);
+      expect(w.hero.size, `size ${size}`).toBe(size);
+    }
+  });
+  it('from the third rock, rolling down the glazed chute crosses the long bare stretch unbitten without waiting for it to pant', () => {
+    for (const size of [13, 1]) {
+      const w = world(31.6, 1.6, size);
+      set(w, 'chase', 25, 1, RUN);
+      // jump right from rock3 onto the top of the chute
+      go(w, 0.05, { x: 1, jump: true });
+      go(w, 1.2, { x: 1, jump: true }, (q) => q.hero.on === 'chute');
+      expect(w.hero.on, `size ${size} on chute`).toBe('chute');
+      let peakVx = 0;
+      go(w, 4.5, { x: 1 }, (q) => {
+        peakVx = Math.max(peakVx, q.hero.vx);
+        return q.hero.u > 49.4;
+      });
+      expect(peakVx, `size ${size} rolling speed`).toBeGreaterThan(speedOf(size) + (size > 5 ? 0.5 : 0));
+      // hop off the end of the chute onto rock4
+      go(w, 1.5, { x: 1, jump: true }, (q) => q.hero.u > 52.2 && q.hero.y >= 1.45);
+      expect(w.hero.u, `size ${size} reached rock4`).toBeGreaterThan(52.0);
+      expect(w.hero.size, `size ${size} unbitten`).toBe(size);
+    }
+  });
+});
+
