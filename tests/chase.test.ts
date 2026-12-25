@@ -15,6 +15,7 @@ import {
   RUN,
   SEE,
   SLEEP,
+  SNAP,
   WEDGE,
   WEDGED,
   beastOf,
@@ -81,6 +82,30 @@ describe('the one that gets tired', () => {
     });
     expect(least).toBeGreaterThan(0.75);
     expect(least).toBeLessThan(9);
+  });
+  it('never stalls in IDLE when he perches close above it on a rock', () => {
+    for (const [label, u] of [
+      ['rock1 lip', 6.0],
+      ['rock2', 18.5],
+      ['rock3', 30.5],
+    ] as const) {
+      const w = world(u, 1.55);
+      let maxIdle = 0,
+        snaps = 0,
+        pants = 0,
+        prev = SLEEP;
+      play(w, 14, {}, () => {
+        const b = beastOf(w, 'chase');
+        if (b.s === IDLE) maxIdle = Math.max(maxIdle, b.t);
+        if (b.s === SNAP && prev !== SNAP) snaps++;
+        if (b.s === PANT && prev !== PANT) pants++;
+        prev = b.s;
+      });
+      expect(maxIdle, `${label} max IDLE`).toBeLessThan(1.5);
+      expect(snaps, `${label} snaps`).toBeGreaterThanOrEqual(2);
+      expect(pants, `${label} pants`).toBeGreaterThanOrEqual(2);
+      expect(w.hero.size, `${label} safe`).toBe(13);
+    }
   });
   it('catches him who just runs across the long bare stretch', () => {
     const w = world(31, 1.6);
