@@ -4,7 +4,7 @@ As of 24 December. Take things out when they are done. **The plan for the first 
 
 ## Waiting for the owner's word
 
-- **The rope lift and the feet are built** after `look-1/L8.png` and `look-1/L9b.png` (25 December). Next: **the sleeper**, from ChatGPT's paintings in `art/thumbsquish`: `look-1/L8.png`, `look-1/L9b.png` (not `L9`: its distant feet float) and `look-1/L10.png`. Playable now in grey blocks. In `L10`, keep the bouncy cap on the ground as amber as the three higher ones.
+- **The rope lift, the feet and the sleeper are built** after `look-1/L8.png`, `L9b.png` and `L10.png` (25 December). Still grey: **the land of the chase** and **the top of the sleeper**.
 - **His big body**, from the pose sheet `reference/whole.png`, also there: above all the arm that pulls like taffy, and the roll with an eyestalk popping out from under him. In pose five he has little feet; he has none.
 - Also there: `textures/tiles/sky-canyon-loop.webp` (its edges meet) and `textures/tiles/shorestone-wet`.
 - **What to carry over from the old game** (below).

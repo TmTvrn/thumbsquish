@@ -477,13 +477,20 @@ export function createMoving(a: Actor, look: Looking['look']) {
     put(1, R.fling);
     fingers(0, OPEN, 0.6);
     fingers(1, OPEN, 0.6);
-    stalks({ len: [1.6, 1.4, 1.7], fz: [-0.8, -0.05, 0.7].map((q) => q - s * 0.3), fx: 0 });
-    eyes({ ball: [1.7, 1.55, 1.75], pupil: -0.82, up: 90, lo: 88, yaw: [-0.25, 0.05, 0.3], pitch: [0.2, 0.3, -0.1] });
-    mouth(M.cavern);
+    stalks({ len: [1.55, 1.38, 1.65], fz: [-0.88, 0.18, 0.78].map((q) => q - s * 0.25), fx: [-0.12, 0.22, -0.08] });
+    eyes({
+      ball: [1.72, 1.58, 1.76],
+      pupil: -0.84,
+      up: 92,
+      lo: 88,
+      yaw: [-0.28, 0.06, 0.32],
+      pitch: [0.22, 0.3, -0.12],
+    });
+    mouth(M.ow);
     G.stiff = 1;
-    G.tailUp = 0.4;
-    G.tongue.len = 1.4;
-    G.tongue.up = 0.5;
+    G.tailUp = 0.45;
+    G.tongue.len = 1.25;
+    G.tongue.up = 0.4;
     shake(t, 1.2);
     if (u < 0.09) {
       G.sy = 0.66;
@@ -492,6 +499,7 @@ export function createMoving(a: Actor, look: Looking['look']) {
       mouth(M.clamp);
       G.stiff = 0;
       G.roll = 0;
+      S.snap = true;
     }
   }
 

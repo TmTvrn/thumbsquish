@@ -23,6 +23,7 @@ export const newAges = () => ({
   turn: 99,
   go: 99,
   stop: 99,
+  sly: 99,
 });
 export type Ages = ReturnType<typeof newAges>;
 

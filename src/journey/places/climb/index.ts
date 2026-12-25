@@ -1,293 +1,239 @@
-/** Up the side of a sleeping big one, in grey blocks. What may be stood on is in level.ts. It breathes: its body swells a little, what is on its chest and brow rides up and down, and its pore puffs. */
+/** Up the side of a sleeping big one, after L10. What may be stood on is in level.ts. It breathes: its body swells a little, what is on its chest and brow rides up and down, and its pore puffs.
+ * The sleeper is in giant.ts, its stone in clay.ts, the amber in lamps.ts, ground and plants in land.ts, sky and mist in air.ts. */
 // @ts-nocheck
-import { BoxGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry } from 'three/webgpu';
+import { CircleGeometry, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import { length, mix, smoothstep, uv, vec2 } from 'three/tsl';
 import type { World } from '../../../core/world';
 import { mindOf } from '../../../rules/mind';
-import { BOUNCE, MID, WALK, kit } from '../grey-blocks';
-import { LAMP, greyLight, joinStill, ledgeLine } from '../grey-place';
-import type { Place } from '../place';
+import { stand } from '../../materials/contact';
+import { rgb } from '../../materials/living';
+import { boulder, join, strand } from '../../sculpt';
+import { longRope } from '../canyon/bridge';
+import { sky } from '../canyon/sky';
+
+import { string } from '../rope/clay';
+import type { Look, Place } from '../place';
+import { mist, NIGHT } from './air';
+import { LAMPS, stony } from './clay';
+import { arms, body, eyes, lips, pathOf, teeth, terrace, YAWN } from './giant';
+import { amber, dome, lanterns, stalk } from './lamps';
+import { far, ground, hills, life, mouth, near, stones } from './land';
 import * as level from './level';
 
-/** A boulder with as few corners as its size needs (grey-blocks' has six thousand triangles, whatever its size). */
-const lump = (K, g, x, y, z, s, seed = 1, rough = 0.06, seg = 36, o = {}) => {
-  const q = new SphereGeometry(1, seg, Math.round(seg * 0.6)),
-    a = q.attributes.position;
-  for (let i = 0; i < a.count; i++) {
-    const px = a.getX(i),
-      py = a.getY(i),
-      pz = a.getZ(i),
-      n = (k, t) => Math.sin(px * k + t) * Math.sin(py * k * 1.13 + t * 2.1) * Math.sin(pz * k * 0.91 + t * 3.7),
-      d = 1 + rough * (n(2.2, seed) + 0.5 * n(5, seed + 4));
-    a.setXYZ(i, px * d, py * d, pz * d);
-  }
-  q.computeVertexNormals();
-  return K.add(q, g, x, y, z, { s, ...o });
-};
-/** A terrace under a ledge: its top along the path, round underneath down to `to`. */
-const terrace = (K, p, to, z0 = 1.15, z1 = -3.4) => {
-  const a = p[0],
-    b = p[p.length - 1];
-  return K.slab(
-    WALK,
-    [
-      ...p,
-      [b[0] + 0.3, b[1] - 0.35],
-      [b[0] - 0.4, to - 0.05],
-      [(a[0] + b[0]) / 2, to - 0.25],
-      [a[0] + 0.4, to - 0.05],
-      [a[0] - 0.3, a[1] - 0.35],
+/** The last warm light along one side, blue everywhere else. */
+const look: Look = {
+  key: { dir: [-0.84, 0.3, 0.42], color: '#ffb67e', power: 2.7 },
+  rim: { dir: [0.7, 0.5, -0.5], color: '#7c9cd0', power: 2.4 },
+  sky: { up: '#7890b4', down: '#4c5058', power: 2.3, hero: 1.4 },
+  env: {
+    up: '#26335c',
+    mid: '#4c4a66',
+    down: '#2a2636',
+    power: 0.5,
+    cards: [
+      { dir: [-0.84, 0.3, 0.42], size: [0.6, 0.5], color: '#ff9e6a', power: 5 },
+      { dir: [0.7, 0.6, 0.3], size: [0.7, 0.7], color: '#8fa6e0', power: 1.6 },
     ],
-    z0,
-    z1,
-    [],
-    { bevel: Math.min(0.34, (z0 - z1) / 5, (a[1] - to) / 2.2) },
-  );
-};
-/** grey-blocks' plant, with buds a tenth as fine: ten of those were half the place's triangles. */
-const plant = (K, x, y, z, h, g, seed) => {
-  const n = 3 + (seed % 3);
-  for (let i = 0; i < n; i++) {
-    const a = (i / n - 0.4) * 1.5 + 0.2 * Math.sin(seed * 7 + i),
-      k = h * (0.65 + 0.35 * Math.abs(Math.sin(seed * 3 + i * 2))),
-      tip = [x + Math.sin(a) * k * 0.7, y + k, z + 0.2 * Math.cos(i * 3)];
-    K.tube(g, [[x, y - 0.1, z], [x + Math.sin(a) * k * 0.2, y + k * 0.6, z], tip], 0.045 + 0.02 * h, { n: 12 });
-    lump(K, g, ...tip, [0.16 * h ** 0.5, 0.22 * h ** 0.5, 0.16 * h ** 0.5], seed + i, 0.1, 18);
-  }
+  },
+  fog: { color: '#3d425a', near: 24, far: 90 },
+  back: '#2a3350',
+  focus: { near: [9.5, 13], far: [27, 60], size: 0.009 },
+  bloom: { power: 0.4, from: 0.85 },
+  exposure: 1,
+  vignette: 0.45,
 };
 export const climb: Place = {
   ...level.level,
-  look: greyLight('dusk'),
-  painting: { file: '', pos: [1.6, 0.8, 21], to: [2.7, 7.9, 0], fov: 46, act: 'wonder', at: [0.2, 0] },
+  look,
+  painting: { file: 'L10', pos: [1.6, 0.8, 21], to: [2.7, 7.9, 0], fov: 46, act: 'wonder', at: [0.2, 0] },
   camera: { back: 17.5, up: 3.2, high: -2.6, fov: 28, stop: [-7, 12, 3.4, 24.6] },
-  async build({ root, rest }) {
-    const K = kit(root, LAMP);
+  async build({ root, rest, stage }) {
+    const put = (g, m, to = root, cast = true, whole = false) => {
+        const q = new Mesh(g, m);
+        q.castShadow = cast;
+        q.receiveShadow = true;
+        q.frustumCulled = !whole;
+        to.add(q);
+        return q;
+      },
+      S = stony(),
+      C = near();
     await rest();
-    K.slab(
-      WALK,
-      [
-        [-30, 0],
-        [-9, 0.02],
-        [0, 0],
-        [7.2, 0],
-        [34, 0.1],
-        [34, -5],
-        [-30, -5],
-      ],
-      1.7,
-      -16,
-      [],
-      { sharp: true },
-    );
-    await rest();
-    // the sleeper: one of his own shape, a hundred times over. The terraces are the folds of its belly. It swells and sinks as one
-    const chest = new Group(),
-      S = kit(chest),
-      B = MID;
+    // ---- the sleeper swells and sinks as one
+    const chest = new Group();
     root.add(chest);
-    lump(S, B, 2.4, 1.4, -5.6, [10.2, 4.4, 4.2], 14, 0.05, 48);
-    lump(S, B, 2.4, 7.2, -5.2, [8.6, 4.8, 3.7], 12, 0.05, 48);
-    lump(S, B, 2.6, 13.6, -5.0, [7.6, 4.6, 3.4], 16, 0.05, 48);
-    lump(S, B, 2.6, 20.6, -5.0, [6.6, 4.6, 3.3], 9, 0.05, 48);
-    for (const k of [-1, 1])
-      S.tube(
-        B,
-        [
-          [2.5 + k * 6.6, 15.5, -5.0],
-          [2.5 + k * 10.2, 8.0, -4.0],
-          // the near one passes behind the mouth he comes out of
-          [2.5 + k * 9.2, 2.2, k < 0 ? -4.8 : -2.8],
-          [2.5 + k * 7.4, 0.7, k < 0 ? -3.9 : -1.9],
-        ],
-        1.35,
-        { n: 36 },
-      );
-    for (const k of [-1, 1])
-      for (const j of [0, 1, 2])
-        lump(S, B, 2.5 + k * ((k < 0 ? 4 : 6.4) + 0.95 * j), 0.5, -1.4 - 0.15 * j, [0.62, 0.55, 1.0], 3 + j, 0.05, 16);
-    for (const [dx, y, r, tilt] of [
-      [-4.9, 25.2, 1.5, -0.5],
-      [0.1, 28.2, 1.85, 0],
-      [4.9, 25.4, 1.5, 0.5],
-    ]) {
-      const x = 2.5 + dx;
-      S.tube(
-        B,
-        [
-          [2.5 + dx * 0.5, 23, -5],
-          [2.5 + dx * 0.82, 24.4, -5],
-          [x, y, -4.8],
-        ],
-        0.62,
-        { n: 14 },
-      );
-      lump(S, B, x, y, -4.6, r, 3 + dx, 0.03, 28);
-      S.tube(
-        0.1,
-        Array.from({ length: 9 }, (_, i) => {
-          const a = -1.15 + i * 0.29;
-          return [x + Math.sin(a) * r * 1.0, y - r * 0.32 - 0.16 * r * Math.cos(a), -4.6 + Math.cos(a) * r * 0.99];
-        }),
-        0.1,
-        { n: 16 },
-      );
-    }
-    // the mouth, at the top: it yawns, and that is the way on
-    lump(S, 0.03, 2.6, 24.9, -2.5, [1.9, 1.9, 0.6], 3, 0.06, 24, { cast: false });
-    S.tube(
-      MID,
-      Array.from({ length: 25 }, (_, i) => {
-        const a = (i / 24) * Math.PI * 2;
-        return [2.6 + Math.cos(a) * 2.05, 24.9 + Math.sin(a) * 2.02, -2.1];
-      }),
-      0.36,
-      { n: 48 },
-    );
-    for (const x of [2.15, 3.1]) S.add(new BoxGeometry(0.78, 0.95, 0.4), 0.85, x, 26.35, -1.9);
+    const belly = body();
     await rest();
-    // where he comes in: the other end of the cave, a mound with a dark mouth
-    K.slab(
-      0.24,
-      [
-        [-8.3, -0.3],
-        [-7.9, 1.7],
-        [-6.3, 2.8],
-        [-4.6, 2.4],
-        [-3.9, 1.1],
-        [-3.8, -0.3],
-      ],
-      -0.95,
-      -2.4,
-      [
-        [
-          [-6.6, 0.08],
-          [-6.6, 1.3],
-          [-5.7, 2.0],
-          [-4.8, 1.5],
-          [-4.6, 0.7],
-          [-4.7, 0.08],
-        ],
-      ],
-      { bevel: 0.3 },
+    const limbs = arms();
+    put(belly, S, chest);
+    put(limbs, S, chest);
+    put(join([eyes(), lips(), teeth()]), S, chest);
+    await rest();
+    // deep in its throat there is a light
+    const throat = new MeshBasicNodeMaterial();
+    throat.colorNode = mix(
+      rgb('#e0782c'),
+      rgb('#120a10'),
+      smoothstep(0.05, 0.75, length(uv().sub(0.5).mul(2).sub(vec2(0, -0.62)))),
     );
-    K.add(new BoxGeometry(2.6, 2.3, 0.2), 0.03, -5.7, 1.1, -2.45);
-    // terraces and the road
+    put(new CircleGeometry(YAWN.r * 1.06, 40), throat, chest, false).position.set(YAWN.x, YAWN.y, -1.98);
+    // ---- the terraces, one stone
+    const T = stony({ tile: 15, crack: 0.8, tint: '#828a92' }),
+      shelves = [];
     for (const [id, to] of [
-      ['t1', 1.95],
-      ['t2', 4.85],
-      ['t4', 9.75],
-      ['t5', 13.35],
-      ['t6', 16.75],
-      ['brow', 22.1],
-      ['perch', 16.5],
-    ])
-      terrace(K, ledgeLine(level, id), to, id === 't4' ? 1.1 : id === 'brow' ? 1.3 : 1.5);
-    {
-      const p = ledgeLine(level, 'road');
-      K.slab(
-        WALK,
-        [
-          ...p,
-          ...p
-            .slice()
-            .reverse()
-            .map(([x, y]) => [x, y - 1.25]),
-        ],
-        1.45,
-        -3.4,
-        [],
-        { bevel: 0.42 },
+      ['t1', 1.75],
+      ['t2', 4.65],
+      ['t4', 9.55],
+      ['t5', 13.15],
+      ['t6', 16.6],
+      ['brow', 21.8],
+      ['perch', 16.35],
+      ['road', 6.7],
+    ]) {
+      const p = pathOf(id);
+      shelves.push(
+        terrace(
+          p,
+          id === 'road' ? p[0][1] - 1.0 : to,
+          id === 't4' ? 1.1 : id === 'brow' ? 1.3 : 1.5,
+          -3.4,
+          shelves.length + 1,
+        ),
       );
+      await rest();
     }
-    await rest();
+    const low = join(shelves.slice(0, 3).concat(shelves[7])),
+      high = join(shelves.slice(3, 7));
+    put(low, T);
+    put(high, T);
     // the lift on its chest, thin, so that what is under it is never much hidden
-    const lift = terrace(K, ledgeLine(level, 'chest'), 10.45, 0.8, -2.4);
-    lift.userData.moves = true;
-    // the caps
-    const caps = level.CAPS.map((c) => {
-      const stem = K.add(new CylinderGeometry(0.2, 0.34, c.y - c.on + 0.1, 16), MID, c.u, (c.y + c.on) / 2 - 0.12, 0);
-      const m = K.add(new SphereGeometry(0.95, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), BOUNCE, c.u, c.y - 0.5, 0);
-      m.userData.moves = stem.userData.moves = true;
-      return { m, stem, c, y: m.position.y, stemY: stem.position.y, sq: 0, v: 0 };
-    });
-    // the pore it breathes out of, and what comes out of it
-    const P = level.PORE,
-      pore = K.add(new TorusGeometry(P.half * 0.95, 0.24, 10, 32), BOUNCE, P.u, P.y + 0.02, 0, {
-        r: [Math.PI / 2, 0, 0],
+    const lift = put(terrace(pathOf('chest'), 10.3, 0.8, -2.4, 9), T);
+    await rest();
+    const soil = ground();
+    put(soil, C, root, false);
+    put(mouth(), C);
+    put(new PlaneGeometry(2.2, 2.6), new MeshBasicNodeMaterial({ color: '#07060a' }), root, false).position.set(
+      -5.65,
+      1.0,
+      -2.5,
+    );
+    await rest();
+    put(stones(), stony({ crack: 0.35, tint: '#7c8080' }));
+    put(join(hills()), far(), root, false).receiveShadow = false;
+    // another of its kind, far away, asleep too
+    const other = put(join([body(44, 40), arms(), eyes(16)]), stony({ size: 9, crack: 0 }), root, false);
+    other.receiveShadow = false;
+    other.position.set(33, 1, -46);
+    other.scale.setScalar(0.8);
+    await rest();
+    // ---- the caps
+    const A = amber(0.58),
+      D = dome(),
+      K = stalk(),
+      caps = level.CAPS.map((c, i) => {
+        const tall = c.y - c.on - 0.42,
+          stem = put(K, T);
+        stem.position.set(c.u, c.on - 0.06, 0);
+        stem.scale.y = tall;
+        const m = put(D, A);
+        m.position.set(c.u, c.y - 0.55, 0);
+        return { m, stem, tall, c, i, y: m.position.y, sq: 0, v: 0 };
       });
-    pore.userData.moves = true;
-    const hole = K.add(new CylinderGeometry(P.half * 0.75, P.half * 0.75, 0.05, 24), 0.03, P.u, P.y + 0.015, 0, {
-      cast: false,
-    });
-    hole.userData.moves = true;
-    // its lips stand up behind, so that the pore is found from across the shoulder
-    K.tube(
-      BOUNCE,
-      Array.from({ length: 13 }, (_, i) => {
-        const a = (i / 12) * Math.PI;
-        return [P.u + Math.cos(a) * 1.0, P.y - 0.15 + Math.sin(a) * 1.05, -1.25];
-      }),
-      0.2,
-      { n: 24 },
-    );
-    lump(K, 0.03, P.u, P.y + 0.1, -1.5, [0.85, 0.85, 0.2], 3, 0.04, 20, { cast: false });
-    const puffs = Array.from({ length: 9 }, (_, i) => {
-      const m = lump(K, 0.85, P.u, P.y, -0.7, 0.2, i, 0.2, 12, { cast: false });
-      m.userData.moves = true;
-      m.visible = false;
-      return m;
-    });
-    await rest();
-    for (const x of [1.4, 3.4])
-      K.rope(
-        [
-          [x, 22.3, 1.35],
-          [x - 0.05, 21.0, 1.4],
-          [x + 0.03, 19.9 - (x > 2 ? 0.6 : 0), 1.45],
-        ],
-        0.07,
+    // ---- the pore it breathes out of; its lips stand up behind, so that it is found from across the shoulder
+    const P = level.PORE,
+      O = amber(1.2, 0.7),
+      ring = (n, f, r) => {
+        const g = strand(
+          Array.from({ length: n + 1 }, (_, i) => f(i / n)),
+          r,
+          { sides: 12, step: 0.1, bark: 0.05, seed: 3 },
+        );
+        g.deleteAttribute('uv');
+        return g;
+      },
+      pore = put(
+        ring(
+          28,
+          (t) => [Math.cos(t * 2 * Math.PI) * P.half * 0.95, 0, Math.sin(t * 2 * Math.PI) * P.half * 0.85],
+          () => 0.2,
+        ),
+        O,
       );
-    for (const [x, y, z, h, s] of [
-      [-8.8, 0, -1.8, 2.4, 2],
-      [-2.2, 0, -2.4, 1.2, 5],
-      [8.6, 2.8, -1.6, 0.9, 4],
-      [4.4, 5.65, -1.7, 0.8, 6],
-      [-1.6, 10.55, -1.6, 0.9, 3],
-      [-5.2, 17.6, -1.6, 0.9, 5],
-      [10.1, 17.2, -1.4, 1.1, 2],
-      [17.5, 0, -4, 3.4, 4],
-      [-14, 0, -6, 3.6, 5],
-    ])
-      plant(K, x, y, z, h, MID, s);
-    // the camera is low here: what is in front stays under his feet
-    lump(K, 0.05, 7.6, -1.2, 6, [1.7, 0.9, 0.9], 5, 0.16, 24);
-    plant(K, -3.6, -1.8, 6.4, 1.3, 0.05, 6);
-    await rest();
-    K.slab(
-      0.38,
-      [
-        [-80, 0],
-        [-50, 9],
-        [-26, 3],
-        [-8, 8],
-        [14, 3],
-        [36, 10],
-        [80, 2],
-        [80, -6],
-        [-80, -6],
-      ],
-      -60,
-      -64,
+    pore.position.set(P.u, P.y + 0.02, 0);
+    put(
+      ring(
+        16,
+        (t) => [P.u + Math.cos(t * Math.PI) * 1.0, P.y - 0.15 + Math.sin(t * Math.PI) * 1.05, -1.25],
+        (t) => 0.12 + 0.1 * Math.sin(Math.PI * t),
+      ),
+      O,
     );
-    // what is seen from the perch: a far one of the same kind, asleep too, and clouds
-    lump(K, 0.42, 34, 13, -40, [8, 7, 4], 7, 0.08, 24, { cast: false });
-    for (const k of [-1, 0, 1])
-      lump(K, 0.42, 34 + k * 4.2, 20.5 + (k ? 0 : 1.6), -39, 1.3, 2 + k, 0.03, 14, { cast: false });
-    for (const k of [-1, 0, 1])
-      lump(K, 0.2, 34 + k * 4.2, 20.2 + (k ? 0 : 1.6), -37.6, [1.2, 0.14, 0.2], 3, 0, 8, { cast: false });
-    lump(K, 0.5, -26, 24, -62, [8, 1.7, 2], 3, 0.16, 20, { cast: false });
-    lump(K, 0.5, 26, 33, -64, [10, 2, 2], 6, 0.16, 20, { cast: false });
-    await joinStill(root, rest);
+    const black = new MeshBasicNodeMaterial({ color: '#0b070c' });
+    put(
+      join([
+        boulder([P.half * 0.85, 0.05, P.half * 0.75], { seed: 1, rough: 0, detail: 14 }).translate(P.u, P.y + 0.01, 0),
+        boulder([0.85, 0.85, 0.15], { seed: 3, rough: 0.03, detail: 14 }).translate(P.u, P.y + 0.1, -1.45),
+      ]),
+      black,
+      root,
+      false,
+    );
+    put(
+      join(
+        [1.4, 3.4].map((x) =>
+          longRope(
+            [
+              [x, 22.6, 1.32],
+              [x - 0.05, 21.0, 1.42],
+              [x + 0.03, 19.9 - (x > 2 ? 0.6 : 0), 1.47],
+            ],
+            0.085,
+          ),
+        ),
+      ),
+      string(),
+    );
+    lanterns(
+      [
+        [-8.9, 0, -1.9, 2.7, 2],
+        [-2.7, 0, -0.62, 1.2, 7],
+        [13.6, 0, -1.4, 2.5, 5],
+        [18.4, 0, -5, 3.0, 4],
+        [-15, 0, -6, 3.4, 5],
+        [-7.0, 14.6, -4.4, 1.3, 1],
+        [11.4, 13.2, -4.0, 1.2, 4],
+        [9.7, 17.2, -1.7, 0.8, 1],
+        [-2.2, 22.9, -1.6, 0.9, 3],
+        [-3.6, -1.7, 6.4, 1.2, 6],
+      ],
+      T,
+      root,
+    );
+    await rest();
+    const alive = life(belly, limbs, join([low, high]), soil);
+    // the moss breathes with what it grows on
+    chest.add(alive[0].root);
+    root.add(alive[1].root);
+    const veil = mist(root, [
+      [-13, 0.9, -1.2, 9, 1.9, 0.75],
+      [-1, 0.3, -1.1, 6, 0.55, 0.6],
+      [7, 0.35, -1.1, 6, 0.6, 0.65],
+      [16, 0.9, -1.2, 9, 2, 0.75],
+      [24, 1.6, -7, 11, 3, 0.8],
+      [-20, 1.8, -8, 11, 3, 0.8],
+      [2, 2.2, -14, 26, 4.2, 0.8],
+      [10, 9.6, -2.4, 4, 0.7, 0.2],
+    ]);
+    const air = sky(stage.renderer, NIGHT);
+    root.add(air.root[0]); // no sun, no rays
+    let beat = -1;
     return {
+      // the haze begins behind the sleeper, however far back the eye stands
+      relight(w, l) {
+        const z = stage.camera.position.z;
+        l.fog.near = z + 7;
+        l.fog.far = z + 78;
+      },
       update(w: World, f) {
         for (const e of f.events)
           for (const q of caps)
@@ -298,9 +244,10 @@ export const climb: Place = {
           const d = mindOf(w).spring?.id === q.c.id ? 0.35 : 0,
             dy = q.c.group ? (w.groups[q.c.group]?.dy ?? 0) : 0;
           q.m.position.y = q.y + dy;
-          q.stem.position.y = q.stemY + dy / 2;
-          q.stem.scale.y = 1 + dy / (q.c.y - q.c.on + 0.1);
-          q.m.scale.set(1 + 0.4 * (q.sq + d), 0.62 * (1 - q.sq - d), 1 + 0.4 * (q.sq + d));
+
+          q.stem.scale.y = q.tall + dy;
+          q.m.scale.set(1 + 0.4 * (q.sq + d), 1 - q.sq - d, 1 + 0.4 * (q.sq + d));
+          LAMPS[q.i].set(q.c.u, q.c.y + dy + 0.1, 0.1, 1);
         }
         // the breath: what he stands on moves smoothly, the pore and its puffs on twos
         const b = level.breath(w.t);
@@ -312,20 +259,31 @@ export const climb: Place = {
           gathering = p > 0.38 && p < P.from ? (p - 0.38) / (P.from - 0.38) : 0,
           blowing = p >= P.from && p < P.to + 0.12;
         pore.scale.setScalar(1 + 0.28 * gathering - (blowing ? 0.12 : 0));
-        puffs.forEach((m, i) => {
-          // while it draws breath a few crumbs are drawn in; as it lets go, puffs go up, to both sides of him
-          const side = i % 2 ? 1 : -1,
-            k = blowing ? ((p - P.from) / (P.to + 0.12 - P.from)) * 1.5 - i * 0.06 : 0,
-            drawn = gathering && i < 5 ? (gathering * 1.8 + i * 0.2) % 1 : 0;
-          m.visible = (k > 0 && k < 1) || drawn > 0;
-          if (drawn > 0) {
-            m.position.set(P.u + side * (1.2 + i * 0.12) * (1 - drawn), P.y + 0.15 + (i % 3) * 0.3 * (1 - drawn), -0.6);
-            m.scale.setScalar(0.09);
-          } else {
-            m.position.set(P.u + side * (0.5 + 0.5 * k + 0.06 * i), P.y + 0.2 + k * (2.4 + (i % 3) * 0.6), -0.7);
-            m.scale.setScalar(0.14 + 0.3 * k * (1 - k) * 2);
-          }
-        });
+        LAMPS[5].set(P.u, P.y + 0.3, 0, 0.7 + 0.8 * gathering + (blowing ? 0.9 : 0));
+        air.update(stage.camera.position, f.t);
+        stand(level.shell, w);
+        for (const b of alive) b.update(w, f);
+        if (f.beat === beat) return;
+        beat = f.beat;
+        veil(
+          t,
+          Array.from({ length: 9 }, (_, i) => {
+            // while it draws breath a few wisps are drawn in; as it lets go, puffs go up, to both sides of him
+            const side = i % 2 ? 1 : -1,
+              k = blowing ? ((p - P.from) / (P.to + 0.12 - P.from)) * 1.5 - i * 0.06 : 0,
+              drawn = gathering && i < 5 ? (gathering * 1.8 + i * 0.2) % 1 : 0;
+            if (drawn > 0)
+              return [P.u + side * (1.2 + i * 0.12) * (1 - drawn), P.y + 0.15 + (i % 3) * 0.3 * (1 - drawn), 0.24, 0.5];
+            return k > 0 && k < 1
+              ? [
+                  P.u + side * (0.5 + 0.5 * k + 0.06 * i),
+                  P.y + 0.2 + k * (2.4 + (i % 3) * 0.6),
+                  0.35 + 0.8 * k,
+                  0.8 * (1 - k),
+                ]
+              : [0, 0, 0, 0];
+          }),
+        );
       },
     };
   },

@@ -478,6 +478,69 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
       });
     }
   }
+  /** Bitten or hit: one shock pose in a flash (T2a + kinked stalks), held long enough to laugh at, then he pulls himself together. */
+  function ow(w: World) {
+    const u = ago.hurt,
+      h = w.hero;
+    if (h.mode === 'hurt' || h.mode === 'held') return;
+    const hold = inAndOut(u, 0.08, 0.14, 0.48, 0.72);
+    S.eyesWide = true;
+    if (u < 0.09) {
+      S.snap = true;
+      G.sy *= 0.74;
+      G.belly += 0.18;
+      lids(-6, 6);
+      mouth(M.clamp);
+      return;
+    }
+    G.sy *= 1 + 0.16 * hold;
+    G.taper += 0.22 * hold;
+    for (let i = 0; i < 3; i++) {
+      const on = inAndOut(u, [0.08, 0.16, 0.12][i], [0.14, 0.22, 0.18][i], 0.48, 0.72),
+        e = G.eye[i],
+        q = G.stalk[i];
+      e.ball = mix(e.ball, [1.52, 1.4, 1.58][i], on);
+      e.pupil = mix(e.pupil, -0.76, on);
+      e.up = mix(e.up, 92, on);
+      e.lo = mix(e.lo, 88, on);
+      q.len = mix(q.len, [1.35, 1.18, 1.44][i], on);
+      q.fz = mix(q.fz, [-0.72, 0.22, 0.68][i], on);
+      q.fx = mix(q.fx, [-0.14, 0.2, -0.1][i], on);
+    }
+    mouth(M.ow, hold);
+    if (Math.abs(h.vx) < 0.8 && h.on) {
+      put(0, L.hug);
+      put(1, R.hug);
+    }
+    shake(S.clock, 0.9 * hold);
+  }
+  /** After something clever: half-closed angled purple eyelids and a cheeky grin (T2b). Eyes arrive one after another. */
+  function sly(w: World) {
+    const u = ago.sly,
+      h = w.hero;
+    if (h.mode === 'hurt' || h.mode === 'held' || S.splat !== null) return;
+    const on = inAndOut(u, 0.06, 0.22, 0.78, 1.12);
+    if (on <= 0.01) return;
+    S.eyesWide = true;
+    const s = h.face;
+    for (let i = 0; i < 3; i++) {
+      const k = inAndOut(u, [0.06, 0.14, 0.22][i], [0.18, 0.26, 0.34][i], 0.78, 1.12),
+        e = G.eye[i],
+        q = G.stalk[i];
+      e.up = mix(e.up, [34, 40, 32][i], k);
+      e.lo = mix(e.lo, [54, 56, 50][i], k);
+      e.tilt = mix(e.tilt, -0.58 * (i === 1 ? 0.5 : i === 0 ? 1 : -1), k);
+      e.pupil = mix(e.pupil, 0.12, k);
+      if (i === 1) q.fx = mix(q.fx, 0.26, k);
+      gaze(i, s * 0.35 * k, -0.05);
+    }
+    mouth(M.sly, on);
+    if (Math.abs(h.vx) < 0.8 && h.on && !h.aim) {
+      G.sy *= 1 - 0.05 * on;
+      put(0, L.wring);
+      put(1, R.wring);
+    }
+  }
   /** Each thing in its own room, entered only when it is going on. */
   function overlays(w: World, dt: number, k: number) {
     const h = w.hero,
@@ -512,6 +575,8 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
     }
     if (h.mode === 'door') doorway();
     if (ago.back < 0.8) returning(w);
+    if (ago.sly < 1.15) sly(w);
+    if (ago.hurt < 0.72) ow(w);
   }
 
   return { overlays };
