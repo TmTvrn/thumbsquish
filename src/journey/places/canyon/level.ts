@@ -4,6 +4,7 @@ import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
 import { weightAt } from '../../../rules';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
+import { lady } from './lady';
 /** The deck of the bridge, t from 0 to 1. */
 export const sag = (t: number): [number, number] => [2.45 + 4.35 * t, 0.03 + 0.62 * t - 0.62 * Math.sin(Math.PI * t)];
 /** The low road under the sagging bridge: its floor, and the amber cap that lets him out onto the far bank. */
@@ -80,6 +81,7 @@ export const things: ThingDef[] = [
 const SHOW = 2.2;
 /** One pinch is enough. Once the plug has been all the way up, a catch holds it (and the rope, and so the dish) for good. */
 export function rules(w: World, dt: number) {
+  lady(w, dt);
   const drop = w.groups.drop;
   if (drop) {
     const h = w.hero,

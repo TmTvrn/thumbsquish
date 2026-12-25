@@ -85,10 +85,9 @@ export function highRoad(): Group {
   );
   // Warm clay bud cap at the tip of the hint stalk
   accents.push(
-    tone(
-      boulder([0.11, 0.14, 0.11], { seed: 7, rough: 0.1, detail: 8 }).translate(9.58, UP + 1.82, -0.44),
-      () => [0.92, 0.5, 0.34],
-    ),
+    tone(boulder([0.11, 0.14, 0.11], { seed: 7, rough: 0.1, detail: 8 }).translate(9.58, UP + 1.82, -0.44), () => [
+      0.92, 0.5, 0.34,
+    ]),
   );
 
   // Small tapered bone/clay underside ribs curving back from each shelf toward the horns behind

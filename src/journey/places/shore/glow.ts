@@ -319,7 +319,9 @@ export function glow() {
         .mul(body)
         .mul(exp(along.sub(0.5).div(0.28).pow(2).negate()).mul(-0.38).add(1))
         .add(pale.mul(pow(f.oneMinus(), 6).mul(0.18)))
-        .add(rgb('#ff944d').mul(st.mul(st).mul(blot.mul(0.6).add(0.5)).mul(0.26).add(0.025).mul(power.sqrt()).mul(body)))
+        .add(
+          rgb('#ff944d').mul(st.mul(st).mul(blot.mul(0.6).add(0.5)).mul(0.26).add(0.025).mul(power.sqrt()).mul(body)),
+        )
         .add(
           hot.mul(
             pow(smoothstep(0.68, 1.02, along), 2.2)

@@ -261,7 +261,11 @@ export async function rocks(rest) {
             .sub(1)
             .mul(2.2);
         return rgb('#ff8a2a')
-          .mul(smoothstep(-0.02, 0.12, i).oneMinus().mul(smoothstep(-0.5, -0.05, i)))
+          .mul(
+            smoothstep(-0.02, 0.12, i)
+              .oneMinus()
+              .mul(smoothstep(-0.5, -0.05, i)),
+          )
           .mul(smoothstep(-3.8, -3.6, P.x).oneMinus())
           .mul(smoothstep(0.02, 0.2, P.y))
           .mul(smoothstep(-2.0, -1.0, P.z))

@@ -205,7 +205,9 @@ export function water() {
       fo = smoothstep(
         0.35,
         0.8,
-        lace.mul(smoothstep(breathe.mul(0.2), breathe.add(0.18), edge).oneMinus()).add(smoothstep(0.0, 0.12, edge).oneMinus().mul(0.3)),
+        lace
+          .mul(smoothstep(breathe.mul(0.2), breathe.add(0.18), edge).oneMinus())
+          .add(smoothstep(0.0, 0.12, edge).oneMinus().mul(0.3)),
       );
     col.assign(mix(col, rgb('#8f909f').mul(lace.mul(0.4).add(0.1)), fo.mul(0.7)));
     // the light that runs out when his mass is home

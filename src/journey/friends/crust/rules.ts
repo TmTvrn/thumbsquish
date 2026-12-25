@@ -158,7 +158,13 @@ export function crustStretch(u = 2, y = 0): { stretch: Stretch; crust: CrustStat
           [-6, 0],
           [12, 0],
         ]),
-        { ...ledge('crust-step', [[4.5, 1.5], [6.8, 1.5]]), group: 'crust-gift' },
+        {
+          ...ledge('crust-step', [
+            [4.5, 1.5],
+            [6.8, 1.5],
+          ]),
+          group: 'crust-gift',
+        },
         ledge('high', [
           [8.0, 2.8],
           [12, 2.8],

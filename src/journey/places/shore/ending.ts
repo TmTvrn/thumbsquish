@@ -21,6 +21,9 @@ import { scaleOf } from '../../../rules/tuning';
 import { homeOf } from '../../level/cup';
 import { rgb } from '../../materials/living';
 import { boulder, join } from '../../sculpt';
+import { face, flesh, hewn } from '../../friends/clay';
+import { buildCrust, createCrustState } from '../../friends/crust';
+import { buildHelper, createHelperState } from '../../friends/helper';
 const { exp, float, length, mix, normalLocal, positionLocal, pow, sin, smoothstep, uniform } = TSL as any;
 
 /** Length of the Home in the Warm Cup ending tableau (seconds). */
@@ -128,62 +131,60 @@ const clean = (g) => {
   return g;
 };
 
-/** Build the three grey-clay stand-in friend meshes (Crust, Helper, Small Buddy) — 1 draw each, < 3k tris total. */
-function standIns(root: Group) {
-  const grey = new MeshStandardNodeMaterial({ color: '#7a8394', roughness: 0.88, metalness: 0 });
-  const make = (parts: any[], x: number, y: number, z: number, kind: 'crust' | 'helper' | 'small') => {
-    const m = new Mesh(join(parts.map(clean)), grey);
+/** Whoever is his friend by now, come to the shore: the rock lady left of the cup, the helper right of it, and a small one by the mirror-stone. */
+function company(root: Group) {
+  const stand = (kind: 'crust' | 'helper' | 'small', x: number, y: number, z: number, body) => {
+    const m = new Group();
     m.position.set(x, y, z);
-    m.castShadow = false;
-    m.receiveShadow = true;
+    m.add(body.root);
+    body.root.traverse((q) => {
+      q.castShadow = false;
+    });
     root.add(m);
-    return { m, x, y, z, kind };
+    return { m, x, y, z, kind, body };
   };
-
-  // 1. Crust: broad low domed shell + peeking head + two stubby feet (left of cup)
-  const crust = make(
-    [
-      boulder([0.52, 0.32, 0.42], { seed: 3, rough: 0.1, detail: 10 }).translate(0, 0.34, 0),
-      boulder([0.2, 0.18, 0.2], { seed: 7, rough: 0.08, detail: 8 }).translate(0.42, 0.26, 0.14),
-      boulder([0.14, 0.1, 0.16], { seed: 11, rough: 0.08, detail: 6 }).translate(-0.24, 0.08, 0.12),
-      boulder([0.14, 0.1, 0.16], { seed: 13, rough: 0.08, detail: 6 }).translate(0.22, 0.08, 0.12),
-    ],
-    9.85,
-    0.88,
-    -1.45,
-    'crust',
-  );
-
-  // 2. Helper: slender tall clay body + curved neck + little crest (beside Crust and the cup's stalks)
-  const helper = make(
-    [
-      boulder([0.3, 0.46, 0.28], { seed: 19, rough: 0.09, detail: 10 }).translate(0, 0.44, 0),
-      new CylinderGeometry(0.11, 0.17, 0.52, 10).translate(-0.04, 0.94, 0.04),
-      boulder([0.22, 0.19, 0.2], { seed: 23, rough: 0.08, detail: 8 }).translate(-0.1, 1.24, 0.08),
-      boulder([0.12, 0.08, 0.1], { seed: 29, rough: 0.08, detail: 6 }).translate(-0.06, 1.42, 0.06),
-    ],
-    10.75,
-    1.16,
-    -1.72,
-    'helper',
-  );
-
-  // 3. Small Buddy: plump round pebble-buddy with two tiny antenna nubs (beside the mirror-stone)
-  const small = make(
-    [
-      boulder([0.28, 0.26, 0.26], { seed: 31, rough: 0.1, detail: 10 }).translate(0, 0.26, 0),
-      new CylinderGeometry(0.035, 0.05, 0.22, 7).rotateZ(0.25).translate(-0.1, 0.54, 0.04),
-      new CylinderGeometry(0.035, 0.05, 0.22, 7).rotateZ(-0.25).translate(0.1, 0.54, 0.04),
-      new SphereGeometry(0.065, 8, 6).translate(-0.13, 0.66, 0.04),
-      new SphereGeometry(0.065, 8, 6).translate(0.13, 0.66, 0.04),
-    ],
-    15.15,
-    1.24,
-    -0.78,
-    'small',
-  );
-
-  return [crust, helper, small];
+  const her = Object.assign(createCrustState('shore', 9.4, 0.72, 1), { phase: 'glad', vein: 1, gift: 1, lid: 0.26 }),
+    it = createHelperState('shore', 13.4, 1.2, 'call');
+  // the small one: a pebble with a face
+  const clay = flesh(),
+    pebble = new Group(),
+    ball = hewn([0.29, 0.27, 0.27], {
+      seed: 31,
+      cuts: 60,
+      dyes: ['#7f9aa0', '#8aa5a6', '#748c96'],
+      detail: 40,
+      sits: 0.8,
+    }),
+    look = face(
+      {
+        eyes: { x: 0.095, y: 0.06, z: 0.19, r: 0.075 },
+        skin: '#7f9aa0',
+        lid: '#6d868f',
+        lips: '#4f646c',
+        blush: '#a98f8c',
+        mouth: { y: -0.06, z: 0.262, w: 0.05 },
+      },
+      clay,
+    );
+  pebble.add(new Mesh(ball.g, clay), look.root);
+  pebble.position.y = 0.2;
+  const nest = new Group();
+  nest.add(pebble);
+  return [
+    stand('crust', 9.4, 0.72, -1.95, buildCrust(her, { held: true, yaw: 0.35 })),
+    stand('helper', 13.4, 1.2, -0.62, buildHelper(it, { held: true, steps: false })),
+    stand('small', 15.15, 1.24, -0.78, {
+      root: nest,
+      update: (w, f) =>
+        look.set({
+          lid: f.beat % 37 < 2 ? 1 : 0.2,
+          lookX: clamp((w.hero.u - 15.15) * 0.4, -1, 1),
+          lookY: 0.2,
+          brow: -0.4,
+          mood: endOf(w) > 0 ? 'oh' : 'glad',
+        }),
+    }),
+  ];
 }
 
 /** Build the wet glossy mirror-stone slab and his faint clay reflection on its face (3 draws total, < 1.8k tris). */
@@ -240,7 +241,9 @@ function wetMirror(root: Group) {
     new CircleGeometry(0.62, 18).rotateX(-Math.PI / 2).translate(0, -0.02, 0.96),
   ];
   const limeMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  const ripple = sin(positionLocal.y.mul(22).add(uBeat.mul(0.8))).mul(0.07).add(0.93),
+  const ripple = sin(positionLocal.y.mul(22).add(uBeat.mul(0.8)))
+      .mul(0.07)
+      .add(0.93),
     isFootGlow = smoothstep(0.35, 0.72, positionLocal.z),
     footRadial = smoothstep(0.05, 0.62, length(positionLocal.xz.sub(new Vector2(0, 0.96)))).oneMinus();
   limeMat.colorNode = mix(rgb('#5b942c'), rgb('#a8e24c'), smoothstep(0, 1.1, positionLocal.y)).mul(ripple);
@@ -270,7 +273,7 @@ function wetMirror(root: Group) {
 /** Add the gathered friends, wet mirror-stone, and 10-second Home in the Warm Cup tableau to the shore. */
 export function ending() {
   const root = new Group();
-  const buddies = standIns(root);
+  const buddies = company(root);
   const mirror = wetMirror(root);
   let beat = -1;
 
@@ -292,8 +295,11 @@ export function ending() {
         cheer = home || nearCup;
 
       buddies.forEach((b, i) => {
-        b.m.visible = i < count;
+        // whoever he has met; and when he comes home without having met anybody, all of them all the same
+        b.m.visible =
+          w.friends.length && b.kind !== 'small' ? w.friends.includes(b.kind) : i < count || (home && count > 0);
         if (!b.m.visible) return;
+        b.body.update(w, f);
         const step = (f.beat + i * 3) % 12;
         if (b.kind === 'crust') {
           // Crust: happy shell-bob and gentle shimmy on twos (extra bouncy during finale)
@@ -332,11 +338,7 @@ export function ending() {
         mirror.uHeroLocal.value.set(dx, -0.45 + dy * 0.65);
         mirror.refl.position.set(MIRROR.u + dx, MIRROR.y + 0.08 + dy * 0.65, MIRROR.z + 0.17);
         mirror.refl.rotation.z = tilt;
-        mirror.refl.scale.set(
-          sc * (1 + 0.28 * h.squash) * (h.face < 0 ? -1 : 1),
-          sc * (1 - 0.42 * h.squash),
-          sc,
-        );
+        mirror.refl.scale.set(sc * (1 + 0.28 * h.squash) * (h.face < 0 ? -1 : 1), sc * (1 - 0.42 * h.squash), sc);
       }
     },
   };

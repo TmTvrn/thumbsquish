@@ -160,7 +160,8 @@ export async function sky(renderer) {
     ),
     up = varying(f.x);
   mm.colorNode = rgb('#28344b');
-  mm.opacityNode = smoothstep(0.1, 1, up).oneMinus()
+  mm.opacityNode = smoothstep(0.1, 1, up)
+    .oneMinus()
     .mul(smoothstep(0, 0.1, up).mul(0.6).add(0.4))
     .mul(n)
     .mul(varying(f.y))

@@ -152,10 +152,7 @@ export function dress(ground, hill, shoulder, rocks, lump) {
       ...spots(shoulder, 160, (s) => s.n.y > 0.72 && noise(s.p.x, s.p.z, 6) > 0, 10),
     ],
     greens = [
-      moss(
-        [...mossy.filter((_, i) => i % 7), ...high],
-        { size: [0.12, 0.25], seed: 1 },
-      ),
+      moss([...mossy.filter((_, i) => i % 7), ...high], { size: [0.12, 0.25], seed: 1 }),
       // the wave of land behind wears it along its crest, as in the painting
       moss(
         spots(hill, 900, (s) => s.band < AT.hill + 0.1 && s.p.x > -16 && s.p.x < 46 && s.n.y > 0.2, 11),

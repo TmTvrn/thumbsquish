@@ -257,11 +257,7 @@ export function lowHollow() {
       const h = w.hero,
         sp = mindOf(w).spring,
         down =
-          sp?.id === 'lowCap'
-            ? Math.max(0, Math.min(0.75, (LOW_CAP.top - h.y) / 0.33))
-            : h.on === 'lowCap'
-              ? 0.18
-              : 0;
+          sp?.id === 'lowCap' ? Math.max(0, Math.min(0.75, (LOW_CAP.top - h.y) / 0.33)) : h.on === 'lowCap' ? 0.18 : 0;
       for (const e of f.events) if (e.id === 'lowCap' && e.type === 'bounce') speed -= 7;
       speed += ((down - squash) * 190 - speed * 8) * f.dt;
       squash = Math.max(-0.35, Math.min(0.75, squash + speed * f.dt));

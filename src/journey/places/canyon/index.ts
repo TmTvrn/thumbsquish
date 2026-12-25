@@ -21,6 +21,8 @@ import { sky } from './sky';
 import { way } from './way';
 import { lowHollow } from './hollow';
 import { startBeat } from './start';
+import { buildCrust } from '../../friends/crust';
+import { LADY, ladyOf } from './lady';
 import { at, EYE } from './trace';
 
 const { attribute, mix, positionWorld, smoothstep, vec3 } = TSL as any;
@@ -189,7 +191,6 @@ export const canyon: Place = {
         { x: 12.6, y: 6.1, z: -2.4, h: 1.5, seed: 6 },
         { x: -9.3, y: 0, z: -1.9, h: 1.7, seed: 8 },
         { x: -12.4, y: 0, z: -1.6, h: 1.1, seed: 9 },
-        { x: 8.0, y: 0.72, z: -2.6, h: 1.2, seed: 10 },
       ]);
     const boulders = [
       [74, 527, -2.0, 0.27],
@@ -656,7 +657,7 @@ export const canyon: Place = {
         { size: [0.12, 0.22], seed: 3 },
       ),
     ];
-    const life = [beast, plants, seeds, ...greens, lowHollow()];
+    const life = [beast, plants, seeds, ...greens, lowHollow(), buildCrust(ladyOf, LADY)];
     for (const b of life) root.add(b.root);
     for (const g of greens)
       g.root.traverse((q) => {

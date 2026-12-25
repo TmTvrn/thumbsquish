@@ -12,6 +12,8 @@ import { layChunks } from '../grey-place';
 import type { Look, Place } from '../place';
 import { bone, far, near, pebble } from './clay';
 import { ropeCloth } from './cloth';
+import { buildHelper } from '../../friends/helper';
+import { guideOf } from './guide';
 import { dress, FEET, stones } from './dress';
 import { gear } from './gear';
 import { highRoad } from './high';
@@ -117,7 +119,7 @@ export const rope: Place = {
     beast.root.traverse((q) => {
       q.castShadow = false;
     });
-    life.push(beast, ropeCloth());
+    life.push(beast, ropeCloth(), buildHelper(guideOf, { lessons: ['throw', 'call'], wide: 1.45 }));
     for (const b of life) root.add(b.root);
     const air = sky(k.stage.renderer);
     root.add(...air.root);

@@ -27,6 +27,11 @@ export interface HelperState {
   flat: number;
   /** Frame index (0..5) of the moving drawing inside its flat body */
   frame: number;
+  /** How far back it stands on the floor (-0.4) */
+  homeZ?: number;
+  /** How long its leap takes (0.42), and how high it goes over the line (0.45) */
+  leapFor?: number;
+  leapUp?: number;
 }
 
 export function createHelperState(
@@ -58,13 +63,14 @@ export function createHelperState(
 /** Step one beat (1/12s on twos) of the Helper. */
 export function stepHelperBeat(s: HelperState, heroShell: string, heroU: number, dt = 1 / 12) {
   s.t += dt;
+  const floor = s.homeZ ?? -0.4;
   const near = heroShell === s.shell && Math.abs(heroU - s.homeU) < 4.5,
     far = heroShell !== s.shell || Math.abs(heroU - s.homeU) > 6.5;
 
   if (s.phase === 'wait') {
     s.x = s.homeU;
     s.y = s.homeY + Math.abs(Math.sin(s.t * 4)) * (near ? 0.14 : 0.03);
-    s.z = -0.4;
+    s.z = floor;
     s.flat = 0;
     if (near && s.t > 0.25) {
       s.phase = 'leap';
@@ -74,10 +80,10 @@ export function stepHelperBeat(s: HelperState, heroShell: string, heroU: number,
   }
 
   if (s.phase === 'leap') {
-    const k = clamp(s.t / 0.42, 0, 1);
+    const k = clamp(s.t / (s.leapFor ?? 0.42), 0, 1);
     s.x = s.homeU + (s.wallU - s.homeU) * k;
-    s.y = s.homeY + (s.wallY - s.homeY) * k + Math.sin(k * Math.PI) * 0.45;
-    s.z = -0.4 + (s.wallZ - -0.4) * k;
+    s.y = s.homeY + (s.wallY - s.homeY) * k + Math.sin(k * Math.PI) * (s.leapUp ?? 0.45);
+    s.z = floor + (s.wallZ - floor) * Math.min(1, k * 2.2); // first forward, clear of any corner
     s.flat = k * 0.35;
     if (k >= 1) {
       s.phase = 'splat';
@@ -118,7 +124,7 @@ export function stepHelperBeat(s: HelperState, heroShell: string, heroU: number,
   const k = clamp(s.t / 0.5, 0, 1);
   s.x = s.wallU + (s.homeU - s.wallU) * k;
   s.y = s.wallY + (s.homeY - s.wallY) * k;
-  s.z = s.wallZ + (-0.4 - s.wallZ) * k;
+  s.z = s.wallZ + (floor - s.wallZ) * k;
   s.flat = 1 - k;
   if (k >= 1) {
     s.phase = 'wait';

@@ -1,35 +1,21 @@
 /**
- * The Helper in grey (B-17):
- * Plump scalloped grey clay dumpling (per working pick helper-c) that leaps onto a wall,
- * splats into a flat medallion, and plays a looping moving drawing of spring/slam/throw/call
- * directly inside its flat body (zero text, zero UI, only his own 3-fingered paw & clay blob).
+ * The helper (b2/helper-c): a plump dumpling with a frilled hem, the colour of the inside of a shell. It leaps at a wall, splats itself into a round flat thing, and in its flat body a drawing moves that shows one of his tricks. No word in it.
  */
 // @ts-nocheck
-import {
-  CanvasTexture,
-  CircleGeometry,
-  Group,
-  Mesh,
-  MeshBasicNodeMaterial,
-  MeshStandardNodeMaterial,
-  SphereGeometry,
-  TorusGeometry,
-} from 'three/webgpu';
+import { CanvasTexture, CircleGeometry, Group, Mesh, MeshStandardNodeMaterial, SRGBColorSpace } from 'three/webgpu';
 import type { Frame } from '../../../core/frame';
 import type { World } from '../../../core/world';
+import { boulder, join, noise, strand } from '../../sculpt';
+import { dyed, face, flesh, hewn } from '../clay';
 import { createHelperState, stepHelperBeat, type HelperState, type Lesson } from './rules';
 
 export * from './rules';
 
 /** Draw one frame (0..5) of a wordless stop-motion lesson onto a 128x128 canvas. */
-function drawLesson(ctx: CanvasRenderingContext2D, lesson: Lesson, frame: number) {
-  const W = 128,
-    H = 128,
-    t = frame / 5;
-  ctx.fillStyle = '#d6d1c8';
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#3d3732';
-  ctx.fillStyle = '#3d3732';
+function drawLesson(ctx: CanvasRenderingContext2D, lesson: Lesson, frame: number, ink: string) {
+  const t = frame / 5;
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -47,8 +33,12 @@ function drawLesson(ctx: CanvasRenderingContext2D, lesson: Lesson, frame: number
     // three tiny eyestalk dots
     for (const ox of [-8, 0, 8]) {
       ctx.beginPath();
-      ctx.arc(cx + ox, cy - ry - 7, 3.5, 0, Math.PI * 2);
+      ctx.arc(cx + ox * 1.25, cy - ry - (ox ? 7 : 11), 4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx + ox * 0.6, cy - ry + 3);
+      ctx.lineTo(cx + ox * 1.25, cy - ry - (ox ? 7 : 11));
+      ctx.stroke();
     }
   };
 
@@ -104,56 +94,130 @@ function drawLesson(ctx: CanvasRenderingContext2D, lesson: Lesson, frame: number
   }
 }
 
-export function buildHelper(state: HelperState = createHelperState('canyon', -0.2, 0, 'throw')) {
-  const root = new Group();
-  const bodyMat = new MeshStandardNodeMaterial({ color: 0xa69f98, roughness: 0.82, metalness: 0 }),
-    darkMat = new MeshStandardNodeMaterial({ color: 0x262422, roughness: 0.7, metalness: 0 });
+/** The picture pressed into its clay: the groove, and the light on its lower edge. */
+function press(ctx: CanvasRenderingContext2D, lesson: Lesson, frame: number) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#dcc7a0';
+  ctx.fillRect(0, 0, 256, 256);
+  for (const [off, ink] of [
+    [1.4, '#fff1d2'],
+    [-0.5, '#7d5a3c'],
+    [0.3, '#4e3222'],
+  ]) {
+    ctx.setTransform(2, 0, 0, 2, off * 2, off * 2);
+    drawLesson(ctx, lesson, frame, ink);
+  }
+}
 
-  const dome = new Mesh(new SphereGeometry(0.46, 16, 12).scale(1.08, 0.9, 1.0), bodyMat);
-  dome.position.set(0, 0.36, 0);
-  const frill = new Mesh(new TorusGeometry(0.46, 0.1, 10, 20).rotateX(Math.PI / 2), bodyMat);
-  frill.position.set(0, 0.14, 0);
-  const eyeL = new Mesh(new SphereGeometry(0.065, 8, 8), darkMat);
-  const eyeR = new Mesh(new SphereGeometry(0.065, 8, 8), darkMat);
-  eyeL.position.set(-0.14, 0.44, 0.42);
-  eyeR.position.set(0.14, 0.44, 0.42);
+const CORAL = ['#d9836f', '#d47a68', '#de8d78'];
+/** Its hem: a thick ring of folds, lying flat (y up) or standing (z towards the eye). */
+const frill = (R: number, r: number, folds: number, stands = false) => {
+  const pts = Array.from({ length: folds * 8 }, (_, i) => {
+    const a = (i / (folds * 8)) * Math.PI * 2,
+      w = Math.sin(a * folds),
+      q = R * (1 + 0.075 * w + 0.03 * noise(Math.cos(a) * 2, Math.sin(a) * 2, 5)),
+      u = 0.024 * w;
+    return stands ? [Math.cos(a) * q, Math.sin(a) * q, u] : [Math.cos(a) * q, u, Math.sin(a) * q];
+  });
+  return dyed(strand(pts, r, { sides: 9, step: 0.045, closed: true, bark: 0.25 }), '#d9826e');
+};
 
-  // Canvas medallion for the moving drawing inside its flat body
-  let tex: CanvasTexture | null = null,
-    ctx: CanvasRenderingContext2D | null = null;
+/** `lessons`: what it shows, one after the other. `wide`: how big it is on the wall. */
+export function buildHelper(
+  given: HelperState | ((w: World) => HelperState) = createHelperState('canyon', -0.2, 0, 'throw'),
+  o: { lessons?: Lesson[]; wide?: number; steps?: boolean; /** somebody else places it */ held?: boolean } = {},
+) {
+  const own = typeof given !== 'function',
+    steps = o.steps ?? own;
+  let state = own ? given : createHelperState('', 0, 0);
+  const root = new Group(),
+    plump = new Group(),
+    flat = new Group(),
+    clay = flesh({ rough: 0.62, bump: 0.6 }),
+    lessons = o.lessons ?? [state.lesson],
+    put = (g, m, to) => {
+      const q = new Mesh(g, m);
+      q.castShadow = q.receiveShadow = true;
+      to.add(q);
+      return q;
+    };
+  root.add(plump, flat);
+  // ---- as it walks about
+  const dome = hewn([0.5, 0.64, 0.47], { seed: 12, cuts: 210, uneven: 0.022, dyes: CORAL, sits: 0.34, detail: 72 });
+  dome.g.translate(0, 0.27, 0);
+  put(join([dome.g, frill(0.53, 0.075, 15).translate(0, 0.16, 0)]), clay, plump);
+  const looks = face(
+    {
+      eyes: { x: 0.17, y: 0.53, z: 0.345, r: 0.115 },
+      skin: '#d9826e',
+      lid: '#cf7763',
+      lips: '#a34d42',
+      blush: '#e08f7b',
+      mouth: { y: 0.32, z: 0.465, w: 0.09 },
+    },
+    clay,
+  );
+  plump.add(looks.root);
+  // ---- on the wall
+  const back = boulder([0.62, 0.62, 0.1], { seed: 14, rough: 0.05, detail: 40 });
+  put(join([dyed(back, '#d47a68'), frill(0.66, 0.095, 17, true), dyed(strand(Array.from({ length: 30 }, (_, i) => [Math.cos((i / 30) * 6.2832) * 0.53, Math.sin((i / 30) * 6.2832) * 0.53, 0.1]), 0.035, { sides: 8, step: 0.05, closed: true, bark: 0.4 }), '#c96f5c')]), clay, flat); // prettier-ignore
+  let ctx: CanvasRenderingContext2D | null = null,
+    tex: CanvasTexture | null = null;
+  const inner = new MeshStandardNodeMaterial({ color: '#dcc7a0', roughness: 0.8, metalness: 0 });
   if (typeof document !== 'undefined') {
     const cv = document.createElement('canvas');
-    cv.width = cv.height = 128;
+    cv.width = cv.height = 256;
     ctx = cv.getContext('2d');
-    if (ctx) drawLesson(ctx, state.lesson, 0);
+    if (ctx) press(ctx, lessons[0], 0);
     tex = new CanvasTexture(cv);
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 4;
+    inner.map = tex;
+    inner.color.set('#ffffff');
   }
-  const faceMat = new MeshBasicNodeMaterial({ color: 0xd6d1c8 });
-  if (tex) faceMat.map = tex;
-  const screen = new Mesh(new CircleGeometry(0.56, 20), faceMat);
-  screen.position.set(0, 0.36, 0.16);
-  screen.visible = false;
+  const disc = new CircleGeometry(0.53, 40).translate(0, 0, 0.108);
+  put(disc, inner, flat).castShadow = false;
+  flat.scale.setScalar(o.wide ?? 1);
 
-  dome.castShadow = dome.receiveShadow = frill.castShadow = frill.receiveShadow = true;
-  root.add(dome, frill, eyeL, eyeR, screen);
-
-  let lastBeat = -1,
-    lastFrame = -1;
-  const pose = () => {
-    const fl = state.flat;
-    root.position.set(state.x, state.y, state.z);
-    // Flatten into a wide wall medallion as flat -> 1
-    dome.scale.set(1 + 0.52 * fl, 1 + 0.42 * fl, 1 - 0.82 * fl);
-    frill.rotation.x = fl * (Math.PI / 2);
-    frill.scale.setScalar(1 + 0.45 * fl);
-    frill.position.set(0, 0.14 + 0.22 * fl, 0.04 * fl);
-    eyeL.visible = eyeR.visible = fl < 0.7;
-    screen.visible = state.phase === 'draw';
-    if (state.phase === 'draw' && ctx && tex && state.frame !== lastFrame) {
-      lastFrame = state.frame;
-      drawLesson(ctx, state.lesson, state.frame);
-      tex.needsUpdate = true;
+  let beat = -1,
+    shown = '',
+    n = 0;
+  const pose = (w?: World, b = 0) => {
+    const s = state,
+      k = s.flat,
+      h = w?.hero,
+      dx = h && h.shell === s.shell ? h.u - s.x : 0,
+      air = s.phase === 'leap' || s.phase === 'peel';
+    if (!o.held) root.position.set(s.x, s.y, s.z);
+    const stuck = k > 0.5;
+    plump.visible = !stuck;
+    flat.visible = stuck;
+    if (stuck) {
+      // it hits the wall wide and thin, springs back, and settles
+      const q = s.phase === 'splat' ? [1.22, 0.9][b % 2] : s.phase === 'peel' ? 0.9 : 1 + 0.012 * (b % 4 < 2 ? 1 : -1);
+      flat.scale.set((o.wide ?? 1) * q, (o.wide ?? 1) * (2 - q), o.wide ?? 1);
+      flat.rotation.z = s.phase === 'peel' ? 0.2 : 0.05;
+      const at = Math.floor(s.t * 4),
+        lesson = lessons[Math.floor(at / 18) % lessons.length],
+        key = lesson + s.frame;
+      if (ctx && tex && key !== shown) {
+        shown = key;
+        press(ctx, lesson, s.frame);
+        tex.needsUpdate = true;
+      }
+      return;
     }
+    const up = s.phase === 'wait' ? Math.max(0, s.y - s.homeY) : 0,
+      sq = air ? 1.16 : up > 0.09 ? 1.08 : up < 0.02 ? 0.94 : 1;
+    plump.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+    plump.rotation.set(air ? -0.35 : 0, Math.max(-0.7, Math.min(0.7, dx * 0.25)), air ? -0.4 + 0.3 * (n++ % 2) : 0);
+    looks.set({
+      lid: air ? 0.05 : b % 41 < 2 ? 1 : 0.24,
+      lookX: Math.max(-1, Math.min(1, dx * 0.2)),
+      lookY: air ? 0.8 : 0.15,
+      brow: -0.3,
+      mood: air ? 'oh' : 'glad',
+    });
   };
   pose();
 
@@ -161,10 +225,11 @@ export function buildHelper(state: HelperState = createHelperState('canyon', -0.
     root,
     state,
     update(w: World, f: Frame) {
-      if (f.beat === lastBeat) return;
-      lastBeat = f.beat;
-      stepHelperBeat(state, w.hero.shell, w.hero.u, 1 / 12);
-      pose();
+      if (f.beat === beat) return;
+      beat = f.beat;
+      if (!own) state = given(w);
+      if (steps) stepHelperBeat(state, w.hero.shell, w.hero.u, 1 / 12);
+      pose(w, f.beat);
     },
   };
 }

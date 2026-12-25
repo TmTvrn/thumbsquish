@@ -7,6 +7,7 @@ import { clamp, damp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
 import { check, land, wall, type Stretch } from '../../level/stretch';
+import { guide } from './guide';
 /** The cliff: too high for a spring jump from about nine pinches on. */
 export const UP = 3.8,
   LIFT: [number, number] = [2.12, 4.9],
@@ -192,6 +193,7 @@ function balance(w: World, dt: number) {
   move(w.groups.counter, -SINK * part, 2.3, dt);
 }
 export function rules(w: World, dt: number) {
+  guide(w, dt);
   if (!w.groups.lift) return;
   lift(w, dt);
   if (!w.groups.deck) return;

@@ -119,7 +119,7 @@ export const canyon: Place = {
     );
     // friends in grey: the helper who splats flat to teach, and Crust waiting for a chunk
     add(buildHelper(createHelperState('canyon', -3.0, 0, 'throw', 1.45, -1.25)));
-    add(buildCrust(createCrustState('canyon', -0.6, 0, -1)));
+    add(buildCrust(createCrustState('canyon', -0.6, 0, 1), { z: -0.9, yaw: 2.1 }));
     // wind-swept ground litter along the edges & boulder base (center running path kept clear)
     add(
       groundLitter([
