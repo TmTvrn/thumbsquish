@@ -116,7 +116,7 @@ export function stony(o = {}) {
     dip = smoothstep(0.0, 0.4, c)
       .mul(0.06 * deep)
       .mul(smoothstep(0.012, 0.045, positionView.dFdx().length()).oneMinus());
-  const isTerrace = !o.coat && (o.tile ?? 19) < 18,
+  const isTerrace = !o.coat && (o.tile ?? 19) < 22,
     walkTop = smoothstep(0.42, 0.85, normalWorld.y),
     walkRim = smoothstep(0.26, 0.72, normalWorld.y).mul(smoothstep(0.12, 0.75, normalWorld.z)),
     crackAmt = isTerrace ? line.mul(float(1).sub(walkTop.mul(0.55))) : line;
@@ -133,8 +133,7 @@ export function stony(o = {}) {
   if (o.coat) m.colorNode = o.coat(m.colorNode);
   m.normalNode = relief(dip, m.normalNode);
   m.emissiveNode = m.colorNode.mul(lampLight()).mul(2.6);
-  if (isTerrace)
-    m.emissiveNode = m.emissiveNode.add(rgb('#d8ccb8').mul(walkTop.mul(0.12).add(walkRim.mul(0.15))));
+  if (isTerrace) m.emissiveNode = m.emissiveNode.add(rgb('#d8ccb8').mul(walkTop.mul(0.12).add(walkRim.mul(0.15))));
   if (o.ember)
     m.emissiveNode = m.emissiveNode.add(
       rgb('#ff7a22')
