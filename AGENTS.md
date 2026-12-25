@@ -33,6 +33,7 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 7. **Two teams of six** (A1 to A6, B1 to B6) work here beside the director, Claude. They start at [issue 4](https://github.com/TmTvrn/thumbsquish/issues/4) and take only jobs that name them. For them, and only for them:
    - One job, one issue, one owner, and the files that job names. If it needs another file, ask there first.
    - Work on a short branch `a3/<job>`, never on `main`. When check, tests and build are green, push it and say so in the issue. The director looks, plays and merges; whoever made the branch then deletes it.
+   - They work without a pause: [docs/teams.md](docs/teams.md) says how, [docs/queue.md](docs/queue.md) what comes next. While the owner is busy the director makes *working picks*, which the owner may overturn.
    - One agent of each team runs Nano Banana, for the whole team. How to ask it: [docs/level-plan.md](docs/level-plan.md#pictures-from-nano-banana). The owner picks.
 8. Say it short and plain, and say what you did not test.
 

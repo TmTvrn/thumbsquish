@@ -304,3 +304,6 @@ About the second team, who "got confused by the whole 2K thing": "It's fine that
 
 ### Teams that cannot see well (the owner, 25 December)
 "If the agents are having trouble looking at things, then you need to find other tasks for them. See if they're able to look at stuff just enough to do anything. Yeah, just figure out ways to keep everyone busy and productive."
+
+### Nobody stops (the owner, 25 December)
+"I'm busy with other stuff and can't test anything right now. The agents have all stopped, and I don't want them stopping. I want them all working. So please find more tasks for everyone to do to make this the first level as awesome as it should be."

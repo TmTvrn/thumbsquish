@@ -1,0 +1,60 @@
+# The queue
+
+What comes next for each of you, top to bottom. How to work through it: [teams.md](teams.md). What the whole is meant to be: [level-plan.md](level-plan.md). The jobs with a number of an issue are written out there; the others are written out here, and you open the issue when you begin.
+
+| | First | Second | Third | Fourth | Fifth |
+|---|---|---|---|---|---|
+| **A1** | A-6 | A-10 all together | A-11 the wave | A-12 every place at every size | review |
+| **A2** | A-4 | B-4's pictures | B-3's pictures | A-13 seamless materials | A-14 the new corners |
+| **A3** | A-1 | A-8 | **A-15 the rope for real** | A-16 the cloth | polish |
+| **A4** | A-2 | A-17 the cave below for real | **A-18 the feet for real** | A-19 the land of the chase | polish |
+| **A5** | A-3 | **A-20 the sleeper for real** | **A-21 its top for real** | A-22 the shore at the end | polish |
+| **A6** | A-5 | A-7 | A-23 friends in the band | A-24 play it again | polish |
+| **B1** | B-7 | B-10 wear on the creature | B-11 the splat | B-12 dust and air | review |
+| **B2** | B-5, B-2, B-1's pictures | B-13 turnarounds | B-14 the picture that sells it | B-15 small things to hold | second goes |
+| **B3** | B-2 | B-4 | B-16 the rock lady lives | B-17 the helper lives | B-18 the white creeps |
+| **B4** | B-1 | B-8 | B-19 they jump out of the way | B-20 the flyer | B-21 four of them for real |
+| **B5** | B-3 | B-9 | B-22 the ground at his feet | B-23 a family of plants for real | polish |
+| **B6** | B-6 | B-24 four more faces | B-25 the spring and the slam | B-26 a joke for each place | polish |
+
+**Polish, when your column is empty, and it never is:** draw every screen of a place as a strip, find the weakest one, and make exactly one thing on it better: something to do, something to laugh at, something to find, or something nicer to look at. Hand in before and after. Then the next one.
+
+## Team A
+
+**Building "for real"** means: the grey blocks become the painting. [canyon/](../src/journey/places/canyon) is the example, `sculpt.ts` makes the shapes, `materials/` the clay. The painting's own camera is set in the place's `painting`, and `npm run look` puts the painting and the build one above the other: go again until they agree in layout, light, colour and material. The level itself (`level.ts`) does not change. Whatever he can stand on has a pale, clean upper edge. At most 600,000 triangles and 110 draws. Split it into files, as the canyon does.
+
+- **A-10 All of it together.** Keep a branch `a1/together`: the newest `main` and every branch that is handed in, both teams. Merge them, repair what does not fit, run everything, walk all eight places. Report which branch breaks which. It never goes to `main` itself; it tells the director in which order to merge.
+- **A-11 The wave.** With the numbers of A-6: draw how hard and how full the level is, place by place, minute by minute. Compare it with how a great first level breathes (new thing, safe try, twist, rest, all of it together). Propose the three changes that help most, and make them once the owners of those files have handed in.
+- **A-12 Every place at every size.** Players that do each place with 13, 8, 4 and 1 pinches. Nobody gets locked in, small or big. Files: `tests/sizes.test.ts`, `tests/players/sizes/`.
+- **A-13 Seamless materials** for the rope, the feet and the sleeper: bone horn, banded clay, dusty wrinkled skin, cracked dark stone skin, pale trodden ledge. One square tile each, flat light, no shadows, then its height. Look at `art/thumbsquish/textures/README.md` and use its tools. Show each tile repeated 3 by 3: no seam and no spot that one recognises.
+- **A-14 The new corners.** Paint over the grey pictures of what A-1, A-2, A-3 and A-8 have added, two ways each, in the family of the place's painting.
+- **A-15 The rope lift for real**, after [L8.png](../art/thumbsquish/look-1/L8.png), late afternoon: banded horns, wooden wheels, twisted rope, dishes with trodden rims, banded cliffs with dusty moss. The far half has no painting; continue in the same spirit (A-4 brings ideas). Files: `places/rope/` except `level.ts`.
+- **A-16 Clay cloth in the wind.** Sheets of it hung on the ropes and the horns, waving on twos. They lean when he runs past. One is shy and turns away when he looks at it. Files: `src/journey/life/cloth.ts`, `tests/cloth.test.ts`. Try it in the yard.
+- **A-17 The cave below for real.** The black water (only his three eyes above it, rings around them, drips), the thick slow sap with light in it, wet stone. It must belong to the rock that is there. Files: new ones in `places/cave/`, and `small.ts`, `index.ts`. `eye.ts` stays as it is.
+- **A-18 The feet for real**, after [L9b.png](../art/thumbsquish/look-1/L9b.png), red dust and low sun. The legs are **not an elephant's**: no wrinkled grey trunk with toenails. Look for a foot that no animal has (A-4 brings three). Weight: the ground gives, dust jumps, his eyes go up. Files: `places/feet/` except `level.ts`, after A-8 is handed in.
+- **A-19 The land of the chase**, after [E2a.png](../art/thumbsquish/creature/E2a.png) (working pick). Readable at a run: what he must jump is pale and simple, everything else is soft and far. Files: `places/chase/index.ts` and new ones; `nook.ts` and `rock.ts` stay.
+- **A-20 The sleeper for real**, after [L10.png](../art/thumbsquish/look-1/L10.png), dusk: a mountain in his own shape, cracked stone skin, moss, amber domes that glow. It breathes and one sees that it does. Never lime, never purple. Files: `places/climb/` except `level.ts`.
+- **A-21 The top for real**, by moonlight, in the sleeper's material. The fight must be readable at a glance: the stone, the dish, the rope, the creature. Files: `places/crown/` except `level.ts`.
+- **A-22 The shore at the end.** Whoever he has helped is there and does its one thing as he comes home. He sees himself in the wet stone. Grey stand-ins until the real ones are merged. Files: new ones in `places/shore/`, one call in its `index.ts`.
+- **A-23 Friends in the band.** Whoever he helps plays along from then on, each with one clay instrument, and all of them at the shore. `src/audio/band.ts` can do most of it already. Render the tune with none, two and all as WAV into `art/thumbsquish/level/a23/`.
+- **A-24 Play it again** with the clock stopped, on `a1/together`. Is each of the ten worst things gone? Name ten new ones. This one comes back each round.
+
+## Team B
+
+- **B-10 Wear on the creature.** Dust on whatever faces up, rubbed places, scratches, mud on its feet and jaw. It should look as if it had lived in that red land for a long time. Files: `beast/hide.ts`.
+- **B-11 The splat.** When he lands hard or is squished: bits fly off, wet and heavy, stick to things, slide down, and crawl back to him. A ring of dust. Never more than the budget. Files: `src/hero/effects.ts`.
+- **B-12 Dust and air.** Each hour of the day has its own: seeds at noon, long motes in the late sun, red dust under the feet, drops in the cave, mist at dusk, sparks at night. Thin; it never hides him. Files: `src/journey/life/air.ts`, tried in the yard.
+- **B-13 Turnarounds** of the working picks: the rock lady, the helper, four creatures. Side, front, back, three-quarter; one scale, one ground line, very long lens, flat light, plain grey.
+- **B-14 The picture that sells it.** Five quite different ideas for the one picture on the shop's page: him, tiny and worried, and something enormous that is about to squish him. No writing. They should make one laugh and be sorry for him at the same time.
+- **B-15 Small things to hold.** What marks how far he has come (a leaf that he stamps, which then flutters after him), the shell cup, what lies about in secrets. One sheet, eight things, each something that somebody would want to touch.
+- **B-16 The rock lady lives**, in grey: she sits there cracked and proud. He puts a pinch into the hole in her back, lime runs through all her cracks to her eyes and mouth, she wakes, is a little offended, and does one thing for him. What she does and how she moves counts, not how she looks. Files: `src/journey/friends/crust/`, `tests/crust.test.ts`. Tried in the canyon through a stretch of its own.
+- **B-17 The helper lives**, in grey: it comes, splats itself on a wall, and a moving drawing plays in its flat body that shows a move (spring, slam, throw, call). `src/pot/` has such drawings: take the idea of how they move, write it new. No writing, no signs. Files: `src/journey/friends/helper/`.
+- **B-18 The white creeps**, with the working pick of B-4: it grows from edge to edge, what it covers is smooth, pale and slippery, it is heard before it is seen, and his own clay holds it back. Files: `src/journey/white/`, `tests/white.test.ts`. The yard is its home for now.
+- **B-19 They jump out of the way.** In the chase everybody who lives there gets out of the creature's path, each in its own way and late enough to be funny. Built of the grey lumps of B-8. Files: `src/journey/life/small/`.
+- **B-20 The flyer** that he follows: waits, looks back, goes on, is bored when he dawdles, sits on the eye's lid once. Agree with A4, whose cave it lives in. Files: `src/journey/life/flyer.ts`.
+- **B-21 Four creatures for real**, after the working pick and its turnaround. Pose first, skin second. Files: `src/journey/life/small/`.
+- **B-22 The ground at his feet.** Crumbs, pebbles that are not quite pebbles, shed skins, pods, in heaps where the wind would leave them, and none in the middle of the way. Some roll when he runs through. One draw for each kind. Files: `src/journey/life/litter.ts`.
+- **B-23 One family of plants for real**, after the working pick, noon first. Files: `src/journey/life/plants/`.
+- **B-24 Four more faces:** poker face, melting with fear (the puddle), triumph, ornament, after [B-5's sheets](../art/thumbsquish/level/b5). Files: `src/hero/acting/`, `src/hero/body/pancake.js`.
+- **B-25 The spring and the slam.** Top of a spring: a full turn with a flare, a fist in the air, held for a blink. Slam: the heavy drop shape of sheet 2, not the pancake. And a way in which the player finds out that both exist. Files: `src/hero/acting/`.
+- **B-26 A joke for each place.** Standing still he does something that fits only there: sneezes red dust, holds his breath in the cave, breathes in time with the sleeper, shivers on top, looks at himself at the shore. Files: `src/hero/acting/idle.ts` and a new one beside it.
