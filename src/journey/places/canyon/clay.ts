@@ -53,7 +53,7 @@ export const contact = () => {
     const p = positionWorld,
       x = p.x.sub(w.x).sub(0.05).div(w.z),
       z = p.z.div(w.z.mul(0.85)),
-      near = smoothstep(0.4, 0.1, abs(p.y.sub(w.y))),
+      near = smoothstep(0.1, 0.4, abs(p.y.sub(w.y))).oneMinus(),
       d = x.mul(x).add(z.mul(z));
     k = k.mul(
       float(1).sub(
@@ -309,7 +309,7 @@ export function clays(
   }
   m.colorNode = c; // dry all over; only where an edge turns to the sun do the smoothed ridges catch it, in small broken glints
   const edge = smoothstep(0.3, 0.6, n.y)
-      .mul(smoothstep(0.99, 0.86, n.y))
+      .mul(smoothstep(0.86, 0.99, n.y).oneMinus())
       .mul(smoothstep(0.35, 0.7, n.x.mul(-0.72).add(n.y.mul(0.6)).add(n.z.mul(0.38)))),
     glint = o.far ? float(0) : edge.mul(smoothstep(0.12, 0.5, stroke.add(t.a.sub(0.5).mul(0.8))));
   m.roughnessNode = clamp(
