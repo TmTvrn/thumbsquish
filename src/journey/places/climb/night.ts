@@ -33,8 +33,9 @@ const crag = () =>
       [-3.95, 1.45, -1.85, 1.15, 1.65, 1.05],
       [-3.45, 0.35, -1.45, 0.85, 0.65, 0.75],
     ].map(([x, y, z, a, b, c], i) =>
-      tone(boulder([a, b, c], { seed: 72 + i, rough: 0.12, scale: 0.85, detail: 18 }).translate(x, y, z), (X, Y, Z, ny) =>
-        weather(X, Y, Z, ny, 0.78),
+      tone(
+        boulder([a, b, c], { seed: 72 + i, rough: 0.12, scale: 0.85, detail: 18 }).translate(x, y, z),
+        (X, Y, Z, ny) => weather(X, Y, Z, ny, 0.78),
       ),
     ),
   ]);

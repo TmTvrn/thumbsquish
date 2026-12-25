@@ -70,9 +70,15 @@ export const stalk = () => {
 const sin01 = (t) => Math.sin(Math.PI * t);
 
 /** One merged additive mesh of soft warm amber stone-bounce pools and dusk halos around every dome, bounce cushion, pore, and lantern cluster (+1 draw, < 0.2k tris). */
-function warmPools(list, root) {
+function warmPools(list, root, caps: boolean) {
   const quads = [];
-  const addQuad = (w: number, h: number, pos: [number, number, number], col: [number, number, number], flat = false) => {
+  const addQuad = (
+    w: number,
+    h: number,
+    pos: [number, number, number],
+    col: [number, number, number],
+    flat = false,
+  ) => {
     const g = new PlaneGeometry(w, h);
     if (flat) g.rotateX(-Math.PI / 2);
     g.translate(...pos);
@@ -87,19 +93,21 @@ function warmPools(list, root) {
     quads.push(g);
   };
 
-  // Warm orange bounce pools on the stone terraces + soft dusk halos behind every main amber cap
-  for (const c of CAPS) {
-    addQuad(4.4, 2.5, [c.u, c.on + 0.04, -0.12], [0.46, 0.21, 0.045], true);
-    addQuad(3.9, 2.4, [c.u, c.y - 0.15, -0.48], [0.28, 0.13, 0.032], false);
+  // only where the climb's own caps are: its lanterns also grow on the top of the sleeper
+  if (caps) {
+    for (const c of CAPS) {
+      addQuad(4.4, 2.5, [c.u, c.on + 0.04, -0.12], [0.46, 0.21, 0.045], true);
+      addQuad(3.9, 2.4, [c.u, c.y - 0.15, -0.48], [0.28, 0.13, 0.032], false);
+    }
+    // Warm bounce pools on the upper terrace beneath the bouncy amber cushions
+    for (const b of BOUNCES) {
+      addQuad(3.5, 2.1, [b.u, b.on + 0.04, -0.1], [0.38, 0.17, 0.038], true);
+      addQuad(3.0, 2.0, [b.u, b.y - 0.14, -0.45], [0.23, 0.1, 0.025], false);
+    }
+    // Warm glow around the breathing pore
+    addQuad(3.2, 2.0, [PORE.u, PORE.y + 0.04, -0.15], [0.32, 0.15, 0.035], true);
+    addQuad(2.8, 2.0, [PORE.u, PORE.y + 0.45, -0.5], [0.2, 0.09, 0.024], false);
   }
-  // Warm bounce pools on the upper terrace beneath the bouncy amber cushions
-  for (const b of BOUNCES) {
-    addQuad(3.5, 2.1, [b.u, b.on + 0.04, -0.1], [0.38, 0.17, 0.038], true);
-    addQuad(3.0, 2.0, [b.u, b.y - 0.14, -0.45], [0.23, 0.1, 0.025], false);
-  }
-  // Warm glow around the breathing pore
-  addQuad(3.2, 2.0, [PORE.u, PORE.y + 0.04, -0.15], [0.32, 0.15, 0.035], true);
-  addQuad(2.8, 2.0, [PORE.u, PORE.y + 0.45, -0.5], [0.2, 0.09, 0.024], false);
   // Soft warm amber pools beneath and around the glowing stalk lanterns
   for (const [x, y, z, h] of list) {
     if (z > 2) continue; // skip foreground out-of-focus lens lantern
@@ -126,7 +134,7 @@ function warmPools(list, root) {
 }
 
 /** Lanterns that grow: a few thin stalks, a clear ball on each. at: [x, y, z, how high, seed] */
-export function lanterns(list, stem, root) {
+export function lanterns(list, stem, root, caps = false) {
   const stalks = [],
     balls = [];
   for (const [x, y, z, h, seed] of list) {
@@ -157,7 +165,7 @@ export function lanterns(list, stem, root) {
     );
   s.castShadow = true;
   root.add(s, b);
-  warmPools(list, root);
+  warmPools(list, root, caps);
 }
 const glass = () => {
   const m = new MeshPhysicalNodeMaterial(),

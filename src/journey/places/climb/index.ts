@@ -216,6 +216,7 @@ export const climb: Place = {
       ],
       T,
       root,
+      true,
     );
     await rest();
     const more = night({ root, chest, put, stone: S, shelf: T, asleep });

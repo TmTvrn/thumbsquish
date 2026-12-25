@@ -135,11 +135,7 @@ export const shell: Shell = land('climb', {
       [11.0, 24.0],
     ]),
   ],
-  blocks: [
-    wall('left', -12, -7.2, -4, 32),
-    wall('lower_right', 12.2, 24, -4, 15.8),
-    wall('right', 21.2, 24, 15.8, 32),
-  ],
+  blocks: [wall('left', -12, -7.2, -4, 32), wall('lower_right', 12.2, 24, -4, 15.8), wall('right', 21.2, 24, 15.8, 32)],
 });
 /** The caps: where, and how high their tops are. cap5 goes up and down with the breath (`group`). */
 export const CAPS: { id: string; u: number; y: number; on: number; group?: string }[] = [
@@ -167,7 +163,7 @@ export const BOUNCES: {
 /** How far the rolling cushion rolls, and how fast. */
 export const ROLL = { amp: 0.55, speed: 1.45 };
 /** The pore it breathes out of. Standing on it as it does, he is blown up: as high as he is light. */
-export const PORE = { u: 1.7, y: 14.2, half: 1.0, from: 0.50, to: 0.78 };
+export const PORE = { u: 1.7, y: 14.2, half: 1.0, from: 0.5, to: 0.78 };
 /** How high the breath throws him with so many pinches on. The high shoulder is 3.4 above the pore. */
 export const puffOf = (size: number) => clamp(8 - 0.55 * size, 0.7, 5);
 
