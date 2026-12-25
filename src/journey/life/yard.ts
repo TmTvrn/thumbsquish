@@ -7,7 +7,7 @@ import { canyon as day } from '../places/canyon';
 import { shore } from '../places/shore';
 import { boulder, slab, spots, noise } from '../sculpt';
 import { matter } from '../materials/matter';
-import { bigOne, drifters, moss, reactivePlants, smallLumps, sprouts } from '.';
+import { bigOne, drifters, groundLitter, moss, reactivePlants, smallLumps, sprouts } from '.';
 import { buildCrust, createCrustState } from '../friends/crust';
 import { buildHelper, createHelperState } from '../friends/helper';
 const Y = (globalThis as any).__yard ?? {},
@@ -120,6 +120,16 @@ export const canyon: Place = {
     // friends in grey: the helper who splats flat to teach, and Crust waiting for a chunk
     add(buildHelper(createHelperState('canyon', -3.0, 0, 'throw', 1.45, -1.25)));
     add(buildCrust(createCrustState('canyon', -0.6, 0, -1)));
+    // wind-swept ground litter along the edges & boulder base (center running path kept clear)
+    add(
+      groundLitter([
+        { x: -3.4, y: 0, z: 0.62, kind: 'crumb', count: 14, spread: 0.9, seed: 1 },
+        { x: -1.1, y: 0, z: 0.58, kind: 'pebble', count: 12, spread: 0.85, seed: 2 },
+        { x: 1.4, y: 0, z: -0.78, kind: 'skin', count: 8, spread: 0.8, seed: 3 },
+        { x: 2.9, y: 0, z: -0.95, kind: 'pod', count: 10, spread: 0.95, seed: 4 },
+        { x: 4.8, y: 0, z: 0.65, kind: 'crumb', count: 12, spread: 0.9, seed: 5 },
+      ]),
+    );
     const b = add(bigOne({ skin: night ? 'jelly' : 'clay' })),
       g = new Group();
     b.root.position.set(-8.4, 0.2, -21);
