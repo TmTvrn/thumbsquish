@@ -403,7 +403,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
   const tide = sin(p.x.mul(2.1).add(p.y.mul(1.3))).mul(sin(p.y.mul(2.7).sub(p.z.mul(1.9)).add(1))),
     own0 = float(0.22)
       .add(tide.mul(0.1))
-      .add(smoothstep(0.2, 0.95, patch).mul(isStalk ? smoothstep(3.6, 2.6, p.x).mul(0.7) : 0.7)),
+      .add(smoothstep(0.2, 0.95, patch).mul(isStalk ? smoothstep(2.6, 3.6, p.x).oneMinus().mul(0.7) : 0.7)),
     tone = mix(own0, clayAt.add(tide.mul(0.07)), banded)
       .add(fine.x.sub(0.5).mul(0.12))
       .add(pull.b.sub(0.5).mul(0.42))

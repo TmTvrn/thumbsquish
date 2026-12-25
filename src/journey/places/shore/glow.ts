@@ -289,7 +289,7 @@ export function glow() {
     const out = q.add(rd.mul(dot(q, rd).mul(-2))),
       speck = hump('jelly', out.xy.mul(0.42).add(out.z.mul(0.2)).add(tg.y.mul(0.31))),
       motes = smoothstep(0.62, 1.05, speck).toVar(),
-      lowly = smoothstep(0.9, -0.8, q.y);
+      lowly = smoothstep(-0.8, 0.9, q.y).oneMinus();
     const ball = skin
       .mul(0.38)
       .mul(va.mul(0.5).add(0.7))
@@ -335,7 +335,7 @@ export function glow() {
         .mul(
           pow(f.oneMinus(), 1.6)
             .mul(0.4)
-            .add(smoothstep(0.3, -1, N.y).mul(0.5))
+            .add(smoothstep(-1, 0.3, N.y).oneMinus().mul(0.5))
             .add(0.1),
         )
         .add(vec3(0.85, 0.92, 1).mul(smoothstep(0.9, 0.97, dot(N, normalize(vec3(-0.4, 0.66, 0.62)))).mul(1.1)));

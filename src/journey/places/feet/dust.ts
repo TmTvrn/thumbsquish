@@ -31,7 +31,7 @@ export function dust(root, crumbs) {
     rag = softNoise(vec3(q.mul(2.1), how.y))
       .mul(0.42)
       .add(softNoise(vec3(q.mul(5), how.y.add(4))).mul(0.2));
-  m.opacityNode = smoothstep(1, 0.15, length(q).add(rag)).mul(how.x);
+  m.opacityNode = smoothstep(0.15, 1, length(q).add(rag)).oneMinus().mul(how.x);
   // the side to the sun is the bright one
   m.colorNode = mix(rgb('#a04a34'), rgb('#f59a72'), q.y.sub(q.x).mul(0.42).add(0.5).add(rag).clamp(0, 1)).mul(
     float(0.95),

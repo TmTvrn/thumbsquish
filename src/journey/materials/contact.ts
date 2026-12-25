@@ -46,7 +46,7 @@ export const contact = () => {
     const p = positionWorld,
       x = p.x.sub(w.x).sub(0.05).div(w.z),
       z = p.z.div(w.z.mul(0.85)),
-      near = smoothstep(0.4, 0.1, abs(p.y.sub(w.y))),
+      near = smoothstep(0.1, 0.4, abs(p.y.sub(w.y))).oneMinus(),
       d = x.mul(x).add(z.mul(z));
     k = k.mul(
       float(1).sub(
