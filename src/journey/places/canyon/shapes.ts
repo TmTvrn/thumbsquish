@@ -244,7 +244,7 @@ export function ground() {
         front: FRONT,
         back: -3.2,
         round: 0.42,
-        cell: 0.1,
+        cell: 0.145,
         heave: 0.12,
         wave: 2.6,
         dents: 0.045,
@@ -298,8 +298,8 @@ export function ground() {
 // ---- a ledge on ropes: a flat top, a thick rounded rim, a belly
 export function hanging(x: number, y: number, rx: number, rz: number, deep: number, seed: number) {
   const g = skin(
-    84,
-    38,
+    52,
+    24,
     (u, t) => {
       const a = u * 2 * PI,
         e = 2 / 2.7,
@@ -439,7 +439,8 @@ const CRATER = [
   [1064, 214, 0.07],
   [1098, 205, 0.06],
 ];
-const ROCKN = 170;
+const ROCKN = 112,
+  ROCKM = 54;
 export function rock() {
   const A0 = -PI / 2,
     A1 = 1.5 * PI; // the bottom is in the ground
@@ -490,7 +491,7 @@ export function rock() {
       }
     craters.push([best[0], best[1], best[2], r]);
   }
-  const g = skin(ROCKN, 78, f, {
+  const g = skin(ROCKN, ROCKM, f, {
     push: (x, y, z, b) => {
       const e = b - AT.rock,
         soft = step(0, 0.5, 6 - e);
@@ -546,7 +547,7 @@ export function seamLine(g: BufferGeometry, band: number, a0: number, a1: number
       i = Math.round(((a + PI / 2) / (2 * PI)) * ROCKN),
       wide = 0.018 + 0.06 * max(0, 0.3 + noise(a * 7, seed) + 0.5 * noise(a * 19, seed + 3)),
       want = band - 0.03 + (d() - 0.6) * 2 * wide;
-    for (let j = 8; j < 60; j++) {
+    for (let j = 6; j < Math.round(ROCKM * 0.77); j++) {
       const b0 = B.getX(j * W + i),
         b1 = B.getX((j + 1) * W + i);
       if ((b0 - want) * (b1 - want) <= 0 && b0 !== b1) {
@@ -563,8 +564,8 @@ export function seamLine(g: BufferGeometry, band: number, a0: number, a1: number
 /** The way in: smooth, round, and it bends away into the dark. */
 export function tunnel() {
   const g = skin(
-    70,
-    24,
+    44,
+    16,
     (u, t) => {
       const a = u * 2 * PI,
         r = hole(a) * (t < 0.01 ? 1.2 : 0.93 - 0.08 * t),
@@ -600,8 +601,8 @@ export function hill(h: Hill) {
     k = h.size ?? 1,
     out = h.out ?? 2.4;
   const g = skin(
-    h.cols ?? 110,
-    h.rows ?? 30,
+    h.cols ?? 64,
+    h.rows ?? 18,
     (u, t) => {
       const x = mixf(x0, x1, u),
         c = y(x),
@@ -656,8 +657,8 @@ export function peak(z = -56) {
     out = [];
   out.push(
     skin(
-      90,
-      46,
+      52,
+      28,
       (u, t) => {
         const a = u * 2 * PI,
           py = 152 + 300 * t ** 1.3,
@@ -686,8 +687,8 @@ export function peak(z = -56) {
       C = at(...c, z);
     out.push(
       skin(
-        24,
         16,
+        12,
         (u, t) => {
           const k = u * 2 * PI,
             i = (1 - t) ** 2,
@@ -704,7 +705,7 @@ export function peak(z = -56) {
         { shut: true, flip: true, push: (x, y, zz) => 0.12 * noise(x * 0.8, y * 0.5, zz) },
       ),
     );
-    const g = boulder(R * q, { seed: r0 + bx, rough: 0.05, detail: 40 }),
+    const g = boulder(R * q, { seed: r0 + bx, rough: 0.05, detail: 18 }),
       P = at(bx, by, z);
     g.translate(P[0], P[1], z + 2);
     const p = g.attributes.position,
@@ -718,8 +719,8 @@ export function peak(z = -56) {
 /** The dish: a thin, worn plate, wider on top. Its top is at y = 0. */
 export const plate = (rx: number, rz: number) =>
   skin(
-    120,
-    30,
+    64,
+    18,
     (u, t) => {
       const a = u * 2 * PI,
         [r, y] =
@@ -736,7 +737,7 @@ export const plate = (rx: number, rz: number) =>
     { shut: true, push: (x, y, z) => min(1, hypot(x, z) / 0.3) * 0.022 * fbm(x * 4, y * 5, z * 4) },
   );
 /** A stone: a squashed boulder, no two alike. */
-export const stone = (r: number, seed: number, detail = 22) => {
+export const stone = (r: number, seed: number, detail = 14) => {
   const d = dice(seed);
   return boulder([r * (0.92 + 0.25 * d()), r * (0.76 + 0.2 * d()), r * (0.8 + 0.2 * d())], {
     seed,
