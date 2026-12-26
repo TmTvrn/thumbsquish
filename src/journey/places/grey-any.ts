@@ -18,7 +18,7 @@ const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: 
   SOFT = '#a8743a',
   WATER = '#3b5a66',
   /** What a ledge says it is made as (`look`), where that has a colour. A `net` its place draws itself. */
-  LOOKS = { knit: '#c98f7d' };
+  LOOKS = { knit: '#c98f7d', thread: '#c4574a', veil: '#7d3f3a' };
 interface Grey {
   hour: 'late' | 'red' | 'dusk' | 'night';
   camera?: Partial<Place['camera']>;
@@ -69,7 +69,7 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
       for (const q of shell.blocks) {
         if (q.id === 'left' || q.id === 'right') continue;
         parts[q.id] = K(into(q.group)).slab(
-          CLAY[q.clay] === WALK ? 0.4 : CLAY[q.clay],
+          LOOKS[q.look] ?? (CLAY[q.clay] === WALK ? 0.4 : CLAY[q.clay]),
           [
             [q.u0, q.y1],
             [q.u1, q.y1],

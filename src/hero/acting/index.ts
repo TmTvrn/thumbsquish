@@ -190,7 +190,9 @@ export function createActor() {
       S.nextFid = 1.5;
     }
     if (h.mode === 'held') {
-      if (h.act) act(h.act, S.actFor, w, dt, k);
+      if (h.act === 'caught')
+        hurting(w); // somebody has him, and he does not like it
+      else if (h.act) act(h.act, S.actFor, w, dt, k);
       else idle(w, dt, k);
     } else if (h.mode === 'hurt') hurting(w);
     else if (h.mode === 'slam') slam(w);

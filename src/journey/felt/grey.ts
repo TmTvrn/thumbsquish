@@ -178,7 +178,7 @@ export const feltMore =
         const lines = [],
           fibres = [];
         for (const g of seen.gusts) {
-          if (h.u < g.u0 - 14 || h.u > g.u1 + 14) continue;
+          if ((g.flag && !w.flags[g.flag]) || h.u < g.u0 - 14 || h.u > g.u1 + 14) continue;
           const now = breathOf(g, w.t),
             wide = g.u1 - g.u0,
             high = g.y1 - g.y0,

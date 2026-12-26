@@ -61,6 +61,7 @@ export interface Gust {
   /** A breath takes `period`, begins at `at`, and blows for `blow`. */ period: number;
   at: number;
   blow: number;
+  /** It only blows while this flag is up. */ flag?: string;
 }
 /** The fibres lean this long before it comes. */
 export const WARN = 1.1;
@@ -80,6 +81,7 @@ function blow(w: World, shell: string, gusts: Gust[], dt: number) {
   let x = 0,
     y = 0;
   for (const g of gusts) {
+    if (g.flag && !w.flags[g.flag]) continue;
     const now = breathOf(g, w.t);
     if (inside(g, h.u, h.y + 0.3)) {
       x += g.x * now.power;

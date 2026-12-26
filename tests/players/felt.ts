@@ -19,16 +19,16 @@ export const leap = (w: World, u: number, on: string, x = Math.sign(u - w.hero.u
   return go(w, secs, { x, jump: true }, () => w.hero.on === on);
 };
 /** Lands on a felt cushion at u, jump held, as often as it takes, and steers for `at` until he stands on `on`. */
-export const bounce = (w: World, u: number, on: string, at: number) => {
+export const bounce = (w: World, u: number, on: string, at: number, till = () => false) => {
   const h = w.hero,
     toward = (v: number, near = 0.25) => (Math.abs(v - h.u) > near ? Math.sign(v - h.u) : 0);
-  for (let n = 0; n < 8 && h.on !== on; n++) {
+  for (let n = 0; n < 8 && h.on !== on && !till(); n++) {
     if (h.on) {
       to(w, u - (Math.sign(u - h.u) || 1) * 2);
       go(w, 0.1, { x: toward(u), jump: true });
     }
     let up = false;
-    for (let k = 0; k < 9 * 120 && !(h.on && k > 20); k++) {
+    for (let k = 0; k < 9 * 120 && !(h.on && k > 20) && !till(); k++) {
       const was = h.vy;
       go(w, 1 / 120, { jump: true, x: up ? toward(at) : toward(u) });
       if (was <= 0 && h.vy > 5) up = true;
