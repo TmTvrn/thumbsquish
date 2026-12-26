@@ -6,3 +6,5 @@ o.push('--off the last ridge, x held only, and with jump');
 for(const size of [13,4,1]) for(const j of [false,true]) for (const end of [96.6]){const v=alone(r.level,89.8,8.6,size);pull(v,end+.5,q=>!q.hero.on||q.hero.u>end-.2);const s=`${v.hero.u.toFixed(1)},${v.hero.y.toFixed(1)}`;let peak=0;
  for(const y of [12,11.6]) {go(v,3,{x:1,jump:j},q=>{peak=Math.max(peak,q.hero.y);return q.hero.vy<0&&q.hero.y<=y});o.push(`${size} jump ${j} from ${s} at y${y}: u ${v.hero.u.toFixed(1)} peak ${peak.toFixed(1)} vx ${v.hero.vx.toFixed(1)}`)}}
 require('fs').writeFileSync('/tmp/claude-0/s/057742258598/scratchpad/o',o.join('\n'))})
+import {solve} from './players/gongs';import * as g from '../src/journey/places/gongs/level';import {step} from '../src/rules';
+it('g',()=>{const w=alone(g.level,-7,0,13);const o:string[]=[];let n=0;const s=w.level.script!;w.level.script=(q,dt)=>{s(q,dt);if(n++%180===0)o.push(`${q.hero.u.toFixed(1)},${q.hero.y.toFixed(1)}@${q.hero.on}/${q.hero.size}`)};o.push(String(solve(w)));require('fs').writeFileSync('/tmp/claude-0/s/057742258598/scratchpad/o',o.join(' '))})

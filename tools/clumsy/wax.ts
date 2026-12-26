@@ -60,11 +60,12 @@ const hop = (w: World, h: Hands, u: number, till: Till = () => false) => {
   const r = h.profile.react,
     at = u + slop(h, 0.6);
   h.go(w, 0.06);
-  for (let k = 0; k < 2.6 * 120 && !(w.hero.on && k > 60) && !till() && !h.timedOut(w); k++) {
+  for (let k = 0; k < 2.6 * 120 && !(w.hero.on && k > 60 + h.delayTicks) && !till() && !h.timedOut(w); k++) {
     const d = at - w.hero.u - w.hero.vx * r * 0.85;
     h.tick(w, { x: Math.abs(d) > 0.15 ? Math.sign(d) : 0, jump: true });
   }
   h.go(w, r);
+  lands(w, h);
   return !!w.hero.on;
 };
 /** Jumps off whatever he runs on, just before it ends or not quite, and holds on until he comes down. */
@@ -265,6 +266,7 @@ export function playGongs(w: World, h: Hands): boolean {
     sure = 1 + Math.floor(h.rng() * 3); // so many pinches he thinks enough at first; every failure teaches him one more
   let more = 0;
   while (playing(w, h, 'gongs')) {
+    lands(w, h);
     const { u, y } = he;
     if (u < B1.u0 && y < B1.y - 0.3) {
       if (u < 4 || ringLeft(w, 'gongsa') < 1.5) {
@@ -283,31 +285,41 @@ export function playGongs(w: World, h: Hands): boolean {
         walk(w, h, 11);
         toss(w, h, 1, () => ringLeft(w, 'gongsb') > 3.4 + 1.5 * (sure + more - 1), 7);
         walk(w, h, 16.2);
-        for (const at of [19.7, 23.3, 26.9, 31.4]) if (he.y > 2 && he.u < at - 1) hop(w, h, at);
+        for (const at of [19.7, 23.3, 26.9, 31.4])
+          if (he.y > 2 && Math.abs(he.u - at) < 5.5 && he.u < at - 1) hop(w, h, at);
         more++;
       }
     } else if (u > NOOK.u0 && u < NOOK.u1 && y < 2) {
+      if (u < 25) h.go(w, 4, { x: 1 }, () => he.u > 25);
       if (ringLeft(w, 'gongsd') < 2.5) {
         h.callAll(w);
         walk(w, h, 30.2);
         toss(w, h, 1, () => ringLeft(w, 'gongsd') > 5, 4);
       }
       walk(w, h, 29.3);
-      hop(w, h, 27.3);
+      hop(w, h, 28);
       if (he.y > 1.5) hop(w, h, 31);
-    } else if (u < B3.u0 && y > 2) {
-      if (w.groups.gongsrope.dy < 3) {
+    } else if (u > B2.u1 && u < B3.u0 && y < B2.y - 0.3) hop(w, h, B2.u1 - 1);
+    else if (u < B3.u0 && y > 2) {
+      if (w.flags.gongsHangs) {
+        if (he.size < 7) h.callAll(w);
+        if (he.y < B2.y - 0.3) continue;
+      } else {
         h.callAll(w);
+        if (he.y < B2.y - 0.3) continue;
         walk(w, h, 33 + slop(h));
         toss(w, h, 1, () => gongs.dishLoad(w) >= gongs.NEED, 10);
         h.go(w, 1 + h.rng());
       }
       if (w.groups.gongsrope.dy > 2) {
         walk(w, h, 38.8);
-        toss(w, h, 1, () => ringLeft(w, 'gongsc') > 3 + 1.5 * (sure + more), he.size - 1);
+        toss(w, h, 1, () => ringLeft(w, 'gongsc') > 3 + 1.5 * (sure + more), he.size - 3);
       }
       walk(w, h, 44);
-      for (const at of [46.2, 48.2, 46, 48.1, 50.8]) if (he.on) hop(w, h, at);
+      for (let n = 0; n < 9 && he.on && he.u > 42.5 && he.u < B3.u0 && he.mode !== 'held'; n++) {
+        if (he.y < B2.y - 0.3) break;
+        hop(w, h, he.y < 4 ? 46 : he.y < 5.5 ? 47.9 : he.y < 6.8 ? 46.5 : 50.8);
+      }
       more++;
     } else if (u >= B3.u0 - 0.2 && u < B4.u0 && !gongs.greatAwake(w)) {
       if (u > B3.u1) {

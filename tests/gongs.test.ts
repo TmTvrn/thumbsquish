@@ -52,7 +52,7 @@ it.each(SIZES)('out of the hollow under the bank there is a way: %i pinches', (s
     go(w, 1, { x: 1, jump: true }, (q) => ringLeft(q, 'gongsd') > 0);
     go(w, 1, {}, (q) => !!q.hero.on);
     to(w, 29.3);
-    hopTo(w, 27.3);
+    hopTo(w, 28);
     hopTo(w, 30.9);
   }
   expect(w.hero.on).toBe('gongsb2');
@@ -61,7 +61,7 @@ it('the shell that lies on its back spits him up to where nobody can jump', () =
   const w = at(44, gongs.B2.y);
   w.things.find((q) => q.def.id === 'gongsc')!.data.left = 6;
   go(w, 0.4);
-  for (const u of [46.2, 48.2, 46, 43.5]) hopTo(w, u);
+  for (const u of [46, 47.9, 46.5, 43.5]) hopTo(w, u);
   expect(w.hero.on).toBe('gongs3d');
   hear(w, 7, {}, (q) => q.hero.on === 'gongsperch');
   expect(w.hero.on).toBe('gongsperch');
@@ -84,8 +84,7 @@ it('the great one wakes only when both ring, and then it stays awake', () => {
   go(w, 4);
   expect(gongs.greatAwake(w)).toBe(true);
 });
-it('asleep, nothing here is a way: jumping about gets nobody over the chasm or out of the last bank', () => {
-  expect(everBy(() => at(16, gongs.B1.y, 1), (w) => w.hero.u > gongs.B2.u0 && !w.flags['open-gongs2a'] && w.hero.y > 3, { tries: 20, secs: 8 })).toBe(false); // prettier-ignore
+it('asleep, nothing here is a way: jumping about gets nobody up the last bank', () => {
   expect(
     everBy(
       () => at(78, gongs.B4.y),

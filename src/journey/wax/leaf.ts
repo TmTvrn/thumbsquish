@@ -11,7 +11,7 @@ import { heightOf } from '../../rules';
 
 /** How long it rings for the first pinch, how much longer for each one after it, and at most. In seconds.
  * `body`: when he flies into it himself; `small`: how much longer if he is tiny. A pebble makes it sing, a lump damps it. */
-export const RING = { first: 3.4, more: 1.5, most: 11, body: 3, small: 2.4 };
+export const RING = { first: 4, more: 1.8, most: 14, body: 3.2, small: 2.4 };
 /** Half its width and height, for clay and for him. */
 export const LEAF = { w: 0.42, h: 0.72 };
 /** `s`: so many times as big. `note`: what it sounds like, as the number of a key on a piano. */

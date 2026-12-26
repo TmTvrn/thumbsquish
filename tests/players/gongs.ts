@@ -37,17 +37,33 @@ export const solve = (w: World) => {
   }
   callAll(w);
   for (let n = 0; n < 5 && h.u < B2.u0 - 0.2; n++) {
-    if (h.y < 2) break;
+    if (h.y < 2) {
+      // short of it: the low road, with its own leaf and shell
+      callAll(w);
+      to(w, 31.6);
+      go(w, 1, { x: 1, jump: true }, rung('gongsd', 0));
+      go(w, 1, {}, () => !!h.on);
+      to(w, 29.3);
+      hopTo(w, 28);
+      hopTo(w, 30.9);
+      continue;
+    }
     to(w, 10.8);
     if (few) fly(w, 10.8, 14.6, 'gongsb');
     else toss(w, 1, rung('gongsb', 5));
     to(w, 16.6);
-    for (const u of [19.7, 23.3, 26.9, 31.4]) if (h.y > 2.5) hopTo(w, u);
+    for (const u of [19.7, 23.3, 26.9, 31.4]) if (h.y > 2.3) hopTo(w, u);
   }
   callAll(w);
   for (let n = 0; n < 5 && h.u < B3.u0; n++) {
+    if (h.y < B2.y - 0.3) hopTo(w, B2.u1 - 1);
     to(w, 33);
-    if (h.size < 9) {
+    if (w.flags.gongsHangs) {
+      callAll(w);
+      to(w, 38.6);
+      if (few) fly(w, 38.6, 41.6, 'gongsc');
+      else toss(w, 1, rung('gongsc', 6), h.size - 1);
+    } else if (h.size < 9) {
       hopTo(w, 36.6);
       go(w, 1.5);
       fly(w, 37.5, 41.6, 'gongsc');
@@ -58,7 +74,7 @@ export const solve = (w: World) => {
       toss(w, 1, rung('gongsc', 5), h.size - 1);
     }
     to(w, 44.2);
-    for (const u of [46.2, 48.2, 46, 48.1, 50.6]) hopTo(w, u);
+    for (const u of [46, 47.9, 46.5, 50.6]) if (h.y > 3) hopTo(w, u);
     if (h.u < B3.u0) callAll(w);
   }
   callAll(w);
