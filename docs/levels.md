@@ -60,10 +60,10 @@ After `look-1/L6.png`: wind-carved salt, mother-of-pearl, crusted brick-red dome
 
 | Place | What it asks |
 |---|---|
-| `flats` The Salt Flats | Crust that breaks behind him, the white creeping in. Pressing cracks it off. Far away a shape that does not move the way things move |
-| `shells` Mother-of-Pearl | Setting on purpose: slide through a gust of sharp salt, break a brittle floor, skate a long curl of shell |
-| `crusts` The Domes | Up and down inside the red domes, everything together: weight, ridges on the last soft clay, crust, hard falls. The longest place in the game, with rests |
-| `hush` Hush | The Polisher. Keep still when it turns, or be perfect: set, he looks like everything else here. He finds the one with the eye, half white, and its eye follows him |
-| `polish` The Last Soft Thing | The Polisher comes for them both. Three rounds: crack the ground under it, set and be struck by it so that *it* cracks, and last he spends all his clay on the one with the eye, throw by throw, until it can move, and it does the rest. Then it carries him home: the last cup, where the sun comes up |
+| `flats` The Salt Flats | Crust that breaks behind him: over it, up it, and down a shaft where he has to stand and let it break. Pressing cracks the creeping white off. A white tide to wait for. Far away a shape that does not move the way things move |
+| `shells` Mother-of-Pearl | Setting on purpose: slide through a gust of sharp salt, fall through a brittle floor, shove a pearl, burst straight up, then shoot off a ledge of shell and burst in the air; skate a long curl of shell |
+| `crusts` The Domes | Up and down inside the red domes, everything together: weight, ridges on the last soft clay with a net of crust under it, hard falls through one floor after another. The longest place in the game, with rests |
+| `hush` Hush | The Polisher. Keep still when its light comes over, or be perfect: set, he looks like everything else here. A pinch thrown away draws it off. On the slide he runs into it, hard, and it sways: so that can be done. He finds the one with the eye, half white, and its eye follows him |
+| `polish` The Last Soft Thing | The Polisher comes for them both. Three rounds: crack the ground under it, set and be struck by it so that *it* cracks (the second time all the white is in one place, and he has to run there), and last he spends all his clay on the one with the eye, throw by throw, until it can move (half warm it sneezes, and blows the other one right back), and it does the rest. Then it carries him home: the last cup, where the sun comes up |
 
 The end of the game is quiet: who he met, sitting together, and then the title.

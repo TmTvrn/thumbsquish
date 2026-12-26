@@ -11,7 +11,8 @@ export const ROOF = 12.4,
   /** the soft clay in the first dome begins here */ SOFT = 4.7,
   /** the way out of the second dome */ GATE = 4.2,
   NEED = 7,
-  /** under the lid of the third: no deeper than up again in two turns, for he has done that once today */ CELLAR = -3.2;
+  /** under the lid of the third: no deeper than up again in two turns, for he has done that once today */ CELLAR =
+    -3.2;
 /** It rises from the floor of the first dome, and sinks again. */
 export const FLOOD: Tide = { id: 'cr_flood', away: 5.4, comes: 2.6, stays: 1.4, goes: 1.8 },
   FLOOD_HIGH = 4.4;
