@@ -121,6 +121,8 @@ export const feltMore =
             emissiveIntensity: 0.35,
           })
         : null,
+      // over a breath from below: little tufts dance high, big ones low. So does he
+      dance = seen.gusts?.some((g) => g.y > 0) ? many(root, ball(), WOOL, 40) : null,
       flags = seen.gusts?.length ? many(root, stick(), '#e6a99a', 400) : null;
     const drops = seen.dews?.length ? many(root, ball(), DEW, seen.dews.length * 2, { roughness: 0.2 }) : null;
     for (const d of seen.dews ?? []) K.tube(DARK, [[d.u - 0.5, d.y + 3, -0.4], [d.u, d.y + 0.6, 0], [d.u, d.y + 0.25, 0]], 0.06, { n: 16 }); // prettier-ignore
@@ -176,6 +178,7 @@ export const feltMore =
       } else coat.put([]);
       if (streaks) {
         const lines = [],
+          tufts = [],
           fibres = [];
         for (const g of seen.gusts) {
           if ((g.flag && !w.flags[g.flag]) || h.u < g.u0 - 14 || h.u > g.u1 + 14) continue;
@@ -192,6 +195,13 @@ export const feltMore =
                 y = g.y0 + (g.y > 0 ? along : rnd(i * 3)) * high;
               lines.push([x, y, -0.9 + 2 * rnd(i * 9), (0.3 + 1.3 * now.power) * (0.6 + 0.6 * rnd(i)), 0.045 + 0.02 * k, 0.045, turn]); // prettier-ignore
             }
+          if (g.y > 0)
+            for (const [i, r] of [0.13, 0.17, 0.32, 0.5].entries()) {
+              const top = [0.95, 0.8, 0.42, 0.13][i] * high,
+                on = Math.min(1, now.power * 1.2) * top,
+                y = g.y0 + 0.35 + r + on + (now.power > 0 ? 0.2 * Math.sin(w.t * (5 - i) + i) : 0);
+              tufts.push([g.u0 + wide * (0.15 + 0.23 * i), y, -1.3, r * 1.15, r, r]);
+            }
           // fibres that stand in it: up when it is still, trembling before it, flat while it blows
           for (let i = 0; i < Math.min(60, wide * 3); i++) {
             const x = g.u0 + (wide * (i + 0.5)) / Math.min(60, wide * 3),
@@ -204,6 +214,7 @@ export const feltMore =
         }
         streaks.put(lines);
         flags.put(fibres);
+        dance?.put(tufts);
       }
       if (drops)
         drops.put(

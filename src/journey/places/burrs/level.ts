@@ -42,14 +42,24 @@ export const BURRS = {
   },
   // the two over the gap
   near: { id: 'bu_burr5', u: 53, y: HIGH + 2.2, r: 0.62, reach: 7, fling: [-4, 4], mate: 'bu_burr6' },
-  far: { id: 'bu_burr6', u: 65.4, y: HIGH + 2.2, r: 0.62, reach: 7.4, fling: [4, 4], mate: 'bu_burr5' },
+  far: {
+    id: 'bu_burr6',
+    u: 65.4,
+    y: HIGH + 2.2,
+    r: 0.62,
+    reach: 7.4,
+    fling: [4, 4],
+    mate: 'bu_burr5',
+    // (past it he is past it: else it would have him by the wool he picks up further on)
+    minds: (w: World) => w.hero.u < 66.4,
+  },
   // the one he winds up
-  knot: { id: 'bu_burr7', u: 74, y: HIGH + 2.1, r: 0.72, reach: 6.8, fling: [-4.5, 4] },
+  knot: { id: 'bu_burr7', u: 74, y: HIGH + 2.4, r: 0.72, reach: 7.2, fling: [-4.5, 4] },
   last: { id: 'bu_burr8', u: 92, y: HIGH + 5, r: 0.8, reach: 8, fling: [-4, 4] },
 } satisfies Record<string, Burr>;
 export const ALL: Burr[] = Object.values(BURRS);
-/** The stone in the middle of the gap, with a hollow in it for a pinch. */
-export const STONE = { u: 59.2, y: HIGH - 0.8 };
+/** The stone in the middle of the gap, with a hollow in it for a pinch. The brave get over by it without any bridge, if neither of the two has them. */
+export const STONE = { u: 59.2, y: HIGH - 0.5, r: 1.2 };
 const TIED = 'bu_tied',
   AWAY = -90;
 /** What the last one has knitted across the road, and is itself knitted of. */
@@ -89,8 +99,8 @@ export const shell: Shell = land('burrs', {
       [55, HIGH],
     ]),
     ledge('bu_stone', [
-      [STONE.u - 0.9, STONE.y],
-      [STONE.u + 0.9, STONE.y],
+      [STONE.u - STONE.r, STONE.y],
+      [STONE.u + STONE.r, STONE.y],
     ]),
     ledge(
       'bu_tied',
@@ -120,7 +130,7 @@ export const shell: Shell = land('burrs', {
     { ...wall('bu_lid', 29.6, 36, PIT + 0.62, Y0 - 0.06), end: true },
     { ...wall('bu_rock2', 29.6, 44, -9, PIT - 0.06), end: true },
     { ...wall('bu_cliff', 44, 55, -9, HIGH - 0.06), end: true },
-    { ...wall('bu_pillar', STONE.u - 0.9, STONE.u + 0.9, -9, STONE.y - 0.06), end: true },
+    { ...wall('bu_pillar', STONE.u - STONE.r, STONE.u + STONE.r, -9, STONE.y - 0.06), end: true },
     { ...wall('bu_rock3', 63.4, 86, -9, HIGH - 0.06), end: true },
     { ...wall('bu_rock4', FAR.u, 113, -9, FAR.y - 0.06), end: true },
     roof(1, 19.2, 22.4),

@@ -171,9 +171,9 @@ export function playTufts(w: World, h: Hands): boolean {
         if (!isRound(w)) stuff(w, h, 61.4, maybe(h, 0.6));
         bounce(w, h, 65.4, 68, () => he.y > LOW + 3 && !!he.on);
       }
-    } else if (u < 84 && !(u > 77 && y > 0.6) && y < 3) bounce(w, h, 76, 79, () => he.y > 0.9 && !!he.on);
-    else if (u < 84 && y < 5.5 && u > 77) bounce(w, h, 81.7, 75.4, () => he.y > 3.6 && !!he.on);
-    else if (u < 77 && y > 3) bounce(w, h, 72.4, 79, () => he.y > 6.5 && !!he.on);
+    } else if (u < 84 && !(u > 77 && y > 0.6) && y < 3.4) bounce(w, h, 75.6, 79, () => he.y > 0.9 && !!he.on);
+    else if (u < 84 && y < 3.4 && u > 77) bounce(w, h, 81.6, 76.4, () => he.y > 3.6 && !!he.on);
+    else if (u < 80 && y > 3 && y < 6.3) bounce(w, h, 72.4, 79, () => he.y > 6.5 && !!he.on);
     else if (u < TOP.u + 0.1 && y > 6) {
       if (maybe(h, 0.8)) stuff(w, h, 81.2, maybe(h, 0.7));
       leap(w, h, TOP.u, FAR.u + 3, 22);
@@ -351,8 +351,10 @@ export function playBurrs(w: World, h: Hands): boolean {
         throwOff(w, h, he.size - 1, 1);
         waits(w, h, () => burrs.isTied(w, BURRS.near), 1);
       }
-    } else if (u < 63.4) run(w, h, 64.5, 5);
-    else if (u < 80.6) {
+    } else if (u < 63.4) {
+      if (burrs.isTied(w, BURRS.near)) run(w, h, 64.5, 5);
+      else leap(w, h, STONE.u + STONE.r, 64.6);
+    } else if (u < 80.6) {
       if (he.size < 11) h.callAll(w);
       if (w.flags.bu_open) {
         run(w, h, 82, 8);

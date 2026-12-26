@@ -61,16 +61,27 @@ export const BREATH: Gust[] = [-1, 1].map((side) => ({
 }));
 /** The cushions on either side: how far from its middle. */
 export const CUSHIONS = [7.7, 4.6] as const;
-/** It has them in the second round, and gives them back. */
+/** 0..1: how far they are on their way to it. It has them in the second round, and gives them back. */
+const PULL = 1.1;
 function cushions(w: World, say: Tell) {
-  const has = roundOf(w) === 1 && !isReeling(w),
-    had = !!w.flags.ne_has;
-  if (has !== had) {
-    say(has ? 'burrhug' : 'burrspit');
-    if (has) burrOf(w, BIG).wig++;
+  const round = roundOf(w),
+    left = isReeling(w) ? w.flags.ne_reels : 0,
+    late = clamp(1 - left / PULL, 0, 1),
+    has = round === 1 ? late : round === 2 ? 1 - late : 0,
+    had = w.flags.ne_has ?? 0;
+  if (has === had) return;
+  w.flags.ne_has = has;
+  if (has === 1) {
+    burrOf(w, BIG).wig++;
+    say('burrhug');
   }
-  w.flags.ne_has = has ? 1 : 0;
-  for (const t of w.things) if (t.def.id.startsWith('ne_felt') && t.def.id !== 'ne_felt0') t.y = has ? -40 : t.def.y;
+  if (had === 1) say('burrspit');
+  const k = smooth(0, 1, has);
+  for (const t of w.things)
+    if (t.def.id.startsWith('ne_felt') && t.def.id !== 'ne_felt0') {
+      t.u = t.def.u + (C.u - t.def.u) * k;
+      t.y = has === 1 ? -40 : t.def.y + (C.y - t.def.y) * k + 1.5 * Math.sin(k * Math.PI);
+    }
 }
 export function boss(w: World, dt: number) {
   const h = w.hero,

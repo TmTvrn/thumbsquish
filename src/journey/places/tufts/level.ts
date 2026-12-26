@@ -105,12 +105,12 @@ export const shell: Shell = land('tufts', {
       [79, -1.7],
     ]),
     ledge('tu_up1', [
-      [77.5, 1],
+      [77.2, 1],
       [83.6, 1],
     ]),
     ledge('tu_up2', [
       [69.8, 3.8],
-      [78, 3.8],
+      [79, 3.8],
     ]),
     ledge('tu_up2b', [
       [66.6, 5.3],
@@ -179,9 +179,9 @@ export const things: ThingDef[] = [
   wool('tu_wool4b', 'tufts', 61.4, LOW, 2.6),
   felt('tu_felt0', 'tufts', 65.4, LOW + 0.45, 2),
   check('tufts', 70.6, -1.7, '5'),
-  felt('tu_felt1', 'tufts', 76, -1.2),
-  felt('tu_felt2', 'tufts', 81.7, 1.5),
-  felt('tu_felt3', 'tufts', 72.4, 4.3),
+  felt('tu_felt1', 'tufts', 75.6, -1.2, 2.4),
+  felt('tu_felt2', 'tufts', 81.6, 1.5, 2.4),
+  felt('tu_felt3', 'tufts', 72.4, 4.3, 2.4),
   check('tufts', 78.6, 7.12, '6'),
   wool('tu_wool5', 'tufts', 81.2, TOP.y, 3),
   print('tufts', 2, PILLAR.u, PILLAR.y),
