@@ -285,10 +285,10 @@ const crusts = player('crusts', (w, h) => {
       waitFor(w, h, () => sharpAt(WINDS[k], w.t) === 0 && sharpAt(WINDS[k], w.t + 0.9) < 1);
     return void run(w, h, [68, 73.8][k], 4);
   }
-  if (y > -4 && u < 111) return void h.go(w, 3, { x: 1 }, () => w.hero.y < -4 || w.hero.mode === 'hurt');
+  if (y > -2 && u < 111) return void h.go(w, 3, { x: 1 }, () => w.hero.y < -2 || w.hero.mode === 'hurt');
   if (y < 1.9) {
     rest(w, h);
-    if (w.hero.y < -4) stop(w, h, 100.4);
+    if (w.hero.y < -2) stop(w, h, 100.4);
     h.go(w, 5, { x: 1, squash: true }, () => w.hero.u > 110);
     h.go(w, 5, { x: -1, squash: true }, () => w.hero.u < 100.6);
     h.go(w, 5, { x: 1, squash: true }, () => w.hero.u > 109.8);

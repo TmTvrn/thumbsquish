@@ -86,7 +86,7 @@ export const solve = (w: World) => {
   go(w, 9, { x: 1 }, () => h.on === 'cr_deep');
   go(w, 3, {}, () => !h.set);
   for (let n = 0; n < 6 && h.on !== 'cr_out'; n++) {
-    if (h.y < -4) {
+    if (h.y < -2) {
       far(w, 100);
       pull(w, 1, () => h.u > 110);
     }
