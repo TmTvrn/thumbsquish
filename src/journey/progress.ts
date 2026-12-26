@@ -5,6 +5,7 @@ import { LEVELS, levelOf } from './level';
 import { desktop } from './desktop';
 import { readSave, type Save } from './save';
 import type { LevelCard } from './menu';
+import { say } from './words';
 
 /** How many hollows of his shape there are in each place. */
 export const HOLLOWS = 2;
@@ -24,7 +25,11 @@ export function cards(save: Save, here: string): LevelCard[] {
       best = save.best?.[l.id];
     return {
       title: l.name,
-      note: n ? `${n} of ${JOURNEY_PINCHES} came home${best ? `, in ${clock(best)}` : ''}` : '',
+      note: !n
+        ? ''
+        : best
+          ? say('{0} of {1} came home, in {2}', n, JOURNEY_PINCHES, clock(best))
+          : say('{0} of {1} came home', n, JOURNEY_PINCHES),
       places: l.places
         .map((id, i) => ({
           id: id as string,

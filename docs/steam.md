@@ -16,7 +16,7 @@ If the optional package `steamworks.js` is there and the game was started from S
 
 ## Achievements
 
-By these ids (`src/journey/progress.ts`). Three for each level (`canyon`, `wax`, `felt`, `salt`) and one more.
+By these ids (`src/journey/progress.ts`). Three for each level (`canyon`, `wax`, `felt`, `salt`, `home`) and one more.
 
 | Id | Name | For |
 |---|---|---|
@@ -47,7 +47,7 @@ By these ids (`src/journey/progress.ts`). Three for each level (`canyon`, `wax`,
 | A trailer, the first ten seconds only play | Not made |
 | Whole game with a pad | Yes, menus too. Not tried with a real pad by anybody |
 | Steam Deck: 1280 × 800, text to read, 40 pictures a second | The panel fits. Speed not measured on any real graphics card |
-| Languages | English. The words are in `controls.ts` and `menu.ts` only |
+| Languages | English and ten more (German, French, Spanish, Portuguese, Italian, Polish, Russian, Japanese, Chinese, Korean), all in `src/journey/words.ts`. Written by a machine: somebody who speaks each should read its 70 lines once. The names in clay stay English |
 | What it was made with (Steam asks about pictures and code made with AI) | Has to be answered truthfully by the owner |
 
 ## Only the owner can do

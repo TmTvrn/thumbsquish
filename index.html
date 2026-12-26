@@ -22,10 +22,12 @@
   .panel button { min-height: 44px; border: 0; border-radius: 16px 12px 18px 11px; background: #6b4433; color: inherit; font: 600 16px system-ui, sans-serif; touch-action: manipulation; }
   .panel label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
   .panel input { accent-color: #d9a26a; }
-  .panel input[type=checkbox] { width: 22px; height: 22px; margin: 0 0 0 4px; }
+  .panel input[type=checkbox] { flex: none; width: 22px; height: 22px; margin: 0 0 0 4px; }
   .panel input[type=range] { flex: 1; min-width: 0; height: 44px; margin: 0; }
   .panel :focus { outline: 3px solid #f2c08a; outline-offset: 2px; }
-  .panel .name { flex: 0 0 5.6em; }
+  .panel .name { flex: 0 0 auto; min-width: 5.6em; }
+  .tongues { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .tongues .here { background: #8d5a40; }
   .panel .key button { flex: 1; }
   .panel .key { margin-bottom: 4px; }
   .level { padding: 4px 0 10px; }

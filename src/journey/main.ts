@@ -2,6 +2,7 @@
 import { createInput } from '../input';
 import type { Input } from '../core/input';
 import { settings } from '../core/settings';
+import { language, say } from './words';
 import { comeBack } from '../rules/hero/trouble';
 import { mindOf } from '../rules/mind';
 import { createGame, type Game, type Watcher } from './game';
@@ -214,6 +215,15 @@ async function boot() {
     level = levelOf(saved.place);
   Object.assign(settings, saved.settings);
   if (saved.settings.shake === undefined && matchMedia('(prefers-reduced-motion: reduce)').matches) settings.shake = 0;
+  document.documentElement.lang = language();
+  for (const [id, words] of [
+    ['wait', 'One moment…'],
+    ['busy', 'Building the next place'],
+  ]) {
+    const e = $(id);
+    if (id === 'busy') e?.setAttribute('aria-label', say(words));
+    else if (e) e.textContent = say(words);
+  }
   const [stage, places] = await Promise.all([
       createStage($('c') as HTMLCanvasElement),
       Promise.all((options.places ?? level.places).map((id) => LOAD[id]())),
@@ -257,7 +267,7 @@ function failed(e: unknown) {
   const wait = $('wait');
   if (!wait) return;
   if (!document.createElement('canvas').getContext('webgl2')) {
-    wait.textContent = 'This needs a browser with WebGL 2.';
+    wait.textContent = say('This needs a browser with WebGL 2.');
     return;
   }
   wait.remove();

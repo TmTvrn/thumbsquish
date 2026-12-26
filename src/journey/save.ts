@@ -55,6 +55,7 @@ export function readSave(store: Store | null = storage()): Save {
     if (s.volume >= 0 && s.volume <= 1 && typeof s.volume === 'number') out.settings.volume = s.volume;
     if (s.shake >= 0 && s.shake <= 1 && typeof s.shake === 'number') out.settings.shake = s.shake;
     for (const k of ['music', 'noises'] as const) if (s[k] >= 0 && s[k] <= 1) out.settings[k] = Number(s[k]);
+    if (typeof s.lang === 'string' && /^[a-z]{2}$/.test(s.lang)) out.settings.lang = s.lang;
     if (s.speed >= 0.6 && s.speed <= 1) out.settings.speed = Number(s.speed);
     for (const k of ['muted', 'rumble', 'gentle', 'latch'] as const)
       if (typeof s[k] === 'boolean') out.settings[k] = s[k];

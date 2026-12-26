@@ -5,6 +5,7 @@ import type { Device } from '../input';
 import { KEYS, type Key } from '../input/keys';
 import { controlsFor, JOBS, keyFor } from './controls';
 import { desktop } from './desktop';
+import { language, LANGUAGES, say } from './words';
 
 /** The way in for a finger: a small dark lump with two strokes pressed in, like the marks of input/touch.ts. */
 const MARK =
@@ -34,14 +35,14 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ..
   return e;
 }
 function button(text: string, act: () => void) {
-  const b = el('button', { type: 'button' }, text);
+  const b = el('button', { type: 'button' }, say(text));
   b.addEventListener('click', act);
   return b;
 }
 
 export function createMenu(actions: PauseActions) {
   const root = el('div', { id: 'veil', 'data-ui': '' }),
-    mark = el('button', { id: 'mark', type: 'button', 'aria-label': 'Pause', 'data-ui': '' }),
+    mark = el('button', { id: 'mark', type: 'button', 'aria-label': say('Pause'), 'data-ui': '' }),
     none = { up: false, down: false, left: false, right: false, ok: false };
   mark.innerHTML = MARK;
   mark.hidden = root.hidden = true;
@@ -100,7 +101,7 @@ export function createMenu(actions: PauseActions) {
     const d = actions.device();
     if (!list || d === shown) return;
     shown = d;
-    list.replaceChildren(...controlsFor(d).flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)]));
+    list.replaceChildren(...controlsFor(d).flatMap(([a, b]) => [el('dt', {}, say(a)), el('dd', {}, say(b))]));
   }
 
   const check = (text: string, on: boolean, set: (on: boolean) => void) => {
@@ -110,7 +111,7 @@ export function createMenu(actions: PauseActions) {
       set(box.checked);
       actions.changed();
     });
-    return el('label', {}, box, text);
+    return el('label', {}, box, say(text));
   };
   const slider = (text: string, get: () => number, set: (v: number) => void, min = 0) => {
     const e = el('input', { type: 'range', min: String(min), max: '100', step: '5' });
@@ -119,7 +120,7 @@ export function createMenu(actions: PauseActions) {
       set(Number(e.value) / 100);
       actions.changed();
     });
-    return el('label', {}, el('span', { class: 'name' }, text), e);
+    return el('label', {}, el('span', { class: 'name' }, say(text)), e);
   };
   /** A page of the pause screen. Back (Esc, B) goes to the page it came from. */
   function page(
@@ -139,7 +140,7 @@ export function createMenu(actions: PauseActions) {
       el(
         'div',
         { class: wide ? 'panel wide' : 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'title' },
-        el('h1', { id: 'title' }, title),
+        el('h1', { id: 'title' }, say(title)),
         ...parts,
         ...(home ? [el('div', { class: 'col foot' }, home)] : []),
       ),
@@ -162,7 +163,7 @@ export function createMenu(actions: PauseActions) {
       true,
       all[at],
       el('div', { class: 'col' }, ...all),
-      el('div', {}, el('h2', {}, 'Controls'), keys),
+      el('div', {}, el('h2', {}, say('Controls')), keys),
     );
     list = keys;
     controls();
@@ -187,7 +188,10 @@ export function createMenu(actions: PauseActions) {
             { class: 'row' },
             ...c.places.map((p) => {
               const b = button(String(p.n), () => sure(p.id, c.title, p.n));
-              b.setAttribute('aria-label', `${c.title}, place ${p.n}, ${p.found} of ${p.of} hollows found`);
+              b.setAttribute(
+                'aria-label',
+                say('{0}, place {1}, {2} of {3} hollows found', c.title, p.n, p.found, p.of),
+              );
               if (p.of) b.append(el('i', {}, '\u25CF'.repeat(p.found) + '\u25CB'.repeat(p.of - p.found)));
               if (p.here) {
                 b.className = 'here';
@@ -207,7 +211,7 @@ export function createMenu(actions: PauseActions) {
       levels,
       false,
       null,
-      el('p', {}, 'He begins there whole. What he has found is kept.'),
+      el('p', {}, say('He begins there whole. What he has found is kept.')),
       el(
         'div',
         { class: 'col' },
@@ -231,7 +235,7 @@ export function createMenu(actions: PauseActions) {
       el(
         'div',
         {},
-        el('h2', {}, 'Sound'),
+        el('h2', {}, say('Sound')),
         volume,
         slider(
           'Music',
@@ -244,7 +248,7 @@ export function createMenu(actions: PauseActions) {
           (v) => (settings.noises = v),
         ),
         check('Sound off', settings.muted, (on) => (settings.muted = on)),
-        el('h2', {}, 'Picture and hand'),
+        el('h2', {}, say('Picture and hand')),
         ...(full
           ? [
               check('Full screen', full(), (on) => {
@@ -254,13 +258,14 @@ export function createMenu(actions: PauseActions) {
               }),
             ]
           : []),
+        el('div', { class: 'col' }, button(`${say('Language')}: ${tongue()}`, languages)),
         check('Less shaking', settings.shake === 0, (on) => (settings.shake = on ? 0 : 1)),
         check('Vibration', settings.rumble, (on) => (settings.rumble = on)),
       ),
       el(
         'div',
         {},
-        el('h2', {}, 'To make it kinder'),
+        el('h2', {}, say('To make it kinder')),
         slider(
           'Speed',
           () => settings.speed,
@@ -269,20 +274,39 @@ export function createMenu(actions: PauseActions) {
         ),
         check('Lost clay can always be called back', settings.gentle, (on) => (settings.gentle = on)),
         check('Press down stays down until pressed again', settings.latch, (on) => (settings.latch = on)),
-        el('h2', {}, 'Keyboard'),
+        el('h2', {}, say('Keyboard')),
         el('div', { class: 'col' }, button('Change the keys', keysPage)),
       ),
     );
+  }
+
+  const own = (id: string) => LANGUAGES.find(([l]) => l === id)?.[1] ?? 'English',
+    tongue = () => own(language());
+  /** Each in its own words, so that everybody finds theirs. */
+  function languages() {
+    const all = ['en', ...LANGUAGES.map(([id]) => id)].map((id) => {
+      const b = button(own(id), () => {
+        settings.lang = id;
+        document.documentElement.lang = id;
+        mark.setAttribute('aria-label', say('Pause'));
+        actions.changed();
+        options();
+      });
+      b.lang = id;
+      if (id === language()) b.className = 'here';
+      return b;
+    });
+    page('Language', options, false, all.find((b) => b.className) ?? null, el('div', { class: 'tongues' }, ...all));
   }
 
   function keysPage() {
     const rows = JOBS.map(([k, name]) => {
       const b = button(keyFor(k), () => {
         wantsKey = { k, b };
-        b.textContent = 'Press a key';
+        b.textContent = say('Press a key');
       });
-      b.setAttribute('aria-label', `${name}: ${keyFor(k)}`);
-      return el('label', { class: 'key' }, el('span', { class: 'name' }, name), b);
+      b.setAttribute('aria-label', `${say(name)}: ${keyFor(k)}`);
+      return el('label', { class: 'key' }, el('span', { class: 'name' }, say(name)), b);
     });
     page(
       'Keys',
@@ -370,7 +394,7 @@ export function createMenu(actions: PauseActions) {
         el(
           'div',
           { class: 'panel', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'words' },
-          el('p', { id: 'words' }, text),
+          el('p', { id: 'words' }, say(text)),
           el('div', { class: 'col' }, ...buttons),
         ),
         buttons[0],

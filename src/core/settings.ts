@@ -11,6 +11,7 @@ export const settings = {
   /** How fast time goes, 0.6..1: for whoever wants longer to look. */ speed: 1,
   /** Clay that was stamped or bitten off him can be called like any other after a moment. */ gentle: false,
   /** Pressing down is one press on, one press off, instead of holding. */ latch: false,
+  /** The language of the few words there are (journey/words.ts); empty: what the machine speaks. */ lang: '',
   /** Keys of the player's own, on top of the usual ones: what they do, by where they are on the keyboard. */
   keys: {} as Partial<Record<Key, string>>,
 };
