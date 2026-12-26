@@ -73,7 +73,7 @@ export const gnaw = greyAny(level, {
         [[20, -9, -3.4, 0.8], [25.4, -4.8, -2.9, 0.7], [32, -3.4, -3, 0.6], [38, -5.6, -3.2, 0.7]],
         [[14, 9.6, -3.2, 0.6], [20, 12.2, -3.1, 0.6], [27, 12.3, -3, 0.55], [34, 11.6, -3.1, 0.6], [42, 13, -3.3, 0.6]],
         [[24, 18, -3.2, 0.6], [27, 14, -3.4, 0.5], [31, 11, -3.3, 0.5], [36, 8.5, -3.2, 0.6], [41, 5.5, -3.3, 0.7]],
-        [[45, -5, -3.2, 0.6], [49, -1, -3, 0.5], [51.5, 5, -3.1, 0.5], [48.5, 11, -3.2, 0.6]],
+        [[44, -6, -3.2, 0.6], [49, -1, -3, 0.5], [51.8, 5, -3.1, 0.5], [49.5, 10, -3.2, 0.5], [45, 14, -3.2, 0.6]],
       ].map((P) => [cord(P, { sides: 12, every: 0.35 }), P[2][0]]),
       MINE.root(),
     ); // prettier-ignore
@@ -82,8 +82,10 @@ export const gnaw = greyAny(level, {
         ys = P.map((p) => p[1]);
       put(bitten(gallery(P), [Math.min(...xs) - 1.6, Math.min(...ys) - 1.6, Math.max(...xs) + 1.6, Math.max(...ys) + 1.6], -2.1, 0.62), ember(), root); // prettier-ignore
     }
-    for (const [x0, y0, x1, y1] of ROOMS)
-      put(bitten(room(x0 + 0.1, y0 - 0.5, x1 - 0.1, y1 + 0.15), [x0 - 0.4, y0 - 0.1, x1 + 0.4, y1 + 0.5], -1.95, 1), ember(), root); // prettier-ignore
+    for (const [x0, y0, x1, top] of ROOMS) {
+      const y1 = Math.min(top, 18.3);
+      put(bitten(room(x0 + 0.45, y0 - 0.5, x1 - 0.45, y1 - 0.2), [x0, y0 - 0.1, x1, y1 + 0.35], -1.95, 0.62), ember(), root); // prettier-ignore
+    }
     // the thin root it creeps along over the dark
     put(limb(bend([[PIT[0] - 1, -0.45, -1.2, 0.3], [22, -0.3, -0.8, 0.2], [27, -0.22, -0.6, 0.17], [31, -0.28, -0.8, 0.2], [PIT[1] + 1, -0.45, -1.2, 0.3]]), 0.11), MINE.bark(), root); // prettier-ignore
     return (w, f) => {

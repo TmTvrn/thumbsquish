@@ -1,8 +1,7 @@
 /** Puts the land of the second level round a place: pale roots over the edges of its ground, wax that ran over them, and behind it hills, arches and holes with light in them (land.ts), as hours.ts says for each. */
 // @ts-nocheck
 import { Group, Mesh } from 'three/webgpu';
-import { sprouts } from '../life';
-import { bigOne } from '../life';
+import { bigOne, sprouts } from '../life';
 import { dice, join } from '../sculpt';
 import { bumps, net, skinned, step } from '../worlds/field';
 import { colours, lay, mountain, over } from '../worlds/shapes';

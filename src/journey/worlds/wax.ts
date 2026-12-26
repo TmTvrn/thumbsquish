@@ -15,7 +15,9 @@ const [SILVER, DRIFT, PLUM, NIGHT, MOSS, COPPER, DARKCOPPER, GREEN, HONEY, AMBER
   '#b09a86', '#8a7062', '#5d3840', '#38212a', '#6d6a33', '#a65a34', '#5f2f22', '#4f9484', '#cf9244', '#a9642a'); // prettier-ignore
 
 /** The strands a root is wound from: they run along it, part round knots and cross each other. */
-function strands(x: number, y: number, z: number) {
+function strands(x: number, y: number, far: number) {
+  // (on the face toward us they do not change with the depth, or the clay would fold over itself)
+  const z = far > 0.9 ? 0.9 + (far - 0.9) * 0.1 : far;
   const w = 1.9 * bumps(x * 0.13, y * 0.22, z * 0.2) + 0.5 * bumps(x * 0.4 + 5, y * 0.4, z * 0.4),
     s = y * 0.78 + z * 0.6 + w * 1.35,
     a = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2, // 0 in the middle of a strand, 1 in the cleft
@@ -151,7 +153,7 @@ export const wax: Land = {
       },
       /** What it can bite is dry and pale, all fibres; a knot is dark, hard and polished, with rings in it; what shuts the comb is wax. */
       special(q) {
-        if (q.look === 'wood') return { paint: punk, press: crumbly, round: 0.05, cover: (this.punk ??= skin({ layer: 'wood', size: 2.4, rough: 0.95, bump: 1.5, own: 0.25 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
+        if (q.look === 'wood') return { paint: punk, press: crumbly, round: 0.05, grow: 0.06, cover: (this.punk ??= skin({ layer: 'wood', size: 2.4, rough: 0.95, bump: 1.5, own: 0.25 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
         if (q.look === 'knot') return { paint: ringsOf(q), cover: (this.knot ??= skin({ layer: 'bark', size: 3, rough: 0.32, bump: 0.5, own: 0.1, contrast: 0.5 }, { layer: 'bark', size: 3, rough: 0.4 }, { local: true, coat: 0.6 })) }; // prettier-ignore
         if (q.id === 'comblid') return { paint: lidWax, cover: (this.lid ??= skin({ layer: 'jelly', size: 2.4, rough: 0.4, bump: 0.8, own: 0.15, contrast: 0.5 }, { layer: 'jelly', size: 2.4, rough: 0.4 }, { local: true, coat: 0.4, lit: { color: '#d98a2c', power: 0.22 } })) }; // prettier-ignore
       },
