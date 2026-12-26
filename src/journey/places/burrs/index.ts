@@ -1,4 +1,4 @@
-/** Drawn in grey from its rules, until its scenery is made. */
+/** Its rules, its land from worlds/felt.ts, and what lives there from felt/country.ts. */
 import { burrView, swirl } from '../../felt/burr-view';
 import { isGone } from '../../../rules/level/space';
 import { curtain } from '../../felt/knit';
