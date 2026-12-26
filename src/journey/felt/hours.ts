@@ -128,16 +128,16 @@ export const HOURS: Record<string, Hour> = {
   burrs: {
     wool: { main: '#7e3f4c', deep: '#4a2434', pale: '#c0938a', dusk: '#7c5358', top: '#d4aa98', third: '#5c4a5c', much: -0.2 }, // prettier-ignore
     far: {
-      main: '#7c3e50',
-      deep: '#4c2538',
-      pale: '#a87274',
-      dusk: '#6c4450',
-      top: '#b07c7c',
-      third: '#54445a',
+      main: '#8a4148',
+      deep: '#55262f',
+      pale: '#b47a70',
+      dusk: '#784848',
+      top: '#bd8878',
+      third: '#6a4650',
       much: -0.2,
     },
     air: { up: '#4a2834', low: '#a0606a', haze: '#c08478', high: 0.16, lit: '#d09a98', shade: '#6a4460', clouds: 0, sun: [-0.2, 0.3], glow: '#ffc8a4', power: 0.3 }, // prettier-ignore
-    mist: '#96606a',
+    mist: '#a0665f',
     rows: [
       { z: -10, y: -4, follow: 0.8, amp: 2.2, wave: 11, drop: 8, fold: 1, seed: 6, mist: [0, 0.6], cell: 0.27, hairs: 30 }, // prettier-ignore
       { z: -34, y: 5, follow: 0.6, amp: 5, wave: 20, drop: 16, fold: 3, seed: 29, mist: [0.42, 1], cell: 0.8 },
