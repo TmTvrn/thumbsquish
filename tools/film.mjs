@@ -55,6 +55,8 @@ const held = await p.evaluate(
     } catch (e) {
       if (e !== END) throw e;
     }
+    // (done: he stands there, and whatever goes on goes on)
+    while (all.length < till * 120) all.push(noInput());
     return all;
   },
   [area, till, !!opt.opening],
