@@ -21,11 +21,11 @@ function strands(x: number, y: number, z: number) {
     b = Math.abs((((t % 1) + 1) % 1) - 0.5) * 2;
   return [1 - a * a * (1.5 - 0.5 * a), 1 - b * b]; // round on top, a soft cleft between
 }
-const press = (x, y, z) => {
+export const press = (x, y, z) => {
   const [a, b] = strands(x, y, z);
   return 0.6 * (a - 0.6) + 0.12 * (b - 0.6) + 0.4 * bumps(x * 0.22, y * 0.25, z * 0.3);
 };
-const bark = (x, y, z, nx, ny, nz, o) => {
+export const bark = (x, y, z, nx, ny, nz, o) => {
   const [a, b] = strands(x, y, z),
     top = step(0.45, 0.85, ny + 0.25 * bumps(x * 0.8, y, z * 1.3)),
     worn = step(0.72, 1, a * (0.8 + 0.2 * b)) * step(-0.2, 0.5, bumps(x * 0.3, y * 0.4, z * 0.3 + 4));
@@ -37,14 +37,39 @@ const bark = (x, y, z, nx, ny, nz, o) => {
   o.mix = 0;
 };
 /** Copper beaten by hand, green where the wet gets at it. */
-const copper = (x, y, z, nx, ny, nz, o) => {
+export const copper = (x, y, z, nx, ny, nz, o) => {
   const g = step(0.02, 0.3, heaps(x * 1.1, y * 1.3, z * 1.1) + 0.12 * ny);
   lay(o, DARKCOPPER, COPPER, step(-0.5, 0.5, bumps(x * 2.6, y * 2.6, z * 2.6)));
   over(o, GREEN, 0.85 * g);
   o.mix = g;
 };
-const honey = (x, y, z, nx, ny, nz, o) => {
+export const honey = (x, y, z, nx, ny, nz, o) => {
   lay(o, AMBER, HONEY, step(-0.5, 0.45, bumps(x * 0.8, y * 0.5, z) + 0.35 * ny));
+  o.mix = 0;
+};
+const [STRAW, BROWN, WINE, RED, CREAM] = colours('#d3a873', '#8a5b3a', '#1d1014', '#5a2a22', '#e8cf98');
+/** Old wood, gone soft: pale and dry, brown in its cracks. */
+const punk = (x, y, z, nx, ny, nz, o) => {
+  const [a, b] = strands(x, y, z);
+  lay(o, BROWN, STRAW, step(0.15, 0.75, a * (0.75 + 0.25 * b) + 0.25 * bumps(x * 2.2, y * 2.2, z * 2.2)));
+  over(o, SILVER, 0.5 * step(0.6, 0.95, ny));
+  o.mix = 0;
+};
+/** Rings round its middle. */
+const ringsOf = (q) => {
+  const u = (q.u0 + q.u1) / 2,
+    v = (q.y0 + q.y1) / 2,
+    a = Math.min(2.4, (q.u1 - q.u0) / (q.y1 - q.y0));
+  return (x, y, z, nx, ny, nz, o) => {
+    const r = Math.hypot((x - u) / a, y - v) * 2.6 + 0.9 * bumps(x * 0.7, y * 0.7, z * 0.7);
+    lay(o, WINE, RED, step(0.15, 0.9, Math.sin(r * 3.1) * 0.5 + 0.5));
+    over(o, WINE, step(0.9, 0.3, r));
+    o.mix = 0;
+  };
+};
+const lidWax = (x, y, z, nx, ny, nz, o) => {
+  const [a] = strands(x, y, z);
+  lay(o, HONEY, CREAM, step(0.1, 0.8, a + 0.3 * ny));
   o.mix = 0;
 };
 /** Far roots: great arches that rise out of the haze and go down again, with holes that glow. */
@@ -153,12 +178,19 @@ export const wax: Land = {
         ),
         paint: honey,
       },
+      /** What it can bite is dry and pale, all fibres; a knot is dark, hard and polished, with rings in it; what shuts the comb is wax. */
+      special(q) {
+        if (q.look === 'wood') return { paint: punk, cover: (this.punk ??= skin({ layer: 'wood', size: 2.4, rough: 0.95, bump: 1.5, own: 0.25 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
+        if (q.look === 'knot') return { paint: ringsOf(q), cover: (this.knot ??= skin({ layer: 'bark', size: 3, rough: 0.32, bump: 0.5, own: 0.1, contrast: 0.5 }, { layer: 'bark', size: 3, rough: 0.4 }, { local: true, coat: 0.6 })) }; // prettier-ignore
+        if (q.id === 'comblid') return { paint: lidWax, cover: (this.lid ??= skin({ layer: 'jelly', size: 2.4, rough: 0.4, bump: 0.8, own: 0.15, contrast: 0.5 }, { layer: 'jelly', size: 2.4, rough: 0.4 }, { local: true, coat: 0.4, lit: { color: '#d98a2c', power: 0.22 } })) }; // prettier-ignore
+      },
       ridge: (path, depth) => ridgeOf(path, depth, honey),
       water: (x0, x1) =>
         pool(x0, x1, { layer: 'water', tint: '#8a4f1c', size: 5, rough: 0.12, bump: 2.2, coat: 1, contrast: 0.4 }),
       fall: (wide, y0, y1, i) =>
         pour(
-          { wide, y0, y1, seed: i },
+          // (a fall says where it begins and where it ends)
+          { wide, y0: Math.min(y0, y1), y1: Math.max(y0, y1), seed: i },
           honey,
           skin(
             { layer: 'jelly', size: 2.2, rough: 0.18, bump: 0.6, own: 0.2, contrast: 0.45 },

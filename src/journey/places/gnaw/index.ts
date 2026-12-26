@@ -1,25 +1,23 @@
-/** Drawn in grey from its rules, until its scenery is made. */
+/** Through the Old Root: the slow one, the wood it eats, and the inside of the root round them. */
 // @ts-nocheck
-import { drawFalls } from '../../wax/grey';
-import { drawSlow } from '../../wax/slow-grey';
+import { bend, hollow, limb, MINE, put } from '../../wax/clay';
+import { drawFalls } from '../../wax/drops';
+import { drawSlow } from '../../wax/slow-one';
 import { greyAny } from '../grey-any';
-import { DARK, kit } from '../grey-blocks';
 import { ID, level, PIT, Y } from './level';
 
 export const gnaw = greyAny(level, {
   hour: 'red',
   camera: { back: 20, up: 1.7, stop: [-10, 58, -1.4, 25] },
-  more(K, root, w) {
-    const slow = drawSlow(kit, root, ID),
-      falls = drawFalls(kit, root, w, 'gnaw');
-    // the inside of the old root, behind everything
-    const back = K.slab(0.24, [[-10, Y.top], [61, Y.top], [61, -9], [-10, -9]], -2.6, -3, [], { sharp: true }); // prettier-ignore
-    back.castShadow = false;
+  more(_, root, w) {
+    const slow = drawSlow(root, ID),
+      falls = drawFalls(root, w, 'gnaw');
+    hollow(root, null, [-10, 61, -9, Y.top - 0.6], -2.9);
     // the thin root it creeps along over the dark
-    K.tube(DARK, [[PIT[0] - 1, -0.35, -1.5], [23, -0.5, -1.7], [28, -0.3, -1.6], [PIT[1] + 1, -0.4, -1.5]], 0.2); // prettier-ignore
+    put(limb(bend([[PIT[0] - 1, -0.45, -1.2, 0.3], [22, -0.3, -0.8, 0.2], [27, -0.22, -0.6, 0.17], [31, -0.28, -0.8, 0.2], [PIT[1] + 1, -0.45, -1.2, 0.3]]), 0.11), MINE.bark(), root); // prettier-ignore
     return (w, f) => {
       slow(w, f);
-      falls(w);
+      falls(w, f);
     };
   },
 });
