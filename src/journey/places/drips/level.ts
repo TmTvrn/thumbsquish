@@ -34,12 +34,12 @@ export const SHELF = {
   };
 export const FALLS: Fall[] = [
   { id: 'dripsfall1', u: -0.6, top: 11.4, low: 0, w: 1.3, on: 2.2, off: 2.8 },
-  { id: 'dripsfall2', u: 1.2, top: 28.7, low: SHELF.fifth.y, w: 1.4, on: 2, off: 3 },
+  { id: 'dripsfall2', u: 1.2, top: 28.7, low: SHELF.fifth.y, w: 1.4, on: 1.8, off: 3.8 },
 ];
 export const DROPS: Drop[] = [
   { id: 'dripsd1', u: -4.6, y: 4.2, to: 0, period: 4.6 },
-  { id: 'dripsd2', u: 3.4, y: 14.35, to: SHELF.second.y, period: 5.4, at: 0.5 },
-  { id: 'dripsd3', u: 6.8, y: 14.35, to: SHELF.second.y, period: 5.4 },
+  { id: 'dripsd2', u: 3.4, y: 14.35, to: SHELF.second.y, period: 6.6, at: 0.5 },
+  { id: 'dripsd3', u: 6.8, y: 14.35, to: SHELF.second.y, period: 6.6 },
   // they set where they land, one after the other, up the cold side
   { id: 'dripsc1', u: -1.1, y: 19, to: SHELF.third.y, period: 5, cold: 'dripsset1' },
   { id: 'dripsc2', u: 4.2, y: 19, to: SHELF.cold1.y, period: 5, at: -1.3, cold: 'dripsset2' },
