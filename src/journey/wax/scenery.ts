@@ -78,7 +78,11 @@ export async function dress(o, land, here) {
       {
         ...o,
         free: (u, y) =>
-          level.shell.bands.some((b) => u > b.u0 - 0.8 && u < b.u1 + 0.8 && y > b.y0 && y < b.y1 + 2) ? 0 : free(u, y),
+          // nothing grows before the way out
+          (level.out && Math.abs(u - level.out.u) < 3.2 && Math.abs(y - level.out.y) < 4) ||
+          level.shell.bands.some((b) => u > b.u0 - 0.8 && u < b.u1 + 0.8 && y > b.y0 && y < b.y1 + 2)
+            ? 0
+            : free(u, y),
       },
       {
         sky: 'wax',

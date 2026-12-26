@@ -45,8 +45,8 @@ const cells = () => {
     lean = smoothstep(0.3, 0.41, e).mul(smoothstep(0.5, 0.41, e)),
     side = g.y.div(e.max(0.05)).clamp(-1, 1),
     c = mix(mix(open, rgb('#d99a48').mul(e.mul(-0.5).add(1.08)), shut), rgb('#c98a42'), wall);
-  M.colorNode = c.mul(0.8).mul(side.mul(lean).mul(-0.42).add(1));
-  M.emissiveNode = open.mul(full).mul(float(1).sub(shut)).mul(float(1).sub(wall)).mul(low.mul(0.8).add(0.25)).mul(0.9).add(rgb('#8a4a14').mul(0.16)); // prettier-ignore
+  M.colorNode = c.mul(0.68).mul(side.mul(lean).mul(-0.42).add(1));
+  M.emissiveNode = open.mul(full).mul(float(1).sub(shut)).mul(float(1).sub(wall)).mul(low.mul(0.8).add(0.25)).mul(0.5).add(rgb('#8a4a14').mul(0.16)); // prettier-ignore
   M.roughness = 0.72;
   M.metalness = 0;
   return M;

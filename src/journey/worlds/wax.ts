@@ -19,8 +19,16 @@ const [SILVER, DRIFT, PLUM, NIGHT, MOSS, COPPER, DARKCOPPER, GREEN, HONEY, AMBER
   '#b09a86', '#8a7062', '#5d3840', '#38212a', '#6d6a33', '#a65a34', '#5f2f22', '#4f9484', '#cf9244', '#a9642a'); // prettier-ignore
 
 /** The grain of the old roots runs in long waves: this is how high a point lies in it. The clay (strands) and its picture (grain) bend the same way. */
-const flow = (x: number, y: number) =>
-  y + 0.95 * Math.sin(x * 0.21 + 0.7) + 0.5 * Math.sin(x * 0.47 + 2.1) + 0.24 * Math.sin(x * 0.93 + y * 0.35);
+let fx = NaN,
+  fy = NaN,
+  flown = 0;
+const flow = (x: number, y: number) => {
+  // (asked many times in a row for points that lie behind each other)
+  if (x === fx && y === fy) return flown;
+  fx = x;
+  fy = y;
+  return (flown = y + 0.95 * Math.sin(x * 0.21 + 0.7) + 0.5 * Math.sin(x * 0.47 + 2.1) + 0.24 * Math.sin(x * 0.93 + y * 0.35)); // prettier-ignore
+};
 const grain = (p) =>
   vec3(
     p.x.mul(0.55),
@@ -39,7 +47,8 @@ function strands(x: number, y: number, far: number) {
     a = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2, // 0 in the middle of a strand, 1 in the cleft
     t = s * 2 + 0.7 * bumps(x * 0.22, y * 0.5, 9),
     b = Math.abs((((t % 1) + 1) % 1) - 0.5) * 2;
-  return [0.5 + 0.5 * Math.cos(a * Math.PI * a ** 0.4), 1 - b * b * (3 - 2 * b)]; // round on top, a soft cleft between
+  const c = a * (0.45 + 0.55 * a);
+  return [1 - c * c * (3 - 2 * c), 1 - b * b * (3 - 2 * b)]; // round on top, a soft cleft between
 }
 export const press = (x, y, z) => {
   const [a, b] = strands(x, y, z);
@@ -96,11 +105,16 @@ const ringsOf = (q) => {
   };
 };
 const lidWax = (x, y, z, nx, ny, nz, o) => {
-  const [a] = strands(x, y, z);
-  lay(o, HONEY, CREAM, step(0.1, 0.8, a + 0.3 * ny));
+  // it ran down here, layer over layer
+  lay(
+    o,
+    HONEY,
+    CREAM,
+    step(-0.75, 0.45, bumps(x * 1.6, y * 0.22, z * 1.4) + 0.4 * bumps(x * 0.7, y * 0.6, 4) + 0.25 * ny),
+  );
   o.mix = 0;
 };
-const [BURNT, TOFFEE] = colours('#7e3a0e', '#d88428');
+const [BURNT, TOFFEE] = colours('#5c240a', '#b4601c');
 /** Warm wax that comes down on him: dark amber, lighter where it is thin. */
 export const amber = (x, y, z, nx, ny, nz, o) => {
   lay(o, BURNT, TOFFEE, step(-0.5, 0.7, bumps(x * 1.3, y * 0.8, z) + 0.5 * ny));
@@ -118,8 +132,8 @@ export const speckled = (c, h, w) => {
     green = smoothstep(0.2, 0.36, wide.sub(fine)),
     pit = smoothstep(0.42, 0.2, h);
   return mix(
-    mix(c, vec3(0.3, 0.1, 0.045), green.oneMinus().mul(bare).mul(w).mul(0.75)),
-    vec3(0.12, 0.33, 0.26),
+    mix(c, vec3(0.38, 0.16, 0.075), green.oneMinus().mul(bare).mul(w).mul(0.75)),
+    vec3(0.17, 0.36, 0.29),
     green.mul(w.oneMinus()).mul(0.62),
   ).mul(pit.mul(-0.45).add(1));
 };
@@ -201,7 +215,7 @@ export const wax: Land = {
       special(q) {
         if (q.look === 'wood') return { paint: punk(q), field: woodOf(q), cover: (this.punk ??= skin({ layer: 'skin', size: 2.6, rough: 0.95, bump: 1.1, own: 0.05, contrast: 1.3 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
         if (q.look === 'knot') return { paint: ringsOf(q), cover: (this.knot ??= skin({ layer: 'bark', size: 3, rough: 0.5, bump: 0.22, own: 0.1, contrast: 0.5 }, { layer: 'bark', size: 3, rough: 0.4 }, { local: true, coat: 0.6 })) }; // prettier-ignore
-        if (q.id === 'comblid') return { paint: lidWax, round: 0.6, press: (x, y, z) => 1.1 * heaps(x * 0.5, y * 0.35, z) + 0.3 * press(x, y * 0.5, z), cover: (this.lid ??= skin({ layer: 'jelly', size: 2.4, rough: 0.4, bump: 0.8, own: 0.15, contrast: 0.5 }, { layer: 'jelly', size: 2.4, rough: 0.4 }, { local: true, coat: 0.4, lit: { color: '#d98a2c', power: 0.22 } })) }; // prettier-ignore
+        if (q.id === 'comblid') return { paint: lidWax, round: 0.6, press: (x, y, z) => 1.1 * heaps(x * 0.5, y * 0.35, z) + 0.5 * bumps(x * 1.6, y * 0.22, z * 1.4), cover: (this.lid ??= skin({ layer: 'jelly', size: 2.4, rough: 0.4, bump: 0.8, own: 0.15, contrast: 0.5 }, { layer: 'jelly', size: 2.4, rough: 0.4 }, { local: true, coat: 0.4, lit: { color: '#d98a2c', power: 0.22 } })) }; // prettier-ignore
       },
       /** wax that ran and set long ago: pale and dull. It is only there to be looked at. */
       set: through(
@@ -223,7 +237,7 @@ export const wax: Land = {
           skin(
             { layer: 'jelly', size: 2.2, rough: 0.18, bump: 0.6, own: 0.2, contrast: 0.45 },
             { layer: 'jelly', size: 2.2, rough: 0.2 },
-            { coat: 1, lit: { color: '#ff7a14', power: 0.34 }, then: running(1.5, i, 0.5) },
+            { coat: 1, lit: { color: '#ff6414', power: 0.24 }, then: running(1.5, i, 0.5) },
           ),
         );
         m.castShadow = false; // light goes through it

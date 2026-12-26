@@ -274,7 +274,8 @@ export function rooted(
         far = steep ? Math.min(room, 1.1 + 1.6 * d()) : Math.min(5 + 6 * d(), room),
         R = r * (0.6 + 0.55 * d()),
         here = Math.min(drop, t.at(Math.max(t.u0 + 0.1, Math.min(t.u1 - 0.1, u + dir * far))) - 0.5, t.at(u) - 0.5),
-        low = steep ? here + (here > 6 ? 0.8 : 0) : Math.min(here, 1.8 + 3.4 * d()),
+        // (some long, some short: they are not legs)
+        low = steep ? here * (here > 4 ? 0.45 + (here > 6.6 ? 1.1 : 0.55) * d() : 1) : Math.min(here, 1.8 + 3.4 * d()),
         y = t.y(u) - LIP.down * small - 0.08,
         // it lies along the edge a while, inside the thick one, before it goes
         P = [[u - dir * 1.5, y + 0.02, 0.7, R * 0.6], [u - dir * 0.7, y - 0.03, 1.12, R]]; // prettier-ignore
@@ -538,10 +539,10 @@ const farRoot = (o, x, y, z, c, up) => {
 /** Enormous roots that rise out of the land and go down again. [x0, x1, height, z, thickness, foot] */
 export const arches = (all: number[][]) =>
   all.map(([a, b, h, z, r, foot = -6]) => {
-    const n = 7,
+    const n = 13,
       P = Array.from({ length: n + 1 }, (_, i) => {
         const t = i / n,
-          k = Math.sin(Math.PI * t) ** 0.72;
+          k = (1 - Math.abs(2 * t - 1) ** 2.6) ** 0.8; // (round at its top, never a gable)
         return [a + (b - a) * t + 1.6 * r * bumps(t * 3, a, 1) * k, foot + (h - foot) * k + r * 0.6 * bumps(t * 4, a, 5), z + 1.5 * bumps(t * 2.4, a, 9), r * (1.25 - 0.45 * k)]; // prettier-ignore
       });
     return cord(P, {

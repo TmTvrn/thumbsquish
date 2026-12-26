@@ -57,7 +57,7 @@ export function bitten(q: (x: number, y: number) => number, [x0, y0, x1, y1]: nu
         b = bites(x, y),
         inn = step(0.05, -0.7, e),
         lip = Math.exp(-(((e - 0.06) / 0.16) ** 2));
-      P.push(x, y, z - 0.6 * inn - 0.55 * b * step(0.1, -0.2, e) + 0.24 * lip - 3 * step(0.12, 0.62, e));
+      P.push(x, y, z - 0.6 * inn - 0.55 * b * step(0.1, -0.2, e) + 0.24 * lip - 3.4 * step(0.1, 0.42, e));
       lay(o, EMBER, FIRE, step(0.15, 0.95, b * 0.75 + 0.3 * inn));
       over(o, STRAW, 0.8 * step(0.4, 0.1, b));
       over(o, CHAR, 0.55 * step(0.25, 0.02, b));

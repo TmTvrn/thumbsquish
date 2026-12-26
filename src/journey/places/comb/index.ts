@@ -12,8 +12,8 @@ import { DEN, HALL, roundOf, SHELLS as HIGH, waxAt } from './boss';
 import { CUP, level, out, SHELLS } from './level';
 
 const FEET = {
-  combs1: [13.6, -6],
-  combs2: [16.7, -6],
+  combs1: [13.6, -11],
+  combs2: [16.7, -11],
   combsl1: [47.9, HALL.y],
   combsl2: [50.2, HALL.y],
   combsr1: [58.1, HALL.y],
@@ -35,9 +35,9 @@ export const comb = greyAny(level, {
   // the last sun, low behind the comb: everything has a burning edge
   look: (l) => ({
     ...l,
-    key: { dir: [0.5, 0.55, 0.6], color: '#ffc27a', power: 3.9 },
+    key: { dir: [0.5, 0.55, 0.6], color: '#ffc27a', power: 3.3 },
     rim: { dir: [0.35, 0.3, -0.85], color: '#ffa63e', power: 4.6 },
-    sky: { up: '#d9a468', down: '#6d3417', power: 1.1, hero: 1.3 },
+    sky: { up: '#d9a468', down: '#6d3417', power: 0.98, hero: 1.6 },
     env: { ...l.env, up: '#c99455', mid: '#e0a050', down: '#4e2412', power: 0.65 },
     fog: { ...l.fog, color: '#b87034' },
     back: '#b87034',

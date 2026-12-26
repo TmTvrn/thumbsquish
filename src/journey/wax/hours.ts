@@ -45,7 +45,6 @@ export const HERE: Record<string, Here> = {
       [98, 126, 24, -18, 1.7, 4],
     ],
     holes: [
-      { x: -3.4, y: 2.3, z: -12.6, w: 2.1, h: 1, lean: 0.35, light: AMBER, far: true },
       { x: 26.4, y: 3.2, z: -12.6, w: 2, h: 1.4, lean: 0.2, light: AMBER, far: true },
       { x: 30.8, y: 2.4, z: -12.6, w: 1.4, h: 0.8, lean: -0.3, light: AMBER, far: true },
       { x: 53, y: 9.4, z: -12.6, w: 1.8, h: 1.1, lean: 0.25, light: AMBER, far: true },

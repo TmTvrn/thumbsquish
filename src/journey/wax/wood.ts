@@ -11,11 +11,21 @@ export function known(some: Block[]): Run[] {
     const r = RUNS.get(nameOf(b.id)) ?? [99, 99, -99, -99];
     RUNS.set(nameOf(b.id), [Math.min(r[0], b.u0), Math.min(r[1], b.y0), Math.max(r[2], b.u1), Math.max(r[3], b.y1)]);
   }
-  return [...RUNS.values()];
+  // runs that stand on each other, equally wide, are one
+  for (const a of RUNS.keys())
+    for (const b of RUNS.keys()) {
+      const p = RUNS.get(a)!,
+        q = RUNS.get(b)!;
+      if (p === q || p[0] !== q[0] || p[2] !== q[2] || Math.min(p[3], q[3]) - Math.max(p[1], q[1]) < -0.01) continue;
+      const all: Run = [p[0], Math.min(p[1], q[1]), p[2], Math.max(p[3], q[3])];
+      for (const [k, r] of RUNS) if (r === p || r === q) RUNS.set(k, all);
+    }
+  return [...new Set(RUNS.values())];
 }
 const out = (r: Run, x: number, y: number) => Math.max(r[0] - x, x - r[2], r[1] - y, y - r[3]);
 /** Old holes somebody made long before: 0 .. 1 in the middle of one. */
-export const pores = (x: number, y: number) => step(0.34, 0.62, bumps(x * 1.35 + 4, y * 1.35, 2));
+export const pores = (x: number, y: number) =>
+  step(0.36, 0.6, bumps(x * 1.08 + y * 0.8 + 4, y * 1.08 - x * 0.8, 2) + 0.12 * bumps(x * 2.9, y * 2.9, 6));
 const ROUND = 0.8,
   FRONT = 1.2,
   BACK = -1.7;
