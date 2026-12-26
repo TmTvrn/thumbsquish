@@ -28,20 +28,24 @@ const anything = (): any => {
 };
 
 describe('every place', () => {
-  it.each(LEVELS.map((l) => [l.id, l.places] as const))('of %s can be built', async (_, ids) => {
-    for (const name of ['Path2D', 'window', 'document']) vi.stubGlobal(name, anything());
-    const places = await Promise.all(ids.map((id) => LOAD[id]())),
-      w = createWorld(journey(places));
-    for (const p of places) {
-      const root = new Group(),
-        own: Record<PropertyKey, unknown> = {
-          scene: new Scene(),
-          camera: new PerspectiveCamera(),
-          renderer: anything(),
-        },
-        stage = new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) }) as any;
-      await p.build({ stage, w, root, rest: async () => {} });
-      expect(root.children.length, p.id).toBeGreaterThan(0);
-    }
-  }, 60_000);
+  it.each(LEVELS.flatMap((l) => l.places.map((id) => [id, l.places] as const)))(
+    '%s can be built',
+    async (one, ids) => {
+      for (const name of ['Path2D', 'window', 'document']) vi.stubGlobal(name, anything());
+      const places = await Promise.all(ids.map((id) => LOAD[id]())),
+        w = createWorld(journey(places));
+      for (const p of places.filter((p) => p.id === one)) {
+        const root = new Group(),
+          own: Record<PropertyKey, unknown> = {
+            scene: new Scene(),
+            camera: new PerspectiveCamera(),
+            renderer: anything(),
+          },
+          stage = new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) }) as any;
+        await p.build({ stage, w, root, rest: async () => {} });
+        expect(root.children.length, p.id).toBeGreaterThan(0);
+      }
+    },
+    60_000,
+  );
 });

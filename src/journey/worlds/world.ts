@@ -10,8 +10,7 @@ import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
 import { isGone } from '../../rules/level/space';
 import { kit } from '../places/grey-blocks';
-import { longRope } from '../places/canyon/bridge';
-import { join } from '../sculpt';
+import { join, strand } from '../sculpt';
 import type { Look, Place } from '../places/place';
 import { bumps, heightOn, joints, melt, net, skinned, solidOfBlock, solidOfLedge, step, type Field, type Solid, type Touch } from './field'; // prettier-ignore
 
@@ -180,33 +179,45 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         R = land.round;
       /** the body as a field: near these solids */
       const bodyOf = (some: Solid[], push = press, round = R): Field => {
+        // most questions come one behind the other: what is known from the side is kept
+        let X = NaN,
+          Y = NaN,
+          near = [],
+          flat = 99,
+          open = 0;
         return (x, y, z) => {
-          let d = 99,
+          if (x !== X || y !== Y) {
+            X = x;
+            Y = y;
+            near = [];
             flat = 99;
-          for (const s of some) {
-            const q = s.at(x, y);
-            if (q > 2.5) continue;
-            flat = Math.min(flat, q);
-            const mid = (s.front + s.back) / 2,
-              half = (s.front - s.back) / 2,
-              a = q + round,
-              b = Math.abs(z - mid) - half + round,
+            let above = 99;
+            for (const s of some) {
+              const q = s.at(x, y);
+              above = Math.min(above, s.at(x, y + 0.45));
+              if (q > 2.5) continue;
+              flat = Math.min(flat, q);
+              near.push(q, (s.front + s.back) / 2, (s.front - s.back) / 2);
+            }
+            open = step(-0.7, -0.12, flat) * step(-0.12, 0.3, above); // here is something to stand on
+          }
+          let d = 99;
+          for (let i = 0; i < near.length; i += 3) {
+            const a = near[i] + round,
+              b = Math.abs(z - near[i + 1]) - near[i + 2] + round,
               // exact from the side; rounded over toward us and away from us
               e = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - round;
             d = Math.min(d, e);
           }
-          if (d > 1.4) return d;
+          if (d > 1.4 || d < -1.4) return d;
           // where he goes, the clay is exactly where the rules have it
           const aside = Math.max(step(0.75, 1.25, z), step(-0.8, -1.6, z)),
-            stands = step(-0.7, -0.12, flat) * step(-0.12, 0.3, flatAllNear(some, x, y + 0.45)),
             p = push(x, y, z),
             // (in front of him nothing may stand higher than what he stands on: he would sink into it)
-            free =
-              aside * (1 - (p > 0 && z > -0.8 ? 1 : 0.7) * stands) + (1 - aside) * (1 - stands) * (p < 0 ? 0.6 : 0);
+            free = aside * (1 - (p > 0 && z > -0.8 ? 1 : 0.7) * open) + (1 - aside) * (1 - open) * (p < 0 ? 0.6 : 0);
           return d - p * free;
         };
       };
-      const flatAllNear = (some, u, y) => flatAll(u, y, some);
       const STEP = 11,
         CELL = 0.24,
         yTop = Math.max(...still.map((s) => s.y1)) + 1.2;
@@ -218,13 +229,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
           y1 = Math.min(yTop, Math.max(...some.map((s) => s.y1)) + 1.2),
           // nets that meet share their seam: the same grid everywhere
           g = (v) => Math.floor(v / CELL) * CELL,
-          n = net(
-            f,
-            [g(x) - CELL, g(y0), g(-4.2)],
-            [g(x + STEP) + CELL, y1, 2.4],
-            CELL,
-            (u, y) => Math.abs(flatAll(u, y, some)) - (flatAll(u, y, some) < 0 ? 99 : 0),
-          );
+          n = net(f, [g(x) - CELL, g(y0), g(-4.2)], [g(x + STEP) + CELL, y1, 2.4], CELL, (u, y) => flatAll(u, y, some));
         if (n.I.length) put(skinned(n, f, land.paint), land.cover);
         await rest();
       }
@@ -232,16 +237,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
       const ropes = new Map(),
         hang = (to, u, y, z) => {
           const over = still.filter((s) => s.u0 < u && s.u1 > u && s.y0 > y + 0.6).map((s) => s.y0 + 0.5);
-          (ropes.get(to) ?? ropes.set(to, []).get(to)).push(
-            longRope(
-              [
-                [u, y, z],
-                [u + 0.01, y + 1, z],
-                [u, Math.min(y + 24, ...over), z],
-              ],
-              0.075,
-            ),
-          );
+          (ropes.get(to) ?? ropes.set(to, []).get(to)).push(twine([u, y, z], Math.min(y + 17, ...over)));
         };
       let seed = 1;
       for (const q of [...shell.ledges, ...shell.blocks]) {
@@ -423,6 +419,23 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
       };
     },
   } as Place;
+}
+/** A rope that hangs straight: three thin strands wound round each other, with no more corners than one sees. */
+function twine([u, y, z]: number[], to: number) {
+  const r = 0.075,
+    n = Math.max(2, Math.ceil((to - y) / 0.13));
+  return join(
+    [0, 1, 2].map((q) =>
+      strand(
+        Array.from({ length: n + 1 }, (_, i) => {
+          const a = i * 0.95 + (q * Math.PI * 2) / 3;
+          return [u + Math.cos(a) * r * 0.52, y + ((to - y) * i) / n, z + Math.sin(a) * r * 0.52];
+        }),
+        r * 0.6,
+        { sides: 5, step: 0.14 },
+      ),
+    ),
+  );
 }
 const push2 = (p, sd) => (x, y, z) => p(x + sd, y + sd * 0.3, z);
 /** How high a solid is at u. */

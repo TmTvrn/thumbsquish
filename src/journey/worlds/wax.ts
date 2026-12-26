@@ -191,6 +191,9 @@ export const wax: Land = {
           gate: { press, paint: bark, cover: this.cover, rim: 0.34, rimPaint: copper, rimCover: hammered(false) },
           plants: { ball: ['#d9a184', '#c98f78', '#e2b698'], stalk: '#5d4037' },
           big: 4,
+          bigTints: ['#8d7060', '#a58570', '#7a5c50'],
+          fly: ['#a5654a', '#d8b48a'],
+          name: { layer: 'jelly', tint: '#d8923c', size: 1.2, rough: 0.2, bump: 0.6, coat: 1, contrast: 0.5 },
         });
         // wax that has run over the edges, long ago
         await drips(o, honey, this.soft.cover);

@@ -107,6 +107,7 @@ export function bigOne(o: {
   seed?: number;
   /** berries on its head (default: clay has them, jelly has not) */ berries?: boolean;
   /** how strongly it glows, jelly only (1) */ glow?: number;
+  /** the colours of its body, its head and lids, and its legs, clay only */ tints?: [string, string, string];
 }): BigOne {
   const clay = o.skin === 'clay',
     seed = o.seed ?? 1,
@@ -213,14 +214,14 @@ export function bigOne(o: {
           then: tone,
           ...more,
         });
-    mBody = skin('#c57f50', (c, h) => mottled('#96849c', '#fff6ea')(c, h).mul(tuck([0, 1, 2])));
-    mHead = skin('#c8875a', mottled('#a08a98', '#fff6ea'));
-    mLeg = skin('#bc9072', mottled('#a88c88', '#ffffff'), {
+    mBody = skin(o.tints?.[0] ?? '#c57f50', (c, h) => mottled('#96849c', '#fff6ea')(c, h).mul(tuck([0, 1, 2])));
+    mHead = skin(o.tints?.[1] ?? '#c8875a', mottled('#a08a98', '#fff6ea'));
+    mLeg = skin(o.tints?.[2] ?? '#bc9072', mottled('#a88c88', '#ffffff'), {
       p: positionGeometry.mul(vec3(1.1, 5, 1.1)).add(vec3(varying(float(instanceIndex)).mul(3.7), 0, 0)),
     });
     mLid = hide({
       layer: 'skin',
-      tint: '#b0734c',
+      tint: o.tints?.[1] ?? '#b0734c',
       size: 4,
       bump: 1,
       rough: 0.8,

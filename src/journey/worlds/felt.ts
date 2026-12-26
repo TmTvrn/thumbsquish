@@ -116,6 +116,9 @@ export const felt: Land = {
           gate: { press, paint: wool, cover: this.cover, rim: 0.55, rimPaint: cushion, rimCover: this.cover },
           plants: { ball: ['#b03a3f', '#c25048', '#8f2f3c'], stalk: '#c9a983' },
           big: 7,
+          bigTints: ['#d8b0a4', '#ead6c0', '#d9c4ac'],
+          fly: ['#e8d8c0', '#f4ece0'],
+          name: { layer: 'felt', tint: '#b8464e', size: 0.8, rough: 0.97, bump: 1.3 },
         });
       },
     }) as any,

@@ -20,6 +20,24 @@ const GROUND: Record<string, [string, number]> = {
   climb: ['#5e4740', 0.35],
   crown: ['#5b4a48', 0.35],
   shore: ['#453e3c', 0],
+  // the wax: wood dust, and honey that clings
+  roots: ['#8a6a50', 0.6],
+  drips: ['#b06a24', 0.5],
+  gongs: ['#7d5a48', 0.6],
+  gnaw: ['#6a4438', 1],
+  comb: ['#b8742a', 0.6],
+  // the felt: fluff
+  tufts: ['#e6d6be', 0.5],
+  gusts: ['#dcc8b4', 0.35],
+  threads: ['#cf8f88', 0.45],
+  burrs: ['#bfa796', 0.6],
+  nest: ['#e2cfb4', 0.4],
+  // the salt
+  flats: ['#ecd9cc', 0.8],
+  shells: ['#dfc4b6', 0.4],
+  crusts: ['#8a3f30', 0.8],
+  hush: ['#e8d8d0', 0.8],
+  polish: ['#efe2da', 0.5],
 };
 export const groundOf = (shell: string): [string, number] => GROUND[shell] ?? ['#8a3f22', 0.5];
 /** So much of it sticks to him for every unit he goes; pressed flat, more. He never disappears under it. */

@@ -2,6 +2,8 @@
 // @ts-nocheck
 import { Group, Mesh, PlaneGeometry } from 'three/webgpu';
 import * as TSL from 'three/tsl';
+import { levelOf } from '../level/levels';
+import { nameIn } from '../title';
 import { bigOne, drifters, sprouts } from '../life';
 import { foreground } from '../life/foreground';
 import { hide } from '../materials/living';
@@ -120,7 +122,10 @@ export interface Scene {
     stalk: string;
     often?: number;
   };
-  /** the enormous one far off: its seed. None: 0 */ big: number;
+  /** the enormous one far off: its seed (none: 0), and its colours: body, head, legs */ big: number;
+  bigTints?: [string, string, string];
+  /** the small ones that fly: body, wings */ fly?: [string, string];
+  /** the level's name stands where it begins: what it is made of (materials/living.ts, hide) */ name;
 }
 /** Sky, the way out, plants, the enormous one, and the small ones that fly. */
 export async function scene({ root, w, stage, level, lo, hi, ground, free, rest }: Around, o: Scene) {
@@ -133,10 +138,31 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
     root.add(solid(g.body, cover), solid(g.ring, rimCover));
   }
   await rest();
+  // its name, where it begins: the letters stand behind the way, and he runs past them
+  const mine = levelOf(level.id);
+  let written = [0, 0];
+  if (mine.places[0] === level.id) {
+    // two rows of about the same length, the lower one behind the way, the upper one on it
+    const words = mine.name.split(' '),
+      cut = words.reduce(
+        (best, _, i) => {
+          const off = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length);
+          return i && off < best.off ? { i, off } : best;
+        },
+        { i: 1, off: 99 },
+      ).i,
+      rows = [words.slice(cut).join(' '), words.slice(0, cut).join(' ')].map((r) => nameIn(r, 1.15)),
+      wide = Math.max(...rows.map((r) => r.wide)),
+      u = (level.start ?? level.from).u + 1.2;
+    written = [u - wide / 2 - 0.6, u + wide / 2 + 0.6];
+    rows.forEach((r, i) => r.geometry.translate(u, ground(u) - 0.05 + i * 1.18, -1.5));
+    root.add(solid(join(rows.map((r) => r.geometry)), hide(o.name)));
+    await rest();
+  }
   const at = [];
   for (let u = lo + 2; u < hi - 1; u += (2.6 + 6 * d()) / (o.plants.often ?? 1)) {
     const y = ground(u);
-    if (y < -20 || free(u, y + 1.6) < 0.5) continue;
+    if (y < -20 || free(u, y + 1.6) < 0.5 || (u > written[0] && u < written[1])) continue;
     const back = d() > 0.25;
     at.push({
       x: u,
@@ -152,7 +178,7 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
   await rest();
   let big = null;
   if (o.big) {
-    big = bigOne({ skin: 'clay', seed: o.big });
+    big = bigOne({ skin: 'clay', seed: o.big, tints: o.bigTints });
     big.root.scale.setScalar(1.25);
     big.root.position.set(lo + 16, 1.2, -36);
     big.walk = 0.35;
@@ -164,6 +190,7 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
       return { x: u, y: Math.max(0, ground(u)) + 4 + 2 * d(), z: -2 - 5 * d(), s: 1 };
     }),
     'seed',
+    o.fly,
   );
   root.add(fly.root);
   return (w, f) => {

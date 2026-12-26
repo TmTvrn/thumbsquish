@@ -116,7 +116,11 @@ function wing() {
 }
 
 /** perch: it sits there instead of hanging in the air, goes up out of his way and comes back down to sit. */
-export function drifters(at: { x: number; y: number; z: number; s: number; perch?: boolean }[], skin: 'seed' | 'glow') {
+export function drifters(
+  at: { x: number; y: number; z: number; s: number; perch?: boolean }[],
+  skin: 'seed' | 'glow',
+  /** another country's colours for a seed: its body, its wings */ tints: [string, string] = ['#b8664c', '#c07a5c'],
+) {
   const root = new Group(),
     n = Math.max(1, at.length),
     clay = skin === 'seed',
@@ -143,7 +147,7 @@ export function drifters(at: { x: number; y: number; z: number; s: number; perch
       join([bare(pot), bare(top)]),
       hide({
         layer: 'berry',
-        tint: '#b8664c',
+        tint: tints[0],
         size: 0.9,
         bump: 1.4,
         rough: 0.72,
@@ -158,7 +162,7 @@ export function drifters(at: { x: number; y: number; z: number; s: number; perch
     const ear = boulder([0.062, 0.036, 0.055], { seed: 3, rough: 0.14, detail: 14 }).translate(0.022, 0.012, 0.01);
     wings = inst(
       bare(ear),
-      hide({ layer: 'berry', tint: '#c07a5c', size: 0.9, bump: 1.2, rough: 0.72, contrast: 1.5 }),
+      hide({ layer: 'berry', tint: tints[1], size: 0.9, bump: 1.2, rough: 0.72, contrast: 1.5 }),
       2,
     );
     const h = new MeshStandardNodeMaterial(),

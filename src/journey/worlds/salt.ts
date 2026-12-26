@@ -124,6 +124,9 @@ export const salt: Land = {
           gate: { press: (x, y, z) => 0.6 * press(x * 1.4, y * 1.4, z), paint: crust, cover: skin({ layer: 'brick', size: 2.6, rough: 0.8, bump: 1.2 }, { layer: 'salt', size: 1.6, rough: 0.75 }), rim: 0.4, rimPaint: crust, rimCover: this.moving }, // prettier-ignore
           plants: { ball: ['#c99a8c', '#a86a5e', '#d9b3a4'], stalk: '#8a5a4a', often: 0.8 },
           big: 9,
+          bigTints: ['#d9b8a8', '#cda594', '#c9a797'],
+          fly: ['#b98a78', '#f0e4dc'],
+          name: { layer: 'brick', tint: '#9a4234', size: 1.2, rough: 0.8, bump: 1.4 },
         });
       },
     }) as any,
