@@ -12,6 +12,7 @@ import { hide } from '../../materials/living';
 import { bigFoot, nameIn } from '../../title';
 import { homeOf } from '../../level/cup';
 import { morning } from '../../worlds/rock';
+import { dice } from '../../sculpt';
 import { dressed } from '../../worlds/world';
 import { BIG, CUP, endOf, footAt, footOf, GONE, groundOf, ID, level, sunOf } from './level';
 const { float, normalView, smoothstep, uniform, vec3 } = TSL as any;
@@ -73,6 +74,20 @@ export const dawn = dressed(level, morning, {
       x += wide + 0.42;
     });
     const half = x / 2;
+    // and for every hollow he has lain in on the way, one more of them comes up from behind the hill
+    const luck = dice(77),
+      flock = drifters(
+        w.prints.map((_, i) => ({
+          x: CUP.u + ((i * 0.618) % 1) * 34 - 17,
+          y: groundOf(CUP.u) + 2.5 + 9 * luck(),
+          z: -7 - 9 * luck(),
+          s: 0.9 + 0.5 * luck(),
+        })),
+        'seed',
+        ['#c4664c', '#d08a6c'],
+      );
+    flock.root.visible = false;
+    if (w.prints.length) root.add(flock.root);
     // ---- the foot
     const foot = bigFoot();
     root.add(foot);
@@ -125,6 +140,11 @@ export const dawn = dressed(level, morning, {
         );
         q.g.rotation.z = 0.05 * Math.sin(beat * 0.17 + q.i * 2.3) - 0.35 * Math.min(1, left * 4);
         q.flier.update(w, f);
+      }
+      flock.root.visible = endOf(w) > 5;
+      if (flock.root.visible) {
+        flock.root.position.y = -13 * Math.max(0, 1 - (endOf(w) - 5) / 7) ** 1.6;
+        flock.update(w, f);
       }
       foot.visible = t > 0 && t < GONE;
       if (foot.visible) {
