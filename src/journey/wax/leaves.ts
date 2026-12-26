@@ -87,6 +87,7 @@ export function drawLeaves(root: Group, w: World, shell: string, ropeLong: (id: 
         size = t.def.s ?? 1,
         m = put(still(), MINE.copper(), g);
       root.add(g);
+      m.position.z = -0.24 * size; // clay that sticks to it is seen on it
       const line = put(ropeOf(ropeLong(t.def.id)), MINE.rope(), g);
       m.scale.set(size * (k % 2 ? -1 : 1), size, size);
       return { t, g, m, line, turn: 0.5 * Math.sin(k * 2.4 + 0.6), hit: 99, struck: t.data.struck ?? 0, a: 0, b: 0 };

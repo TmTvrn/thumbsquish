@@ -14,7 +14,7 @@ export const drips = greyAny(level, {
   hour: 'late',
   camera: { back: 23, up: 1.8, stop: [-10, 28, 2.2, 30] },
   more(_, root, w) {
-    const drops = drawDrops(root, w, 'drips'),
+    const drops = drawDrops(root, w, 'drips', ['dripsc3', 'dripsd4']),
       falls = drawFalls(root, w, 'drips'),
       big = put(bigDrop(), MINE.amber(), root),
       neck = put(

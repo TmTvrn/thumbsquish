@@ -42,8 +42,8 @@ export const running =
         .add(1),
     );
 /** One long pour with thick runs in it, wider where it lands. Its middle is at x = 0. */
-export function pour(o: { wide: number; y0: number; y1: number; seed: number }, paint: Paint, m) {
-  const { wide, y0, y1, seed: i } = o,
+export function pour(o: { wide: number; y0: number; y1: number; seed: number; cell?: number }, paint: Paint, m) {
+  const { wide, y0, y1, seed: i, cell = 0.16 } = o,
     f = (x, y, z) => {
       const foot = step(0.8, 0, y - y0),
         run = 0.13 * Math.sin(x * 5 + i) + 0.1 * bumps(x * 2.2, y * 0.3, i),
@@ -51,7 +51,7 @@ export function pour(o: { wide: number; y0: number; y1: number; seed: number }, 
         e = Math.hypot(x / half, (z + 0.95) / (0.42 + run + 0.25 * foot)) - 1;
       return Math.max(e * 0.35, y - y1, y0 - y);
     };
-  return solid(skinned(net(f, [-wide, y0 - 0.2, -1.9], [wide, y1 + 0.2, 0.2], 0.16), f, paint, 0.4), m);
+  return solid(skinned(net(f, [-wide, y0 - 0.2, -1.9], [wide, y1 + 0.2, 0.2], cell), f, paint, 0.4), m);
 }
 /** What throws him up: a fat round cushion, w wide, its top a little above 0. */
 export function cap(w: number, seed: number, paint: Paint, m, press = 0.03) {

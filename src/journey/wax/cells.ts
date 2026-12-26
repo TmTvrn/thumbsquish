@@ -91,8 +91,12 @@ export function comb(root, [u0, u1, y0, y1]: number[], z0: number) {
       else over(q, o.own > 0.56 ? GLOW : o.own < 0.45 ? AMBER : BROWN, deep * (1 - rim));
       q.mix =
         o.own > 0.56 ? 0.95 * deep * (0.55 + 0.45 * step(0.3, 1, o.wall)) : shut ? 0.35 * (1 - rim) : 0.12 * (1 - deep);
+      // old and brown lower down, behind him: the light is above his head
+      const low = step(12.5, 8, y);
+      over(q, BROWN, 0.6 * low);
+      q.mix *= 1 - 0.75 * low;
     },
-    CELL = 0.19,
+    CELL = 0.25,
     g = (v) => Math.floor(v / CELL) * CELL;
   for (let x = u0; x < u1; x += 7) {
     const m = put(made(f, [[g(x) - CELL, y0, z0 - 1.95], [g(Math.min(u1, x + 7)) + CELL, y1 + 1, z0 + 0.95]], CELL, paint, 0.55), LIT, root); // prettier-ignore

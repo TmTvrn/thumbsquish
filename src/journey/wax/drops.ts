@@ -9,7 +9,7 @@ import { Group } from 'three/webgpu';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
 import { bumps, heaps, melt, step, type Field } from '../worlds/field';
-import { amber, egg, made, MINE, pale, put, rod } from './clay';
+import { amber, bend, egg, limb, made, MINE, pale, put, rod } from './clay';
 import { RIPE, SET } from './run';
 
 const kept = {};
@@ -67,21 +67,32 @@ export const puddle = () =>
     0.06,
     pale,
   ));
-/** Set: a cake that has run down in three layers, its top flat at 1, its foot at 0. */
+/** Set: a soft heap that ran down over itself, its top flat at 1, its foot at 0. */
 const cake = () =>
   (kept.cake ??= made(
     (x, y, z) => {
-      const r = (k, s) => Math.hypot(x, z / 0.85) - k - 0.07 * Math.sin(Math.atan2(z, x) * 5 + s) - 0.05 * bumps(x * 2, y, z * 2 + s); // prettier-ignore
-      const ring = (k, y0, y1, s) => {
-        const a = r(k, s),
-          b = Math.max(y0 - y, y - y1);
-        return Math.hypot(Math.max(a + 0.14, 0), Math.max(b + 0.14, 0)) + Math.min(Math.max(a, b) + 0.14, 0) - 0.14;
-      };
-      let d = melt(ring(1.12, -0.1, 0.4, 0), ring(1.0, 0.2, 0.74, 2), 0.08);
-      d = melt(d, ring(0.95, 0.5, 1, 4), 0.08);
-      // runs down its side
-      const a = Math.atan2(z / 0.85, x);
-      d -= 0.07 * step(0.55, 0.95, Math.sin(a * 6 + 1.2)) * step(0.95, 0.8, y);
+      const Z = z / 0.85,
+        a = Math.atan2(Z, x),
+        // fat below, a waist, and a round head
+        wide = 1.14 - 0.2 * step(0.1, 0.55, y) + 0.05 * step(0.5, 0.8, y) + 0.05 * bumps(x * 1.5, y * 1.5, z * 1.5),
+        q = Math.hypot(x, Z) - wide + 0.3,
+        t = Math.max(-0.1 - y, y - 1 + 0.03 * bumps(x * 2, 1, z * 2)) + 0.3;
+      let d = Math.hypot(Math.max(q, 0), Math.max(t, 0)) + Math.min(Math.max(q, t), 0) - 0.3;
+      // what ran down its side, each run with a drop at its end
+      for (const [w, l, r] of [
+        [0.5, 0.3, 0.13],
+        [1.15, 0.5, 0.1],
+        [1.75, 0.18, 0.14],
+        [2.5, 0.42, 0.12],
+        [-0.2, 0.45, 0.11],
+        [3.3, 0.3, 0.12],
+      ]) {
+        // prettier-ignore
+        if (Math.cos(a - w) < 0.6) continue;
+        const c = Math.cos(w),
+          e = Math.sin(w) * 0.85;
+        d = melt(d, rod(x, y, z, [c * 0.8, 0.88, e * 0.8], [c * 1.04, l, e * 1.04], r * 0.8, r), 0.12);
+      }
       return d;
     },
     [[-1.5, -0.2, -1.3], [1.5, 1.2, 1.3]], // prettier-ignore
@@ -109,7 +120,8 @@ const swelling = () =>
     amber,
   ));
 
-export function drawDrops(root: Group, w: World, shell: string) {
+/** `free`: those that hang in the open, not under a shelf: each has a root of its own that comes out from behind. */
+export function drawDrops(root: Group, w: World, shell: string, free: string[] = []) {
   const all = w.things
     .filter((t) => t.def.kind === 'drop' && t.shell === shell)
     .map((t, k) => {
@@ -118,6 +130,7 @@ export function drawDrops(root: Group, w: World, shell: string) {
         { u, y, y1 } = t.def,
         top = put(crust(), MINE.pale(), root, [u, y + 0.72, -0.15]);
       top.rotation.y = k * 1.9;
+      if (free.includes(t.def.id)) put(limb(bend([[u + 2.6, y + 3.2, -3.6, 0.5], [u + 1.1, y + 1.7, -2, 0.36], [u, y + 1.05, -0.3, 0.27], [u - 0.5, y + 1.25, -0.5, 0.12]]), 0.15), MINE.bark(), root); // prettier-ignore
       return {
         t,
         G: t.def.id.includes('dripsd') ? null : G,

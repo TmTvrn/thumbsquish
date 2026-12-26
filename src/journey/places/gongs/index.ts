@@ -29,7 +29,7 @@ export const gongs = greyAny(level, {
       shells = drawShells(root, SHELLS, (s) => FEET[s.id] ?? null),
       mid = (DISH[0] + DISH[1]) / 2;
     // the bent root that the rope between dish and leaf runs over, and the cleft the leaf comes up out of
-    put(limb(bend([[31, BEAM - 3.5, -4, 0.7], [mid, BEAM, -1.2, 0.5], [ROPE_LEAF.u, BEAM - 0.1, -1.1, 0.5], [47, BEAM + 3, -3, 0.7], [50, BEAM + 9, -5, 0.9]]), 0.2), MINE.bark(), root); // prettier-ignore
+    put(limb(bend([[24, BEAM + 9, -6, 0.9], [31, BEAM + 2.2, -3.2, 0.65], [mid, BEAM, -1.2, 0.5], [ROPE_LEAF.u, BEAM - 0.1, -1.1, 0.5], [47, BEAM + 3, -3, 0.7], [50, BEAM + 9, -5, 0.9]]), 0.2), MINE.bark(), root); // prettier-ignore
     put(twine([mid, BEAM + 0.5, -0.8], [ROPE_LEAF.u, BEAM + 0.42, -0.7]), MINE.rope(), root);
     cleft(root, [ROPE_LEAF.u, B2.y, 0.1]);
     return (w, f) => {

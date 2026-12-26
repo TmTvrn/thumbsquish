@@ -28,7 +28,7 @@ export const comb = greyAny(level, {
     const slow = drawSlow(root, DEN.id, roundOf),
       leaves = drawLeaves(root, w, 'comb'),
       falls = drawFalls(root, w, 'comb'),
-      drops = drawDrops(root, w, 'comb'),
+      drops = drawDrops(root, w, 'comb', ['combdrop']),
       shells = drawShells(root, [...SHELLS, ...HIGH], (s) => FEET[s.id]),
       warm = put(hung(), MINE.amber(), root),
       down = put(flying(), MINE.amber(), root);

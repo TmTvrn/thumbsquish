@@ -47,7 +47,7 @@ export const honey = (x, y, z, nx, ny, nz, o) => {
   lay(o, AMBER, HONEY, step(-0.5, 0.45, bumps(x * 0.8, y * 0.5, z) + 0.35 * ny));
   o.mix = 0;
 };
-const [STRAW, BROWN, WINE, RED, CREAM] = colours('#b98e60', '#744a30', '#26141a', '#7c3d30', '#e8cf98');
+const [STRAW, BROWN, WINE, RED, CREAM] = colours('#b98e60', '#8a6040', '#38221f', '#74493a', '#e8cf98');
 /** Old wood, gone soft: pale and dry, brown in its cracks. */
 const punk = (x, y, z, nx, ny, nz, o) => {
   const [a, b] = strands(x, y, z);
@@ -193,17 +193,20 @@ export const wax: Land = {
       ridge: (path, depth) => ridgeOf(path, depth, honey),
       water: (x0, x1) =>
         pool(x0, x1, { layer: 'water', tint: '#8a4f1c', size: 5, rough: 0.12, bump: 2.2, coat: 1, contrast: 0.4 }),
-      fall: (wide, y0, y1, i) =>
-        pour(
+      fall(wide, y0, y1, i) {
+        const m = pour(
           // (a fall says where it begins and where it ends)
-          { wide, y0: Math.min(y0, y1), y1: Math.max(y0, y1) + 1.2, seed: i },
+          { wide, y0: Math.min(y0, y1), y1: Math.max(y0, y1) + 1.2, seed: i, cell: 0.24 },
           amber,
           skin(
             { layer: 'jelly', size: 2.2, rough: 0.18, bump: 0.6, own: 0.2, contrast: 0.45 },
             { layer: 'jelly', size: 2.2, rough: 0.2 },
             { coat: 1, lit: { color: '#ff7a14', power: 0.34 }, then: running(1.5, i, 0.5) },
           ),
-        ),
+        );
+        m.castShadow = false; // light goes through it
+        return m;
+      },
       thing(kind, w, seed) {
         // an amber cap: a heavy drop of wax that never quite set
         if (kind === 'sponge')

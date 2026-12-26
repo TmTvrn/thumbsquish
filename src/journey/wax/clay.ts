@@ -275,7 +275,7 @@ export async function hollow(to, rest, [u0, u1, y0, y1]: number[], z0: number, u
       over(o, DUST, 0.5 * step(z0 - 0.4, z0 + 0.3, k) + 0.12);
       o.mix = 0;
     },
-    CELL = 0.36,
+    CELL = 0.5,
     g = (v) => Math.floor(v / CELL) * CELL;
   for (let x = u0; x < u1; x += 12)
     for (let y = y0; y < y1; y += 12) {
