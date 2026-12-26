@@ -79,6 +79,8 @@ export interface Mind {
   chargeLeft: number;
   /** Out of the shell for so long that the white has no hold on him yet. */
   warm: number;
+  /** Hard, he has hopped to come down with all his weight. */
+  stomps: boolean;
   /** He has just gone fully flat (that cracks glaze). */
   fullPress: boolean;
   /** Flat on his face: seconds left and gone, whether a press has cut it short, and seconds left of peeling himself off. */
@@ -184,6 +186,7 @@ export function newMind(w: World): Mind {
     splatPoked: false,
     fullPress: false,
     warm: 0,
+    stomps: false,
     way: null,
     steerSide: 1,
     steerAge: 9,

@@ -13,7 +13,7 @@ export const LOW = -3.2,
   /** the last lap: where he lands after the long curl */ END = -6.7;
 export const WINDS: Sharp[] = [
   { id: 'sh_wind1', shell: 'shells', u0: 15.4, u1: 17.4, y0: 0, y1: 3.2, dir: [0.25, 1] },
-  { id: 'sh_wind2', shell: 'shells', u0: 107.5, u1: 109.5, y0: END - 1, y1: END + 3, dir: [-0.3, -1] },
+  { id: 'sh_wind2', shell: 'shells', u0: 106.4, u1: 108, y0: END - 1, y1: END + 3, dir: [-0.3, -1] },
 ];
 /** The pearl: where it lies, how big, how far it rolls and how deep it falls (then its top is level with the floor). */
 export const PEARL = { u0: 43.2, size: 1.6, roll: 4.7, hole: [47.7, 49.7] };
@@ -77,18 +77,24 @@ export const shell: Shell = land('shells', {
     ledge('sh_curl2', CURL[1], { clay: 'glazed' }),
     ledge('sh_curl3', CURL[2], { clay: 'glazed' }),
     // only for one who bursts in the middle of the flight
-    flat('sh_nest', 91.6, 94.4, END + 3.4),
-    flat('sh_bank', 90.2, 103.1, END),
+    flat('sh_nest', 94.6, 101.6, END + 3),
+    flat('sh_bank', 87.8, 103.1, END),
+    // rough as far as the wind: whoever is not hard yet can still turn back
+    ledge('sh_slope', [
+      [103, END],
+      [105.5, END - 0.7],
+      [105.9, END - 0.72],
+    ]),
     ledge(
       'sh_last',
       [
-        [103, END],
-        [105.5, END - 0.7],
-        [113, END - 1],
-        [116.4, END - 1],
+        [105.9, END - 0.72],
+        [109, END - 1],
       ],
       { clay: 'glazed' },
     ),
+    // and behind it, so that a soft one can stop and set before the screen
+    flat('sh_pocket', 109, 116.4, END - 1),
     flat('sh_exit', 116.4, 126, END - 1 + RUNG),
   ],
   blocks: [
@@ -127,13 +133,15 @@ export const things: ThingDef[] = [
   white('sh_white4', 'shells', 54.3, 57.3, LOW, 1.5),
   white('sh_white5', 'shells', 52.6, 55, LOW + RUNG, 1.5),
   white('sh_white6', 'shells', 53, 55, LOW + 2 * RUNG, 1.5),
-  white('sh_white7', 'shells', 61, 66, TOP - 0.6, 4, 1.3),
+  white('sh_white7', 'shells', 60.2, 66, TOP - 0.6, 4.4, 1.3),
   // whoever came down the curl soft sets here, just before its lip
   white('sh_white8', 'shells', 77, 83.4, -7.5, 4),
   white('sh_white9', 'shells', 99.6, 105, END - 0.6, 1.9, 1.3),
+  // and whoever came through the wind soft, before what only a hard one breaks
+  white('sh_white11', 'shells', 109.3, 111.2, END - 1, 1.9),
   white('sh_white10', 'shells', 113.4, 116.4, END - 1, 1.2),
   { id: 'print-shells1', kind: 'print', shell: 'shells', u: 29.2, y: LOW },
-  { id: 'print-shells2', kind: 'print', shell: 'shells', u: 93, y: END + 3.4 },
+  { id: 'print-shells2', kind: 'print', shell: 'shells', u: 100.4, y: END + 3 },
 ];
 export const from = { u: -7.2, y: 0.02 },
   out = { u: 123, y: END - 1 + RUNG + 0.02 };

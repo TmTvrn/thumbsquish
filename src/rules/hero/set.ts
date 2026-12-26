@@ -1,4 +1,4 @@
-/** Rules.sets: he can set. White creeps up him, fast while he keeps still, slowly while he moves; pressing flat cracks it off. All the way through he is as hard as shell for a moment: nothing hurts him, he slides, and what is brittle breaks under him. Then he bursts out of it: by himself, or at once with jump, and that throws him higher than anything else he can do. */
+/** Rules.sets: he can set. White creeps up him, fast while he keeps still, slowly while he moves; pressing flat cracks it off. All the way through he is as hard as shell for a moment: nothing hurts him, he slides, and what is brittle breaks under him. Down makes him hop and come down on it with all his weight. Then he bursts out of it: by himself, or at once with jump, and that throws him higher than anything else he can do. */
 import { clamp, mix } from '../../core/math';
 import type { Ledge, Spot } from '../../core/level';
 import type { World } from '../../core/world';
@@ -98,6 +98,19 @@ export function burst(w: World, m: Mind, jumps: boolean) {
   m.jumpAge = 9;
   setMode(h, 'air');
   emit(w, 'burst', h, { power: jumps ? 1 : 0.5 });
+}
+/** Hard, on the ground, and pressing down: a short hop, and down with all his weight. */
+export function stomp(w: World, m: Mind) {
+  const h = w.hero;
+  h.vy = launch(gravityFor(jumpOf(h.size)), S.stomp);
+  h.vx *= 0.5;
+  takeOff(w, m);
+  m.fullRise = m.stomps = true;
+  m.jumping = false;
+  m.lipHelped = true;
+  m.coyote = 0;
+  setMode(h, 'air');
+  emit(w, 'jump', h, { power: 0.3 });
 }
 /** How fast he goes this step, set: hardly any rubbing, all downhill. He can shove himself off, and lean a little. */
 export function slide(w: World, q: Move) {

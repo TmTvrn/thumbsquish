@@ -50,7 +50,14 @@ export function jump(w: World, m: Mind, q: Move, isClinging: boolean) {
 export function fly(w: World, m: Mind, q: Move, isClinging: boolean) {
   const h = w.hero,
     { input: i } = q;
-  if (i.squash && !m.prev.squash && !isClinging && !q.isHurt && h.mode !== 'slam') {
+  if (m.stomps && (h.vy <= 0 || !(h.set > 0))) {
+    m.stomps = false;
+    if (h.set > 0) {
+      setMode(h, 'slam');
+      emit(w, 'slam', h, { power: 0 });
+    }
+  }
+  if (i.squash && !m.prev.squash && !m.stomps && !isClinging && !q.isHurt && h.mode !== 'slam') {
     setMode(h, 'slam');
     h.vy = Math.min(h.vy, 0);
     m.jumping = m.fullRise = false;

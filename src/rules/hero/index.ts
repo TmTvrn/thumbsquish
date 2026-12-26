@@ -11,7 +11,7 @@ import { follow, leave, run, wearDown } from './walk';
 import { float, fly, jump, waterFor } from './air';
 import { endPull, pullBand, raise } from './pull';
 import { handleClay } from '../clay/hand';
-import { burst } from './set';
+import { burst, stomp } from './set';
 import { grab, pourOver } from './carried';
 import { lateSpring, springing } from './spring';
 
@@ -26,9 +26,10 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
     s = shellOf(w, h.shell),
     { sets } = rulesOf(w);
   if (h.set > 0 && input.jump && !m.prev.jump) burst(w, m, true);
+  if (h.set > 0 && h.on && input.squash && !m.prev.squash) stomp(w, m);
   const isHard = h.set > 0,
     stiff = sets ? (isHard ? 0 : T.set.stiff * h.glaze) : stiffness(h.glaze),
-    // hard as shell he can lean, and drop; and jump bursts it
+    // hard as shell he can lean, and come down with all his weight; and jump bursts it
     i = isHard ? { ...noInput(), x: input.x, squash: !h.on && input.squash } : stiff >= SET ? noInput() : input;
   const q: Move = {
     ...measuresOf(h.size),

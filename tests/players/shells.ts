@@ -51,6 +51,12 @@ export const solve = (w: World) => {
   go(w, 0.5);
   setRunning(w, 1);
   go(w, 4, { x: 1 }, () => h.u > 114.2);
+  // did not get through it: sets here again, and shoves off
+  for (let n = 0; n < 4 && h.u < 113; n++) {
+    far(w, 110.2, 3);
+    go(w, 4, {}, () => h.set > 0);
+    go(w, 2, { x: 1 }, () => h.u > 114.2);
+  }
   go(w, 2, { x: 1, jump: true }, () => h.on === 'sh_exit');
   return walkOut(w);
 };

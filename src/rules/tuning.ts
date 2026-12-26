@@ -151,6 +151,7 @@ export const T = {
     mends: 6,
     jump: 1.85, // bursting out with jump: so many times his jump, off the ground...
     jumpAir: 1.15, // ...and in the air
+    stomp: 0.55, // down, while he is hard: a hop this high, and a slam
     hop: 0.5, // by itself: a hop this high
   },
   wireAt: 0.55, // the wire sweeps this high above its place
