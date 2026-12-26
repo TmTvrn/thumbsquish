@@ -55,19 +55,23 @@ export function playRope(w: World, h: ClumsyHands): boolean {
       h.face(w, 1);
       feed(0.45, (q) => rope.panLoad(q) >= rope.NEED);
       h.go(w, 3.2, {}, (q) => q.groups.deck.dy > -0.1);
-      h.go(w, 4.5, { x: 1 }, () => w.hero.u > rope.DECK[1] - 0.9);
-      h.go(w, 0.3);
-      h.go(w, 1.8, { x: 1, jump: true }, () => w.hero.on === 'overthere');
+      h.go(w, 4.5, { x: 1 }, () => w.hero.u > rope.DECK[1] - 3.5);
+      h.leap(w, rope.DECK[1] - 0.4, 1, 1.8, () => w.hero.on === 'overthere');
       h.go(w, 0.3, { x: 1 });
       h.callAll(w);
     }
     if (w.hero.u >= rope.DECK[1] - 1.5) {
+      // fallen in beside the dishes: anybody jumps up out of a hollow
+      for (let k = 0; k < 6 && w.hero.y < rope.BANK - 0.2 && !h.timedOut(w); k++) {
+        h.to(w, 28.6);
+        h.go(w, 0.9, { jump: true }, () => w.hero.y > rope.BANK && w.hero.vy <= 0);
+        h.go(w, 0.5);
+      }
       h.to(w, (rope.SEAT[0] + rope.SEAT[1]) / 2 + 0.5);
       h.face(w, 1);
       feed(0.65, (q) => rope.counterLoad(q) > q.hero.size);
       h.go(w, 4.2, {}, (q) => q.groups.seat.dy > rope.RISE - 0.15);
-      h.go(w, 0.9, { x: 1 }, () => w.hero.u > rope.SEAT[1] - 0.3);
-      h.go(w, 2.0, { x: 1, jump: true }, () => w.hero.on === 'crest');
+      h.leap(w, rope.SEAT[1], 1, 2.0, () => w.hero.on === 'crest');
       h.go(w, 0.3, { x: 1 });
       h.callAll(w);
       if (h.walkOut(w, () => false, 15)) return true;
@@ -105,8 +109,9 @@ export function playFeet(w: World, h: ClumsyHands): boolean {
 
     const onBulb = Math.abs(hero.u - feet.BULB.u) < 0.45 && hero.y < 1;
     if (hero.y < 1 && hero.u > feet.BULB.u + 0.45) {
-      // Overshot the bladder against the shelf wall: step back onto it.
-      x = -1;
+      // Overshot the bladder against the shelf wall: back onto it, as carefully as he can.
+      h.to(w, feet.BULB.u, 2);
+      continue;
     } else if (onBulb) {
       bulbWaited += 1 / 120;
       // Impatient players walk off the bulb too soon before the foot stamps it!
@@ -158,35 +163,34 @@ export function playCave(w: World, h: ClumsyHands): boolean {
 
 export function playClimb(w: World, h: ClumsyHands): boolean {
   const hero = w.hero;
-  const hop = (cap: number, x: number, land: string) => {
+  // onto a cap, straight up on it, then for the ledge above: `over` is where on that ledge
+  const hop = (cap: number, x: number, land: string, over: number) => {
     const c = CAPS[cap];
-    for (let n = 0; n < 10 && hero.on !== land && !h.timedOut(w); n++) {
-      h.to(w, c.u - x * 1.5);
-      h.go(
-        w,
-        0.55,
-        { x, jump: true },
-        () => hero.y > c.y + 0.3 + (w.groups[c.group!]?.dy ?? 0) && Math.abs(hero.u - c.u) < 0.55,
-      );
-      h.go(w, 1.2, { jump: true }, () => hero.vy > 6);
-      h.go(w, 1.8, { jump: true, x }, () => hero.on === land);
+    for (let n = 0; n < 4 && hero.on !== land && hero.y > c.on - 0.6 && !h.timedOut(w); n++) {
+      h.to(w, Math.min(11.2, c.u - x * 1.6));
+      h.steer(w, c.u, 1.6, () => hero.vy > 9);
+      h.steer(w, over, 1.8, () => hero.on === land);
+      h.go(w, 0.3);
     }
   };
-  for (let tries = 0; tries < 3 && hero.shell === 'climb' && !h.timedOut(w); tries++) {
-    if (hero.y < 2.5) hop(0, 1, 't1');
-    if (hero.y < 5.0) hop(1, -1, 't2');
-    if (hero.on === 't2' || hero.u > -2.5) h.go(w, 4, { x: -1 }, () => hero.u < -2.8);
-    if (hero.y < 8.0) hop(2, 1, 't4');
+  for (let tries = 0; tries < 12 && hero.shell === 'climb' && !h.timedOut(w); tries++) {
+    if (hero.y < 2.5) hop(0, 1, 't1', 7.6);
+    if (hero.y > 2 && hero.y < 5.0) hop(1, -1, 't2', 7.6);
+    if (hero.y > 5 && hero.y < 8.0) {
+      h.go(w, 4, { x: -1 }, () => hero.u < -2.4);
+      hop(2, 1, 't4', -1.2);
+    }
+    if (hero.y < 9.5) continue;
 
     // Chest lift
-    for (let n = 0; n < 5 && hero.on !== 't5' && hero.y < 12 && !h.timedOut(w); n++) {
-      h.to(w, 8.3);
-      h.go(w, Math.min(6, h.profile.patience + 2), {}, () => breath(w.t) < 0.04);
-      h.go(w, 0.5, { x: 1, jump: true });
-      h.go(w, 1.1, { x: 1 }, () => hero.on === 'chest' && hero.u > 9.7);
-      if (hero.on === 'chest') h.to(w, 9.35);
+    for (let n = 0; n < 5 && hero.on !== 't5' && hero.y < 12 && hero.y > 9.5 && !h.timedOut(w); n++) {
+      h.to(w, 7);
+      h.go(w, Math.min(6, h.profile.patience + 2), {}, () => breath(w.t) < 0.06);
+      h.steer(w, 9.8, 1.2, () => hero.on === 'chest');
+      if (hero.on === 'chest') h.to(w, 9.4, 2);
       h.go(w, Math.min(6, h.profile.patience + 2), {}, () => breath(w.t) > 0.9);
-      h.go(w, 1.6, { x: -1, jump: true }, () => hero.on === 't5');
+      h.steer(w, 6.4, 1.8, () => hero.on === 't5' || hero.vy > 9);
+      h.steer(w, 3.4, 1.8, () => hero.on === 't5');
     }
 
     // Pore (needs to shed clay)
@@ -198,11 +202,11 @@ export function playClimb(w: World, h: ClumsyHands): boolean {
         h.go(w, 0.06, { throw: true });
         h.go(w, 0.45);
       }
-      for (let n = 0; n < 5 && hero.on !== 't6' && !h.timedOut(w); n++) {
+      for (let n = 0; n < 5 && hero.on !== 't6' && hero.y > 13 && !h.timedOut(w); n++) {
         h.to(w, PORE.u);
         h.go(w, Math.min(8, h.profile.patience + 2), {}, () => !hero.on || phase(w.t) > PORE.from);
         h.go(w, 0.4, {}, () => hero.vy > 2);
-        h.go(w, 2.0, { x: -1 }, () => hero.on === 't6');
+        h.steer(w, -1.4, 2, () => hero.on === 't6', false);
       }
       h.callAll(w);
     }
@@ -210,7 +214,7 @@ export function playClimb(w: World, h: ClumsyHands): boolean {
     // Brow cap
     const c = CAPS[4];
     const toward = () => (Math.abs(c.u - hero.u) > 0.15 ? Math.sign(c.u - hero.u) : 0);
-    for (let n = 0; n < 6 && hero.on !== 'brow' && !h.timedOut(w); n++) {
+    for (let n = 0; n < 6 && hero.on !== 'brow' && hero.y > 16 && !h.timedOut(w); n++) {
       h.to(w, c.u + 1.9);
       h.go(w, Math.min(8, h.profile.patience + 2), {}, () => breath(w.t) < 0.08);
       h.go(w, 0.35, { x: -1, jump: true });
@@ -221,7 +225,7 @@ export function playClimb(w: World, h: ClumsyHands): boolean {
         if (was <= 0 && hero.vy > 6) over = breath(w.t) > 0.62;
       }
     }
-    if (h.walkOut(w, () => false, 12)) return true;
+    if (hero.y > 16.5 && h.walkOut(w, () => false, 12)) return true;
   }
   return hero.shell !== 'climb';
 }
@@ -255,7 +259,7 @@ export function playCrown(w: World, h: ClumsyHands): boolean {
           h.to(w, CAP.u - 2.4);
           h.go(w, 0.9, { x: 1, jump: true }, () => hero.vy < 0 && hero.u > CAP.u - 0.6);
           h.go(w, 1.5, { jump: true, x: hero.u < CAP.u - 0.2 ? 1 : 0 }, () => hero.vy > 5);
-          h.go(w, 1.8, { jump: true, x: 1 }, () => hero.on === 'seesaw' || (hero.u > DISH.u - 0.2 && !hero.on));
+          h.steer(w, DISH.u, 1.8, () => hero.on === 'seesaw');
           h.go(w, 0.8, {}, () => hero.on === 'seesaw');
         }
         for (let k = 0; k < need + 2 && hero.y > DISH.y && (inDish(w) ?? 0) - hero.size < need && !h.timedOut(w); k++) {

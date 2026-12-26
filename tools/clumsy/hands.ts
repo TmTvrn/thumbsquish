@@ -177,10 +177,34 @@ export class ClumsyHands {
     for (let k = 0; k < n && !this.timedOut(w); k++) {
       const d = target - w.hero.u;
       if (Math.abs(d) < tol && Math.abs(w.hero.vx) < 0.8) return true;
-      const x = Math.abs(d) < tol * 0.7 ? 0 : Math.sign(d);
+      // late hands, but not blind ones: he knows what he has just pressed and how far it will still carry him (nearly)
+      const seen = d - this.queue.reduce((s, i) => s + i.x, 0) * 0.03 - w.hero.vx * 0.08;
+      const x = Math.abs(seen) < tol * 0.7 ? 0 : Math.sign(seen);
       this.tick(w, { x });
     }
     return Math.abs(w.hero.u - target) < tol * 1.5;
+  }
+
+  /** In the air, or jumping: steers for a spot and lets go when what he has pressed will carry him there. */
+  steer(w: World, u: number, secs: number, till: (w: World) => boolean, jump = true) {
+    const goal = u + (this.rng() * 2 - 1) * this.profile.aimErr * 0.5,
+      n = Math.ceil(secs * 120);
+    for (let k = 0; k < n && !this.timedOut(w); k++) {
+      if (till(w)) return true;
+      const d = goal - w.hero.u - this.queue.reduce((s, i) => s + i.x, 0) * 0.032;
+      this.tick(w, { x: Math.abs(d) < 0.3 ? 0 : Math.sign(d), jump });
+    }
+    return till(w);
+  }
+
+  /** Runs at an edge and jumps off it: he knows how late his hands are and presses early, more or less early enough. */
+  leap(w: World, edge: number, dir: 1 | -1, secs: number, till: (w: World) => boolean) {
+    const early = 0.3 + this.rng() * 0.35 + (this.rng() - 0.5) * this.profile.jumpErr * 1.6;
+    this.go(w, 3, { x: dir }, () => {
+      const carried = this.queue.reduce((s, i) => s + i.x, 0) * 0.034;
+      return (edge - early - w.hero.u - carried) * dir < 0;
+    });
+    return this.go(w, secs, { x: dir, jump: true }, till);
   }
 
   /** Turn to face dir (+1 or -1) and settle briefly so reaction lag does not throw backwards. */
@@ -199,8 +223,11 @@ export class ClumsyHands {
   /** Exploratory fumbling when stuck: walk a bit, jump, press buttons, discover moves. */
   explore(w: World, secs: number, hint?: 'throw' | 'call') {
     const steps = Math.max(1, Math.round(secs / 0.6));
+    const home = w.hero.u;
     for (let s = 0; s < steps && !this.timedOut(w); s++) {
-      const dir = this.rng() < 0.5 ? 1 : -1;
+      // about where he is, not blindly off the next edge
+      const off = home - w.hero.u,
+        dir = Math.abs(off) > 0.8 ? Math.sign(off) : this.rng() < 0.5 ? 1 : -1;
       const doJump = this.rng() < 0.45;
       const doDown = !doJump && this.rng() < 0.25;
       const doThrow = this.rng() < (hint === 'throw' ? 0.45 : 0.2);
@@ -208,7 +235,8 @@ export class ClumsyHands {
       if (doThrow && !this.skills.throw && this.rng() < 0.45) this.skills.throw = true;
       if (doCall && !this.skills.call && this.rng() < 0.45) this.skills.call = true;
       if (doDown && doJump && !this.skills.spring) this.skills.spring = true;
-      this.go(w, 0.55, { x: dir, jump: doJump, y: doDown ? -1 : 0, throw: doThrow, call: doCall });
+      this.go(w, 0.3, { x: dir, jump: doJump, y: doDown ? -1 : 0, throw: doThrow, call: doCall });
+      this.go(w, 0.25, { jump: doJump, y: doDown ? -1 : 0, throw: doThrow, call: doCall });
     }
   }
 
