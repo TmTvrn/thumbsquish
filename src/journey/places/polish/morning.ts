@@ -22,7 +22,7 @@ export function sun(root: Group) {
     haze = softNoise(vec3(positionWorld.x.mul(0.05), positionWorld.y.mul(0.5), 2))
       .mul(0.5)
       .add(0.5);
-  m.colorNode = mix(rgb('#ff9a62'), rgb('#ffe9b8'), smoothstep(0.1, 0.8, f)).mul(mix(float(0.86), float(1.35), up)).mul(haze.mul(0.12).add(0.9)); // prettier-ignore
+  m.colorNode = mix(rgb('#ff9a5a'), rgb('#ffe6ae'), smoothstep(0, 0.55, f)).mul(mix(float(1), float(2.3), up)).mul(haze.mul(0.12).add(0.9)); // prettier-ignore
   const a = new MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, blending: AdditiveBlending }),
     r = uv().sub(0.5).length().mul(2);
   a.colorNode = mix(rgb('#ff8a5a'), rgb('#ffcf96'), exp(r.mul(-4)));
@@ -89,6 +89,12 @@ export function company(root: Group) {
       g.add(q.b.root);
       root.add(g);
       g.visible = false;
+      // the little pieces of a face throw no shadow of their own
+      q.b.root.traverse((m) => {
+        if (!m.geometry) return;
+        m.geometry.boundingSphere ?? m.geometry.computeBoundingSphere();
+        if (m.geometry.boundingSphere.radius * m.scale.x < 0.42) m.castShadow = false;
+      });
       return { ...q, g };
     });
   return (w, f, isHere: boolean) => {

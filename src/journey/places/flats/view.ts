@@ -1,6 +1,6 @@
 /** The Salt Flats, seen: a floor of salt that dried in great plates, a finger of brine on it, and the sky and all that stands there a second time, upside down. */
 // @ts-nocheck
-import { Group, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import { Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { rgb } from '../../materials/living';
 import { softNoise } from '../../materials/noise';
@@ -49,12 +49,5 @@ export function floorOf(lo: number, hi: number) {
   q.position.set((lo + hi) / 2, BRINE, -84);
   q.receiveShadow = true;
   q.renderOrder = 51; // after the sky, which it lets through
-  return q;
-}
-/** The same once more, hanging under the brine. */
-export function twice(g: Group) {
-  const q = g.clone();
-  q.scale.y *= -1;
-  q.position.y = 2 * BRINE - g.position.y;
   return q;
 }

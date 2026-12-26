@@ -4,10 +4,10 @@ import { Group, Mesh } from 'three/webgpu';
 import { saltPlace } from '../../salt/country';
 import { shapes } from '../../salt/polisher-view';
 import { clays, plate } from '../../salt/shards';
-import { blade, eye } from '../../salt/still';
+import { blade, eye, twice } from '../../salt/still';
 import { domes } from '../../salt/things';
 import { salts, saltOf } from '../../worlds/salt';
-import { BRINE, floorOf, twice } from './view';
+import { BRINE, floorOf } from './view';
 import { level } from './level';
 
 /** The blades: which, where, how far, how high, how turned. In threes and alone, never in a row. */
@@ -43,7 +43,7 @@ export const flats = saltPlace(
       out.add(m);
     }
     await domes(out, [[122, BRINE - 1, -52, 11, 11, 8]], rest); // the first of what comes next
-    root.add(out, twice(out), floorOf(-10, 114));
+    root.add(out, twice(out, BRINE), floorOf(-10, 114));
     // one of the blades is somebody
     const lids = [0, 1].map((i) => {
       const e = eye('#e9ddd0', '#7f9a9c');

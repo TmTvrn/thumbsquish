@@ -93,3 +93,10 @@ export function eye(lid = '#d9c0b0', iris = '#c98a3c') {
     },
   };
 }
+/** The same once more, hanging under a floor that mirrors (at height y). */
+export function twice(g: Group, y: number) {
+  const q = g.clone();
+  q.scale.y *= -1;
+  q.position.y = 2 * y - g.position.y;
+  return q;
+}

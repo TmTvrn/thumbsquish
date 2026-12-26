@@ -2,7 +2,6 @@
 // @ts-nocheck
 import { BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three/webgpu'; // prettier-ignore
 import * as TSL from 'three/tsl';
-import { greyLight } from '../grey-place';
 import { rgb } from '../../materials/living';
 import { softNoise } from '../../materials/noise';
 import { dice } from '../../sculpt';
@@ -11,10 +10,12 @@ import { BEAT, porcelain } from '../../salt/clays';
 import { saltPlace } from '../../salt/country';
 import { polisherView } from '../../salt/polisher-view';
 import { polisherOf } from '../../salt/polisher';
+import { splash } from '../../salt/giants';
 import { chips, small, wee } from '../../salt/small';
 import { beastView } from '../../beast/draw';
 import { beastOf } from '../../beast/rules';
 import { homeOf } from '../../level/cup';
+import { DAWN, saltOf } from '../../worlds/salt';
 import { FEED, FREE, GATHER, OVER, STROKE, givenOf, halfOf, phaseOf, roundOf, wants } from './boss';
 import { CRASH, RIDES, THERE, UP, WEE } from './home';
 import { CUP, STUCK, groundOf } from './land';
@@ -24,26 +25,28 @@ const { exp, positionWorld, sin, smoothstep, uv, vec3 } = TSL as any;
 
 /** Caught, all along the way home; and round the cup. */
 const CAUGHT = [36.5, 39, 45, 47.4, 51.6, 55, 57.8, 62, 64.6, 68.4, 72.4, 73.4, 79.4, 82.8, 85];
-const NIGHT = greyLight('night'),
+const NIGHT = saltOf('polish').look,
   MORNING = {
-    key: [new Color('#ffd9a0'), 4.4, [0.62, 0.42, 0.66]],
-    rim: [new Color('#ffb27a'), 3],
-    up: new Color('#cfe0ee'),
-    down: new Color('#b0705c'),
-    back: new Color('#f2b48e'),
+    key: [new Color('#ffc48a'), 5.4, [0.66, 0.4, 0.6]],
+    rim: [new Color('#ffb27a'), 3.6],
+    up: new Color('#a9cbd6'),
+    down: new Color('#e0967c'),
+    back: new Color('#f6b48c'),
   };
 const mix = {},
   over = (name, a, b, k) => (mix[name] ??= new Color()).set(a).lerp(b, k);
 /** From white night to the first morning there is. */
 function relight(w, look) {
   const k = Math.min(1, (w.flags.po_dawn ?? 0) + 0.15 * homeOf(w));
+  DAWN.value = k;
   look.key.color = over('key', NIGHT.key.color, MORNING.key[0], k);
   look.key.power = NIGHT.key.power + (MORNING.key[1] - NIGHT.key.power) * k;
-  look.key.dir = NIGHT.key.dir.map((v, i) => v + (MORNING.key[2][i] - v) * k);
+  for (let i = 0; i < 3; i++) look.key.dir[i] = NIGHT.key.dir[i] + (MORNING.key[2][i] - NIGHT.key.dir[i]) * k;
   look.rim.color = over('rim', NIGHT.rim.color, MORNING.rim[0], k);
+  look.rim.power = NIGHT.rim.power + (MORNING.rim[1] - NIGHT.rim.power) * k;
   look.sky.up = over('up', NIGHT.sky.up, MORNING.up, k);
   look.sky.down = over('down', NIGHT.sky.down, MORNING.down, k);
-  look.sky.power = NIGHT.sky.power + (1.2 - NIGHT.sky.power) * k;
+  look.sky.power = NIGHT.sky.power + (1.25 - NIGHT.sky.power) * k;
   look.sky.hero = NIGHT.sky.hero + (1.05 - NIGHT.sky.hero) * k;
   look.fog.color = over('fog', NIGHT.fog.color, MORNING.back, k);
   look.back = over('back', NIGHT.back, MORNING.back, k);
@@ -93,6 +96,14 @@ function shard(seed: number) {
   g.computeVertexNormals();
   return g;
 }
+/** What flew up then, and stayed: glaze that has the night in it, so that whoever is white before it is seen. */
+const frozen = () => {
+  const m = porcelain({ veins: 0.15, mirror: 0, lit: 0.3, shade: true });
+  m.roughness = 0.3;
+  m.clearcoatRoughness = 0.3;
+  m.colorNode = m.colorNode.mul(TSL.mix(rgb('#5f97a6'), rgb('#ffd9c0'), DAWN));
+  return m;
+};
 /** What the floor shows before a stroke: a groove of warm light the whole way it is going to take, running toward him, its edges clear. */
 function lane(root: Group) {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }),
@@ -134,6 +145,8 @@ export const polish = saltPlace(
     const rise = sun(root),
       friends = company(root);
     cup(root);
+    // something fell in here once
+    splash(root, 13, -1.4, 17, frozen());
     await rest?.();
     const lair = { shell: 'polish', lo: 0, hi: 90, ground: groundOf, rocks: [], speed: 8, run: 99, pant: 3 },
       them = CAUGHT.map((u, i) => {

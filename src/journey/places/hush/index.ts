@@ -6,9 +6,14 @@ import { polisherView } from '../../salt/polisher-view';
 import { polisherOf } from '../../salt/polisher';
 import { beastView } from '../../beast/draw';
 import { casing } from '../../salt/casing';
+import { rubbed } from '../../salt/floors';
+import { rank } from '../../salt/giants';
+import { twice } from '../../salt/still';
 import { cased, chips, small } from '../../salt/small';
 import { GALLERY, HOPPER, level, POSTS, STUCK } from './level';
 
+/** How deep the floor of the hall lies behind the way. */
+const FLOOR = -2.6;
 /** The perfect ones: small ones that hopped once, in a row. */
 const ROW = [
   [-8.6, 0, -1.6],
@@ -30,6 +35,15 @@ export const hush = saltPlace(
   [],
   async (K, root, w0, rest) => {
     for (const [i, [u, y, z]] of ROW.entries()) cased(root, u, y, z, i, 1.1 + 0.4 * ((i * 7) % 3));
+    await rest?.();
+    const hall = new Group(),
+      row = (from, every, z, size, turn = 0) => Array.from({ length: Math.ceil(170 / every) }, (_, i) => [from + i * every, FLOOR, z, size, turn]); // prettier-ignore
+    hall.add(rank('bower', row(-20, 13, -17, 0.72, 0.25), 0.4));
+    await rest?.();
+    hall.add(rank('walker', row(-24, 19.5, -32, 1.12), 0.56));
+    await rest?.();
+    hall.add(rank('plant', row(-34, 13, -50, 1.5), 0.42));
+    root.add(hall, twice(hall, FLOOR), rubbed(-10, 114, FLOOR, '#f7ece2', 0.8, 0.5));
     await rest?.();
     const hop = small(root, HOPPER.u, HOPPER.y, -0.7, 5, 1.2),
       it = polisherView(root, 'hush', (w) => POSTS[polisherOf(w, 'hush').post].half),

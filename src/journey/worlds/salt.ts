@@ -14,7 +14,7 @@ import { skin } from './skin';
 import { button, cap, pool, pour, running, scene, thorns } from './stock';
 import type { Land } from './world';
 
-const [WHITE, PEACH, RED, OLDRED, PEARL, PINK, SEA, DARKRED] = colours('#faf3ea', '#e6c4b0', '#a4452f', '#6d2a20', '#f1e2d6', '#eab1a2', '#a9d0ca', '#401713'); // prettier-ignore
+const [WHITE, PEACH, RED, OLDRED, PEARL, PINK, SEA, DARKRED, SOFT] = colours('#faf3ea', '#e6c4b0', '#96402f', '#662a22', '#f1e2d6', '#eab1a2', '#a9d0ca', '#401713', '#d79a78'); // prettier-ignore
 
 /** Old crust: brick red, laid down in thin leaves, wound the way it grew. */
 export const OLD: Cut = { up: 0.42, run: 0.16, deep: 0.3, bend: 0.9, much: 0.34, seed: 21 };
@@ -42,9 +42,36 @@ const settled = (x, y, z, nx, ny, nz, o) => {
   over(o, WHITE, s);
   o.mix = s;
 };
+/** The last soft clay there is: warm, wet, and plainly something else than salt. */
 const damp = (x, y, z, nx, ny, nz, o) => {
-  lay(o, PEACH, WHITE, step(-0.4, 0.5, bumps(x * 0.9, y * 0.4, z)));
+  lay(o, SOFT, PEACH, step(-0.5, 0.7, bumps(x * 0.7, y * 0.35, z)) * 0.6);
   o.mix = 0;
+};
+
+/** It has slumped against the wall in fat lobes, and somebody has pushed his thumbs into it. */
+const slumped = (b) => (x, y, z) => {
+  const t = Math.min(1, Math.max(0, (y - b.y0) / (b.y1 - b.y0))),
+    lobe = heaps(x * 0.42 + b.u0, y * 0.5, 3),
+    end = 0.35 * bumps(y * 0.9, b.u0, 5),
+    q = Math.max(b.u0 - 0.15 - x + end, x - b.u1 - 0.15 + end, b.y0 - 0.4 - y, y - b.y1 - 0.45 * bumps(x * 0.6, 9, b.u0)),
+    cx = Math.floor(x / 1.6),
+    cy = Math.floor(y / 1.4);
+  let thumb = 0;
+  for (const i of [-1, 0, 1])
+    for (const j of [-1, 0, 1]) {
+      const a = cx + i,
+        c = cy + j,
+        dx = x - (a + 0.5 + bumps(a * 1.7 + 0.5, c * 2.3 + 0.5, 1)) * 1.6,
+        dy = y - (c + 0.5 + bumps(a * 2.9 + 0.5, c * 1.3 + 0.5, 6)) * 1.4,
+        turn = 1.2 * bumps(a * 3.1, c * 1.9, 2),
+        p = dx * Math.cos(turn) + dy * Math.sin(turn),
+        w = dy * Math.cos(turn) - dx * Math.sin(turn);
+      // here a thumb, there none
+      if (bumps(a * 2.3 + 0.3, c * 3.7 + 0.4, 9) < 0.12) thumb = Math.max(thumb, Math.exp(-(p * p) / 0.09 - (w * w) / 0.2));
+    }
+  const thick = 0.62 + 0.62 * lobe + 0.3 * (1 - t) ** 2 - 0.2 * thumb,
+    e = Math.abs(z + 1.8) - thick;
+  return (Math.hypot(Math.max(q + 0.45, 0), Math.max(e + 0.45, 0)) + Math.min(0, Math.max(q, e) + 0.45) - 0.45) * 0.75;
 };
 
 // ---- the clays, each made once for all the places
@@ -54,12 +81,12 @@ export const rope = () => once('rope', () => hide({ layer: 'rope', tint: '#8f705
 const CARVED = {
   bright: { frost: '#fdf9f2', line: 0.07, pages: 6, grain: 0.12 },
   warm: { frost: '#fff4ea', line: 0.08, pages: 6, grain: 0.13 },
-  red: { layer: 'brick', frost: '#f4e6da', dust: 0.6, grain: 0.55, pages: 7, line: 0.3, size: 2.2, cold: '#5f8f95', rim: 0.08 }, // prettier-ignore
+  red: { layer: 'brick', frost: '#f4e6da', dust: 0.75, grain: 0.6, pages: 6, line: 0.14, size: 1.5, bump: 1.4, cold: '#5f8f95', rim: 0.08 }, // prettier-ignore
   rubbed: { frost: '#fffdf8', pages: 5, line: 0.05, gloss: 0.55, grain: 0.1, bump: 0.45 },
-  night: { frost: '#eef8f8', line: 0.08, pages: 6, grain: 0.12, cold: '#7fc0cc', rim: 0.16 },
+  night: { frost: '#f4f8f6', line: 0.05, pages: 5, grain: 0.12, cold: '#9fc9cf', rim: 0.12, bump: 0.55 },
   // far off
   brightFar: { far: true, line: 0.08, pages: 4 },
-  redFar: { far: true, layer: 'brick', line: 0.3, pages: 6, cold: '#5f8f95' },
+  redFar: { far: true, layer: 'brick', line: 0.14, pages: 5, cold: '#7fa0a0' },
 };
 export const salts = (k: keyof typeof CARVED) => once(k, () => carvedClay(CARVED[k]));
 /** Red crust that moves keeps its layers. */
@@ -152,7 +179,7 @@ const MOODS: Record<string, Mood> = {
       bloom: { power: 0.28, from: 1 },
       vignette: 0.42,
     },
-    cut: { up: 0.33, run: 0.2, deep: 0.32, bend: 1.7, much: 0.95, seed: 9 },
+    cut: { up: 0.33, run: 0.2, deep: 0.32, bend: 1.7, much: 0.72, seed: 9 },
     tone: { crest: '#f7e8dc', scoop: '#e0bba8', shade: '#8db4b8', top: '#fbf0e5' },
     clay: 'warm',
     far: farOf([[-15, -3.4, 1.3, 46, 1], [-26, -0.6, 2, 61, 4], [-40, 2, 2.4, 83, 2]], ['#f0dfd2', '#b9aaa2', '#fbf0e6'], { peak: true, low: -7, drop: (x) => -6.5 * step(70, 98, x) }), // prettier-ignore
@@ -171,8 +198,8 @@ const MOODS: Record<string, Mood> = {
       rim: { dir: [0.5, 0.6, -0.6], color: '#9fe0e2', power: 2.8 },
       sky: { up: '#8fbfc4', down: '#7a3c30', power: 1.15, hero: 1.35 },
       env: { up: '#5f9ba0', mid: '#a86a58', down: '#4a1f1a', power: 0.55, cards: cards('#ffdcb8', '#8fd8da', [-0.62, 0.66, 0.5]) }, // prettier-ignore
-      fog: { color: '#a98578', near: 24, far: 96 },
-      back: '#a98578',
+      fog: { color: '#cdb9ab', near: 27, far: 128 },
+      back: '#cdb9ab',
       bloom: { power: 0.3, from: 0.95 },
       vignette: 0.5,
     },
@@ -180,24 +207,26 @@ const MOODS: Record<string, Mood> = {
     tone: { crest: '#a4452f', scoop: '#6d2a20', shade: '#401713', top: '#faf3ea' },
     clay: 'red',
     red: true,
+    far: farOf([[-24, -7.2, 1, 41, 6], [-42, -5.4, 1.5, 67, 2], [-66, -3, 2, 93, 4]], ['#ead5c6', '#a8705e', '#fbf0e6'], { cell: 1.5, low: -6 }, [-74, -16]), // prettier-ignore
     plants: { ball: ['#e8d3c4', '#d9a893', '#f0e2d6'], stalk: '#7a3f34', often: 0.4 },
     near: ['#3a1511', '#a35340'],
     fly: ['#d9b09c', '#f8ece2'],
   },
   /** White evening. No wind at all. Everything that could move has been seen to. */
   hush: {
-    sky: { low: '#f3e6dc', mid: '#dfe3dd', top: '#8fb3b6', side: ['#f6cdb9', 0.55], at: 0.16, sun: [0.17, 0.115, 0.036, '#fff0dc', 0.42] }, // prettier-ignore
+    sky: { low: '#ffd9c4', mid: '#e3cdc4', top: '#6d9ca6', side: ['#ffbd9f', 0.7], at: 0.14, glow: 0.35, sun: [0.17, 0.105, 0.036, '#ffdcc0', 0.5] }, // prettier-ignore
     look: {
       ...base,
-      focus: { near: [10.5, 14.5], far: [30, 90], size: 0.006 },
-      key: { dir: [-0.55, 0.6, 0.58], color: '#ffeedd', power: 2.7 },
-      rim: { dir: [0.5, 0.35, -0.8], color: '#ffe2cf', power: 2.6 },
-      sky: { up: '#cfe2e4', down: '#c9b8ad', power: 1.45, hero: 1.1 },
-      env: { up: '#a9c6c8', mid: '#efe6dc', down: '#b5a49a', power: 0.7, cards: cards('#fff0e0', '#bfe0e2', [-0.55, 0.6, 0.58]) }, // prettier-ignore
-      fog: { color: '#e3dfd6', near: 25, far: 76 },
-      back: '#e3dfd6',
+      focus: { near: [10.5, 14.5], far: [32, 100], size: 0.005 },
+      key: { dir: [0.62, 0.42, 0.52], color: '#ffd3b0', power: 3.3 },
+      rim: { dir: [0.3, 0.35, -0.85], color: '#ffc7a8', power: 3 },
+      sky: { up: '#a3cbd4', down: '#c2aca4', power: 1.25, hero: 1.15 },
+      env: { up: '#7fb0ba', mid: '#f0d3c4', down: '#9f8f8a', power: 0.65, cards: cards('#ffe0c4', '#9fd2d8', [0.62, 0.42, 0.52]) }, // prettier-ignore
+      fog: { color: '#e9cfc3', near: 27, far: 92 },
+      back: '#e9cfc3',
       bloom: { power: 0.3, from: 1.05 },
-      vignette: 0.3,
+      exposure: 0.92,
+      vignette: 0.34,
     },
     cut: { up: 0.2, run: 0.02, deep: 0.1, bend: 0.35, much: 0.24, seed: 4 },
     tone: { crest: '#f6f0e8', scoop: '#e6dbd1', shade: '#9fb8bb', top: '#fffbf5' },
@@ -208,8 +237,8 @@ const MOODS: Record<string, Mood> = {
   },
   /** It does not get dark, it only gets quiet; and then, for the first time, it gets light. */
   polish: {
-    sky: { low: '#b9d3cf', mid: '#2f6472', top: '#0d2b3a', threads: ['#8fc4c8', 0.35], stars: 1.1, at: 0.1 },
-    then: { low: '#ffd9a0', mid: '#f4a886', top: '#6fa5ad', threads: ['#fff0d6', 0.85], at: 0.13 },
+    sky: { low: '#8fb9ba', mid: '#326a78', top: '#0c2c3b', threads: ['#7fb4bb', 0.3], stars: 1.5, at: 0.17, glow: 0.12 },
+    then: { low: '#ffc48a', mid: '#f3a184', top: '#6fa5ad', threads: ['#fff0d6', 0.85], at: 0.13, glow: 0.35 },
     look: {
       ...base,
       focus: { near: [14, 19], far: [36, 100], size: 0.0065 },
@@ -223,21 +252,22 @@ const MOODS: Record<string, Mood> = {
       vignette: 0.42,
     },
     cut: { up: 0.42, run: 0.13, deep: 0.28, bend: 1.1, much: 0.55, seed: 13 },
-    tone: { crest: '#eef1ec', scoop: '#c3ccca', shade: '#6f9aa4', top: '#fbfdfa' },
+    tone: { crest: '#eef1ec', scoop: '#ced6d3', shade: '#9fbec4', top: '#fbfdfa' },
     clay: 'night',
     far: farOf([[-20, -3.2, 1.2, 52, 3], [-34, -1.2, 1.5, 77, 5], [-50, 0.6, 1.4, 99, 1]], ['#eaeeea', '#b9c4c4', '#fbfdfa'], {}, [-57, -8]), // prettier-ignore
-    plants: { ball: ['#d9c3b8', '#c9a596', '#e6dcd2'], stalk: '#8a7068', often: 0.4 },
+    plants: { ...PLANTS, often: 0 },
     near: ['#16323c', '#7fa9ae'],
   },
 };
 /** The country as it is in one of its places. */
-export const saltOf = (id: string): Land & { paint } => {
+export const saltOf = (id: string): Land & { paint; cover } => {
   const q = MOODS[id] ?? MOODS.shells;
   const paint = q.red ? crust : paintCut(q.cut, Object.fromEntries(Object.entries(q.tone).map(([k, c]) => [k, colours(c)[0]]))); // prettier-ignore
   return {
     id: `salt-${id}`,
     look: q.look,
     paint,
+    cover: () => salts(q.clay),
     make: () =>
       ({
         press: cut(q.cut),
@@ -255,8 +285,9 @@ export const saltOf = (id: string): Land & { paint } => {
         dish: { cover: pearly(), paint: settled, thick: 0.7, press: (x, y, z) => 0.03 * Math.sin(14 * Math.hypot(x * 0.4, z)) }, // prettier-ignore
         rope: rope(),
         soft: {
-          cover: once('soft', () => skin({ layer: 'salt', size: 1.6, rough: 0.35, bump: 0.35, own: 0.1, contrast: 0.25 }, { layer: 'salt', size: 1.6, rough: 0.35 }, { coat: 0.6 })), // prettier-ignore
+          cover: once('soft', () => skin({ layer: 'skin', size: 2.6, rough: 0.4, bump: 0.5, own: 0, contrast: 0.3 }, { layer: 'skin', size: 1.6, rough: 0.35 }, { coat: 0.7 })), // prettier-ignore
           paint: damp,
+          shape: slumped,
         },
         ridge: (path, depth) => ridgeOf(path, depth, damp),
         water: (x0, x1) => pool(x0, x1, { layer: 'water', tint: '#4f8a90', size: 6, rough: 0.06, bump: 1.6, coat: 1, contrast: 0.4 }, 0.06), // prettier-ignore

@@ -2,24 +2,31 @@
 // @ts-nocheck
 import { saltPlace } from '../../salt/country';
 import { chips, small } from '../../salt/small';
+import { eye } from '../../salt/still';
 import { domes, scale } from '../../salt/things';
 import { CAUGHT, level, NEED, ROOF, WINDS } from './level';
+import { HALLS, hall, PEEP, shafts } from './view';
 
 export const crusts = saltPlace(
   level,
-  { camera: { back: 20.5, stop: [-10, 120, -3.4, 14] } },
+  { legs: true, camera: { back: 20.5, stop: [-10, 120, -3.4, 14] } },
   WINDS,
   async (K, root, w0, rest) => {
-    await domes(
-      root,
-      [
-        [9, -3, -21, 18, ROOF + 5, 8],
-        [48, -3, -20, 15, ROOF + 5, 7],
-        [76, -3, -34, 12, 10, 6],
-        [105, -3, -20, 16, ROOF + 5, 7],
-      ],
-      rest,
-    );
+    for (const [i, q] of HALLS.entries()) {
+      root.add(hall(q, i));
+      await rest();
+    }
+    root.add(shafts(HALLS));
+    // outside, one behind the other, as far as one can see
+    await domes(root, [[74, -9, -36, 13, 17, 8], [91, -9, -62, 17, 24, 9], [60, -9, -74, 15, 19, 8]], rest); // prettier-ignore
+    // somebody lives behind the wall
+    const eyes = PEEP.map(([x, y, z, s], i) => {
+      const e = eye('#7d3a2c', i < 2 ? '#d9a24a' : '#8fb7b0');
+      e.g.position.set(x, y, z);
+      e.g.scale.setScalar(s);
+      root.add(e.g);
+      return e;
+    });
     const all = CAUGHT.map(([u, y], k) => {
         const q = small(root, u, y, -0.95, [5, 4, 2, 7][k], 1.25);
         q.set(true);
@@ -35,6 +42,14 @@ export const crusts = saltPlace(
       beat = f.beat;
       wants.act(beat, w.things.find((t) => t.def.id === 'cr_dish')?.data.load ?? 0);
       bits.update();
+      // they look on while he is busy, and are gone when he stands still and might look back
+      eyes.forEach((e, i) => {
+        const [x, y] = PEEP[i],
+          h = w.hero,
+          busy = Math.abs(h.vx) > 0.4 || !h.on;
+        if (Math.abs(h.u - x) > 20) return;
+        e.act(busy && Math.abs(h.u - x) < 13 && (beat + 7 * (i >> 1)) % 37 > 1 ? 1 : 0, h.u - x, h.y - y);
+      });
       all.forEach((q, k) => {
         const since = w.flags[`cr_free${k}`] ? w.t - w.flags[`cr_free${k}`] : -1,
           [u, y] = CAUGHT[k];

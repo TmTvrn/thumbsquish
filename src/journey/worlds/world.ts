@@ -53,7 +53,11 @@ export interface Country {
   };
   rope: any;
   /** a ledge that lies on solid ground all along is not drawn as a dish: the ground is what he sees */ sits?: boolean;
-  /** the soft wall that ridges are pulled out of */ soft: { cover: any; paint: Paint };
+  /** the soft wall that ridges are pulled out of; shape: how it stands there, if not in folds */ soft: {
+    cover: any;
+    paint: Paint;
+    shape?: (b: any) => Field;
+  };
   water: any;
   /** a fall that drags him down */ fall?: any;
   /** what he bounces on, spikes, plates: (kind, w) => a mesh that stands at 0, 0 */ thing(
@@ -342,7 +346,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
       // ---- the soft wall
       for (const b of shell.bands) {
         // it has run down from above in folds, thick at the foot, and its upper edge hangs in scallops
-        const f: Field = (x, y, z) => {
+        const folds: Field = (x, y, z) => {
             const fold = bumps(x * 1.5 + 0.3 * bumps(x, y * 0.5, 2), y * 0.12, b.u0),
               fine = bumps(x * 3.1 + 5, y * 0.2, 4),
               t = Math.min(1, Math.max(0, (y - b.y0) / (b.y1 - b.y0))),
@@ -355,6 +359,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
                 0.25;
             return d * 0.8;
           },
+          f = land.soft.shape?.(b) ?? folds,
           n = net(f, [b.u0 - 0.7, b.y0 - 0.5, -3], [b.u1 + 0.7, b.y1 + 0.8, -0.6], 0.17);
         if (n.I.length) put(skinned(n, f, land.soft.paint, 0.6), land.soft.cover);
         await rest();

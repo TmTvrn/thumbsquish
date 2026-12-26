@@ -4,7 +4,7 @@ import { Mesh } from 'three/webgpu';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
 import { greyAny } from '../places/grey-any';
-import { rope, salts, saltOf } from '../worlds/salt';
+import { rope, saltOf } from '../worlds/salt';
 import { dressed } from '../worlds/world';
 import { dressCut } from './carved';
 import { BEAT, HIM } from './clays';
@@ -24,7 +24,7 @@ export const saltPlace = (level, { legs, ...o }, sharps: Sharp[] = [], more?) =>
     async more(K, root, w: World, rest) {
       const breaks = await plates(root, w, level, rest, legs);
       for (const g of breaks.ropes) {
-        const m = new Mesh(legs ? dressCut(g, land.paint) : g, legs ? salts('bright') : rope());
+        const m = new Mesh(legs ? dressCut(g, land.paint) : g, legs ? land.cover() : rope());
         m.castShadow = m.receiveShadow = true;
         root.add(m);
       }

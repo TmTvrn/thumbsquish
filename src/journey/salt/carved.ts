@@ -31,7 +31,8 @@ export const flowOf = (k: Cut) => (x, y, z) =>
   0.3 * k.bend * bumps(x * 0.21, y * 0.24 + k.seed, z * 0.24);
 /** 0 in the middle of a scoop, 1 on the crest between two. */
 export const scoop = (s) => {
-  const a = Math.pow(s - Math.floor(s), 0.72) * 2 - 1;
+  const c = 1 - Math.abs(Math.pow(s - Math.floor(s), 0.72) * 2 - 1),
+    a = 1 - (Math.sqrt(c * c + 0.04) - 0.2) * 1.22; // the crest is as round as a thumb leaves it
   return a * a;
 };
 export const cut = (k: Cut) => {
@@ -88,8 +89,8 @@ export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0
     thin = smoothstep(1.1, 0.25, fwidth(f1)),
     f2 = s.mul(pages * 3.1),
     hair = smoothstep(1, 0.2, fwidth(f2)),
-    a = softNoise(vec3(p.x.mul(0.13), f1, p.z.mul(0.13))).mul(thin).toVar(),
-    b = softNoise(vec3(p.x.mul(0.3).add(9), f2, p.z.mul(0.3))).mul(hair).toVar(),
+    a = softNoise(vec3(p.x.mul(0.28), f1, p.z.mul(0.28))).mul(thin).toVar(),
+    b = softNoise(vec3(p.x.mul(0.55).add(9), f2, p.z.mul(0.55))).mul(hair).toVar(),
     soft = softNoise(p.mul(vec3(0.5, 0.8, 0.5))),
     side = smoothstep(0.75, 0.35, normalWorld.y).toVar(); // on top there are no layers to be seen
   let c = q.rgb.mul(a.mul(line).add(b.mul(line * 0.7)).mul(side).add(soft.mul(0.06)).add(1)),
@@ -103,7 +104,7 @@ export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0
     c = c.mul(mix(float(1), r, grain));
     if (dust) {
       // blown into what lies low, and along the pages
-      const d = smoothstep(0.62, 0.95, t.a.mul(0.35).add(a.mul(0.28)).add(soft.mul(0.3)).add(normalWorld.y.mul(0.35)).add(0.35)).mul(dust);
+      const d = smoothstep(0.66, 0.92, t.a.mul(0.95).add(a.mul(0.1)).add(soft.mul(0.22)).add(normalWorld.y.mul(0.35)).add(0.12)).mul(dust);
       c = mix(c, rgb(frost).mul(0.8), d);
     }
     c = mix(c, rgb(frost).mul(mix(float(1), r, 0.16)), top.mul(0.9));
@@ -148,7 +149,7 @@ export function dunes(rows: number[][], { face = 0.85, folds = 0.62, base = -9, 
           fall = dz > 0 ? (top - base) * (1 - Math.exp((-dz * face) / Math.max(2, (top - base) * 0.62))) : -dz * 0.7,
           k = x * 0.21 + dz * 0.34 + seed + 0.7 * bumps(x * 0.07, z * 0.1, seed),
           deep = folds * step(0, 3.5, dz),
-          e = (y - (top - fall) - deep * (scoop(k) - 0.4)) * 0.62;
+          e = (y - (top - fall) + 0.5 * deep * Math.cos(k * 6.283)) * 0.62;
         if (e < d) {
           d = e;
           s = dz > 0 ? k : y * 0.5;

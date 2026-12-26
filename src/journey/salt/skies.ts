@@ -48,14 +48,14 @@ const paint = (o: Hour, x, y) => {
     c = c.add(rgb(col).mul(exp(q.mul(-5)).mul(0.55).add(smoothstep(r, r * 0.86, q).mul(1.4))).mul(power));
   }
   if (o.stars) {
-    const g = vec2(x, y).mul(46),
+    const g = vec2(x, y).mul(64),
       cell = floor(g),
       luck = (k) => fract(sin(dot(cell, vec2(12.99, 78.23)).add(k)).mul(43758.5)),
       off = vec2(luck(1), luck(2)).mul(0.7).add(0.15),
       // they are far too bright, and twinkle on twos
       twinkle = fract(sin(luck(3).mul(91).add(floor(BEAT.div(3)))).mul(437.5)).mul(0.5).add(0.6),
       r = length(fract(g).sub(off));
-    c = c.add(vec3(0.95, 1, 0.98).mul(smoothstep(luck(4).mul(0.05).add(0.03), 0, r)).mul(luck(5).greaterThan(0.62).select(1, 0)).mul(twinkle).mul(smoothstep(0.03, 0.12, y)).mul(o.stars)); // prettier-ignore
+    c = c.add(vec3(0.95, 1, 0.98).mul(smoothstep(luck(4).mul(0.035).add(0.022), 0, r)).mul(luck(5).greaterThan(0.8).select(1, 0)).mul(twinkle).mul(smoothstep(0.03, 0.12, y)).mul(o.stars)); // prettier-ignore
   }
   return c;
 };
@@ -67,7 +67,12 @@ export function saltSky(o: Hour, to?: Hour, k?) {
     y0 = d.y.div(d.z.negate()),
     y = y0.abs().toVar();
   let c = paint(o, x, y);
-  if (to) c = mix(c, paint(to, x, y), k);
+  if (to) {
+    c = mix(c, paint(to, x, y), k);
+    // between the two it is neither: a red rim, wider and wider, where the light is going to be
+    const near = exp(y.mul(-13)).mul(exp(x.sub(0.16).abs().mul(-2.6)));
+    c = c.add(rgb('#ff6a3c').mul(near).mul(k.mul(k.oneMinus()).mul(3.4)));
+  }
   // (what is mirrored is a little darker)
   c = c.mul(mix(float(0.9), float(1), smoothstep(-0.002, 0.002, y0)));
   const grain = fract(sin(dot(vec2(x, y).mul(911), vec2(12.99, 78.23))).mul(43758.5)).sub(0.5);
