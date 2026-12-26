@@ -34,15 +34,15 @@ export function combed(
     size = o.size ?? 1,
     // it is not ruled with a comb: the hairs wander, and lie across each other a little
     w = softNoise(p.mul(0.45 / size)).toVar(),
-    long = 0.15 / (o.long ?? 1),
+    long = 0.075 / (o.long ?? 1),
     q = vec3(p.x.add(w.mul(0.5 * size)).add(p.y.mul(0.05)), p.y.mul(long), p.z.mul(0.55).add(w.mul(0.3 * size))),
     at = float(slotOf('felt')),
     [low, span] = reliefSpan('felt'),
     A = tri(q.div(1.9 * size), n, at).a.toVar(),
-    B = tri(q.add(vec3(w.mul(0.2), 0, 0.3)).div(0.62 * size), n, at).a.toVar(),
+    B = tri(q.add(vec3(w.mul(0.2), 0, 0.3)).div(0.8 * size), n, at).a.toVar(),
     a = A.sub(low).div(span),
     b = B.sub(low).div(span),
-    h = clamp(a.mul(0.55).add(b.mul(0.45)), 0, 1.1).toVar(),
+    h = clamp(a.mul(0.6).add(b.mul(0.4)), 0, 1.1).toVar(),
     f = clamp(dot(normalView, positionView.negate().normalize()), 0, 1);
   let c = s.rgb.mul(mix(float(0.62), float(1.12), smoothstep(0.1, 0.9, h)));
   // where one looks along it the ends of the hairs are full of light
@@ -78,6 +78,7 @@ export interface Wool {
   third: string;
   /** how much of it is pale: -1 .. 1 */ much?: number;
   /** how broad the swathes are (1) */ wide?: number;
+  /** how much there is of the third: -1 .. 1 */ thirds?: number;
 }
 /** Locks of wool: they hang down the sides, each a soft round fold. 0 between two, 1 on the back of one. */
 export const lock = (x, y, z) => {
@@ -86,7 +87,7 @@ export const lock = (x, y, z) => {
   return 1 - a * a;
 };
 export const lockAt = (x, y, z) =>
-  x * 1.05 + z * 0.5 + 1.1 * bumps(x * 0.3, y * 0.2, z * 0.3) + 0.3 * bumps(x, y * 0.4, z);
+  x * 0.85 + z * 0.5 + 1.9 * bumps(x * 0.27, y * 0.16, z * 0.3) + 0.3 * bumps(x, y * 0.4, z);
 /** Swathes that lie over the hills like a blanket: they come over the edge and run down, bending. */
 export const band = (x, y, z) => {
   const s = x * 0.1 + y * (0.1 + 0.08 * bumps(x * 0.06, 3, 1)) - z * 0.1 + 0.8 * bumps(x * 0.1, y * 0.13, z * 0.15);
@@ -101,9 +102,13 @@ export function dyed(q: Wool): Paint {
       b = band(x / wide, y / wide, z / wide) + much + 0.5 * bumps(x * 2.2, y * 0.35, z * 2.2),
       l = lock(x, y, z),
       pale = step(-0.05, 0.5, b),
-      third = step(0.35, 0.75, bumps(x * 0.17 + 40, y * 0.12, z * 0.2) + 0.25 * bumps(x * 2.6, y * 0.4, z));
+      third = step(
+        0.35,
+        0.6,
+        (q.thirds ?? 0) + bumps(x * 0.17 + 40, y * 0.12, z * 0.2) + 0.25 * bumps(x * 2.6, y * 0.4, z),
+      );
     lay(o, MAIN, PALE, pale);
-    over(o, THIRD, 0.75 * third * (1 - 0.6 * pale));
+    over(o, THIRD, 0.92 * third * step(-0.35, 0.2, b));
     over(o, DEEP, 0.6 * (1 - step(0.05, 0.65, l)) * (1 - pale));
     over(o, DUSK, 0.6 * (1 - step(0.05, 0.65, l)) * pale);
     over(o, TOP, 0.94 * top);

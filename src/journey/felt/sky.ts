@@ -37,10 +37,10 @@ export async function sky(o: Air) {
       t,
       vec2(
         x
-          .mul(1.02)
+          .mul(1.2)
           .add(o.from ?? 0)
           .add(time.mul(o.drift ?? 0.0007)),
-        y.mul(2.15).add(0.17).clamp(0.01, 0.99),
+        y.mul(2.75).add(0.18).clamp(0.01, 0.99),
       ),
     ).toVar(),
     haze = rgb(o.haze);

@@ -37,7 +37,7 @@ export class Hairs {
         sy = gz * nx - gx * nz,
         sz = gx * ny - gy * nx;
       const l = Math.hypot(sx, sy, sz) || 1,
-        w = wide * Math.min(1, (t + fat) * 1.4) * (1 - t ** 3);
+        w = wide * Math.min(1, (t + fat) * 1.4) * (1 - t ** 2);
       sx /= l;
       sy /= l;
       sz /= l;
@@ -117,7 +117,7 @@ export async function hangings(
       solid = (x, y) => free(x, y - 0.3) < -0.05,
       open = (x, y) => free(x, y + 0.4) > 0.22;
     // ---- over its edge, down its face
-    const n = Math.round((b - a) * 62 * thick);
+    const n = Math.round((b - a) * 72 * thick);
     for (let k = 0; k < n; k++) {
       i++;
       const x = a + ((k + rnd(i)) / n) * (b - a),
@@ -127,12 +127,12 @@ export async function hangings(
       const H = into(x),
         s = lockAt(x, y, 1.3),
         // the tips of a lock come together
-        lean = -(s - Math.floor(s) - 0.5) * 0.4 + 0.12 * (rnd(i + 1) - 0.5),
+        lean = -(s - Math.floor(s) - 0.5) * 0.1 + 0.2 * bumps(x * 1.7, y, 9) + 0.1 * (rnd(i + 1) - 0.5),
         fine = k % 3 === 0,
         wide = fine ? 0.008 : 0.012 + 0.016 * rnd(i + 2);
       // from the top
       if (k % 3) {
-        const l = (0.06 + 0.5 * rnd(i + 3) ** 2 + 0.16 * bumps(x * 0.6, y, 4)) * long,
+        const l = (0.06 + 0.55 * rnd(i + 3) ** 2 + 0.28 * bumps(x * 0.4, y, 4) + 0.12 * bumps(x * 1.9, y, 6)) * long,
           p = [],
           far = 0.1 + 0.5 * rnd(i + 4);
         for (const t of [0, 0.3, 0.55, 0.8, 1]) {
@@ -144,8 +144,10 @@ export async function hangings(
             z = front - R + R * Math.sin(q);
           p.push(x + lean * t * t, yy + 0.03 * (1 - t) + 0.025, z + out(x, yy) * Math.sin(q) + 0.06 * t + (fine ? 0.07 * t : 0)); // prettier-ignore
         }
+        if (l < 0.04) continue;
         const c = dye(o.paint, x, y, 0.9, 1, 0.92 + 0.2 * rnd(i + 5)),
-          e = dye(o.paint, x, y - 0.4, 1.3, 0.7, 1.05);
+          e = dye(o.paint, x, y - 0.5 - l, 1.35, 0.52, 1.15);
+        for (let q = 0; q < 3; q++) e[q] = e[q] * 0.6 + c[q] * 0.4;
         H.add(p, N0, N1, wide, c, e);
         if (o.tips && k % 26 === 1) o.tips.push([p[12], p[13], p[14]]);
       } else {
@@ -217,7 +219,7 @@ export async function hangings(
       const room = free(x, b.y0 - 1.6) < 0.4 ? 0.3 : 1,
         l = (0.25 + 0.75 * rnd(i + 2) ** 1.7) * room * long,
         w = 0.1 * (rnd(i + 3) - 0.5);
-      into(x).add([x, b.y0 + 0.25, z, x + w * 0.4, b.y0 - l * 0.35, z + 0.03, x + w, b.y0 - l, z + 0.02], N1, N1, 0.014 + 0.018 * rnd(i + 4), dye(o.paint, x, b.y0, z, 0, 0.75), dye(o.paint, x, b.y0 - 0.2, z, 0, 1.1), 1); // prettier-ignore
+      into(x).add([x, b.y0 + 0.25, z, x + w * 0.4, b.y0 - l * 0.35, z + 0.03, x + w, b.y0 - l, z + 0.02], N1, N1, 0.014 + 0.018 * rnd(i + 4), dye(o.paint, x, b.y0, z, 0, 0.75), dye(o.paint, x, b.y0 - 0.2, z, 0, 1.1)); // prettier-ignore
     }
   }
   // ---- round what hangs on ropes

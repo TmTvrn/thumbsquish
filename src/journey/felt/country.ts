@@ -8,6 +8,7 @@ import { measuresOf } from '../../rules/hero/body';
 import { fluffOf } from '../../rules/hero/fluff';
 import { isGone } from '../../rules/level/space';
 import { rgb } from '../materials/living';
+import { heapOfWool } from './heap';
 import { ballOfYarn, leaf, netting, roads, sling } from './knit';
 import { lonely } from './lonely';
 import { dewOf, DEW_WIDE, endOf, frontOf, startOf, type Dew, type Gust, type Ravel } from './rules';
@@ -54,24 +55,8 @@ export const feltMore =
   (level, seen: Seen = {}) =>
   (K, root: Group, w: World) => {
     const { shell, things } = level;
-    // ---- loose wool: a heap of tufts, big ones in the middle, a few that have rolled away
-    const heaps = things
-      .filter((t) => t.kind === 'wool')
-      .map((t, k) => {
-        const n = Math.round(t.w * 3.6) + 3,
-          m = many(root, tuft('big'), fleece(WOOL), n, { still: true });
-        m.begin();
-        for (let i = 0; i < n; i++) {
-          const a = (i + rnd(i + k * 31)) / n - 0.5,
-            stray = i % 6 === 5,
-            r = stray ? 0.15 + 0.05 * rnd(i) : (0.34 + 0.18 * rnd(i * 3 + k)) * (1.15 - 1.1 * Math.abs(a)),
-            z = stray ? 0.95 : 0.55 - 1.5 * rnd(i * 5 + k),
-            high = 0.42 * (1 - (2 * a) ** 2) * rnd(i * 7 + k) * (z < 0.2 ? 1 : 0.2);
-          m.add(t.u + a * t.w * (stray ? 1.12 : 0.96), t.y + r * 0.62 + (stray ? -0.02 : high), z, r * 1.35, r * 1.02, r * 1.2, rnd(i * 11 + k) * 1.4 - 0.7, rnd(i * 13 + k) * 6.28); // prettier-ignore
-        }
-        m.end();
-        return { t, m };
-      });
+    // ---- loose wool
+    const heaps = things.filter((t) => t.kind === 'wool').map((t) => ({ t, m: heapOfWool(root, t.u, t.y, t.w) }));
     // ---- nets, slings, knitted roads. They are there whether they bear him or not
     netting(
       root,
@@ -189,8 +174,7 @@ export const feltMore =
         for (const q of heaps) {
           const inIt = Math.abs(h.u - q.t.u) < q.t.w / 2 + 0.4 && Math.abs(h.y - q.t.y) < 0.8,
             to = inIt ? 0.86 + 0.05 * Math.sin(f.beat * 2.2) * Math.min(1, Math.abs(h.vx)) : 1;
-          q.m.m.scale.y = to;
-          q.m.m.position.y = q.t.y * (1 - to);
+          q.m.scale.y = to;
         }
       blow?.(w, f.beat);
       if (drops) {

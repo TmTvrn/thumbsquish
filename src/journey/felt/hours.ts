@@ -38,12 +38,12 @@ const BALLS = ['#a5343a', '#bb4745', '#83293a'];
 export const HOURS: Record<string, Hour> = {
   // early, the sun is just up: pink mist in the valleys, dew on every hair
   tufts: {
-    wool: { main: '#c8606a', deep: '#8f3f4e', pale: '#e8cda6', dusk: '#bf9870', top: '#e6cba6', third: '#8fa0b2' }, // prettier-ignore
-    far: { main: '#c67880', deep: '#96586a', pale: '#e0c6ab', dusk: '#b99a8a', top: '#e4cdb4', third: '#8096ae', much: -0.1 }, // prettier-ignore
-    air: { up: '#5d8fc4', low: '#b9c4d6', haze: '#ecc9bb', high: 0.05, lit: '#ffd9b4', shade: '#b3a0b4', from: 0.02, sun: [-0.42, 0.12], glow: '#ffcf9a', power: 0.35 }, // prettier-ignore
+    wool: { main: '#c8606a', deep: '#8f3f4e', pale: '#e8cda6', dusk: '#bf9870', top: '#dfbf94', third: '#90a2b4', thirds: -0.1 }, // prettier-ignore
+    far: { main: '#c67880', deep: '#96586a', pale: '#e0c6ab', dusk: '#b99a8a', top: '#dcbfa4', third: '#7d95b0', much: -0.1, thirds: 0.3 }, // prettier-ignore
+    air: { up: '#4c84c2', low: '#a9bfd8', haze: '#ecc9bb', high: 0.05, lit: '#ffd9b4', shade: '#b3a0b4', from: 0.02, sun: [-0.42, 0.12], glow: '#ffcf9a', power: 0.35 }, // prettier-ignore
     mist: '#cfa09e',
     rows: [
-      { z: -10, y: -3.2, follow: 0.7, amp: 2.4, wave: 13, drop: 7, fold: 1.1, seed: 2, mist: [0, 0.75], cell: 0.36, hairs: 14 }, // prettier-ignore
+      { z: -10, y: -3.2, follow: 0.7, amp: 2.4, wave: 13, drop: 7, fold: 1.1, seed: 2, mist: [0, 0.75], cell: 0.36, hairs: 30 }, // prettier-ignore
       { z: -19, y: -0.2, follow: 0.6, amp: 3, wave: 17, drop: 8, fold: 1.8, seed: 5, mist: [0.05, 0.85], cell: 0.5, hairs: 5 }, // prettier-ignore
       { z: -34, y: 2.6, follow: 0.5, amp: 4, wave: 24, drop: 9, fold: 3, seed: 8, mist: [0.15, 0.95], cell: 0.8 },
       { z: -52, y: 5.4, follow: 0.4, amp: 5, wave: 30, drop: 12, fold: 4.5, seed: 11, mist: [0.3, 1], cell: 1.3 },
@@ -58,16 +58,24 @@ export const HOURS: Record<string, Hour> = {
     hair: [1, 1],
     berries: [0.75, BALLS, '#c4a077'],
     plumes: [0.5, '#e2b094', 1],
-    near: ['#5e2029', '#c46a5e', 'berries'],
+    near: ['#4c3a48', '#b8707a', 'hills'],
   },
   // before noon, and windy: cloud after cloud goes by, wool like ripe grass, and what looks like hills has its eyes shut
   gusts: {
-    wool: { main: '#dc9a6c', deep: '#a5644a', pale: '#eed8b0', dusk: '#c6a274', top: '#ecd6ae', third: '#cf7f76', much: 0.15 }, // prettier-ignore
-    far: { main: '#d79c7c', deep: '#a8705e', pale: '#ead6b8', dusk: '#c4a48a', top: '#ecdabc', third: '#8da3b8' },
+    wool: { main: '#dc9a6c', deep: '#a5644a', pale: '#eed8b0', dusk: '#c6a274', top: '#e4c896', third: '#cf7f76', much: 0.15 }, // prettier-ignore
+    far: {
+      main: '#d79c7c',
+      deep: '#a8705e',
+      pale: '#ead6b8',
+      dusk: '#c4a48a',
+      top: '#e4c8a0',
+      third: '#8da3b8',
+      thirds: 0.2,
+    },
     air: { up: '#4585c6', low: '#a6c6e0', haze: '#ead9c4', high: 0.04, lit: '#fff0d8', shade: '#a9b2c8', from: 0.42, drift: 0.006, sun: [0.36, 0.3], glow: '#ffe9c4', power: 0.25 }, // prettier-ignore
     mist: '#dccfc4',
     rows: [
-      { z: -11, y: -3.4, follow: 0.72, amp: 1.8, wave: 15, drop: 8, fold: 1.3, seed: 3, mist: [0.04, 0.85], cell: 0.4, hairs: 12 }, // prettier-ignore
+      { z: -11, y: -3.4, follow: 0.72, amp: 1.8, wave: 15, drop: 8, fold: 1.3, seed: 3, mist: [0.04, 0.85], cell: 0.4, hairs: 30 }, // prettier-ignore
       { z: -36, y: 1.2, follow: 0.5, amp: 3, wave: 30, drop: 10, fold: 3, seed: 14, mist: [0.3, 1], cell: 0.9 },
       { z: -54, y: 4, follow: 0.4, amp: 5, wave: 36, drop: 13, fold: 4.5, seed: 17, mist: [0.55, 1], cell: 1.3 },
     ],
@@ -84,12 +92,12 @@ export const HOURS: Record<string, Hour> = {
   },
   // late: everything is blue in its own shadow, and one red thread after the other shines in the last sun
   threads: {
-    wool: { main: '#7f93aa', deep: '#55647e', pale: '#dccdb8', dusk: '#a3988e', top: '#e3d2b8', third: '#a08c9c', much: -0.05 }, // prettier-ignore
+    wool: { main: '#7f93aa', deep: '#55647e', pale: '#dccdb8', dusk: '#a3988e', top: '#d9c3a4', third: '#a08c9c', much: -0.05 }, // prettier-ignore
     far: { main: '#8193ac', deep: '#5e6c88', pale: '#d9c4b2', dusk: '#a2938f', top: '#dfc8b2', third: '#c0878a' },
     air: { up: '#6483b4', low: '#e6b7a0', haze: '#f3b48e', high: 0.075, lit: '#ffc596', shade: '#a0859e', from: 0.7, sun: [0.3, 0.1], glow: '#ff9a52', power: 0.6 }, // prettier-ignore
     mist: '#d99f8e',
     rows: [
-      { z: -10, y: -4, follow: 0.75, amp: 2, wave: 14, drop: 8, fold: 1.1, seed: 4, mist: [0.05, 0.9], cell: 0.36, hairs: 12 }, // prettier-ignore
+      { z: -10, y: -4, follow: 0.75, amp: 2, wave: 14, drop: 8, fold: 1.1, seed: 4, mist: [0.05, 0.9], cell: 0.36, hairs: 30 }, // prettier-ignore
       { z: -22, y: -0.4, follow: 0.6, amp: 3.4, wave: 21, drop: 9, fold: 2, seed: 21, mist: [0.16, 1], cell: 0.55 },
       { z: -40, y: 1.6, follow: 0.4, amp: 4, wave: 28, drop: 11, fold: 3.4, seed: 23, mist: [0.42, 1], cell: 1 },
     ],
@@ -113,7 +121,7 @@ export const HOURS: Record<string, Hour> = {
     air: { up: '#4a2c44', low: '#a86a7c', haze: '#b87a84', high: 0.25, lit: '#d09a98', shade: '#6a4460', clouds: 0, sun: [-0.2, 0.3], glow: '#ffc8a4', power: 0.3 }, // prettier-ignore
     mist: '#a06a7c',
     rows: [
-      { z: -10, y: -4, follow: 0.8, amp: 2.2, wave: 11, drop: 8, fold: 1, seed: 6, mist: [0.05, 0.75], cell: 0.36, hairs: 14 }, // prettier-ignore
+      { z: -10, y: -4, follow: 0.8, amp: 2.2, wave: 11, drop: 8, fold: 1, seed: 6, mist: [0.05, 0.75], cell: 0.36, hairs: 30 }, // prettier-ignore
       { z: -20, y: 0.4, follow: 0.7, amp: 3.6, wave: 15, drop: 12, fold: 1.8, seed: 26, mist: [0.3, 0.95], cell: 0.55 },
     ],
     light: {
@@ -136,7 +144,7 @@ export const HOURS: Record<string, Hour> = {
     wool: { main: '#a04a48', deep: '#642c36', pale: '#dcaa7e', dusk: '#94674e', top: '#e6bd90', third: '#7c4a5a', much: -0.1 }, // prettier-ignore
     air: { up: '#2c1420', low: '#6a3034', haze: '#a4583c', high: 0.3, lit: '#d09a98', shade: '#6a4460', clouds: 0, sun: [0, 0.05], glow: '#ff9a50', power: 0.5 }, // prettier-ignore
     mist: '#7c3c34',
-    rows: [],
+    rows: [{ z: -27, y: 18, follow: 0, amp: 2, wave: 14, drop: 30, fold: 3, seed: 33, mist: [0.5, 0.25], cell: 0.9 }],
     light: {
       key: [[-0.42, 0.8, 0.5], '#ffcb98', 2.7],
       rim: [[0.2, 0.42, -0.88], '#ffa45c', 4.2],

@@ -48,33 +48,42 @@ export function ground({ ground: g, lo, hi }: Around, soft = 9) {
 export const crestOf = (r: Row, way: (x: number) => number) => (x: number) =>
   r.y + (r.follow ?? 0) * way(x) + r.amp * (0.8 * bumps(x / r.wave + r.seed * 7.3, r.seed, 1) + 0.2 * bumps((x / r.wave) * 2.7, r.seed, 4)); // prettier-ignore
 
+/** A point of a row's sheet: x along it; t 0 on its crest, 1 where its shoulder ends and it hangs straight down, below 0 behind it. */
+export function surfaceOf(r: Row, way) {
+  const top = crestOf(r, way),
+    fold = r.fold ?? 1,
+    deep = deepOf(r);
+  return (x, t, out) => {
+    const y0 = top(x),
+      s = lockAt(x / fold, 0.35 * t, r.seed),
+      q = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2,
+      l = 1 - q * q;
+    let y, z;
+    if (t <= 1) {
+      const a = t * 1.571;
+      y = y0 - deep * 0.72 * (1 - Math.cos(a));
+      z = r.z + deep * Math.sin(a);
+    } else {
+      y = y0 - deep * 0.72 - (t - 1) * deep;
+      z = r.z + deep + 0.06 * (t - 1) * deep;
+    }
+    const k = step(0.1, 1.5, t) * fold * (0.2 * l + 0.5 * bumps(x * 0.4, y * 0.12, r.seed));
+    out[0] = x;
+    out[1] = y + k * 0.1;
+    out[2] = z + k;
+  };
+}
+const deepOf = (r: Row) => 0.16 * Math.abs(r.z) + 0.8;
+
 export async function row(o: Around, r: Row, way, paint: Paint, cover, mane?) {
   const top = crestOf(r, way),
     cell = r.cell ?? 0.5,
     drop = r.drop ?? 9,
     fold = r.fold ?? 1,
-    deep = 0.16 * Math.abs(r.z) + 0.8,
+    deep = deepOf(r),
     // from behind the crest, over it, down
     T = [-1, -0.7, -0.42, -0.2, 0, 0.18, 0.36, 0.55, 0.78, 1, 1.35, 1.8, 2.5, 3.6, 5, 7, 9.5, 13].filter((t, i, a) => !i || a[i - 1] * deep < drop + deep), // prettier-ignore
-    at = (x, t, out) => {
-      const y0 = top(x),
-        s = lockAt(x / fold, 0.35 * t, r.z),
-        q = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2,
-        l = 1 - q * q;
-      let y, z;
-      if (t <= 1) {
-        const a = t * 1.571;
-        y = y0 - deep * 0.72 * (1 - Math.cos(a));
-        z = r.z + deep * Math.sin(a);
-      } else {
-        y = y0 - deep * 0.72 - (t - 1) * deep;
-        z = r.z + deep + 0.06 * (t - 1) * deep;
-      }
-      const k = step(-0.5, 0.9, t) * fold * (0.34 * l + 0.4 * bumps(x * 0.4, y * 0.12, r.seed));
-      out[0] = x;
-      out[1] = y + k * 0.35;
-      out[2] = z + k;
-    },
+    at = surfaceOf(r, way),
     A = [0, 0, 0],
     B = [0, 0, 0],
     C = [0, 0, 0],
@@ -106,8 +115,8 @@ export async function row(o: Around, r: Row, way, paint: Paint, cover, mane?) {
         mz /= l;
         P.set(A, k * 3);
         N.set([mx, my, mz], k * 3);
-        paint(A[0] * 0.8, A[1] * 0.8, A[2] + r.seed * 9, mx, my * 0.75, mz, O);
-        const s = lockAt(x / fold, 0.35 * t, r.z),
+        paint(A[0] * 0.8, A[1] * 0.5, r.seed * 9, mx, my * 0.75, mz, O);
+        const s = lockAt(x / fold, 0.35 * t, r.seed),
           q = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2,
           dark = 1 - 0.34 * q ** 3 * step(0, 1, t),
           far = Math.min(1, Math.max(0, (top(x) - A[1]) / drop));
@@ -140,13 +149,13 @@ export async function row(o: Around, r: Row, way, paint: Paint, cover, mane?) {
         l = (0.7 + 1.6 * rnd(i + 2)) * (0.6 + 0.4 * fold),
         lean = 0.4 * (rnd(i + 3) - 0.5),
         p = [];
-      for (let k = 0; k < 4; k++) {
-        at(x + (lean * k) / 3, t0 + (l * k) / 3, A);
-        p.push(A[0], A[1] + 0.05 + 0.05 * k * rnd(i + 4), A[2] + 0.07 + 0.06 * k);
+      for (let k = 0; k < 6; k++) {
+        at(x + (lean * k) / 5, t0 + (l * k) / 5, A);
+        p.push(A[0], A[1] + 0.03 + 0.03 * k * rnd(i + 4), A[2] + 0.05 + 0.035 * k);
       }
-      paint(x * 0.8, p[1] * 0.8, p[2] + r.seed * 9, 0, t0 < 0.4 ? 0.75 : 0, 0.5, O);
+      paint(x * 0.8, p[1] * 0.5, r.seed * 9, 0, t0 < 0.4 ? 0.75 : 0, 0.5, O);
       const m = r.mist[0] * 0.5;
-      H.add(p, [0, 0.9, 0.4], [0, 0.3, 1], 0.03 + 0.035 * rnd(i + 5), [O.r * 0.85, O.g * 0.85, O.b * 0.85].map((v) => v * (1 - m)), [O.r, O.g, O.b].map((v) => v * 1.15 * (1 - m))); // prettier-ignore
+      H.add(p, [0, 0.9, 0.4], [0, 0.3, 1], (0.011 + 0.016 * rnd(i + 5)) * (1 - r.z / 30), [O.r * 0.85, O.g * 0.85, O.b * 0.85].map((v) => v * (1 - m)), [O.r, O.g, O.b].map((v) => v * 1.15 * (1 - m))); // prettier-ignore
     }
     H?.mesh(o.root, mane.cover);
   }

@@ -59,7 +59,7 @@ export async function sight({ root, lo, hi, tips, paint, far, rest }: Sight) {
   body.material.colorNode = body.material.colorNode.mul(mix(rgb('#ec8f98'), vec3(1, 1, 1), stripe));
   if (fur) fur.visible = false;
   big.root.scale.setScalar(1.02);
-  big.root.position.set(lo + 8, -0.6, -27);
+  big.root.position.set(lo + 11, -1.2, -31);
   big.walk = 0.35;
   root.add(big.root);
   return (w: World, f: Frame) => {
