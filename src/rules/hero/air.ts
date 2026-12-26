@@ -9,6 +9,7 @@ import { endPull } from './pull';
 import { springOn } from './spring';
 import { takeOff } from './walk';
 import type { Move } from './body';
+import { fluffOf, hover, shed } from './fluff';
 
 /** Leaves the ground, or the side he clings to, if a jump is due. */
 export function jump(w: World, m: Mind, q: Move, isClinging: boolean) {
@@ -49,14 +50,14 @@ export function jump(w: World, m: Mind, q: Move, isClinging: boolean) {
 export function fly(w: World, m: Mind, q: Move, isClinging: boolean) {
   const h = w.hero,
     { input: i } = q;
-  if (i.squash && !m.prev.squash && !isClinging && !q.isHurt && h.mode !== 'slam') {
+  if (i.squash && !m.prev.squash && !isClinging && !q.isHurt && h.mode !== 'slam' && !shed(w)) {
     setMode(h, 'slam');
     h.vy = Math.min(h.vy, 0);
     m.jumping = m.fullRise = false;
     emit(w, 'slam', h, { power: 0 });
   }
   let y = fall(w, m, q, isClinging);
-  m.highest = q.inSlip ? y : Math.max(m.highest, y);
+  m.highest = q.inSlip || fluffOf(w) > 0.5 ? y : Math.max(m.highest, y);
   if (h.vy > 0) y = roundCorner(w, m, q, y);
 
   const land =
@@ -82,8 +83,9 @@ export function fly(w: World, m: Mind, q: Move, isClinging: boolean) {
 }
 
 /** Gravity: sets his speed, and returns the height it takes him to. */
-function fall(w: World, m: Mind, { input: i, gravity, inSlip, dt }: Move, isClinging: boolean): number {
-  const h = w.hero,
+function fall(w: World, m: Mind, q: Move, isClinging: boolean): number {
+  const { input: i, gravity, inSlip, dt } = q,
+    h = w.hero,
     before = h.vy;
   if (!i.jump || h.vy <= -T.topSpeed) m.jumping = false;
   if (h.vy <= 0) m.fullRise = false; // a spring goes its whole height, however soon the button is let go
@@ -92,6 +94,7 @@ function fall(w: World, m: Mind, { input: i, gravity, inSlip, dt }: Move, isClin
   h.vy -= gravity * (isAtTop ? T.gravityTop : 1) * pull * dt;
   if (inSlip) h.vy = Math.max(h.vy - 22 * dt, -7);
   h.vy = Math.max(h.vy, isClinging ? (i.squash ? 0 : -T.slideDown) : -T.maxFall);
+  if (h.mode !== 'slam') h.vy = hover(w, q, before, h.vy);
   if (h.mode !== 'slam') return h.y + ((before + h.vy) / 2) * dt;
   h.vy = h.modeT > T.slamWait ? -T.slamSpeed : 0;
   return h.y + h.vy * dt;
@@ -170,7 +173,7 @@ function touch(w: World, m: Mind, i: Input, land: Ground) {
     isSlam = h.mode === 'slam',
     fell = m.highest - land.y,
     ride = land.group ? w.groups[land.group] : undefined;
-  if (land.sponge && speed > 2.5) {
+  if (land.sponge && speed > (fluffOf(w) ? 0.8 : 2.5)) {
     h.y = land.y;
     if (rulesOf(w).springsHold) springOn(w, m, land.id, land.y, 2.5, 5.4, 0.42);
     else bounceOff(w, m, land.id, i.jump || isSlam);

@@ -13,6 +13,7 @@ import { endPull, pullBand, raise } from './pull';
 import { handleClay } from '../clay/hand';
 import { grab, pourOver } from './carried';
 import { lateSpring, springing } from './spring';
+import { gather } from './fluff';
 
 /** Glazed this far he cannot move at all. */
 const SET = 0.98;
@@ -82,6 +83,8 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   const moved = run(w, m, q);
   if (q.isPulling && Math.abs(h.vx) > 0.5) raise(w, m, band!, moved, q.half, q.low);
   else if (m.pulling) endPull(w, m);
+
+  gather(w, m, q);
 
   // ---- off the ground
   const isClinging = h.on === null && h.wall !== 0 && h.vy < 0.5 && q.isFree;

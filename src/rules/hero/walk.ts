@@ -7,6 +7,7 @@ import { emit, groupOf, itemOf, chunkNamed, setMode, shellOf, walkR, type Mind }
 import { blockAt, clearOf, fits, groundAt, type Ground } from '../level/space';
 import { endPull } from './pull';
 import type { Move } from './body';
+import { FLUFF, drift, isRound } from './fluff';
 
 /** Below this speed he does not count as turning round. */
 const STANDING = 0.1;
@@ -21,13 +22,14 @@ export function run(w: World, m: Mind, q: Move): number {
 
   let top = q.isPulling ? T.pullSpeed : m.swimming ? T.swim : q.isFlat ? T.flatSpeed : speedOf(h.size);
   if (q.inSlip && !q.isFlat) top *= 0.55;
+  if (!grounded && isRound(w)) top = Math.min(top, FLUFF.steer);
   top *= 1 - stiff;
   if (heavy && grounded) top *= 1 - clamp(h.slope * steer, -0.5, 0.6) * 0.5 * heavy; // all that clay: slow to get going, slow to stop, quick downhill
   if (w.front !== null && !s.flat) {
     const behind = delta(s, w.front, h.u);
     if (Math.sign(behind) === Math.sign(steer)) top *= 1 + T.catchUp * clamp((Math.abs(behind) - 0.25) / 0.6, 0, 1);
   }
-  const want = steer * top + (grounded ? 0 : m.borrowedSpeed),
+  const want = steer * top + (grounded ? 0 : m.borrowedSpeed) + drift(w, grounded),
     turnsRound = steer !== 0 && Math.sign(steer) !== Math.sign(h.vx) && Math.abs(h.vx) > STANDING,
     isFaster = !turnsRound && Math.abs(h.vx) > Math.abs(want) && Math.sign(want) === Math.sign(h.vx) && steer !== 0;
 
