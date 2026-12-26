@@ -3,11 +3,8 @@
  * They play like the finished ones; the paintings are made over pictures of exactly this (tools/look.mjs <place>).
  */
 // @ts-nocheck
-import { Mesh } from 'three/webgpu';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { World } from '../../core/world';
 import { mindOf } from '../../rules/mind';
-import { WALK } from './grey-blocks';
 import type { Look } from './place';
 
 /**
@@ -80,14 +77,6 @@ export function greyLight(hour: keyof typeof HOURS): Look {
     vignette: night ? 0.35 : 0.2,
   };
 }
-/** The ground under a path: its top edge, and down to `to`. */
-export const ground = (K, path, to, z0 = 1.6, z1 = -2.6) => {
-  const a = path[0],
-    b = path[path.length - 1];
-  return K.slab(WALK, [...path, [b[0] - 0.05, to], [a[0] + 0.05, to]], z0, z1, [], { sharp: true });
-};
-/** The line of a ledge. */
-export const ledgeLine = (l, id) => l.shell.ledges.find((q) => q.id === id).path;
 /** Pieces of him that already lie somewhere, for a picture. */
 export const layChunks = (w: World, shell, at) => {
   const m = mindOf(w);
@@ -95,30 +84,3 @@ export const layChunks = (w: World, shell, at) => {
     w.chunks.push({ id: m.nextId++, shell, u, y, r: 1, vx: 0, vy: 0, state: 'stuck', t: 1, on } as any);
   }
 };
-
-/** Blocks of one grey that stand still together become one: a few dozen draws instead of two hundred. What moves by itself says so (`userData.moves`). */
-export async function joinStill(group, rest) {
-  const alike = new Map();
-  for (const m of [...group.children]) {
-    if (m.isGroup) await joinStill(m, rest);
-    if (!m.isMesh || m.userData.moves) continue;
-    const kind = `${m.material.uuid} ${m.castShadow}`;
-    alike.has(kind) ? alike.get(kind).push(m) : alike.set(kind, [m]);
-  }
-  for (const some of alike.values()) {
-    if (some.length < 2) continue;
-    await rest();
-    const parts = some.map((m) => {
-        m.updateMatrix();
-        const g = m.geometry.clone().deleteAttribute('uv').applyMatrix4(m.matrix);
-        if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
-        return g;
-      }),
-      one = new Mesh(mergeGeometries(parts), some[0].material);
-    one.castShadow = some[0].castShadow;
-    one.receiveShadow = true;
-    group.remove(...some);
-    group.add(one);
-    for (const g of [...parts, ...some.map((m) => m.geometry)]) g.dispose();
-  }
-}

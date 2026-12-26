@@ -29,10 +29,10 @@ export const SPOTS = [
   { id: 'call', on: 'ground', x: 1.0, y: -0.74, w: 2.3, h: 1.0 },
 ] as const;
 /** So many pictures each has. */
-export const FRAMES = 3;
+const FRAMES = 3;
 
 /** A sheet laid on the front of a shape: each of its points goes straight back along z until it meets the clay. Where there is no clay there is no sheet. */
-export function drape(clay: BufferGeometry, s: { x: number; y: number; w: number; h: number }, nx = 26, ny = 12) {
+function drape(clay: BufferGeometry, s: { x: number; y: number; w: number; h: number }, nx = 26, ny = 12) {
   const P = clay.attributes.position,
     N = clay.attributes.normal,
     I = clay.index!.array,
@@ -268,7 +268,7 @@ export function button(p: Pen, dev: string, which: Button, x: number, y: number,
   }
 }
 /** The way to steer: left and right. */
-export function steer(p: Pen, dev: string, x: number, y: number) {
+function steer(p: Pen, dev: string, x: number, y: number) {
   if (dev === 'keys') {
     for (const s of [-1, 1]) {
       keycap(p, x + s * 47, y, 38);

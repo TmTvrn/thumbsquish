@@ -351,7 +351,6 @@ export function createBlobs(scene) {
         B = balls.filter((b) => !b.he),
         seen = new Set(),
         used = new Set();
-      let slot = 0;
       for (const b of B) {
         if (seen.has(b)) continue;
         const G = [b];

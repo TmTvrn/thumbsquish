@@ -84,7 +84,7 @@ const ell = (x, y, z, rx, ry, rz) => {
 const BACK = 0.72,
   LOW = 1.42;
 /** The line of its mouth, once round: a = 0 is the middle of the upper lip, a quarter on is the corner on the side of +z. It is the biggest thing on its face, and it is sad: one wide arch above, the corners low and far back in its cheeks, and a lower lip that hangs out in front and sags to both sides. */
-export function mouth(a: number): [number, number, number] {
+function mouth(a: number): [number, number, number] {
   const s = Math.sin(a),
     v = Math.cos(a),
     side = Math.sign(s) * Math.abs(s) ** 0.7,

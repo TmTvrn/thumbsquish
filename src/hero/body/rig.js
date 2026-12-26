@@ -28,7 +28,7 @@ const {
 } = D;
 
 // ---------------------------------------------------------------- small rotations (row-major 3x3) and quaternions [x, y, z, w]
-export const qId = [0, 0, 0, 1];
+const qId = [0, 0, 0, 1];
 const RIGHT = [1, 0, 0],
   UP = [0, 1, 0],
   FRONT = [0, 0, 1],
@@ -50,7 +50,7 @@ export const qAxis = (ax, a) => {
   o[3] = Math.cos(a / 2);
   return o;
 };
-export const qInv = (q) => {
+const qInv = (q) => {
   const o = new4();
   o[0] = -q[0];
   o[1] = -q[1];
@@ -58,7 +58,7 @@ export const qInv = (q) => {
   o[3] = q[3];
   return o;
 };
-export const qRot = (q, v) => {
+const qRot = (q, v) => {
   const x = q[0],
     y = q[1],
     z = q[2],
@@ -81,7 +81,7 @@ export const qNorm = (q) => {
   o[3] = q[3] / l;
   return o;
 };
-export const qSlerp = (a, b, t) => {
+const qSlerp = (a, b, t) => {
   let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
   const s = d < 0 ? -1 : 1;
   d = Math.min(1, d * s);
@@ -101,7 +101,7 @@ export const qSlerp = (a, b, t) => {
   return v4(a[0] * x + b[0] * y, a[1] * x + b[1] * y, a[2] * x + b[2] * y, a[3] * x + b[3] * y);
 };
 /** The rotation taking unit vector a to unit vector b the short way. */
-export const qFromTo = (a, b) => {
+const qFromTo = (a, b) => {
   const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   if (d < -0.9999) return qAxis(unit(cross(a, Math.abs(a[0]) < 0.9 ? RIGHT : UP)), Math.PI);
   const o = new4(),
@@ -116,7 +116,7 @@ export const qFromTo = (a, b) => {
   return o;
 };
 /** From a rotation given by its columns. */
-export const qCols = (x, y, z) => {
+const qCols = (x, y, z) => {
   const t = x[0] + y[1] + z[2];
   let q;
   if (t > 0) {

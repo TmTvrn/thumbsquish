@@ -13,7 +13,7 @@ import { clean, tone } from './land';
 import * as level from './level';
 
 /** Where the two wheels sit that the rope runs over. */
-export const PULLEY = 10.4;
+const PULLEY = 10.4;
 
 const strip = clean;
 

@@ -14,7 +14,7 @@ import type { World } from '../../core/world';
 import { noise } from '../sculpt';
 import type { Being } from '.';
 
-export type ClothPhase = 'wave' | 'billow' | 'shy' | 'peek';
+type ClothPhase = 'wave' | 'billow' | 'shy' | 'peek';
 
 export interface ClothSpot {
   /** Top-center anchor where the cloth hangs from a rope or horn. */

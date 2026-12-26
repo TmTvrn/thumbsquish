@@ -3,14 +3,14 @@
  * Each point of the face knows how far it is from the ochre and from the dark clay (negative: inside), so the seams stay sharp however coarse the mesh is. Heights follow the same distances: the brick swells up over its neighbours, and long folds run along the tunnels.
  */
 // @ts-nocheck
-import { BufferAttribute, BufferGeometry, Color, Mesh, MeshPhysicalNodeMaterial } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Color, MeshPhysicalNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { dice, fbm, noise, slab } from '../../sculpt';
 import { MEAN, LAYERS } from '../../materials/textures';
 import { tri } from '../../materials/matter';
 import { softNoise } from '../../materials/noise';
 import { FACE, at, folds, holes, ochre, oxblood } from './draw';
-import { BELOW, floors, out } from './level';
+import { BELOW, out } from './level';
 import { U, beam, coolOn, glare, haze, hot, sunOn } from './light';
 import { bumpy } from '../../materials/fine-relief';
 import { grounded } from '../../materials/contact';
@@ -25,7 +25,6 @@ const {
   max,
   min,
   mix,
-  normalView,
   normalWorld,
   positionWorld,
   pow,
@@ -33,7 +32,6 @@ const {
   varying,
   vec2,
   vec3,
-  vec4,
 } = TSL as any;
 const clamp1 = (o) => Math.min(0.1, Math.max(-0.06, o - 0.02)),
   mixn = (a, b, t) => a + (b - a) * t,
@@ -453,8 +451,7 @@ export async function face(rest) {
           crag =
             (1 - up) * ss(0.1, 0.5, deep) * 0.13 * fbm(x * 1.7 + 4, y * 1.7, z * 1.5, 4) +
             up * (0.012 * fbm(x * 2, 5, z * 2, 2) + (1 - calm) * 0.1 * fbm(x * 1.2, 3, z * 1.4, 3)),
-          h = -in_ + crag,
-          step = z < -1.6 && !way ? 0 : 0;
+          h = -in_ + crag;
         const wash = 0.5 * fbm(x * 0.7 + 2, y, z * 1.1, 3),
           lit =
             mixn(
@@ -544,7 +541,6 @@ export function deep() {
       const u = i / nx,
         x = x0 + (x1 - x0) * u ** 1;
       let z = -2.35,
-        lip = 0,
         black = 1,
         cold = 0;
       const r1 = 1 - Math.abs(fbm(x * 0.55 + 0.35 * y, y * 0.8, 6, 3)) * 2.4,

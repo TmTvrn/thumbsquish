@@ -37,7 +37,7 @@ export interface Scene {
   /** he is in the crack, out of its reach */ isGone: boolean;
 }
 /** The eye, and what it looks at. quick: how much of the way it goes in one drawing. */
-export type Look = Omit<EyePose, 'yaw' | 'pitch'> & { at: 'him' | 'us' | 'food' | 'on'; quick: number };
+type Look = Omit<EyePose, 'yaw' | 'pitch'> & { at: 'him' | 'us' | 'food' | 'on'; quick: number };
 export interface Act {
   q: Pose;
   e: Look;

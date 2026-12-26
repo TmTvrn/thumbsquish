@@ -5,7 +5,7 @@ import type { World } from '../../../core/world';
 import { clamp, smooth } from '../../../core/math';
 import { springOn } from '../../../rules';
 import { mindOf } from '../../../rules/mind';
-import { bulkOf, gravityFor, jumpOf, launch } from '../../../rules/tuning';
+import { bulkOf } from '../../../rules/tuning';
 import { edgeOfCap } from '../../level/caps';
 import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
 

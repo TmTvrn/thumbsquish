@@ -8,7 +8,7 @@ import type { LevelCard } from './menu';
 import { say } from './words';
 
 /** How many hollows of his shape there are in each place. */
-export const HOLLOWS = 2;
+const HOLLOWS = 2;
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 const foundIn = (prints: string[], place: string) =>
   prints.filter((p) => p.replace(/^print-|\d$/g, '') === place).length;

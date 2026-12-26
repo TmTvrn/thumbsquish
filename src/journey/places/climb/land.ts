@@ -2,8 +2,8 @@
 // @ts-nocheck
 import { moss, sprouts } from '../../life';
 import { boulder, dice, join, noise, spots } from '../../sculpt';
-import { AT, clays } from '../canyon/clay';
-import { stone } from '../canyon/shapes';
+import { clays } from '../canyon/clay';
+import { AT, stone } from '../canyon/shapes';
 import { hollow, ledge, wave } from '../rope/land';
 import { contact } from '../../materials/contact';
 import { lampLight } from './clay';
@@ -33,7 +33,7 @@ export const far = () =>
     ],
     { far: true, seam: 0.6 },
   );
-export const GROW = [
+const GROW = [
   { x: 3.1, y: 0, z: -0.6, h: 0.9, seed: 5 },
   { x: 8.7, y: 2.8, z: -1.9, h: 0.9, seed: 4 },
   { x: 7.9, y: 2.8, z: -2.2, h: 0.7, seed: 2 },

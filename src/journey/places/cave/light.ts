@@ -5,8 +5,6 @@
 // @ts-nocheck
 import {
   AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
   Color,
   DoubleSide,
   InstancedBufferAttribute,
@@ -20,13 +18,12 @@ import {
   Vector4,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { dice, join, noise } from '../../sculpt';
+import { dice, join } from '../../sculpt';
 import { softNoise } from '../../materials/noise';
 import { at } from './draw';
 import { floors, out } from './level';
 const {
   Fn,
-  abs,
   cameraViewMatrix,
   dot,
   exp,
@@ -34,11 +31,9 @@ const {
   fract,
   instancedBufferAttribute,
   length,
-  max,
   mix,
   normalize,
   positionGeometry,
-  positionLocal,
   positionView,
   positionWorld,
   pow,

@@ -14,18 +14,16 @@ import {
   MeshPhysicalNodeMaterial,
   MeshStandardNodeMaterial,
   Quaternion,
-  Vector3,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { LAYERS } from '../materials/textures';
 import { tri } from '../materials/matter';
 import { dice, join, boulder, v3 } from '../sculpt';
-import { bell, facing, hide, ray, rgb, sight, upward } from '../materials/living';
+import { bell, facing, hide, ray, rgb, sight } from '../materials/living';
 const {
   attribute,
   clamp,
   float,
-  instance,
   mix,
   normalGeometry,
   positionGeometry,

@@ -6,8 +6,7 @@ import { endPull } from './pull';
 import { emit, itemOf, setMode, shellOf, walkR, type Mind } from '../mind';
 import { headroom, isGone, topAt } from '../level/space';
 import { T, bulkOf, launch } from '../tuning';
-import { takeOff } from './walk';
-import type { Move } from './body';
+import { takeOff, type Move } from './body';
 
 /** A ledge coming down on his head presses him flat, for a moment. Then he is up on top of it: one jumps up through ledges, after all. Returns the room it leaves him. */
 export function fromAbove(w: World, m: Mind, { half, tall, low, gravity, dt }: Move): number {

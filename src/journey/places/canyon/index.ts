@@ -10,13 +10,13 @@ import type { Place, Look } from '../place';
 import { bigOne, drifters, moss, sprouts } from '../../life';
 import { biggestChunk } from '../../level/cup';
 import { matter } from '../../materials/matter';
-import { dice, join, noise, planted, rope, spots, v3 } from '../../sculpt';
+import { dice, join, noise, rope, spots, v3 } from '../../sculpt';
 import { softNoise } from '../../materials/noise';
-import { AT, clays, THUD, WHO } from './clay';
+import { clays, THUD, WHO } from './clay';
 import { bridge, DIP, LOAD, longRope, postMat, ropeMat, stiff, woodMat } from './bridge';
 import { level, sag, shell } from './level';
 import { createMarks } from './marks';
-import { ground, hanging, hill, peak, plate, rock, seamLine, settle, STANDS, stone, tone, tunnel } from './shapes';
+import { AT, ground, hanging, hill, peak, plate, rock, seamLine, settle, STANDS, stone, tone, tunnel } from './shapes';
 import { sky } from './sky';
 import { way } from './way';
 import { lowHollow } from './hollow';
@@ -499,15 +499,6 @@ export const canyon: Place = {
     put(join(rocks), pebble);
     put(join(crumbs), pebble, false); // too small to shade anything
     // ---- close to the lens: out of focus, below his feet
-    const lens = [
-      [-0.5, 1, 0.9],
-      [230, 700, 0.55],
-      [1140, 700, 0.42],
-      [1222, 706, 0.33],
-      [1262, 668, 0.3],
-      [1268, 588, 0.2],
-      [1266, 548, 0.17],
-    ];
     const front = [
       [60, 860, 8, 0.95, 0.66, 0],
       [1140, 740, 8, 0.5, 0.5, 2],

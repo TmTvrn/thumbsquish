@@ -1,7 +1,6 @@
 /** The sleeper itself: one of his own shape, a hundred times over and a thousand times as old. A belly in folds, two arms, three closed eyes, a yawn. After L10. */
 // @ts-nocheck
-import { AT } from '../canyon/clay';
-import { skin, tone as shaded } from '../canyon/shapes';
+import { AT, skin, tone as shaded } from '../canyon/shapes';
 import { boulder, fbm, join, noise, slab, strand } from '../../sculpt';
 import * as level from './level';
 const { sin, cos, PI, exp, max, min, sqrt, abs, sign } = Math;

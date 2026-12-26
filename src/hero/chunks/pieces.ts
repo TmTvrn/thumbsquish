@@ -50,8 +50,7 @@ const patted = Fn(([p, s, k]) => {
     lobe = sin(a.mul(2).add(n))
       .mul(0.1)
       .add(sin(a.mul(3).add(n.mul(1.7))).mul(0.08))
-      .add(sin(a.mul(5).add(n.mul(0.6))).mul(0.035)),
-    rim = p.xy.length();
+      .add(sin(a.mul(5).add(n.mul(0.6))).mul(0.035));
   // squeezed out over what it lies on: widest low down, a fat rounded lip, flat underneath
   const foot = smoothstep(-0.1, 0.75, p.z).oneMinus(),
     wide = mix(float(1), lobe.add(1.0).add(foot.mul(0.16)).add(s.w.mul(foot).mul(0.16)), s.x),

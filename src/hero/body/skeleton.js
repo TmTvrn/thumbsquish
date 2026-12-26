@@ -175,7 +175,7 @@ export const ARMS = [-1, 1].map((s) => {
   return { side: s, root, dir, palm: roll(palm), up: roll(up), len: 2.12, wrist: 1.86 };
 });
 /** Fingers in the hand's frame: along b, length, radius, top to bottom. */
-export const FINGERS = [
+const FINGERS = [
   { b: 0.315, l: 0.63, r: 0.186 },
   { b: -0.005, l: 0.69, r: 0.186 },
   { b: -0.315, l: 0.58, r: 0.17 },

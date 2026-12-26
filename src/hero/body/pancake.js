@@ -37,7 +37,7 @@ const TURN = [
   [90, 90],
 ];
 const spow = (v, e) => Math.sign(v) * Math.abs(v) ** e;
-export const rimR = (az) => {
+const rimR = (az) => {
   const c = Math.cos(az),
     s = Math.sin(az);
   return (
@@ -45,7 +45,7 @@ export const rimR = (az) => {
   );
 };
 /** A point on the pat: azimuth, angle up the rim, how far out of the skin. Set-sized units, before the skeleton squashes it. */
-export function pat(az, a, out) {
+function pat(az, a, out) {
   const c = Math.max(0, Math.cos(a)),
     s = Math.sin(a),
     up = s > 0,
@@ -63,7 +63,7 @@ export function pat(az, a, out) {
   return { p: v3(Math.sin(az) * q, y + ny * out, Math.cos(az) * q), n: v3(Math.sin(az) * nr, ny, Math.cos(az) * nr) };
 }
 /** Where a rest-pose point of the body goes on the pat, and how deep in the mouth's crease it lies (1 at the bottom of it). */
-export function flatten(p) {
+function flatten(p) {
   const az = Math.atan2(p[0], p[2]),
     u = (az * MR - MX) / MW,
     b = pear(p),

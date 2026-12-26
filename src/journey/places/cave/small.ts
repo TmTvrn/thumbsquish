@@ -1,7 +1,6 @@
 /** What hangs, grows and lies about in there: dripping stalactites, roots, stalagmites, the rope, the stone, plants in the daylight, soft shapes near the lens. */
 // @ts-nocheck
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -13,10 +12,9 @@ import {
   MeshPhysicalNodeMaterial,
   PlaneGeometry,
   SphereGeometry,
-  Vector3,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { dice, fbm, join, boulder, noise, rope, strand, v3 } from '../../sculpt';
+import { dice, fbm, join, boulder, noise, rope, strand } from '../../sculpt';
 import { LAYERS, MEAN } from '../../materials/textures';
 import { matter, tri } from '../../materials/matter';
 import { sprouts } from '../../life';
@@ -39,10 +37,8 @@ const {
   positionWorld,
   pow,
   smoothstep,
-  uv,
   vec2,
   vec3,
-  vec4,
 } = TSL as any;
 const lin = (h) => {
   const c = new Color(h);

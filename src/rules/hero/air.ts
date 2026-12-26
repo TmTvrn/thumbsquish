@@ -8,8 +8,7 @@ import { blockAt, clearOf, fits, groundAt, headroom, type Ground } from '../leve
 import { endPull, pullBand } from './pull';
 import { smash } from './set';
 import { springOn } from './spring';
-import { takeOff } from './walk';
-import type { Move } from './body';
+import { takeOff, type Move } from './body';
 import { fluffOf, hover, shed } from './fluff';
 
 /** Leaves the ground, or the side he clings to, if a jump is due. */

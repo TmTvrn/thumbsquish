@@ -14,7 +14,7 @@ const midi = (s: string) => {
   return 12 * (Number(m[3]) + 1) + STEP[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
 };
 /** "D5:1 G5:2 | -:3 | ..." one group per bar of three beats; - rests. */
-export function tune(text: string): Note[] {
+function tune(text: string): Note[] {
   return text
     .trim()
     .split('|')

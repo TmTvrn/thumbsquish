@@ -31,7 +31,7 @@ export const isRound = (w: World) => fluffOf(w) >= FLUFF.round;
 /** 1: a single pinch, 0: whole. */
 const lightness = (size: number) => 1 - clamp((size - 1) / 12, 0, 1);
 /** How fast he sinks, all fluff. */
-export const sinkOf = (size: number, held = true) =>
+const sinkOf = (size: number, held = true) =>
   mix(FLUFF.float[1], FLUFF.float[0], lightness(size)) * (held ? 1 : FLUFF.letGo);
 /** How much of a wind takes him along: sideways in the air, sideways on his feet, and up. */
 export const windOn = (size: number, fluff: number) => {

@@ -3,7 +3,7 @@
  * berry (L1): one rough brown-red foot that forks, coral waxy balls.     jelly (L4, L7): clear stalks from one spot, clear balls with a warm spark where the stalk goes in.
  */
 // @ts-nocheck
-import { BufferAttribute, Color, Group, MeshPhysicalNodeMaterial, Mesh, Vector3, Vector4 } from 'three/webgpu';
+import { BufferAttribute, Color, Group, MeshPhysicalNodeMaterial, Mesh, Vector4 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { LAYERS } from '../materials/textures';
 import { tri } from '../materials/matter';
@@ -13,14 +13,12 @@ const {
   abs,
   attribute,
   clamp,
-  cos,
   float,
   mix,
   modelWorldMatrix,
   normalGeometry,
   positionGeometry,
   pow,
-  sin,
   smoothstep,
   uniformArray,
   varying,
@@ -157,7 +155,7 @@ export function sprouts(
       }
       balls.push([
         c.z,
-        tag(g, I, A, h, foot, c, r, (q, x, y, z) => {
+        tag(g, I, A, h, foot, c, r, (q, x, y) => {
           let s = 0.8 + (0.25 * (y - c.y + r)) / (2 * r);
           return s;
         }),

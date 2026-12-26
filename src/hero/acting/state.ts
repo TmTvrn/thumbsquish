@@ -126,7 +126,7 @@ export const newState = () => ({
   greetFor: undefined as number | undefined,
   hasPoured: false,
 });
-export type State = ReturnType<typeof newState>;
+type State = ReturnType<typeof newState>;
 
 /** What all his acting shares: the pose he is heading for, what he remembers, and the words. */
 export interface Actor extends ReturnType<typeof createWords> {

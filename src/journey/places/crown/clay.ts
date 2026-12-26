@@ -8,7 +8,7 @@ import { matter } from '../../materials/matter';
 import { lampLight, stony } from '../climb/clay';
 import { STONE } from './level';
 import { softNoise } from '../../materials/noise';
-const { exp, float, mix, normalWorld, positionWorld, pow, smoothstep, uniform, vec3 } = TSL as any;
+const { mix, normalWorld, positionWorld, pow, smoothstep, uniform, vec3 } = TSL as any;
 
 /** How hot the cracks are round the place where the stone comes down: 0 cold, 1 after the last blow. */
 export const EMBER = uniform(0);

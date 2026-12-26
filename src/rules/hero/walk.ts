@@ -8,7 +8,7 @@ import { emit, groupOf, itemOf, chunkNamed, setMode, shellOf, walkR, type Mind }
 import { blockAt, clearOf, fits, groundAt, type Ground } from '../level/space';
 import { endPull } from './pull';
 import { offTheEnd, slide, smash } from './set';
-import type { Move } from './body';
+import { takeOff, type Move } from './body';
 import { FLUFF, drift, isRound } from './fluff';
 
 /** Below this speed he does not count as turning round. */
@@ -124,16 +124,6 @@ function strikes(w: World, m: Mind, b: Block, side: 1 | -1) {
   h.face = h.vx > 0 ? 1 : -1;
 }
 
-/** Feet off the ground: remember where from. */
-export function takeOff(w: World, m: Mind) {
-  const h = w.hero;
-  h.on = null;
-  h.onClay = null;
-  h.slope = 0;
-  m.jumpedFrom = m.highest = h.y;
-  m.lipHelped = false;
-  m.wentUp = h.vy > 0;
-}
 /** Off the high end of a ridge at a run: the speed upwards it gives him. Nothing at a walk, nor off its low end. */
 function flingOf(w: World): number {
   const h = w.hero,

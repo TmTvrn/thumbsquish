@@ -4,7 +4,6 @@
  */
 // @ts-nocheck
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Group,
@@ -17,7 +16,7 @@ import * as TSL from 'three/tsl';
 import { dice, join, noise } from '../../sculpt';
 import { look, tri } from '../../materials/matter';
 import { biggestChunk } from '../../level/cup';
-import { LAMPS, NAMES, NL, NOW, at, balls, hump, hyp, lampAt, lampIs, rgb, sat } from './kit';
+import { LAMPS, NL, NOW, at, balls, hump, hyp, lampAt, lampIs, rgb, sat } from './kit';
 import { SEA } from './rock';
 const {
   Fn,
@@ -26,7 +25,6 @@ const {
   attribute,
   cameraPosition,
   clamp,
-  cross,
   dot,
   exp,
   float,
@@ -46,10 +44,8 @@ const {
   sin,
   smoothstep,
   uniform,
-  varying,
   vec2,
   vec3,
-  vec4,
 } = TSL as any;
 /** The light that runs out over everything when he is home: how far it has come, how strong. */
 export const WAVE = { r: uniform(0), k: uniform(0) };
@@ -91,7 +87,6 @@ export function water() {
   m.colorNode = Fn(() => {
     const P = positionWorld,
       q = P.xz,
-      far = length(cameraPosition.sub(P)),
       t = NOW.t,
       h = (d) =>
         hump(
@@ -313,7 +308,7 @@ export function froth(solids) {
   return { root: mesh, count: list.length };
 }
 /** Water drops that hang under things, grow, let go and fall. list: { p, r }. glass() is what they are made of: dark, upside-down sky, a bright rim. */
-export function glass(m = new MeshStandardNodeMaterial()) {
+function glass(m = new MeshStandardNodeMaterial()) {
   const V = normalize(positionView.negate()),
     f = clamp(dot(normalView, V), 0, 1),
     n = normalWorld;

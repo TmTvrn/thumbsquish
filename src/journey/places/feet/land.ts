@@ -3,8 +3,8 @@
 import { BufferAttribute, Mesh, MeshStandardNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import { drifters, moss, sprouts } from '../../life';
 import { boulder, dice, fbm, join, noise, spots, strand } from '../../sculpt';
-import { AT, clays } from '../canyon/clay';
-import { peak, stone, tone } from '../canyon/shapes';
+import { clays } from '../canyon/clay';
+import { AT, peak, stone, tone } from '../canyon/shapes';
 import { hollow, ledge } from '../rope/land';
 import { contact } from '../../materials/contact';
 import * as level from './level';
@@ -201,7 +201,7 @@ export function rocks() {
     ),
   ];
 }
-export const GROW = [
+const GROW = [
   { x: -4.6, y: 0, z: -1.8, h: 1.5, seed: 2 },
   { x: -1.6, y: 0, z: -2.0, h: 1.0, seed: 5 },
   { x: 5.7, y: 0.1, z: -2.1, h: 1.05, seed: 3 },

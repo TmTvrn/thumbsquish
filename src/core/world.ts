@@ -115,7 +115,7 @@ export interface World {
 }
 
 /** cut: jump there instead of gliding. rate: how briskly it glides (default 2). */
-export interface Shot extends Spot {
+interface Shot extends Spot {
   view: number;
   cut?: boolean;
   rate?: number;

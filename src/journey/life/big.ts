@@ -11,10 +11,8 @@ import {
   Matrix4,
   Mesh,
   MeshPhysicalNodeMaterial,
-  MeshStandardNodeMaterial,
   Quaternion,
   SphereGeometry,
-  Vector3,
   Vector4,
 } from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -23,17 +21,14 @@ import { LAYERS } from '../materials/textures';
 import { tri } from '../materials/matter';
 import { dice, fbm, boulder, noise, spots, v3 } from '../sculpt';
 import { mossMesh, sit } from './moss';
-import { bell, facing, hide, ray, rgb, sight, upward } from '../materials/living';
+import { bell, facing, hide, rgb, sight, upward } from '../materials/living';
 const {
   attribute,
   clamp,
   dot,
   float,
   instanceIndex,
-  max,
-  min,
   mix,
-  modelWorldMatrix,
   modelWorldMatrixInverse,
   normalGeometry,
   normalWorld,
@@ -201,7 +196,7 @@ export function bigOne(o: {
   const eyeP = normalize(positionGeometry),
     gz = eyeP.z.clamp(-1, 1).acos().toVar();
   if (clay) {
-    const mottled = (a, b) => (c, h) => low(c.mul(mix(rgb(a), rgb(b), smoothstep(-0.35, 0.8, N.y)))),
+    const mottled = (a, b) => (c) => low(c.mul(mix(rgb(a), rgb(b), smoothstep(-0.35, 0.8, N.y)))),
       skin = (tint, tone, more = {}) =>
         hide({
           layer: 'skin',
@@ -441,7 +436,6 @@ export function bigOne(o: {
       S[a] += S[va] * dt;
     },
     M = new Matrix4(),
-    M2 = new Matrix4(),
     Q = new Quaternion(),
     Q2 = new Quaternion(),
     A = v3(0, 0),

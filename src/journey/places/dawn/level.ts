@@ -36,7 +36,7 @@ export const SLOW = { u: 13.9, half: 1.9, y: 2.25 },
   CUP = { shell: ID, u: 62, y: 2.62, r: 1.1, rim: 2.7 },
   BIG = 66.2,
   LAST = 72.6;
-export const shell: Shell = land(ID, {
+const shell: Shell = land(ID, {
   floor: -9,
   ledges: [
     // over its paw onto its back
@@ -51,7 +51,7 @@ export const shell: Shell = land(ID, {
     wall('right', 73.4, 78, 0, 14),
   ],
 });
-export const things: ThingDef[] = [
+const things: ThingDef[] = [
   slowDef(OLD, SLOW.u, 0.7),
   check(ID, -9.6),
   check(ID, 20.6, 1.4, '2'),
@@ -121,7 +121,7 @@ function foot(w: World, dt: number) {
 
 /** Where they are who come along. They only ever follow, and they are in no hurry. */
 export const slowAt = (w: World) => w.flags.da_su ?? SLOW.u;
-export const slowUp = (w: World) => w.flags.da_sup ?? 0;
+const slowUp = (w: World) => w.flags.da_sup ?? 0;
 export const burrAt = (w: World) => w.flags.da_bu ?? BURR;
 function company(w: World, dt: number) {
   const h = w.hero,
@@ -168,7 +168,7 @@ export const letterAt = (n: number) => 7.5 + 0.45 * n;
 const lettered = (n: number) => letterAt(n) + 2.2;
 /** So long they sit there, before the title comes of itself. */
 export const LONG = 26;
-export function rules(w: World, dt: number) {
+function rules(w: World, dt: number) {
   const h = w.hero;
   if (h.shell !== ID || !w.groups.da_slow) return;
   runLeaves(w, ID, dt);

@@ -6,8 +6,7 @@ import { delta } from '../../core/geometry';
 import { T, gravityFor, jumpOf, launch, speedOf } from '../tuning';
 import { emit, itemOf, setMode, shellOf, walkR, type Mind } from '../mind';
 import { groundAt } from '../level/space';
-import { takeOff } from './walk';
-import type { Move } from './body';
+import { takeOff, type Move } from './body';
 
 const S = T.set;
 /** How strongly the white has hold of whatever is here, 0: not at all. A 'white' thing lies `w` wide round u, from its y up to y1. What moves it writes data.w, data.y1 or data.power. */

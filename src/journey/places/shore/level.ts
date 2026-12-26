@@ -5,10 +5,9 @@ import type { Ledge, Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
 import { clamp, damp } from '../../../core/math';
 import { weightAt } from '../../../rules';
-import { mindOf, setMode, emit } from '../../../rules/mind';
 import { edgeOfCap } from '../../level/caps';
 import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
-import { homeOf, onward, settle } from '../../level/cup';
+import { onward, settle } from '../../level/cup';
 const wet = (id: string, path: [number, number][], more: Partial<Ledge> = {}) =>
   ledge(id, path, { clay: 'wet', ...more });
 export const shell: Shell = land('shore', {

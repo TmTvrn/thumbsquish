@@ -22,12 +22,10 @@ import { moveGroups, runThings } from './level/things';
 import { comeBack, frost, regrow } from './hero/trouble';
 
 export { DT } from './tuning';
-export { shellOf } from './mind';
-export { groundAt, blockAt, isGone, near } from './level/space';
+export { groundAt, blockAt, isGone } from './level/space';
 export { springOn } from './hero/spring';
 export { weightAt } from './level/things';
 export { hurt, frosted } from './hero/trouble';
-export { whiteAt } from './hero/set';
 export { aimPath } from './clay/throw';
 export { heightOf } from './hero/body';
 
@@ -159,5 +157,3 @@ export const strain = (w: World, id: string): number => {
 export const splatOf = (w: World): number => clamp(mindOf(w).splatLeft / T.splatTime, 0, 1);
 /** Is he floating, with only his eyes above the water? */
 export const swimming = (w: World): boolean => mindOf(w).swimming;
-/** 0..1: how ready he is to spring: pressed flat and wound up. */
-export const wound = (w: World): number => clamp(mindOf(w).pressedFor / T.chargeTime, 0, 1);

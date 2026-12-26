@@ -22,7 +22,7 @@ const cl = (x, a, b) => Math.min(b, Math.max(a, x)),
   mix = (a, b, t) => a + (b - a) * t;
 const ROOTS = [ARMS[0].root, ARMS[1].root, TAIL.root, ...EYES.map((e) => e.root)];
 /** How far his old body reaches from its middle in each direction, seen from any side. */
-export function outline(geo) {
+function outline(geo) {
   const P = geo.attributes.position.array,
     L = geo.attributes.limb.array,
     I = geo.attributes.ids.array,
@@ -45,7 +45,7 @@ export function outline(geo) {
   return r;
 }
 /** How big the ring is in the world, for a body of this many pinches past the old full size (0..1). */
-export const girth = (k) => 0.35 + 0.25 * k ** 0.8;
+const girth = (k) => 0.35 + 0.25 * k ** 0.8;
 export function createBulk(geo) {
   const rest = outline(geo),
     b = bag(girth(1)),

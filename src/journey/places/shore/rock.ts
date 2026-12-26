@@ -2,9 +2,9 @@
 // @ts-nocheck
 import { BufferAttribute, Group, LatheGeometry, Mesh, Vector2 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { fbm, join, noise } from '../../sculpt';
+import { join, noise } from '../../sculpt';
 import { shell, cup } from './level';
-import { both, either, heights, hyp, lerp, nets, rgb, sat, step3, LAMPS } from './kit';
+import { both, either, heights, hyp, nets, rgb, sat, step3 } from './kit';
 import { wetStone } from './stone';
 const { attribute, exp, float, smoothstep, uniform, varying, vec2, vec3, positionWorld: P2 } = TSL as any;
 const line = (id) => shell.ledges.find((l) => l.id === id).path;
@@ -153,7 +153,6 @@ function cupShape() {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i),
-      r = hyp(x, z),
       k = (i % rows) / (rows - 1),
       inn = step3(0.53, 0.62, k),
       a = Math.atan2(z, x),
@@ -208,7 +207,6 @@ export const cupGlow = uniform(1),
 
 export async function rocks(rest) {
   const root = new Group(),
-    none = () => 0,
     add = (g, m) => {
       const q = new Mesh(g, m);
       q.castShadow = q.receiveShadow = true;

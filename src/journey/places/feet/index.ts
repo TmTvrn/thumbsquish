@@ -1,15 +1,14 @@
 /** Under the big ones' feet, after L9b: a red plain thick with dust, and feet like nobody's that come down out of the sky. A long amber bladder that one of them presses, and a shelf above.
  * What may be stood on is in level.ts, a foot in foot.ts, the land in land.ts, the dust in dust.ts. */
 // @ts-nocheck
-import { DoubleSide, Group, Mesh, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, PlaneGeometry } from 'three/webgpu';
-import { float, length, mix as blend, positionLocal, pow, smoothstep, uniform, uv } from 'three/tsl';
+import { DoubleSide, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import { float, length, smoothstep, uniform, uv } from 'three/tsl';
 import type { Frame } from '../../../core/frame';
 import { clamp, mix } from '../../../core/math';
 import type { World } from '../../../core/world';
 import { STAMPED } from '../../../rules/clay/hand';
 import { bigOne } from '../../life';
 import { stand } from '../../materials/contact';
-import { facing, rgb } from '../../materials/living';
 import { matter } from '../../materials/matter';
 import { boulder, join, strand } from '../../sculpt';
 import { tone } from '../canyon/shapes';

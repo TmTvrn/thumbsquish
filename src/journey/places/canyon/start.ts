@@ -8,13 +8,12 @@ import { openingOf } from '../../level/opening';
 /** Total length of the opening beat, and its four moments (seconds). */
 export const START_LEN = 10;
 export const PEEL_AT = 2.8;
-export const LOOK_R = 4.5;
-export const TROT_AT = 6.0;
-export const EASE_AT = 8.4;
+const LOOK_R = 4.5;
+const TROT_AT = 6.0;
+const EASE_AT = 8.4;
 
 /** True when the player is pressing any movement or action control. */
-export const anyInput = (i: Input) =>
-  Math.abs(i.x) > 0.1 || Math.abs(i.y) > 0.1 || i.jump || i.squash || i.throw || i.call;
+const anyInput = (i: Input) => Math.abs(i.x) > 0.1 || Math.abs(i.y) > 0.1 || i.jump || i.squash || i.throw || i.call;
 
 /** How far into the wake-up beat we are (seconds). 0 when inactive. */
 export const startOf = (w: World) => w.flags.start ?? 0;
@@ -38,7 +37,7 @@ export function beginStart(w: World) {
 }
 
 /** Cut the opening beat short immediately and hand full control back to the player. */
-export function cutStart(w: World) {
+function cutStart(w: World) {
   const h = w.hero,
     was = startOf(w);
   w.flags.start = 0;

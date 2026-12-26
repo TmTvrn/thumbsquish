@@ -10,7 +10,7 @@ import { clamp } from '../../../core/math';
 import type { World } from '../../../core/world';
 import { land, ledge, type Stretch } from '../../level/stretch';
 
-export type CrustPhase = 'dry' | 'filling' | 'waking' | 'helping' | 'glad';
+type CrustPhase = 'dry' | 'filling' | 'waking' | 'helping' | 'glad';
 
 export interface CrustState {
   shell: string;

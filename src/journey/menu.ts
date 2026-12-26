@@ -437,4 +437,3 @@ export function createMenu(actions: PauseActions) {
     },
   };
 }
-export type Menu = ReturnType<typeof createMenu>;

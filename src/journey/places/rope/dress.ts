@@ -3,11 +3,10 @@
 import { Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
 import { drifters, moss, sprouts } from '../../life';
 import { dice, join, noise, spots, strand } from '../../sculpt';
-import { AT } from '../canyon/clay';
-import { stone, tone } from '../canyon/shapes';
+import { AT, stone, tone } from '../canyon/shapes';
 import * as level from './level';
 const { UP, CREST, BANK: J, LIP } = level;
-export const GROW = [
+const GROW = [
   { x: -9.3, y: 0, z: -1.7, h: 1.6, seed: 2 },
   { x: -3.75, y: 0, z: -1.7, h: 1.45, seed: 4 },
   { x: -5.3, y: 4.3, z: -1.35, h: 0.8, seed: 6 },

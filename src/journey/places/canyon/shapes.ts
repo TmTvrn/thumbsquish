@@ -2,10 +2,12 @@
  * The big shapes of the canyon, traced from the painting. Every geometry here carries position, normal, band (which clay, see clay.ts) and color (shade), so it can all be one mesh.
  */
 // @ts-nocheck
-import { BufferAttribute, BufferGeometry, SphereGeometry, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three/webgpu';
 import { dice, fbm, boulder, noise, slab } from '../../sculpt';
-import { AT } from './clay';
 import { at, line, unit } from './trace';
+
+/** Where on `band` each thing's own clays begin. */
+export const AT = { ground: 0, ledge: 20, rock: 40, hill: 60, peak: 80 };
 const { sin, cos, PI, min, max, hypot, sqrt, abs, exp } = Math,
   mixf = (a, b, t) => a + (b - a) * t,
   step = (a, b, x) => {
@@ -221,7 +223,7 @@ const layers = (x, y, q, z, top, [a, b]) => {
           : 1.3 + yb - y + 0.18 * noise(x * 0.8, 3);
   return max(0, w) + wall;
 };
-export const ROCK = { x: 10.5, y: 1.95 };
+const ROCK = { x: 10.5, y: 1.95 };
 export function ground() {
   const shade = (x, y, z, ny) => {
     let s = 1;

@@ -2,6 +2,7 @@
 import { mix } from '../../core/math';
 import type { Input } from '../../core/input';
 import type { World } from '../../core/world';
+import type { Mind } from '../mind';
 import { T, scaleOf } from '../tuning';
 
 /** His measures with this many pinches: half his width, his height standing and pressed flat. */
@@ -39,4 +40,15 @@ export interface Move extends ReturnType<typeof measuresOf> {
   isPulling: boolean;
   /** In falling slip. */
   inSlip: boolean;
+}
+
+/** Feet off the ground: remember where from. */
+export function takeOff(w: World, m: Mind) {
+  const h = w.hero;
+  h.on = null;
+  h.onClay = null;
+  h.slope = 0;
+  m.jumpedFrom = m.highest = h.y;
+  m.lipHelped = false;
+  m.wentUp = h.vy > 0;
 }

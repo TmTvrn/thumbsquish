@@ -34,7 +34,6 @@ const {
   smoothstep,
   uniform,
   varying,
-  vec2,
   vec3,
 } = TSL as any;
 const COMBS = 10,

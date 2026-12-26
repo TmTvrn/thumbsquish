@@ -28,7 +28,7 @@ const files = import.meta.glob('./maps/*.{webp,png,jpg}', { eager: true, query: 
 
 /** How many units each quarter of the body's picture shows, and what is in its middle (x, y, z). */
 export const SIGHT = { wide: 5.4, x: -0.1, y: 1.6 };
-export const PARTS = {
+const PARTS = {
   body: { size: 2048, deep: 0.12 },
   fin: { size: 1024, deep: 0.05 },
   stalk: { size: 1024, deep: 0.08 },

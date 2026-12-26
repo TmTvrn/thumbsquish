@@ -3,8 +3,8 @@
 import { CatmullRomCurve3, Group, Mesh, Vector3 } from 'three/webgpu';
 import { damp } from '../../../core/math';
 import { biggestChunk } from '../../level/cup';
-import { dice, join, boulder, rope, strand } from '../../sculpt';
-import { rgb, wet } from './kit';
+import { dice, join, rope, strand } from '../../sculpt';
+import { wet } from './kit';
 import { drops } from './water';
 import { grounded } from '../../materials/contact';
 const TOP = -0.28;

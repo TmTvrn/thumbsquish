@@ -5,7 +5,7 @@
 // @ts-nocheck
 import { Color, DoubleSide, MeshStandardNodeMaterial, Vector4 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { craters } from './shapes';
+import { AT, craters } from './shapes';
 import { slotOf, MEAN, stack, type Layer } from '../../materials/textures';
 import { softNoise } from '../../materials/noise';
 const {
@@ -40,8 +40,6 @@ const {
   vec3,
   vec4,
 } = TSL as any;
-/** Where on `band` each thing's own clays begin. */
-export const AT = { ground: 0, ledge: 20, rock: 40, hill: 60, peak: 80 };
 /** How far hanging things bob just now, when something heavy puts its foot down far away. */
 export const THUD = uniform(0);
 /** Who stands on it: [x, y of his feet, how wide, how near the ground 0..1], him and his mass. The clay goes dark right under them. */
@@ -166,8 +164,7 @@ export function clays(
       ),
     );
   }
-  const pre = tri(p.div(2.3 * big), n, float(slotOf('ochre')), 2).toVar(),
-    dent = softNoise(p.mul(3.1 / big)).toVar(),
+  const dent = softNoise(p.mul(3.1 / big)).toVar(),
     fine = softNoise(p.mul(vec3(8.3, 10.5, 8.3)).div(big)).toVar(),
     band = varying(attribute('band', 'float')),
     b = band

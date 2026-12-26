@@ -261,7 +261,7 @@ const warp = Fn(([p, face]) => {
   return q;
 });
 
-export const V = {
+const V = {
   rest: varyingProperty('vec3', 'vRest'),
   nor: varyingProperty('vec3', 'vNor'),
   deep: varyingProperty('float', 'vDeep'),
@@ -274,7 +274,7 @@ export const V = {
   rise: varyingProperty('float', 'vRise'),
 };
 /** Soft occlusion of a point by the pose's spheres, skipping the group (spheres are ordered body, arm, arm, tail). */
-export const sphereAO = (p, n, group) => {
+const sphereAO = (p, n, group) => {
   const occ = float(0).toVar(),
     groups = [
       [0, 4, 0],
@@ -342,7 +342,6 @@ const laid = Fn(([p, k, w]) => {
   const b = vec3(F1.xy.add(mix(flat, rim, e)), p.z.mul(F1.z)).toVar(),
     o = b.sub(vec3(F1.xy, 0)),
     n = normalize(o.add(1e-4)),
-    far = o.length(),
     reachS = smoothstep(0.35, 0.8, s.max(p.z.abs().div(1.5))).toVar();
   for (let j = 0; j < LOBES; j++) {
     const L = U.lobe.element(j * 2),
@@ -957,7 +956,11 @@ export function clayMaterial(detailTex, printTex) {
   const clayOnly = select(is(0), inC.oneMinus(), 0),
     scCoordA = V.rest.x.mul(0.84).add(V.rest.y.mul(0.54)).add(V.rest.z.mul(0.22)),
     scAlongA = V.rest.y.mul(0.84).sub(V.rest.x.mul(0.54)),
-    scBandA = smoothstep(0.56, 0.92, sin(scAlongA.mul(1.7).add(sin(V.rest.z.mul(2.1)))).mul(sin(V.rest.z.mul(1.3).add(0.8)))),
+    scBandA = smoothstep(
+      0.56,
+      0.92,
+      sin(scAlongA.mul(1.7).add(sin(V.rest.z.mul(2.1)))).mul(sin(V.rest.z.mul(1.3).add(0.8))),
+    ),
     scLineA = pow(clamp(abs(sin(scCoordA.mul(26).add(smear.x.mul(1.4)))).oneMinus(), 0, 1), 14),
     scCoordB = V.rest.z.mul(0.78).sub(V.rest.y.mul(0.62)).add(V.rest.x.mul(0.31)),
     scAlongB = V.rest.y.mul(0.78).add(V.rest.z.mul(0.62)),
@@ -969,7 +972,12 @@ export function clayMaterial(detailTex, printTex) {
       .mul(gl.mul(0.9).oneMinus())
       .toVar();
   // subtle height slope for scratches via screen-space derivatives
-  const scSlope = q1.mul(dFdx(scratched)).add(q2.mul(dFdy(scratched))).mul(sign(det)).div(abs(det).max(1e-9)).mul(0.065),
+  const scSlope = q1
+      .mul(dFdx(scratched))
+      .add(q2.mul(dFdy(scratched)))
+      .mul(sign(det))
+      .div(abs(det).max(1e-9))
+      .mul(0.065),
     N2 = normalize(N.sub(scSlope.mul(U.detail).mul(near.mul(0.6).add(0.4)))).toVar();
   // rubbed places: a touch shinier where he slides and where hands go (belly, knuckles/sides, crown of head)
   const rubBelly = smoothstep(0.46, 0.08, V.rise).mul(smoothstep(-0.25, 0.45, V.rest.z)),
@@ -1054,4 +1062,4 @@ export function sunkMaterial(level, clock) {
   m.maskNode = d.greaterThan(0);
   return m;
 }
-export { S, lin };
+export { lin };

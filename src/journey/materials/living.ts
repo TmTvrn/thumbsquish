@@ -21,7 +21,6 @@ const {
   normalize,
   positionGeometry,
   positionWorld,
-  smoothstep,
   vec3,
 } = TSL as any;
 export const rgb = (c) => {

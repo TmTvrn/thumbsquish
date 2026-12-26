@@ -1,6 +1,6 @@
 /** How it looks. The shore at night, after ../../../../art/thumbsquish/look-1/L7.png. */
 // @ts-nocheck
-import { Color, Mesh } from 'three/webgpu';
+import { Color } from 'three/webgpu';
 import type { Place, Look } from '../place';
 import { damp } from '../../../core/math';
 import { biggestChunk, homeOf } from '../../level/cup';
@@ -10,7 +10,7 @@ import { stand } from '../../materials/contact';
 import { NAMES, NOW, lampAt } from './kit';
 import { NIGHT, sky } from './sky';
 import { rocks, solids, SEA } from './rock';
-import { drops, froth, splashes, water } from './water';
+import { froth, splashes, water } from './water';
 import { raft } from './raft';
 import { glow } from './glow';
 import { wader } from './wader';

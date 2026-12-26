@@ -7,7 +7,6 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
   MeshPhysicalNodeMaterial,
-  MeshStandardNodeMaterial,
   SphereGeometry,
   Vector2,
 } from 'three/webgpu';
@@ -47,14 +46,14 @@ const inputMask = (i: Input) =>
 export const endOf = (w: World) => w.flags.endBeat ?? 0;
 
 /** Begin the 10-second Home in the Warm Cup tableau. */
-export function beginEnd(w: World) {
+function beginEnd(w: World) {
   w.flags.endBeat = 0.001;
   w.flags.endDone = 0;
   w.flags.endHeld = inputMask(mindOf(w).prev);
 }
 
 /** Cut the ending tableau short immediately and hand camera/control back. */
-export function cutEnd(w: World) {
+function cutEnd(w: World) {
   w.flags.endBeat = 0;
   w.flags.endDone = 1;
   delete w.flags.endHeld;

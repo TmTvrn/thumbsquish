@@ -2,17 +2,15 @@
 // @ts-nocheck
 import { Vector3 } from 'three/webgpu';
 import { boulder, fbm, join, noise, slab, strand } from '../../sculpt';
-import { AT } from '../canyon/clay';
-import { hill, peak, settle, tone } from '../canyon/shapes';
-import { EYE, unit } from '../canyon/trace';
+import { AT, hill, peak, settle, tone } from '../canyon/shapes';
+import { EYE } from '../canyon/trace';
 import * as level from './level';
 const { abs, exp, max, min, hypot, sin, PI } = Math;
 const smooth = (a, b, x) => {
   const t = min(1, max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const J = level.BANK,
-  { UP, LIP, DECK, CREST } = level;
+const { LIP, DECK, CREST } = level;
 
 /** A bank: flat where he walks, its corners rounded, clays in slow waves down its face. `feet`: what stands on it and darkens it, [x, z, how wide]. */
 const bank = (id, ...rest) => ledge(level.shell.ledges.find((l) => l.id === id).path, ...rest);
@@ -44,7 +42,7 @@ export function ledge(path, x0, x1, to, seed, feet = [], o = {}) {
     dents: 0.045,
     dent: 0.6,
     seed,
-    band: (x, y, q, z) => {
+    band: (x, y) => {
       const d = max(0, top(x) - y),
         a = 0.72 + 0.42 * sin(x * 0.62 + seed * 1.7) + 0.2 * noise(x * 0.5, seed);
       return d < a
@@ -127,7 +125,6 @@ export function horn(pts, r, seed, rings = 1.5) {
       },
       { sides: 14, step: 0.12, bark: 0.12, seed },
     ),
-    P = g.attributes.position,
     low = pts[0][1],
     high = pts[pts.length - 1][1];
   g.deleteAttribute('uv');

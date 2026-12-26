@@ -12,7 +12,6 @@ import {
   IcosahedronGeometry,
   OctahedronGeometry,
   MeshPhysicalNodeMaterial,
-  Vector3,
   Vector4,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
@@ -39,7 +38,6 @@ const {
   float,
   max,
   mix,
-  normalView,
   normalViewGeometry,
   normalWorld,
   normalWorldGeometry,
@@ -538,4 +536,3 @@ export function balls(list, detail = 1) {
   g.setIndex(new BufferAttribute(I, 1));
   return g;
 }
-export const pts = (l) => l.map((p) => new Vector3(...p));

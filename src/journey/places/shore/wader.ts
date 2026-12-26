@@ -6,9 +6,7 @@ import { tri } from '../../materials/matter';
 import { bell, facing, ray, rgb, sight, upward } from '../../materials/living';
 import { NOW, at } from './kit';
 const {
-  cameraPosition,
   dot,
-  exp,
   float,
   mix,
   modelWorldMatrix,

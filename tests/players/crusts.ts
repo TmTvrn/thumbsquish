@@ -2,7 +2,7 @@
 import type { World } from '../../src/core/world';
 import { FLOOD, GATE, NEED, ROOF, WINDS } from '../../src/journey/places/crusts/level';
 import { sharpAt, tideAt } from '../../src/journey/salt/white';
-import { callAll, go, to, walkOut } from './hands';
+import { callAll, go, walkOut } from './hands';
 import { far, hop, leap } from './flats';
 import { setAt, setRunning } from './shells';
 

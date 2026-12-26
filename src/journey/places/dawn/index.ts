@@ -34,7 +34,7 @@ import {
   OLD,
   sunOf,
 } from './level';
-const { float, normalView, smoothstep, uniform, vec3 } = TSL as any;
+const { normalView, smoothstep, uniform, vec3 } = TSL as any;
 
 const mix = (o, a, b, k) => o.set(a).lerp(new Color(b), k);
 /** From the first light to the sun itself. */
@@ -73,7 +73,7 @@ export const dawn = dressed(level, morning, {
       thread = new CylinderGeometry(0.028, 0.028, 1, 6).translate(0, 0.5, 0),
       letters = [];
     let x = 0;
-    [...words].forEach((c, i) => {
+    [...words].forEach((c) => {
       if (c === ' ') return void (x += 1.1);
       const { geometry, wide } = nameIn(c, 1.7),
         g = new Group(),

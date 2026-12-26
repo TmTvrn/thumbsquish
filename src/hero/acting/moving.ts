@@ -5,7 +5,7 @@ import { clamp, sstep, v3 } from '../body/skeleton.js';
 import { L, M, R } from './performance.js';
 import { createCarried } from './carried';
 import type { Looking } from './looking';
-import { handAt, FIST, OPEN, SOFT, TILT, mix, TAU } from './words';
+import { handAt, FIST, OPEN, TILT, mix, TAU } from './words';
 import type { Actor } from './state';
 
 /** The gallop, four drawings: reach, plant, heave, fly. x is the way he is going, measured from his feet; the hands pass from ahead of him to behind. */

@@ -6,7 +6,7 @@ import { matter } from '../materials/matter';
 import { groundOf } from '../dirt';
 import { fbm } from '../sculpt';
 import { damp } from '../../core/math';
-const { attribute, uniform, vec3, mix, float } = TSL;
+const { attribute, uniform, vec3, mix } = TSL;
 
 /** Half its width and half its depth, in units: he lies in it with room to spare. */
 const WIDE = 0.86,

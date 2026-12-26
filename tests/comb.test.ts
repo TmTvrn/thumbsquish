@@ -11,7 +11,7 @@ import { go, to } from './players/hands';
 import { hopTo, springTo } from './players/pulling';
 import { alone, clay, everBy, hear, SIZES } from './waxbox';
 
-const { DEN, HALL, isTucked, roundOf, slow, waxAt } = boss;
+const { DEN, HALL, isTucked, roundOf, slow } = boss;
 const inHall = (round = 0, u = 37, size = 13) => {
   const w = alone(level, u, HALL.y, size);
   w.flags.combRound = round;

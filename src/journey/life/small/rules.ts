@@ -9,7 +9,7 @@
 import { clamp } from '../../../core/math';
 
 export type SmallKind = 'stack' | 'flyer' | 'jumper' | 'glow';
-export type SmallPhase = 'rest' | 'notice' | 'act' | 'after' | 'dodge';
+type SmallPhase = 'rest' | 'notice' | 'act' | 'after' | 'dodge';
 
 export interface SmallSpot {
   x: number;
@@ -47,7 +47,7 @@ export interface LumpState {
   seed: number;
 }
 
-export interface ThreatProbe {
+interface ThreatProbe {
   x: number;
   y: number;
   /** +1 charging right, -1 charging left */

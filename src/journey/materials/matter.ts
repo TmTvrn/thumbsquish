@@ -5,23 +5,20 @@
  * `tint` is the average colour you will SEE (sRGB) before light: the picture is moved to it. Leave it out to keep the painted colour.
  */
 // @ts-nocheck
-import { Color, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, DoubleSide } from 'three/webgpu';
+import { Color, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { slotOf, MEAN, stack, type Layer } from './textures';
 const {
   Fn,
   abs,
   attribute,
-  cameraViewMatrix,
   clamp,
   cross,
   dFdx,
   dFdy,
   dot,
-  exp,
   faceDirection,
   float,
-  max,
   mix,
   normalLocal,
   normalView,
@@ -36,7 +33,6 @@ const {
   texture,
   uv,
   varying,
-  vec2,
   vec3,
   vec4,
 } = TSL as any;
@@ -132,123 +128,5 @@ export function matter(o: Matter) {
     const g = lin(o.glow);
     m.emissiveNode = vec3(g.r, g.g, g.b).mul(o.glowPower ?? 1);
   }
-  return m;
-}
-export interface Stratum extends Omit<Matter, 'by' | 'vertexColors'> {
-  /** this clay ends this deep below the edge, in units */ to: number;
-}
-export interface StrataLook {
-  /** the dark line where two clays meet: how wide (0.035) and how dark (0.7) */ seam?: number;
-  seamDark?: number;
-  /** how far the clays bulge away from the seams (0.03) */ swell?: number;
-  /** how ragged the seams are, in units (0.05) */ ragged?: number;
-  by?: 'world' | 'local';
-  vertexColors?: boolean;
-  wet?: number;
-}
-export function strata(bands: Stratum[], o: StrataLook = {}) {
-  const m = base(o),
-    [p, n] = where(o),
-    band = varying(attribute('band', 'float')),
-    rag = tri(p.div(1.7), n, float(slotOf('ochre')))
-      .a.sub(0.5)
-      .mul(2 * (o.ragged ?? 0.05)),
-    b = band.add(rag).toVar(),
-    pick = (f) => {
-      let v = float(f(bands[bands.length - 1]));
-      for (let i = bands.length - 2; i >= 0; i--) v = b.lessThan(bands[i].to).select(float(f(bands[i])), v);
-      return v.toVar();
-    };
-  const colour = (f) => {
-    let v = vec3(...f(bands[bands.length - 1]));
-    for (let i = bands.length - 2; i >= 0; i--) v = b.lessThan(bands[i].to).select(vec3(...f(bands[i])), v);
-    return v.toVar();
-  };
-  let edge = float(9);
-  for (let i = 0; i < bands.length - 1; i++) edge = edge.min(abs(b.sub(bands[i].to)));
-  edge = edge.toVar();
-  const seam = exp(
-      edge
-        .div(o.seam ?? 0.035)
-        .pow(2)
-        .negate(),
-    ).toVar(),
-    swell = float(1)
-      .sub(exp(edge.div(0.16).negate()))
-      .mul(o.swell ?? 0.03);
-  const t = tri(
-      p.div(pick((s) => s.size ?? 3)),
-      n,
-      pick((s) => slotOf(s.layer)),
-    ).toVar(),
-    mean = colour((s) => MEAN[s.layer].map((v) => Math.max(0.004, v ** 2.2))),
-    want = colour((s) => (s.tint === undefined ? MEAN[s.layer].map((v) => v ** 2.2) : lin(s.tint).toArray())),
-    r = t.rgb.add(0.03).div(mean.add(0.03)),
-    own = pick((s) => (s.tint === undefined ? 1 : 0.6));
-  let c = mix(
-    want,
-    mix(vec3(dot(r, vec3(0.333))), r, own).mul(want),
-    pick((s) => s.contrast ?? 1),
-  );
-  c = c
-    .mul(
-      mix(
-        float(1),
-        smoothstep(0.1, 0.6, t.a),
-        pick((s) => s.cavity ?? 0.5),
-      ),
-    )
-    .mul(float(1).sub(seam.mul(o.seamDark ?? 0.7)));
-  if (o.vertexColors) c = c.mul(attribute('color', 'vec3'));
-  m.colorNode = c;
-  m.roughnessNode = clamp(
-    pick((s) => s.rough ?? 0.8)
-      .add(t.a.sub(0.5).mul(0.25))
-      .add(seam.mul(0.1)),
-    0.08,
-    1,
-  );
-  m.normalNode = relief(t.a.mul(pick((s) => (s.bump ?? 1) * (s.size ?? 3) * DEEP)).add(swell), normalView);
-  return m;
-}
-/**
- * Clear, wobbly, lit from inside. Not see-through: it only looks it, so it is cheap and never sorts wrong. `core` glows where we look straight into it, `rim` where its edge catches the light.
- * bubbles: little brighter cells inside.
- */
-export function jelly(
-  o: {
-    core?: string;
-    skin?: string;
-    rim?: string;
-    power?: number;
-    rough?: number;
-    bubbles?: number;
-    by?: 'world' | 'local';
-    size?: number;
-  } = {},
-) {
-  const m = new MeshPhysicalNodeMaterial(),
-    c = lin(o.core ?? '#ff8a3c'),
-    s = lin(o.skin ?? '#5b3a3a'),
-    r = lin(o.rim ?? '#ffd0a8'),
-    [p, n] = where({ by: o.by ?? 'local' }),
-    V = normalize(positionView.negate()),
-    f = clamp(dot(normalView, V), 0, 1),
-    deep = pow(f, 1.6),
-    t = tri(p.div(o.size ?? 2), n, at('moss')).toVar();
-  m.colorNode = vec3(s.r, s.g, s.b);
-  m.roughness = o.rough ?? 0.12;
-  m.clearcoat = 1;
-  m.clearcoatRoughness = 0.06;
-  const cell = mix(float(1), smoothstep(0.35, 0.95, t.a).mul(2.2).add(0.35), o.bubbles ?? 0.5);
-  m.emissiveNode = vec3(c.r, c.g, c.b)
-    .mul(deep)
-    .mul(cell)
-    .add(
-      vec3(r.r, r.g, r.b)
-        .mul(pow(float(1).sub(f), 2.5))
-        .mul(0.35),
-    )
-    .mul(o.power ?? 1);
   return m;
 }

@@ -3,9 +3,8 @@
 import { Group, Mesh } from 'three/webgpu';
 import type { World } from '../../../core/world';
 import { boulder, join, noise, slab, strand } from '../../sculpt';
-import { AT } from '../canyon/clay';
 import { longRope } from '../canyon/bridge';
-import { hanging, plate, settle, skin, tone } from '../canyon/shapes';
+import { AT, hanging, plate, settle, skin, tone } from '../canyon/shapes';
 import { bone, pan as copper, pebble, string, wood } from './clay';
 import { horn } from './land';
 import * as level from './level';

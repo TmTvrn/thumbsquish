@@ -18,7 +18,7 @@ import {
   TubeGeometry,
   Vector3,
 } from 'three/webgpu';
-export const v = (x, y, z = 0) => new Vector3(x, y, z);
+const v = (x, y, z = 0) => new Vector3(x, y, z);
 const tone = {};
 const mat = (g, o = {}) =>
   (tone[g + JSON.stringify(o)] ??= Object.assign(

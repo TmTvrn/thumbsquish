@@ -7,8 +7,7 @@
 // @ts-nocheck
 import { Group, Mesh } from 'three/webgpu';
 import { boulder, join, noise, slab, strand } from '../../sculpt';
-import { AT } from '../canyon/clay';
-import { settle, tone } from '../canyon/shapes';
+import { AT, settle, tone } from '../canyon/shapes';
 import { bone, near } from './clay';
 import { HIGH, UP } from './level';
 

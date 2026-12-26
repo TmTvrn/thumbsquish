@@ -6,7 +6,7 @@
 import { clamp } from '../../../core/math';
 
 export type Lesson = 'spring' | 'slam' | 'throw' | 'call';
-export type HelperPhase = 'wait' | 'leap' | 'splat' | 'draw' | 'peel';
+type HelperPhase = 'wait' | 'leap' | 'splat' | 'draw' | 'peel';
 
 export interface HelperState {
   shell: string;

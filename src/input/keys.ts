@@ -30,7 +30,7 @@ export const KEYS: Record<string, Key> = {
   Slash: 'call',
 };
 /** What a key does: the player's own choice first. A key that was given another job has lost its old one. */
-export function jobOf(code: string): Key | undefined {
+function jobOf(code: string): Key | undefined {
   for (const [k, c] of Object.entries(settings.keys)) if (c === code) return k as Key;
   return KEYS[code];
 }

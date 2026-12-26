@@ -1,6 +1,6 @@
 /** Stands still when it looks, goes when it does not, and pokes the one that will not leave. */
 import type { World } from '../../src/core/world';
-import { BEARS, doing, HIGH, HOLES, holeOf, isWatched, LIFT, LOOKS, MID, SHUT, since, STUCK } from '../../src/journey/places/peep/level'; // prettier-ignore
+import { BEARS, doing, HIGH, HOLES, holeOf, isWatched, LIFT, MID, SHUT, since, STUCK } from '../../src/journey/places/peep/level'; // prettier-ignore
 import { callAll, go, to, walkOut } from './hands';
 import { leap } from './flats';
 

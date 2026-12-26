@@ -1,6 +1,6 @@
 /** What the night has added to the sleeper: a row of four soft amber caps on a crag that leans on it, a place behind its ear, and the middle eye that nearly wakes, once. */
 // @ts-nocheck
-import { Group, Mesh, MeshPhysicalNodeMaterial, SphereGeometry } from 'three/webgpu';
+import { Group, MeshPhysicalNodeMaterial, SphereGeometry } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import type { World } from '../../../core/world';
 import { mindOf } from '../../../rules/mind';
@@ -97,7 +97,7 @@ function wakingEye(put, stone) {
   root.visible = false;
   return { root, ball, up, low };
 }
-export function night({ root, chest, put, stone, shelf, asleep }) {
+export function night({ chest, put, stone, shelf, asleep }) {
   put(crag(), stone);
   const A = amber(0.58),
     D = dome(0.84, 0.56),

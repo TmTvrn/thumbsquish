@@ -7,9 +7,8 @@ import { clamp, damp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
 import { check, land, wall, type Stretch, hollow } from '../../level/stretch';
-import { guide } from './guide';
-/** The cliff: too high for a spring jump from about nine pinches on. */
-export const UP = 3.8,
+import { CLIFF, guide } from './guide';
+export const UP = CLIFF,
   LIFT: [number, number] = [2.12, 4.9],
   /** It goes up with this much on it, or less. */ BEARS = 10,
   /** The floor of the gap, under the dish: a step down that he can walk back out of. */ PIT = -0.32,

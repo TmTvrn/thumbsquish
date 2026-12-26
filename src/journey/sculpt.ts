@@ -13,7 +13,6 @@ import {
   Matrix4,
   Quaternion,
   SphereGeometry,
-  TubeGeometry,
   Vector3,
 } from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';

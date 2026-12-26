@@ -1,7 +1,8 @@
 /** What the rope lift is made of: the canyon's own clays a few hours later, bone, wood, rope and stone. */
 // @ts-nocheck
 import * as TSL from 'three/tsl';
-import { AT, clays } from '../canyon/clay';
+import { clays } from '../canyon/clay';
+import { AT } from '../canyon/shapes';
 import { contact } from '../../materials/contact';
 import { matter } from '../../materials/matter';
 const { positionWorld } = TSL as any;

@@ -3,7 +3,7 @@
  *   at(px, py, z)   the point at depth z that covers that spot of the painting        seen('#5a6f77')   the light that comes out as this colour on the screen
  */
 // @ts-nocheck
-import { Color, Vector3 } from 'three/webgpu';
+import { Color } from 'three/webgpu';
 export const EYE = { pos: [3.2, 3.1, 19], to: [3.2, 2.75, 0], fov: 27 } as const;
 const T = Math.tan((EYE.fov * Math.PI) / 360),
   PITCH = (EYE.to[1] - EYE.pos[1]) / 19;

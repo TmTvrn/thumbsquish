@@ -10,8 +10,6 @@ import { bodyFor, PILE, skinFor, WICK } from './clay';
 import { createSmallState, stepSmallBeat, type LumpState, type SmallKind, type SmallSpot } from './rules';
 
 export type { SmallKind, SmallSpot, LumpState };
-export { createSmallState, stepSmallBeat };
-
 export function smallLumps(spots: SmallSpot[]) {
   const root = new Group(),
     items = createSmallState(spots),
@@ -37,7 +35,7 @@ export function smallLumps(spots: SmallSpot[]) {
   let lastBeat = -1,
     beatCount = 0;
   const write = () => {
-    for (const [kind, { mesh, list, mat }] of byKind) {
+    for (const [kind, { mesh, list }] of byKind) {
       let glowSum = 0;
       for (let i = 0; i < list.length; i++) {
         const c = list[i];

@@ -316,5 +316,4 @@ export function face(o: Face, clay) {
     },
   };
 }
-export { bare, smooth };
 export const running = () => uniform(0);

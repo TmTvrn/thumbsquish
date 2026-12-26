@@ -3,7 +3,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { join, boulder } from '../../sculpt';
-import { look } from '../../materials/matter';
 import { softFractal, softNoise } from '../../materials/noise';
 import { slowPicture } from '../../materials/slow-picture';
 import { picture } from '../../materials/textures';
@@ -30,7 +29,6 @@ const {
   sin,
   smoothstep,
   texture,
-  uv,
   varying,
   vec2,
   vec3,

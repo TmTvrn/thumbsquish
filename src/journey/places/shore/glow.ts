@@ -18,34 +18,27 @@ import { clamp as lim, damp } from '../../../core/math';
 import { homeOf } from '../../level/cup';
 import { stalksFor } from './level';
 import { dice, join, boulder, noise, spots, strand } from '../../sculpt';
-import { look, tri, relief } from '../../materials/matter';
-import { LAMPS, NAMES, NOW, at, balls, hump, hyp, lift, lampAt, lampIs, lampPower, rgb, step3 } from './kit';
+import { tri, relief } from '../../materials/matter';
+import { LAMPS, NAMES, at, balls, hump, hyp, lift, lampAt, lampIs, lampPower, rgb, step3 } from './kit';
 import { WAVE } from './water';
 import { cupGlow, holeGlow } from './rock';
 const {
   Fn,
   attribute,
   cameraPosition,
-  cameraViewMatrix,
   cameraWorldMatrix,
   clamp,
   cross,
   dot,
   exp,
   float,
-  fract,
   length,
-  max,
-  min,
-  mix,
   normalLocal,
-  normalView,
   normalViewGeometry,
   normalWorld,
   normalize,
   positionGeometry,
   positionLocal,
-  positionView,
   positionWorld,
   pow,
   refract,
@@ -60,7 +53,7 @@ const {
   vec4,
 } = TSL as any;
 /** How a stalk glows before anything is done for it. */
-export const EMBER = 0.12;
+const EMBER = 0.12;
 /** When the chimes ring, seconds after he is home, and how far apart (../../sound.ts: FIRST_CHIME, APART). */
 const FIRST_CHIME = 0.9,
   APART = 0.45;
@@ -128,7 +121,7 @@ export function glow() {
       b,
       BEAD,
       who,
-      (q) => up(y[i++]),
+      () => up(y[i++]),
       (k) => M.slice(k * 4, k * 4 + 4),
     );
   };
@@ -141,7 +134,6 @@ export function glow() {
       );
     const T = a[1],
       len = c[1] - T;
-    const uvs = s.attributes.uv;
     dew(s, i, up, 50, 0.014, i + 3, (q) => q.p.y > 1.4 && q.n.z > -0.4);
     tag(s, STALK, i, up, () => [T, len, 0, 0]);
     const m = [c[0] + (c[0] - b[0]) * 0.06, c[1] + r * 0.82, c[2] + 0.02],
@@ -399,9 +391,6 @@ export function glow() {
   hg.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2));
   hg.setIndex(J);
   const hm = new MeshBasicNodeMaterial(),
-    li = positionLocal.x.add(0.5).toInt(),
-    LA = lampAt.element(li),
-    LC = lampIs.element(li),
     cr = cameraWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz,
     cu = cameraWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz,
     idx = attribute('position', 'vec3').x.add(0.5).toInt(),
@@ -473,7 +462,6 @@ export function glow() {
       calm: 0,
     },
     far = NAMES.map((n) => hyp(LAMPS[n].x - LAMPS.cup.x, (LAMPS[n].z - LAMPS.cup.z) * 0.6));
-  let last = 0;
   return {
     root,
     S,
@@ -549,7 +537,7 @@ export function glow() {
                   : breath(i) + pulse(far[i]),
         );
       });
-      TALL.forEach(([, , c, r], i) => {
+      TALL.forEach(([, , c], i) => {
         lampAt.array[NAMES.indexOf(['one', 'two', 'three'][i])].set(
           c[0] + B[i].x,
           c[1] + 0.12 + B[i].y,

@@ -45,7 +45,7 @@ export const FRONT = 2.1,
 export const TALL = 3.1;
 
 /** Something he can stand on to be out of its reach. It leaps over it, unless he is up there. */
-export interface Rock {
+interface Rock {
   u0: number;
   u1: number;
   top: number;

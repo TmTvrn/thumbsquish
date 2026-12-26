@@ -9,7 +9,7 @@ import { doing, HOLES, isWatched, level, LOOKS, suspects } from './level';
 
 const [RIM, GLOW] = colours('#c07a2e', '#e8a04a');
 /** How wide each hole is. The last one lets all of it in. */
-export const WIDE = HOLES.map((_, i) => (i === HOLES.length - 1 ? 1.75 : 1.2));
+const WIDE = HOLES.map((_, i) => (i === HOLES.length - 1 ? 1.75 : 1.2));
 
 export const peep = dressed(level, inside, {
   camera: { back: 16.5, high: 0.8 },

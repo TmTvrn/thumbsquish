@@ -303,7 +303,7 @@ const sun = uniform(new Vector3(0, 1, 0)).onRenderUpdate(() => LIGHT.key.dir),
   sunny = uniform(new Color()).onRenderUpdate((_, u) => u.value.copy(LIGHT.key.color).multiplyScalar(LIGHT.key.power));
 
 /** Procedural lived-in wear on the creature (B-10): every layer can be turned down to 0. */
-export const WEAR = {
+const WEAR = {
   dust: uniform(0.75), // red-land dust on whatever faces up
   mud: uniform(0.8), // dried red-earth mud on feet and jaw
   scratch: uniform(0.7), // sparse parallel drag scratches
@@ -478,7 +478,7 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
   let slopeP = null,
     byPaint = float(0);
   if (paint) {
-    const { amount, first, second, has } = paint;
+    const { amount, first, has } = paint;
     slopeP = has.height ? paint.slope : null;
     if (has.height) byPaint = amount;
     // what is cut in is darker, as in the clay

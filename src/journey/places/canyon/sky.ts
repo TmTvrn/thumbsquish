@@ -11,7 +11,6 @@ import { slowPicture } from '../../materials/slow-picture';
 const {
   attribute,
   cameraPosition,
-  clamp,
   dot,
   exp,
   float,

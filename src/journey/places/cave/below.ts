@@ -2,8 +2,6 @@
 // @ts-nocheck
 import {
   BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
   Color,
   Group,
   InstancedMesh,
@@ -28,14 +26,12 @@ const {
   length,
   mix,
   normalView,
-  normalWorld,
   normalize,
   positionWorld,
   pow,
   sin,
   smoothstep,
   uniform,
-  uv,
   vec2,
   vec3,
 } = TSL as any;
