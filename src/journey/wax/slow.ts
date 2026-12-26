@@ -54,6 +54,8 @@ export interface Den {
   /** what it can bite */ wood: Block[];
   /** it goes up and down with the ground, ridges too, not just where it is told */ walks?: boolean;
   speed?: number;
+  /** the warm spot: chewing near it, it shuffles over and settles there */ warm?: number;
+  /** how long it savours clay, here: at least, and for each pinch */ savours?: readonly [number, number];
 }
 export type Want = { u: number; y?: number; dir?: 1 | -1 } | null;
 
@@ -143,9 +145,10 @@ function takeClay(w: World, d: Den, b: Slow) {
     got = w.chunks.filter((l) => l.shell === d.shell && l.state === 'stuck' && l.t > 0.15 && isBefore(b, l, 0.5));
   if (!got.length) return;
   const n = got.reduce((s, l) => s + (l.n ?? 1), 0);
+  const [first, each] = d.savours ?? SAVOUR;
   if (b.s === 'sleep') sayOf(w, d, b)('wake', 1);
-  if (b.s !== 'chew') be(b, 'chew', SAVOUR[0]);
-  b.long += n * SAVOUR[1];
+  if (b.s !== 'chew') be(b, 'chew', first);
+  b.long += n * each;
   for (const l of got) {
     // (on its way home already, only not yet: so nothing that happens to him meanwhile can lose it)
     goHome(m, l, 60);
@@ -245,10 +248,12 @@ export function runSlow(w: World, d: Den, want: Want, dt: number) {
     m = mindOf(w),
     say = sayOf(w, d, b),
     before = { u: b.u, y: b.y },
-    isHere = h.shell === d.shell && !['held', 'lost', 'door'].includes(h.mode);
+    // (tucked in for good: nothing wakes it any more)
+    isGoneToSleep = b.s === 'sleep' && b.long === Infinity,
+    isHere = !isGoneToSleep && h.shell === d.shell && !['held', 'lost', 'door'].includes(h.mode);
   b.t += dt;
   b.full = Math.max(0, b.full - dt);
-  if (!['taste', 'wax'].includes(b.s)) takeClay(w, d, b);
+  if (!isGoneToSleep && !['taste', 'wax'].includes(b.s)) takeClay(w, d, b);
   // him: not from behind, not while he rides, and not with its mouth full
   const isNear = isHere && !ridesIt(w, d.id) && isBefore(b, { u: h.u, y: h.y + 0.1 }, 0.55);
   if (isNear && b.full === 0 && ['sleep', 'stay', 'go', 'bite'].includes(b.s)) {
@@ -257,6 +262,7 @@ export function runSlow(w: World, d: Den, want: Want, dt: number) {
     say('gape', 1);
   }
   if (b.s === 'chew') {
+    if (d.warm !== undefined && Math.abs(d.warm - b.u) < 7) b.u += clamp(d.warm - b.u, -1.3 * dt, 1.3 * dt);
     for (const l of inMouth(w, b)) {
       l.u = b.u + b.dir * 1.1;
       l.y = b.y + 0.4;
