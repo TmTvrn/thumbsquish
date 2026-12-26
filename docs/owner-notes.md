@@ -315,3 +315,6 @@ What that turned into: four levels instead of one ([levels.md](levels.md)), thre
 
 ### Clean the code up (the owner, 26 December)
 "Okay work with everyone to optimize the code, relatable things in code, move files and folders to where they should be, clean up tech debt and code smell, etc."
+
+### Then performance (the owner, 26 December)
+"When that task is done, I'd then like everyone to work on performance optimization while keeping tests to a minimum. Doing stuff mainly from first principles."
