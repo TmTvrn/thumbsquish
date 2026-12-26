@@ -54,6 +54,16 @@ function gear(b: Band, e: Ev, o: Say, t: number) {
       b.note('cup', 62, t + 0.06, 0.28 * g, 0, o.pan);
       b.note('cup', 69, t + 0.17, 0.3 * g, 0, o.pan);
     }
+  } else if (e.id === 'hiss') {
+    // salt: something is about to come over the ground, or through the air
+    b.play('scratch', { ...o, gain: 0.8 * g, rate: 0.7 });
+    b.play('scratch', { ...o, gain: 0.9 * g, rate: 0.85, k: 1, at: t + 0.22 });
+  } else if (e.id === 'gust') {
+    b.play('paper', { ...o, gain: 0.9 * g, rate: 1.4 });
+    b.play('rattle', { ...o, gain: 0.35 * g, rate: 1.6 });
+  } else if (e.id === 'hum') {
+    b.play('giantBreath', { ...o, gain: 0.6 * g, rate: 1.6 });
+    b.note('ting', 62, t + 0.1, 0.12 * g, 0, o.pan);
   } else if (e.id === 'snap') {
     if (e.shell === 'feet') {
       b.play('bladder', { ...o, gain: 0.85 * g, rate: 1.05 });

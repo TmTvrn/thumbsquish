@@ -15,6 +15,7 @@ import type { Place } from './place';
 
 /** What a surface is made of is seen, in grey too. */
 const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: '#e9eef2' },
+  /** thin shell: only something as hard goes through it */ BRITTLE = '#d98f86',
   SOFT = '#a8743a',
   WATER = '#3b5a66';
 interface Grey {
@@ -52,7 +53,7 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
           isGround = !l.group && low < shell.floor + 9 && b[0] - a[0] > 3.5 && low <= 1.2,
           deep = isGround ? low - down : null;
         parts[l.id] = K(into(l.group)).slab(
-          CLAY[l.clay] ?? WALK,
+          l.brittle ? BRITTLE : (CLAY[l.clay] ?? WALK),
           deep !== null
             ? [...l.path, [b[0], deep], [a[0], deep]]
             : [...l.path, ...[...l.path].reverse().map(([u, y]) => [u, y - 0.3])],
@@ -66,7 +67,7 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
       for (const q of shell.blocks) {
         if (q.id === 'left' || q.id === 'right') continue;
         parts[q.id] = K(into(q.group)).slab(
-          CLAY[q.clay] === WALK ? 0.4 : CLAY[q.clay],
+          q.brittle ? BRITTLE : CLAY[q.clay] === WALK ? 0.4 : CLAY[q.clay],
           [
             [q.u0, q.y1],
             [q.u1, q.y1],

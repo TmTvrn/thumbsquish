@@ -45,6 +45,8 @@ export interface Ledge {
   /** How far it sticks out of the wall, in units. */
   depth: number;
   clay: Clay;
+  /** Rules.sets: breaks when he comes down on it set all the way through. */
+  brittle?: boolean;
   /** Moves with this group (see World.groups). */
   group?: string;
   /** What it is made as, for the view: a finger-pulled ring (default), or a thing from the studio. */
@@ -60,6 +62,8 @@ export interface Block {
   y1: number;
   depth: number;
   clay: Clay;
+  /** As on a ledge; from the side too. */
+  brittle?: boolean;
   group?: string;
   look?: string;
   /** It ends a place: nothing to cling to, jump off or haul himself over. */
@@ -100,6 +104,7 @@ export interface ThingDef extends Spot {
     | 'water' // the water level inside the pot is y
     | 'print' // a child's thumbprint: squash yourself into it (collectable)
     | 'friend' // an offcut in need: `who`
+    | 'white' // what stands in it is glazed: `w` wide, from y to y1, `s` how strong (Rules.sets)
     | 'finial' // she never moves
     | 'frieze' // scratched drawings that come alive as you run past: `art`, `frames`, `span`
     | 'check' // checkpoint
@@ -163,4 +168,6 @@ export interface Rules {
   chunksMerge: boolean;
   /** A springy thing holds him for a moment, and gives him everything back if jump is held. Otherwise it throws him at once. */
   springsHold: boolean;
+  /** White ('white' things) creeps up him, and all the way through he sets: hero/set.ts. */
+  sets: boolean;
 }

@@ -46,6 +46,8 @@ export interface Hero extends Spot {
   look: Spot | null;
   /** 0 clay, 1 finished: how far Finial's glaze has crept up him. It stiffens and slows him. */
   glaze: number;
+  /** Set all the way through: seconds left of it (Rules.sets). */
+  set: number;
   /** A piece of acting the story asks for while he is `held`: 'asleep' 'wake' 'peek' 'wonder' 'gift' 'cheer' 'pretend' 'thumb' ... */
   act: string | null;
 }
@@ -141,6 +143,12 @@ export interface Ev extends Spot {
     | 'plate'
     | 'door'
     | 'crumble'
+    | 'frost' // the white has climbed him a bit further
+    | 'set'
+    | 'burst' // hard all through; out of it again
+    | 'shatter'
+    | 'hollow' // something brittle broke; or only rang
+    | 'strike' // set, he ran into this block: `id`, and vx as `power`
     | 'splash'
     | 'bounce'
     | 'pull'

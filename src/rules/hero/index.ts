@@ -2,7 +2,7 @@
 import { clamp, damp, mix } from '../../core/math';
 import { noInput, type Input } from '../../core/input';
 import type { World } from '../../core/world';
-import { T, gravityFor, jumpOf } from '../tuning';
+import { T, gravityFor, jumpOf, rulesOf } from '../tuning';
 import { emit, groupOf, setMode, shellOf, waiting, walkR, type Mind } from '../mind';
 import { blockAt, slipAt, unstick } from '../level/space';
 import { heightOf, measuresOf, type Move } from './body';
@@ -11,6 +11,7 @@ import { follow, leave, run, wearDown } from './walk';
 import { float, fly, jump, waterFor } from './air';
 import { endPull, pullBand, raise } from './pull';
 import { handleClay } from '../clay/hand';
+import { burst } from './set';
 import { grab, pourOver } from './carried';
 import { lateSpring, springing } from './spring';
 
@@ -23,8 +24,12 @@ const stiffness = (glaze: number) =>
 export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   const h = w.hero,
     s = shellOf(w, h.shell),
-    stiff = stiffness(h.glaze),
-    i = stiff >= SET ? noInput() : input;
+    { sets } = rulesOf(w);
+  if (h.set > 0 && input.jump && !m.prev.jump) burst(w, m, true);
+  const isHard = h.set > 0,
+    stiff = sets ? (isHard ? 0 : T.set.stiff * h.glaze) : stiffness(h.glaze),
+    // hard as shell he can lean, and drop; and jump bursts it
+    i = isHard ? { ...noInput(), x: input.x, squash: !h.on && input.squash } : stiff >= SET ? noInput() : input;
   const q: Move = {
     ...measuresOf(h.size),
     input: i,
@@ -88,7 +93,7 @@ export function moveHero(w: World, m: Mind, input: Input, dt: number) {
   if (h.on) m.coyote = T.coyote;
   if (h.on || isClinging) m.highest = h.y;
   jump(w, m, q, isClinging);
-  if (h.on === null && q.isFree && !m.climbing && !m.swimming && grab(w, m, q)) {
+  if (h.on === null && !isHard && q.isFree && !m.climbing && !m.swimming && grab(w, m, q)) {
     handleClay(w, m, i, false, dt);
     return;
   }

@@ -136,6 +136,32 @@ export const EVENTS: Record<string, Cook> = {
     b.note('cup', 79, b.ctx.currentTime + 0.05, 0.3);
     b.play('hmm', { gain: 0.3, rate: 1.2, at: b.ctx.currentTime + 0.3 });
   },
+  // he sets: the white creaks up him, higher each time; a bell when it is all the way through; and the shards fly
+  frost: (e, b, o) => {
+    b.play('crack', { ...o, gain: 0.18 + 0.12 * (e.n ?? 0), rate: 1.7 + 0.18 * (e.n ?? 0), k: (e.n ?? 0) % 3 });
+    b.note('ting', [79, 83, 86, 91][e.n ?? 0], b.ctx.currentTime, 0.1 + 0.05 * (e.n ?? 0), 0, o.pan);
+  },
+  set: (_e, b, o) => {
+    b.play('clink', { ...o, gain: 0.8, rate: 0.7 });
+    b.note('ting', 74, b.ctx.currentTime, 0.45, 0, o.pan);
+    b.note('ting', 86, b.ctx.currentTime + 0.05, 0.3, 0, o.pan);
+  },
+  burst: (e, b, o) => {
+    const t = b.ctx.currentTime;
+    b.play('crumble', { ...o, gain: hard(e, 0.6), rate: 1.7 });
+    b.play('pop', { ...o, gain: 0.8, rate: 0.85 });
+    for (let i = 0; i < 4; i++)
+      b.play('clink', { ...o, gain: 0.3, rate: 1.2 + 0.2 * i, k: i % 3, at: t + 0.1 + i * 0.07 });
+    if ((e.power ?? 0) > 0.8) b.play('yay', { ...o, gain: 0.3, at: t + 0.1 });
+  },
+  shatter: (e, b, o) => {
+    const t = b.ctx.currentTime;
+    b.play('crumble', { ...o, gain: hard(e, 0.8), rate: 1.35 });
+    b.play('crack', { ...o, gain: 0.9, rate: 0.8 });
+    for (let i = 0; i < 3; i++) b.play('clink', { ...o, gain: 0.4, rate: 0.9 + 0.25 * i, k: i % 3, at: t + 0.05 * i });
+  },
+  hollow: (_e, b, o) => b.play('knock', { ...o, gain: 0.7, rate: 1.7 }),
+  strike: (e, b, o) => b.play('clink', { ...o, gain: 0.35 + 0.06 * Math.min(9, Math.abs(e.power ?? 4)), rate: 0.8 }),
   tink: (_e, b, o) => b.play('tink', { ...o, gain: 0.7 * (o.gain ?? 1), rate: 1 }),
   flattened: (_e, b, o) => {
     b.play('splat', { ...o, gain: 0.7, rate: 1.25 });

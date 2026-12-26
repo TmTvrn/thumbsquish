@@ -27,6 +27,7 @@ export { groundAt, blockAt, isGone, near } from './level/space';
 export { springOn } from './hero/spring';
 export { weightAt } from './level/things';
 export { hurt, frosted } from './hero/trouble';
+export { whiteAt } from './hero/set';
 export { aimPath } from './clay/throw';
 export { heightOf } from './hero/body';
 
@@ -53,6 +54,7 @@ export function createWorld(level: Level): World {
     safe: 0,
     look: null,
     glaze: 0,
+    set: 0,
     act: null,
   };
   const w: World = {
