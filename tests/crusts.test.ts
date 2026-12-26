@@ -1,6 +1,6 @@
 /** The Domes: that they can be done with any amount of him, that what is hidden can be had, and that nobody is stuck there. */
 import { describe, expect, it } from 'vitest';
-import { FLOOD, GATE, level, ROOF, SOFT, TERRACE, WINDS } from '../src/journey/places/crusts/level';
+import { FLOOD, GATE, CELLAR, level, ROOF, SOFT, TERRACE, WINDS } from '../src/journey/places/crusts/level';
 import { go, to, walkOut } from './players/hands';
 import { far } from './players/flats';
 import { hallOn, pull, solve, upTheFirst, windsOn } from './players/crusts';
@@ -78,17 +78,17 @@ describe('the Domes', () => {
   it.each([
     ['soft before the wind', 88, 1.1],
     ['soft behind it', 94, 0.1],
-    ['below', 99.8, -4.8],
+    ['below', 99.8, CELLAR],
   ])('is no trap: %s', (_s, u, y) => {
     for (const n of [13, 2]) {
       const w = put(enter(level, n), u, y),
         h = w.hero;
-      for (let k = 0; k < 20 && h.y > -4; k++) {
-        go(w, 3, {}, () => h.set > 0 || h.y < -4);
-        go(w, 1.5, { x: 1, jump: k % 3 === 2 }, () => h.y < -4);
+      for (let k = 0; k < 20 && h.y > -2; k++) {
+        go(w, 3, {}, () => h.set > 0 || h.y < -2);
+        go(w, 1.5, { x: 1, jump: k % 3 === 2 }, () => h.y < -2);
       }
       for (let k = 0; k < 5 && h.on !== 'cr_out'; k++) {
-        if (h.y < -4) {
+        if (h.y < -2) {
           go(w, 3, {}, () => !h.set);
           far(w, 100);
           pull(w, 1, () => h.u > 110);

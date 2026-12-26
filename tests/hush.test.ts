@@ -17,6 +17,16 @@ const caught = (w: World, x: number, secs = 20) => go(w, secs, { x }, () => w.he
 const putDown = (w: World) => go(w, 5, {}, () => w.hero.mode !== 'held' && w.hero.on !== null && !w.hero.set);
 
 describe('Hush', () => {
+  it('hard on the slide he knocks it sideways: it sways, and its light goes out for a moment', () => {
+    const w = put(enter(level), 62, TOP);
+    go(w, 6);
+    go(w, 8, { x: 1 }, () => (w.flags.hu_bump ?? 0) > 0);
+    expect(w.flags.hu_bump).toBeGreaterThan(0);
+    go(w, 0.3);
+    expect(polisherOf(w, 'hush').lit).toBeLessThan(0.5);
+    expect(go(w, 6, { x: 1 }, () => w.hero.on === 'hu_far')).toBe(true);
+    expect(w.hero.mode).not.toBe('held');
+  });
   it.each([13, 8, 4, 1])('can be done with %i pinches on him and the rest lying about', (n) => {
     const w = enter(level, n);
     expect(solve(w)).toBe(true);

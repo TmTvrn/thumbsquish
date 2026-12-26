@@ -10,7 +10,9 @@ export const ROOF = 12.4,
   TERRACE = 9.7,
   /** the soft clay in the first dome begins here */ SOFT = 4.7,
   /** the way out of the second dome */ GATE = 4.2,
-  NEED = 7;
+  NEED = 7,
+  /** under the lid of the third: no deeper than up again in two turns, for he has done that once today */ CELLAR =
+    -3.2;
 /** It rises from the floor of the first dome, and sinks again. */
 export const FLOOD: Tide = { id: 'cr_flood', away: 5.4, comes: 2.6, stays: 1.4, goes: 1.8 },
   FLOOD_HIGH = 4.4;
@@ -76,7 +78,7 @@ export const shell: Shell = land('crusts', {
       { clay: 'glazed' },
     ),
     skin('cr_lid', 100.4, 111.1, -1),
-    flat('cr_deep', 99, 111.1, -4.8),
+    flat('cr_deep', 99, 111.1, CELLAR),
     flat('cr_out', 111, 121, 2.2),
   ],
   blocks: [
@@ -97,7 +99,7 @@ export const shell: Shell = land('crusts', {
   ],
   bands: [
     { id: 'cr_soft', u0: 15.2, u1: 24.4, y0: SOFT, y1: 9.6 },
-    { id: 'cr_soft2', u0: 99.6, u1: 110.8, y0: -4.8, y1: 1.9 },
+    { id: 'cr_soft2', u0: 99.6, u1: 110.8, y0: CELLAR, y1: 1.9 },
   ],
 });
 export const things: ThingDef[] = [
@@ -108,7 +110,7 @@ export const things: ThingDef[] = [
   check('crusts', 47.5, 0, '5'),
   check('crusts', 60, GATE, '6'),
   check('crusts', 75, GATE, '7'),
-  check('crusts', 109, -4.8, '8'),
+  check('crusts', 109, CELLAR, '8'),
   check('crusts', 114, 2.2, '9'),
   white('cr_first', 'crusts', 2.2, 5.2, 0, 1.3),
   white('cr_flood', 'crusts', 6.6, 26.8, 0, 1.1, FLOOD_HIGH),

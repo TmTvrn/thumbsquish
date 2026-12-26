@@ -3,7 +3,7 @@
  * And the one with the eye, half white. Bursting beside it knocks some of the white off; but that is a noise. */
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
-import { clamp } from '../../../core/math';
+import { clamp, damp } from '../../../core/math';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 import { body, crust, flat, lookOnce, white } from '../../salt/white';
 import { glide, isOut, keepPolisher, light, polisherOf, rounds, says, type Post } from '../../salt/polisher';
@@ -192,6 +192,23 @@ function takesIt(w: World, dt: number) {
   else if (w.shot?.shell === 'hush') w.shot = null;
   keepPolisher(w, 'hush', p);
 }
+/** On the slide it stands in his way. Whoever comes as hard as it is knocks it over sideways: so that can be done. It is what he needs to know in the end (../polish/boss.ts). */
+export const SWAYS = 1.6;
+function bumped(w: World, dt: number) {
+  const f = w.flags,
+    h = w.hero,
+    p = polisherOf(w, 'hush'),
+    since = f.hu_bump ? w.t - f.hu_bump : Infinity;
+  if (p.post === 3 && h.set > 0 && h.vx > 3 && since > 4 && Math.abs(h.u - p.u) < 0.7) {
+    f.hu_bump = w.t;
+    f.thump = (f.thump ?? 0) + 1;
+    says(w, 'hush', p, 'clang');
+    p.blind = SWAYS;
+  }
+  p.tilt = damp(p.tilt, since < SWAYS ? Math.cos(since * 5) : 0, 6, dt);
+  if (since < SWAYS) p.lit = Math.min(p.lit, 0.4);
+  keepPolisher(w, 'hush', p);
+}
 export function rules(w: World, dt: number) {
   const f = w.flags,
     h = w.hero;
@@ -206,6 +223,7 @@ export function rules(w: World, dt: number) {
   if (!f.hu_free) lookOnce(w, dt, 'hu_first', 'hush', h.u < 1, FIRST);
   if (f.hu_free && !isHeld) takesIt(w, dt);
   else rounds(w, 'hush', POSTS, dt);
+  if (!f.hu_free && !isHeld) bumped(w, dt);
   stuck(w, dt);
   if (!f.hu_free) lookOnce(w, dt, 'hu_seen', 'hush', h.on === 'hu_top' && !isHeld, VIEW);
   // the small one hops, and the light comes over it

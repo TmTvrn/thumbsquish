@@ -38,19 +38,28 @@ export const upTheRungs = (w: World) => {
 };
 export const solve = (w: World) => {
   const h = w.hero;
-  far(w, 4.1);
-  hop(w, 1, 'sh_mound');
-  go(w, 1.3);
-  setRunning(w, 1);
-  go(w, 6, { x: 1 }, () => h.u > 20.5);
+  if (h.on === 'sh_skin') {
+    // soft on the floor of shell: back up beside it
+    far(w, 32.2);
+    hop(w, -1, 'sh_peg');
+    hop(w, -1, 'sh_step2');
+  } else {
+    far(w, 4.1);
+    hop(w, 1, 'sh_mound');
+    go(w, 1.3);
+    setRunning(w, 1);
+    go(w, 6, { x: 1 }, () => h.u > 20.5);
+  }
   // two steps, and off the second
   go(w, 3, {}, () => !h.set && h.on !== null);
-  for (let n = 0; n < 4 && h.on !== 'sh_step1'; n++) {
+  for (let n = 0; n < 4 && !h.on?.startsWith('sh_step'); n++) {
     far(w, 22.6);
     hop(w, 1, 'sh_step1');
   }
-  far(w, 25.6);
-  hop(w, 1, 'sh_step2');
+  if (h.y < 2) {
+    far(w, 25.6);
+    hop(w, 1, 'sh_step2');
+  }
   go(w, 4, { x: 1 }, () => h.on === 'sh_low');
   go(w, 3, {}, () => !h.set);
   // the pearl: he leans on it until he sets, and off it goes
