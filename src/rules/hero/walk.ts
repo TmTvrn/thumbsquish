@@ -54,8 +54,21 @@ export function run(w: World, m: Mind, q: Move): number {
   const from = h.u;
   m.climbing = false;
   h.wall = 0;
-  across(w, m, (h.vx * dt) / q.radius + (q.ride ? q.ride.vu * dt : 0), q);
+  across(w, m, (stayOnRidge(w, steer, h.vx * dt) + (q.ride ? q.ride.vu * dt * q.radius : 0)) / q.radius, q);
   return delta(s, h.u, from) * q.radius;
+}
+
+/** Whoever lets go of the stick stops on the end of his ridge at the latest, however fast he was: only he who runs on flies off. */
+function stayOnRidge(w: World, steer: number, dx: number): number {
+  const h = w.hero;
+  if (steer !== 0 || dx === 0 || !rulesOf(w).ridgesFling) return dx;
+  const ridge = w.ridges.find((r) => r.id === h.on);
+  if (!ridge) return dx;
+  const end = ridge.path[dx > 0 ? ridge.path.length - 1 : 0][0],
+    left = Math.max(0, (end - h.u) * Math.sign(dx));
+  if (left >= Math.abs(dx)) return dx;
+  h.vx = 0;
+  return left * Math.sign(dx);
 }
 
 /** Sideways by `du` radians, up against blocks: small steps are climbed, everything else stops him. */

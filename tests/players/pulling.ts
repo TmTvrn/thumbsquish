@@ -15,6 +15,7 @@ export const leap = (w: World, x: number, goal?: string | ((on: string) => boole
 };
 /** Jumps, and steers so that he comes down at u. */
 export const hopTo = (w: World, u: number, secs = 2) => {
+  go(w, 0.03); // (a jump still held from the last one is no jump)
   go(w, 0.05, { x: Math.sign(u - w.hero.u), jump: true });
   for (let k = 0; k < secs * 120 && !w.hero.on; k++) {
     const d = u - w.hero.u - w.hero.vx * 0.06;

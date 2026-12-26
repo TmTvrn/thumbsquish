@@ -46,6 +46,7 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
         K = (g) => (kits.has(g) ? kits.get(g) : (kits.set(g, kit(g, glow)), kits.get(g))),
         parts = {}; // by name: what is hidden once it has crumbled
       for (const l of shell.ledges) {
+        if (l.look === 'own') continue; // (the place draws it itself, in more())
         const a = l.path[0],
           b = l.path[l.path.length - 1],
           low = Math.min(...l.path.map((p) => p[1])),
@@ -81,7 +82,8 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
       }
       for (const b of shell.bands)
         K(root).slab(SOFT, [[b.u0, b.y1], [b.u1, b.y1], [b.u1, b.y0], [b.u0, b.y0]], -1.1, -1.7, [], { sharp: true }); // prettier-ignore
-      const things = [];
+      const things = [],
+        falls = [];
       for (const [i, t] of level.things.entries()) {
         const k = K(root),
           at = w.things[w.level.things.indexOf(t)] ?? { u: t.u, y: t.y, on: 0 };
@@ -96,6 +98,7 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
           const s = (t.w ?? 1) / 2,
             y1 = t.y1 ?? t.y + 2;
           m = k.slab('#d79a45', [[t.u - s, y1], [t.u + s, y1], [t.u + s, t.y], [t.u - s, t.y]], -0.75, -1.1, [], { sharp: true }); // prettier-ignore
+          falls.push([m, at, t.u]);
         }
         if (m?.position && ['sponge', 'plate'].includes(t.kind))
           things.push([m, at, m.position.x - at.u, m.position.y - at.y]);
@@ -117,6 +120,13 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
           for (const [m, t, du, dy] of things) {
             m.position.set(t.u + du, t.y + dy, 0);
             if (t.def?.kind === 'sponge') m.scale.y = 0.36 * (1 - 0.5 * t.on);
+          }
+          // a fall that rests now and then says so (data.run: 0 nothing, 1 all of it): it trickles before it runs
+          for (const [m, t, u] of falls) {
+            const run = t.data?.run ?? 1;
+            m.visible = run > 0;
+            m.scale.x = run;
+            m.position.x = u * (1 - run);
           }
           each?.(w, f);
           if (f.beat === beat) return;
