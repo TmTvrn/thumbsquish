@@ -61,7 +61,7 @@ export const WOOD: Block[] = [
 ];
 export const DEN: Den = { shell: 'gnaw', id: ID, wood: WOOD };
 export const FALLS: Fall[] = [
-  { id: 'gnawf1', u: 28.2, top: 5.4, low: -6, w: 1, on: 1.2, off: 3.6 },
+  { id: 'gnawf1', u: 28.2, top: 5.4, low: -6, w: 1, on: 1.1, off: 4.7 },
   { id: 'gnawf2', u: 1.7, top: 17.2, low: Y.bank, w: 1.2, on: 2.2, off: 3, at: 1 },
 ];
 

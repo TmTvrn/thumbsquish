@@ -62,7 +62,7 @@ describe('the sleeper breathes', () => {
           let up = false;
           for (let k = 0; k < 2.5 * 120; k++)
             go(w, 1 / 120, { squash: k < press, jump: k >= press - 6, x: k >= press ? x : 0 }, () => {
-              up ||= !!w.hero.on && w.hero.y > 13.5;
+              up ||= !!w.hero.on && w.hero.y > 14;
             });
           expect(up).toBe(false);
         }

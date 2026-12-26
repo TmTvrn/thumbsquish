@@ -10,6 +10,8 @@ import { takeString } from '../hero/carried';
 
 /** Going in, and out again: seconds each. */
 const INWARDS = 0.42;
+/** So high above the foot of a hole he still flies into it. */
+const OVER = 2.2;
 /** Glazed this far he cannot. */
 const SET = 0.98;
 
@@ -121,6 +123,8 @@ function endBeside(w: World, m: Mind, d: Door): Spot | null {
     reach = d.auto ? d.r : Math.max(d.r, T.doorR),
     isBeside = (at: Spot) => near(w, h, at, reach) && Math.abs(h.y - at.y) < Math.max(0.8, d.r);
   if (isBeside(d.a)) return d.a;
+  // the way on takes him out of the air too: nobody hops over it and stands behind it
+  if (d.auto && !h.on && m.doorLock !== d.id && near(w, h, d.a, reach) && h.y > d.a.y && h.y < d.a.y + OVER) return d.a;
   if (d.id !== 'mouth' && isBeside(d.b)) return d.b;
   if (m.doorLock === d.id && !near(w, h, d.a, reach * 1.3) && !near(w, h, d.b, reach * 1.3)) m.doorLock = null;
   return null;

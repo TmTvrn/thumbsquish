@@ -6,6 +6,7 @@ import type { World } from '../../../core/world';
 import { clamp, damp } from '../../../core/math';
 import { weightAt } from '../../../rules';
 import { mindOf, setMode, emit } from '../../../rules/mind';
+import { edgeOfCap } from '../../level/caps';
 import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
 import { homeOf, onward, settle } from '../../level/cup';
 const wet = (id: string, path: [number, number][], more: Partial<Ledge> = {}) =>
@@ -64,6 +65,8 @@ export const shell: Shell = land('shore', {
   ],
   blocks: [wall('left', -9, -5.4, -2, 9), wall('right', 16.9, 19, -2, 14), wall('cup', 11.25, 12.82, 0.6, 1.98)],
 });
+/** The jelly, and its top. */
+const JELLY = [{ id: 'jelly', u: 8.05, y: 0.78 }];
 export const things: ThingDef[] = [
   hollow('shore', 1, 15.4, 1.22),
   hollow('shore', 2, 6.2, 4.15, 'hang'),
@@ -83,6 +86,8 @@ export const from = { u: -3.9, y: 0.02 },
   cup = { u: 11.75, y: 1.45, r: 0.95, rim: 2.1 };
 /** How many of the three stalks bloom for him, by how many pinches he sank into the cup with: all of him three. Never none. */
 export const stalksFor = (brought: number) => (brought >= 13 ? 3 : brought >= 9 ? 2 : 1);
+/** So many times he comes down on the dish, and its knot is off without a big bounce too. */
+export const LOOSE = 3;
 /** The knot, the dish and the lid. flags: `sprung` he is in the air off a big bounce, `peg` the knot is off, `open` the lid is caught up there for good. */
 function lid(w: World, dt: number) {
   const D = w.groups.hang,
@@ -97,7 +102,11 @@ function lid(w: World, dt: number) {
   if (here) {
     if (w.events.some((e) => e.type === 'bounce' && e.shell === 'shore' && e.power === 1)) w.flags.sprung = 1;
     else if (h.on && under !== 'jelly' && !inDish) w.flags.sprung = 0;
-    if (inDish && w.flags.sprung) w.flags.peg = 1;
+    // out of a big bounce it goes at once; and every other time he comes down on it loosens it, a hard one more
+    if (inDish && !w.flags.inDish)
+      w.flags.loose = (w.flags.loose ?? 0) + (w.events.some((e) => e.type === 'slam') ? 2 : 1);
+    w.flags.inDish = inDish ? 1 : 0;
+    if (inDish && (w.flags.sprung || w.flags.loose >= LOOSE)) w.flags.peg = 1;
   }
   const at = { shell: 'shore', u: HANG.u, y: HANG.y + D.dy },
     n = weightAt(w, at, HANG.w),
@@ -165,6 +174,7 @@ export const level: Stretch = {
   from,
   sinks: { raft: 0.05 },
   rules: (w, dt) => {
+    edgeOfCap(w, 'shore', JELLY);
     lid(w, dt);
     settle(w, dt, { shell: 'shore', ...cup, shut: shut(w) });
     onward(w, { shell: 'shore', ...HOLE });

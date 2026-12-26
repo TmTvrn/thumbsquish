@@ -250,7 +250,14 @@ export function fight(w: World, dt: number) {
   stuck(w, p, dt);
   whites(w);
   w.company = p.u;
-  if (carries(w, ID, p, dt)) return keepPolisher(w, ID, p);
+  if (carries(w, ID, p, dt)) {
+    // once he is put aside it tidies the far corner first: that is when he gets past it
+    if (roundOf(w) === FEED) {
+      p.fu = LO;
+      p.dwell = 4.4;
+    }
+    return keepPolisher(w, ID, p);
+  }
   f.po_t = (f.po_t ?? 0) + dt;
   const ph = phaseOf(w),
     t = f.po_t;

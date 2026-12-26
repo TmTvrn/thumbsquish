@@ -78,7 +78,7 @@ export const shell: Shell = land('drips', {
   blocks: [
     wall('left', -13, -9.6, -4, 46),
     { ...wall('dripsbark', RIM.u0, RIM.u1, -6, RIM.y), end: true },
-    wall('right', 27.4, 31, -4, 46),
+    wall('right', 25.8, 31, -4, 46),
   ],
   bands: [
     { id: 'dripsw1', u0: 0.4, u1: 9, y0: 0, y1: 4.7 },

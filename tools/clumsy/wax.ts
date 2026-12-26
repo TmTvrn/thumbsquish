@@ -444,7 +444,10 @@ export function playComb(w: World, h: Hands): boolean {
       if (u > RUNWAY || y < -0.5) {
         // on a shell, or on the way down
         lands(w, h);
-        if (he.u < RUNWAY - 0.5) continue;
+        if (he.u < RUNWAY + 0.1 && he.y > -0.5) {
+          walk(w, h, 5.6);
+          continue;
+        }
         if (he.y > 0.5) hop(w, h, he.u < 15 ? 17 : 21.4);
         else if (he.y < -0.5) {
           walk(w, h, RUNWAY + 2.6);
@@ -468,8 +471,9 @@ export function playComb(w: World, h: Hands): boolean {
       lands(w, h);
       learnt++;
     } else if (u < RIM.u0 && y < RIM.y - 0.3) {
-      walk(w, h, 25);
+      walk(w, h, 24.4); // clear of where it falls
       waits(w, h, () => (w.groups.combstep?.dy ?? -60) > -0.05, 2.4);
+      walk(w, h, 25.4, 1);
       hop(w, h, 26.8);
       if (he.on === 'combstep') {
         if (maybe(h, 0.7)) waits(w, h, () => runs(comb.FALLS[0], w.t) === 0);

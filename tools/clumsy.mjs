@@ -1,3 +1,4 @@
+// (TRACE=1 before it: how long each player stood on what, and the way of those who did not get through.)
 // Simulate clumsy newcomers across all places of a level, headless at 120 Hz.
 //   node tools/clumsy.mjs [--level canyon] [--place rope] [--players 80] [--seed 42] [--max 150] [--json shots/clumsy.json]
 import { createServer } from 'vite';

@@ -513,14 +513,19 @@ export function playShore(w: World, h: ClumsyHands): boolean {
     return false;
   };
 
-  for (let tries = 0; tries < 5 && homeOf(w) < 1 && !h.timedOut(w); tries++) {
+  for (let tries = 0; tries < 40 && homeOf(w) < 1 && !h.timedOut(w); tries++) {
     if (!w.flags.open) {
-      walkTo(8.05);
+      walkTo(8.05, 4 + h.profile.patience);
       h.go(w, 0.3);
       for (let k = 0; k < 5 * 120 && !h.timedOut(w); k++) {
         if (hero.on === 'hang') break;
         const sprung = !!w.flags.sprung;
-        h.tick(w, { jump: true, x: sprung ? (hero.u > 5.9 + Math.max(0, -hero.vx) * 0.12 ? -1 : 0) : 0 });
+        // back over the jelly whenever he has come off it, and then for the half moon
+        const off = 8.05 - hero.u - hero.vx * 0.15;
+        h.tick(w, {
+          jump: true,
+          x: sprung ? (hero.u > 5.9 + Math.max(0, -hero.vx) * 0.12 ? -1 : 0) : Math.abs(off) > 0.2 ? Math.sign(off) : 0,
+        });
       }
       h.go(w, 1.1);
       if ((hero.on === 'hang' || hero.on?.startsWith('chunk')) && hero.size > 1) {

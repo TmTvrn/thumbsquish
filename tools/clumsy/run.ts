@@ -5,6 +5,7 @@ import type { World } from '../../src/core/world';
 import { JOURNEY_PINCHES } from '../../src/rules/tuning';
 import { ClumsyHands, type PlaceStats, type Skills } from './hands';
 import { makeProfile, mulberry32 } from './rng';
+import { traced } from './trace';
 
 export interface PlaceSummary {
   place: string;
@@ -98,7 +99,7 @@ export async function runClumsy(
       // Brief settle on arrival (same as tests/whole.test.ts).
       hands.go(w, 1.2);
       const startSize = w.hero.size;
-      const ok = PLAYERS[id](w, hands);
+      const ok = process.env.TRACE ? traced(w, hands, PLAYERS[id]) : PLAYERS[id](w, hands);
       const cleared = idx < ORDER.length - 1 ? ok && w.hero.shell === ORDER[idx + 1] : ok;
       const secs = hands.elapsed(w);
       const pinchesLost = Math.max(0, startSize - w.hero.size);
