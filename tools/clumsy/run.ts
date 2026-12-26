@@ -1,9 +1,9 @@
 /** Simulation runner and summary reporter for tools/clumsy.mjs. */
 import { createWorld } from '../../src/rules';
-import { journey, ORDER } from '../../src/journey/level';
+import { journey, LEVELS } from '../../src/journey/level';
+import type { World } from '../../src/core/world';
 import { JOURNEY_PINCHES } from '../../src/rules/tuning';
 import { ClumsyHands, type PlaceStats, type Skills } from './hands';
-import { PLAYERS } from './places';
 import { makeProfile, mulberry32 } from './rng';
 
 export interface PlaceSummary {
@@ -36,11 +36,24 @@ const pct = (arr: number[], q: number) => {
   return s[idx];
 };
 
-export async function runClumsy(players = 80, seed = 42, maxSecs = 150): Promise<RunReport> {
+/** The clumsy players of a level: places.ts for the first, <level>.ts for every other. */
+type Players = Record<string, (w: World, h: ClumsyHands) => boolean>;
+const playersOf = async (level: string): Promise<Players> =>
+  (await import(`./${level === LEVELS[0].id ? 'places' : level}.ts`)).PLAYERS;
+
+export async function runClumsy(
+  players = 80,
+  seed = 42,
+  maxSecs = 150,
+  level: string = LEVELS[0].id,
+  only = '',
+): Promise<RunReport> {
   const t0 = Date.now();
+  const ORDER: readonly string[] = LEVELS.find((l) => l.id === level)!.places;
+  const PLAYERS = await playersOf(level);
   const levelMods = await Promise.all(ORDER.map((id) => import(`../../src/journey/places/${id}/level.ts`)));
   const stretches = levelMods.map((m) => m.level);
-  const fullLevel = journey(stretches);
+  const fullLevel = journey(stretches, level !== LEVELS[0].id);
 
   const byPlace = new Map<string, PlaceStats[]>();
   for (const id of ORDER) byPlace.set(id, []);
@@ -65,6 +78,7 @@ export async function runClumsy(players = 80, seed = 42, maxSecs = 150): Promise
     // so every place is measured across all N players even if an earlier place stalled them.
     for (let idx = 0; idx < ORDER.length; idx++) {
       const id = ORDER[idx];
+      if (only && id !== only) continue;
       const w = createWorld(fullLevel);
       if (idx > 0) {
         const st = stretches[idx];
@@ -113,7 +127,7 @@ export async function runClumsy(players = 80, seed = 42, maxSecs = 150): Promise
     }
   }
 
-  const places: PlaceSummary[] = ORDER.map((id) => {
+  const places: PlaceSummary[] = ORDER.filter((id) => !only || id === only).map((id) => {
     const rows = byPlace.get(id)!;
     const okRows = rows.filter((r) => r.cleared);
     const times = (okRows.length ? okRows : rows).map((r) => r.secs);

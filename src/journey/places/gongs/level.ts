@@ -15,7 +15,7 @@ import { leaf, rings, runLeaves } from '../../wax/leaf';
 import { lip, openOf, runShells, type ShellDef } from '../../wax/shells';
 
 /** The banks: from where to where, and how high. */
-export const B1 = { u0: 8, u1: 17, y: 2.75 },
+export const B1 = { u0: 8, u1: 17, y: 2.5 },
   B2 = { u0: 30.2, u1: 44.6, y: 3.2 },
   B3 = { u0: 49.4, u1: 66.4, y: 9 },
   B4 = { u0: 69.8, u1: 80, y: 9 },
@@ -32,7 +32,7 @@ export const B1 = { u0: 8, u1: 17, y: 2.75 },
 const back1 = { u: 15.6, y: B1.y },
   back2 = { u: 43.2, y: B2.y };
 export const SHELLS: ShellDef[] = [
-  { id: 'gongs1', u: 6.7, y: 1.3, half: 1, leaves: ['gongsa'], spits: { u: 2, y: 0 } },
+  { id: 'gongs1', u: 6.7, y: 1.25, half: 1, leaves: ['gongsa'], spits: { u: 2, y: 0 } },
   { id: 'gongs2a', u: 19.7, y: 2.9, half: 1.05, leaves: ['gongsb'], spits: back1 },
   { id: 'gongs2b', u: 23.3, y: 3.5, half: 1.05, leaves: ['gongsb'], spits: back1 },
   { id: 'gongs2c', u: 26.9, y: 3.1, half: 1.05, leaves: ['gongsb'], spits: back1 },

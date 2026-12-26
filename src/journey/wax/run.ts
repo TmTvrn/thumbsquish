@@ -51,7 +51,7 @@ export interface Drop {
 /** It trembles for so long before it lets go, and falls with this. A set one stands for so long, and softens at the end of that. */
 export const TREMBLE = 0.8,
   PULLS = 21,
-  SET = { stands: 4.6, softens: 1.1, high: 1.15, half: 0.8 };
+  SET = { stands: 4.6, softens: 1.1, high: 1.15, half: 1 };
 /** Half its width, when it is ripe. */
 export const RIPE = 0.62;
 export const dropFalls = (d: Drop) => Math.sqrt((2 * (d.y - d.to)) / PULLS);
