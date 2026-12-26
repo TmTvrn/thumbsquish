@@ -53,6 +53,22 @@ const rnd = (n: number) => {
 const ball = () => new SphereGeometry(1, 14, 10),
   stick = () => new BoxGeometry(1, 1, 1);
 
+/** A ball of thread, one unit from its middle to its outside, in a group of its own. */
+export function threadBall(K, root: Group) {
+  const g = new Group(),
+    before = new Set(root.children),
+    round = (a: number) =>
+      Array.from({ length: 13 }, (_, k) => {
+        const b = (k / 12) * Math.PI * 2;
+        return [Math.cos(b) * Math.cos(a) * 1.03, Math.sin(b) * 1.03, Math.cos(b) * Math.sin(a) * 1.03];
+      });
+  K.boulder('#5b3038', 0, 0, 0, [1, 1, 1], 3, 0.07);
+  for (let i = 0; i < 7; i++) K.tube('#c4574a', round((i / 7) * Math.PI), 0.05, { n: 40 });
+  for (const c of [...root.children]) if (!before.has(c)) g.add(c);
+  root.add(g);
+  g.visible = false;
+  return g;
+}
 export interface Seen {
   gusts?: Gust[];
   dews?: Dew[];
@@ -108,17 +124,7 @@ export const feltMore =
       flags = seen.gusts?.length ? many(root, stick(), '#e6a99a', 400) : null;
     const drops = seen.dews?.length ? many(root, ball(), DEW, seen.dews.length * 2, { roughness: 0.2 }) : null;
     for (const d of seen.dews ?? []) K.tube(DARK, [[d.u - 0.5, d.y + 3, -0.4], [d.u, d.y + 0.6, 0], [d.u, d.y + 0.25, 0]], 0.06, { n: 16 }); // prettier-ignore
-    const balls = (seen.ravels ?? []).map(() => {
-      const g = new Group();
-      root.add(g);
-      const m = K.boulder('#5b3038', 0, 0, 0, 1, 3, 0.07);
-      g.add(m);
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI;
-        g.add(K.tube('#a9685c', Array.from({ length: 13 }, (_, k) => { const b = (k / 12) * Math.PI * 2; return [Math.cos(b) * Math.cos(a) * 1.03, Math.sin(b) * 1.03, Math.cos(b) * Math.sin(a) * 1.03]; }), 0.05, { n: 40 })); // prettier-ignore
-      }
-      return g;
-    });
+    const balls = (seen.ravels ?? []).map(() => threadBall(K, root));
     const eyes = (seen.eye ?? []).map((e) => {
       const g = new Group();
       root.add(g);
@@ -210,16 +216,20 @@ export const feltMore =
         );
       balls.forEach((g, k) => {
         const r = seen.ravels[k],
-          front = frontOf(w, r);
-        g.visible = front !== null && front < endOf(r);
+          front = frontOf(w, r),
+          done = front !== null && front >= endOf(r);
+        // all wound up: it rolls away into the depth, unless the place has something better to do with it
+        g.userData.gone = done ? (g.userData.gone ?? 0) + f.dt : 0;
+        const away = g.userData.gone;
+        g.visible = front !== null && (!done || (!r.keeps && away < 1.6));
         if (!g.visible) return;
         const part = (front - startOf(r)) / (endOf(r) - startOf(r)),
           size = 0.55 + 1.15 * Math.sqrt(part),
-          next = r.parts.find((q) => q.path[1][0] > front + 0.35 && !isGone(w, q.id)),
-          y = next ? next.path[0][1] : 0;
+          next = r.parts.find((q) => q.path[1][0] > front + 0.35 && !isGone(w, q.id)) ?? r.parts[r.parts.length - 1];
         g.scale.setScalar(size);
-        g.position.set(front - 0.1, y + size, 0);
+        g.position.set(front - 0.1, next.path[0][1] + size + 2.5 * away - 7 * away * away, -0.35 - 5 * away);
         g.rotation.z = -(front - startOf(r)) / size;
+        g.rotation.x = -4 * away;
       });
       if (f.beat !== beat) {
         beat = f.beat;

@@ -1,5 +1,19 @@
 /** Drawn in grey from its rules, until its scenery is made. */
+import { feltMore } from '../../felt/grey';
 import { greyAny } from '../grey-any';
-import { level } from './level';
+import { spools } from './spools';
+import { level, RUNS, Y2 } from './level';
 
-export const threads = greyAny(level, { hour: 'red' });
+export const threads = greyAny(level, {
+  hour: 'red',
+  down: 6,
+  camera: { stop: [-11, 151, -1, Y2 + 4.5] },
+  more: feltMore(level, {
+    ravels: Object.values(RUNS),
+    eye: [
+      { u: 28, y: 5 },
+      { u: 124, y: 5 },
+    ],
+    also: spools,
+  }),
+});

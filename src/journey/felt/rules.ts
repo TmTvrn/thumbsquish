@@ -136,7 +136,10 @@ function drip(w: World, shell: string, dews: Dew[], dt: number) {
 export interface Ravel {
   id: string;
   /** Every piece of it, left to right. */ parts: Ledge[];
-  /** How fast it comes after him, at its slowest. */ speed: number;
+  /** How fast it comes after him, at its slowest. */
+  speed: number;
+  /** Its place shows what becomes of the ball that winds it up. */
+  keeps?: boolean;
 }
 /** A knitted road along a line of points, in pieces about a unit long. A `null` leaves a gap. */
 export function knit(id: string, lines: At[][], long = 1): Ledge[] {
