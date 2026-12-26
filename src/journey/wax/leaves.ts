@@ -1,5 +1,5 @@
 /**
- * The copper leaves, as seen (what they do: leaf.ts). Hammered copper that grew: thick, a little cupped, veins standing out, gone turquoise in the wet and bare at its edges. Each hangs by its stem from a rope that goes up out of the picture.
+ * The copper leaves, as seen (what they do: leaf.ts). Hammered copper that grew: thick, a little cupped, with the rings it grew in, gone turquoise in the wet and bare at its edges. Each hangs by its stem from a rope that goes up out of the picture.
  * While one rings its tarnish shines through warm, it swings and shivers, on twos; before it is over the shine goes by fits and starts.
  */
 // @ts-nocheck
@@ -12,33 +12,34 @@ import { made, MINE, put, ringing, rod, verdigris } from './clay';
 import { LEAF } from './leaf';
 
 const LONG = 1.5;
-/** Half its width, so far down (0..1). Nothing here is quite even. */
+/** Half its width, so far down (0..1): broad and round, a drop that has been beaten flat. Nothing here is quite even. */
 const wide = (t: number, side: number) =>
-  t <= 0 || t >= 1 ? 0 : (side > 0 ? 0.66 : 0.6) * Math.sin(Math.PI * t ** 0.6) ** 0.72;
+  t <= 0 || t >= 1 ? 0 : (side > 0 ? 0.72 : 0.67) * Math.sin(Math.PI * t ** 0.86) ** 0.56;
 const edgeOf = (x: number, y: number) => {
-  const t = (0.12 - y) / LONG,
-    notch = 0.16 * Math.exp(-((x / 0.13) ** 2)); // where the stem is it draws in
-  if (t < 0 || t > 1) return Math.max(t < 0 ? y - 0.12 : 0.12 - LONG - y, 0) + Math.abs(x) * 0.5 + 0.02;
-  return (Math.abs(x) - wide(t, x) + 0.025 * Math.sin(y * 13 + (x > 0 ? 1 : 0))) * 0.72 + notch * step(0.2, 0, t);
-};
-/** Where its middle lies: cupped toward us, its tip curled up, one lobe bent back. */
-const midOf = (x: number, y: number) => {
   const t = (0.12 - y) / LONG;
-  return 0.3 * Math.abs(x) ** 1.5 + 0.34 * step(0.55, 1.05, t) ** 1.5 - 0.1 * step(0.25, 0.6, x) * step(0.4, 0.1, t) + 0.05 * Math.sin(y * 4 + x * 3); // prettier-ignore
+  if (t < 0 || t > 1) return Math.max(t < 0 ? y - 0.12 : 0.12 - LONG - y, 0) + Math.abs(x) * 0.5 + 0.02;
+  return (Math.abs(x) - wide(t, x) + 0.02 * bumps(y * 5, x > 0 ? 1 : 4, 2)) * 0.72;
 };
-/** 1 on a vein. */
+/** How far from where it began to grow: a little below its stem, and not in the middle. */
+const grown = (x: number, y: number) => Math.max(0, Math.hypot((x - 0.06) * 1.05, y + 0.42 + 0.1 * x) + 0.02 * bumps(x * 3, y * 3, 6));
+/** Where its middle lies: a shallow bowl that turns its hollow to us, its rim drawn up on one side. */
+const midOf = (x: number, y: number) => {
+  const r = grown(x, y);
+  return 0.42 * r ** 2 - 0.16 * Math.exp(-((r / 0.2) ** 2)) + 0.1 * x * y;
+};
+/** 1 on the rings it grew in, like the rings of a tree: far apart in the middle, close at the rim. */
 const veins = (x: number, y: number) => {
-  const a = Math.abs(x),
-    s = (y + a * 0.85 + 0.03 * Math.sin(a * 9)) / 0.27,
-    q = Math.abs(s - Math.round(s)) * 0.27;
-  return Math.max(step(0.055, 0.015, a), 0.75 * step(0.035, 0.008, q) * step(0.62, 0.4, a) * step(-1.05, -0.85, y));
+  const r = grown(x, y),
+    q = (r / 0.75) ** 1.4 * 4.2,
+    a = Math.abs(q - Math.round(q));
+  return Math.max(step(0.2, 0.13, r), 0.8 * step(0.24, 0.06, a) * step(0.12, 0.22, r));
 };
 /** Beaten: round dents close to each other. */
 const beaten = (x, y, z) => bumps(x * 6.5, y * 6.5, z * 3) + 0.4 * bumps(x * 13, y * 13, 5);
 const leafF: Field = (x, y, z) => {
   const e = edgeOf(x, y),
     d = Math.abs(z - midOf(x, y)) * 0.85,
-    thick = 0.04 + 0.035 * veins(x, y) + 0.03 * step(-0.12, -0.02, e),
+    thick = 0.045 + 0.04 * veins(x, y) + 0.045 * step(-0.12, -0.02, e),
     a = e + 0.045,
     b = d - thick + 0.045;
   let q = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - 0.045;

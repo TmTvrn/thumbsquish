@@ -26,11 +26,12 @@ export function skin(
     /** soft light round the edge, as on wool or frost */ fuzz?: { color: string; power: number };
     /** light that comes up from inside the clay */ lit?: { color: string; power: number };
     then?: (c, h, w) => any;
+    /** where in the picture a point lies, if not where it lies in the world: a node, looked at from the front */ at?: any;
   } = {},
 ) {
   const m = o.coat ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial(),
-    p = o.local ? positionGeometry : positionWorld,
-    n = o.local ? normalGeometry : normalWorldGeometry,
+    p = o.at ?? (o.local ? positionGeometry : positionWorld),
+    n = o.at ? vec3(0, 0, 1) : o.local ? normalGeometry : normalWorldGeometry,
     s = varying(attribute('skin', 'vec4')),
     one = (q: Cover) => {
       const t = tri(p.div(q.size), n, float(slotOf(q.layer))).toVar(),

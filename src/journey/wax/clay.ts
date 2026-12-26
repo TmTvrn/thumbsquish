@@ -148,6 +148,20 @@ export const MINE = {
       { layer: 'moss', size: 1.6, rough: 0.95 },
     ),
   ),
+  /** a root whose grain runs along it (land.ts, cord) */ root: once('root', () =>
+    skin(
+      { layer: 'bark', size: 3, rough: 0.82, bump: 0.45, own: 0.15, contrast: 0.5 },
+      { layer: 'moss', size: 1.6, rough: 0.95 },
+      { at: TSL.attribute('grain', 'vec3') },
+    ),
+  ),
+  /** the same, enormous and far away */ farRoot: once('farRoot', () =>
+    skin(
+      { layer: 'bark', size: 9, rough: 0.92, bump: 0.5, own: 0.15, contrast: 0.5 },
+      { layer: 'bark', size: 9, rough: 0.92 },
+      { at: TSL.attribute('grain', 'vec3') },
+    ),
+  ),
   /** the wall far inside a hollow root: soft, no shine */ wall: once(
     'wall',
     () =>

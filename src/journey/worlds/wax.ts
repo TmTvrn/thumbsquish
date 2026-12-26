@@ -6,11 +6,13 @@ import { hide } from '../materials/living';
 import { bumps, heaps, melt, step } from './field';
 import { colours, lay, over, ridgeOf } from './shapes';
 import { skin } from './skin';
-import { button, cap, drips, pool, pour, running, scene, thorns } from './stock';
+import { button, cap, pool, pour, running, thorns } from './stock';
+import { HERE } from '../wax/hours';
+import { dress, wall } from '../wax/scenery';
 import type { Land } from './world';
 
-const [SILVER, DRIFT, PLUM, NIGHT, MOSS, COPPER, DARKCOPPER, GREEN, HONEY, AMBER, FAR, FARLIT] = colours(
-  '#a8937f', '#83695c', '#5c3138', '#2f1a22', '#6d6a33', '#a65a34', '#5f2f22', '#4f9484', '#e2a04c', '#b8651f', '#8d7468', '#d9a56a'); // prettier-ignore
+const [SILVER, DRIFT, PLUM, NIGHT, MOSS, COPPER, DARKCOPPER, GREEN, HONEY, AMBER] = colours(
+  '#b09a86', '#8a7062', '#5d3840', '#38212a', '#6d6a33', '#a65a34', '#5f2f22', '#4f9484', '#cf9244', '#a9642a'); // prettier-ignore
 
 /** The strands a root is wound from: they run along it, part round knots and cross each other. */
 function strands(x: number, y: number, z: number) {
@@ -23,14 +25,14 @@ function strands(x: number, y: number, z: number) {
 }
 export const press = (x, y, z) => {
   const [a, b] = strands(x, y, z);
-  return 0.6 * (a - 0.6) + 0.12 * (b - 0.6) + 0.4 * bumps(x * 0.22, y * 0.25, z * 0.3);
+  return 0.24 * (a - 0.6) + 0.07 * (b - 0.6) + 0.34 * bumps(x * 0.22, y * 0.25, z * 0.3);
 };
 export const bark = (x, y, z, nx, ny, nz, o) => {
   const [a, b] = strands(x, y, z),
     top = step(0.45, 0.85, ny + 0.25 * bumps(x * 0.8, y, z * 1.3)),
     worn = step(0.72, 1, a * (0.8 + 0.2 * b)) * step(-0.2, 0.5, bumps(x * 0.3, y * 0.4, z * 0.3 + 4));
-  lay(o, NIGHT, PLUM, 0.35 + 0.65 * step(0.05, 0.6, a));
-  over(o, DRIFT, 0.8 * worn);
+  lay(o, NIGHT, PLUM, 0.5 + 0.5 * step(0.05, 0.6, a));
+  over(o, DRIFT, 0.35 * worn);
   over(o, DRIFT, top);
   over(o, SILVER, top * step(-0.2, 0.5, bumps(x * 0.7, y, z * 2.4)));
   over(o, MOSS, 0.5 * top * step(0.3, 0.6, heaps(x * 0.6 + 9, y, z * 0.8)));
@@ -38,9 +40,10 @@ export const bark = (x, y, z, nx, ny, nz, o) => {
 };
 /** Copper beaten by hand, green where the wet gets at it. */
 export const copper = (x, y, z, nx, ny, nz, o) => {
-  const g = step(0.02, 0.3, heaps(x * 1.1, y * 1.3, z * 1.1) + 0.12 * ny);
-  lay(o, DARKCOPPER, COPPER, step(-0.5, 0.5, bumps(x * 2.6, y * 2.6, z * 2.6)));
-  over(o, GREEN, 0.85 * g);
+  // big patches, eaten at their edges, and specks all over
+  const g = step(-0.02, 0.32, heaps(x * 1.3, y * 1.6, z * 1.3) + 0.25 * bumps(x * 3.5, y * 3.5, z * 3.5) + 0.05 * ny);
+  lay(o, DARKCOPPER, COPPER, step(-0.5, 0.5, bumps(x * 3.6, y * 3.6, z * 3.6)));
+  over(o, GREEN, 0.8 * g);
   o.mix = g;
 };
 export const honey = (x, y, z, nx, ny, nz, o) => {
@@ -78,36 +81,6 @@ export const amber = (x, y, z, nx, ny, nz, o) => {
   lay(o, BURNT, TOFFEE, step(-0.5, 0.7, bumps(x * 1.3, y * 0.8, z) + 0.5 * ny));
   o.mix = 0;
 };
-/** Far roots: great arches that rise out of the haze and go down again, with holes that glow. */
-const arch = (x, y, z) => {
-    let d = 99;
-    for (const [z0, h, wide, r, s] of [
-      [-19, 3.6, 37, 1.9, 9],
-      [-29, 6, 51, 2.5, 23],
-    ]) {
-      const c = Math.floor((x + s) / wide),
-        X = x + s - (c + 0.5) * wide,
-        k = 1 + 0.25 * bumps(c * 3.7, z0, 1),
-        top = h * k * Math.cos((X / wide) * Math.PI) - 1.2 + 0.7 * bumps(x * 0.13, z0, 5),
-        R = r * (1 + 0.3 * bumps(x * 0.2, z0, 2));
-      d = melt(d, (Math.hypot((y - top) * 0.85, z - z0 - 1.4 * bumps(x * 0.09, 3, z0)) - R) * 0.8, 1.2);
-      // a second, thinner one winds under it
-      const low = top - R * 1.6 - 1.2 * Math.cos((X / wide) * Math.PI * 3 + c);
-      d = melt(d, (Math.hypot((y - low) * 0.85, z - z0 + 0.6) - R * 0.5) * 0.8, 0.9);
-    }
-    return d;
-  },
-  far = (x, y, z) => {
-    const d = arch(x, y, z);
-    const [a] = strands(x * 0.45, y * 0.45, z * 0.45);
-    return d - 0.5 * (a - 0.6);
-  },
-  farPaint = (x, y, z, nx, ny, nz, o) => {
-    const [a] = strands(x * 0.45, y * 0.45, z * 0.45);
-    lay(o, PLUM, FAR, step(0.1, 0.9, a) * 0.7 + 0.3 * step(0, 0.8, ny));
-    o.mix = 0;
-  };
-
 const hammered = (local) =>
   Object.assign(
     skin(
@@ -134,8 +107,8 @@ export const wax: Land = {
         { dir: [0.8, 0.3, 0.3], size: [0.8, 1], color: '#c9a07c', power: 1.2 },
       ],
     },
-    fog: { color: '#d8b48c', near: 21, far: 66 },
-    back: '#d8b48c',
+    fog: { color: '#c9a48e', near: 25, far: 88 },
+    back: '#c9a48e',
     focus: { near: [10.5, 14.5], far: [23, 60], size: 0.011 },
     bloom: { power: 0.28, from: 1 },
     exposure: 1,
@@ -145,29 +118,17 @@ export const wax: Land = {
     ({
       press,
       round: 0.6,
+      cell: 0.29,
+      band: wall,
       paint: bark,
       cover: skin(
-        { layer: 'bark', size: 5.5, rough: 0.7, bump: 0.45, own: 0.15, contrast: 0.55 },
+        { layer: 'bark', size: 4.4, rough: 0.8, bump: 0.32, own: 0.12, contrast: 0.42 },
         { layer: 'moss', size: 1.6, rough: 0.95, bump: 1.4 },
       ),
       moving: skin(
-        { layer: 'bark', size: 5.5, rough: 0.7, bump: 0.45, own: 0.15, contrast: 0.55 },
+        { layer: 'bark', size: 4.4, rough: 0.8, bump: 0.32, own: 0.12, contrast: 0.42 },
         { layer: 'moss', size: 1.6, rough: 0.95 },
         { local: true },
-      ),
-      far: {
-        field: far,
-        box: [
-          [-15, -64],
-          [22, -8],
-        ],
-        cell: 1.15,
-        peak: true,
-        paint: farPaint,
-      },
-      farCover: skin(
-        { layer: 'bark', size: 9, rough: 0.9, bump: 1.2, own: 0.2 },
-        { layer: 'bark', size: 9, rough: 0.9 },
       ),
       dish: {
         cover: hammered(true),
@@ -178,9 +139,9 @@ export const wax: Land = {
       rope: hide({ layer: 'rope', tint: '#6b4a33', size: 0.9, rough: 0.95 }),
       soft: {
         cover: skin(
-          { layer: 'jelly', size: 2.6, rough: 0.24, bump: 0.8, own: 0.2, contrast: 0.5 },
-          { layer: 'jelly', size: 2.6, rough: 0.24 },
-          { coat: 0.8, lit: { color: '#c56a18', power: 0.32 } },
+          { layer: 'jelly', size: 3.4, rough: 0.34, bump: 0.35, own: 0.1, contrast: 0.2 },
+          { layer: 'jelly', size: 3.4, rough: 0.34 },
+          { coat: 0.6, lit: { color: '#c56a18', power: 0.3 } },
         ),
         paint: honey,
       },
@@ -224,20 +185,8 @@ export const wax: Land = {
         return thorns(seed, (this.spike ??= hide({ layer: 'bark', tint: '#2f1a22', size: 0.8, rough: 0.5 })));
       },
       async around(o) {
-        const still = await scene(o, {
-          sky: 'wax',
-          haze: { haze: '#dcb88e', high: 0.16, sun: [-0.34, 0.2], glow: '#ffdca4', power: 0.35 },
-          gate: { press, paint: bark, cover: this.cover, rim: 0.34, rimPaint: copper, rimCover: hammered(false) },
-          plants: { ball: ['#d9a184', '#c98f78', '#e2b698'], stalk: '#5d4037' },
-          big: 4,
-          near: ['#4a2c1c', '#c98a52'],
-          bigTints: ['#8d7060', '#a58570', '#7a5c50'],
-          fly: ['#a5654a', '#d8b48a'],
-          name: { layer: 'jelly', tint: '#d8923c', size: 1.2, rough: 0.2, bump: 0.6, coat: 1, contrast: 0.5 },
-        });
-        // wax that has run over the edges, long ago
-        await drips(o, honey, this.soft.cover);
-        return still;
+        const here = HERE[o.level.id];
+        return dress(o, this, here);
       },
     }) as any,
 };
