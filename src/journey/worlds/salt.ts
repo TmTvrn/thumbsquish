@@ -26,7 +26,7 @@ export const crust = (x, y, z, nx, ny, nz, o) => {
   lay(o, OLDRED, RED, step(0, 0.7, h + 0.3 * heaps(x * 0.5, y * 0.5, z * 0.5)));
   over(o, DARKRED, 0.5 * step(0, -0.8, ny));
   // frost on what looks up
-  over(o, WHITE, 0.92 * step(0.3, 0.75, ny + 0.25 * bumps(x * 0.9, y, z * 0.9)));
+  over(o, WHITE, 0.92 * step(0.72, 0.97, ny + 0.12 * bumps(x * 0.9, y, z * 0.9)));
   o.mix = s;
 };
 const shell = (x, y, z, nx, ny, nz, o) => {
@@ -105,7 +105,7 @@ export const rope = () => once('rope', () => hide({ layer: 'rope', tint: '#8f705
 const CARVED = {
   bright: { frost: '#fdf9f2', pit: 2.5, line: 0.07, pages: 6, grain: 0.12 },
   warm: { frost: '#f9e6d9', pit: 3, line: 0.08, pages: 6, grain: 0.13 },
-  red: { layer: 'brick', frost: '#f4e6da', dust: 0.55, grain: 0.75, pages: 5, line: 0.09, size: 2.6, leaf: 0.22, pit: 3, cold: '#5f8f95', rim: 0.08 }, // prettier-ignore
+  red: { layer: 'brick', frost: '#f4e6da', dust: 0.55, grain: 0.75, pages: 5, line: 0.09, size: 2.6, leaf: 0.22, pit: 3, ledge: 0.85, cold: '#5f8f95', rim: 0.08 }, // prettier-ignore
   rubbed: { frost: '#dce6e6', pages: 5, line: 0.05, gloss: 0.55, grain: 0.1, bump: 0.45 },
   night: { frost: '#f4f8f6', line: 0.05, pages: 5, grain: 0.12, cold: '#9fc9cf', rim: 0.12, bump: 0.55 },
   // far off
@@ -150,7 +150,8 @@ const farOf = (rows, tone, o = {}, box = [-46, -8]) => {
   const D = dunes(rows, o),
     [crest, low, top] = colours(...tone);
   return {
-    field: D.field,
+    // where it comes as near as this it breaks off, or one would look in under it
+    field: box[1] > -5 ? (x, y, z) => Math.max(D.field(x, y, z), z - box[1] + 0.9) : D.field,
     box: [
       [-9 + (o.low ?? 0), box[0]],
       [Math.max(...rows.map((r) => r[1] + r[2])) + 1.5, box[1]],
@@ -206,7 +207,7 @@ const MOODS: Record<string, Mood> = {
     cut: { up: 0.33, run: 0.2, deep: 0.32, bend: 1.7, much: 1, seed: 9 },
     tone: { crest: '#f1d9c8', scoop: '#d4a28c', shade: '#86a9ae', top: '#f6e2d4' },
     clay: 'warm',
-    far: farOf([[-15, -3.4, 1.3, 46, 1], [-26, -0.6, 2, 61, 4], [-40, 2, 2.4, 83, 2]], ['#f0dfd2', '#b9aaa2', '#fbf0e6'], { peak: true, low: -7, drop: (x) => -6.5 * step(70, 98, x) }), // prettier-ignore
+    far: farOf([[-15, -3.4, 1.3, 46, 1], [-26, -0.6, 2, 61, 4], [-40, 2, 2.4, 83, 2]], ['#f0dfd2', '#b9aaa2', '#fbf0e6'], { peak: true, low: -13, drop: (x) => -6.5 * step(70, 98, x) }, [-46, -3.9]), // prettier-ignore
     plants: { ...PLANTS, often: 0.45 },
     near: ['#7a4e42', '#eac2ac'],
     big: 9,
@@ -331,7 +332,7 @@ export const saltOf = (id: string): Land & { paint; cover } => {
         around(o) {
           return scene(o, {
             air: saltSky(q.sky, q.then, q.then && DAWN),
-            gate: { press: (x, y, z) => 0.8 * oldCut(x * 1.3, y * 1.3, z), paint: crust, cover: salts('red'), rim: 0.4, rimPaint: crust, rimCover: salts('red'), cell: 0.22 }, // prettier-ignore
+            gate: { press: (x, y, z) => 0.8 * oldCut(x, y, z), paint: crust, cover: salts('red'), rim: 0.4, rimPaint: crust, rimCover: salts('red'), cell: 0.22 }, // prettier-ignore
             plants: q.plants,
             big: q.big ?? 0,
             near: q.near,

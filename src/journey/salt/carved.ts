@@ -95,6 +95,7 @@ export function carvedClay({
   bump = 1,
   leaf = 0.6,
   pit = 1,
+  /** frost that lies along the upper side of every layer: how much */ ledge = 0,
 } = {}) {
   const m = gloss ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial(),
     p = local ? positionGeometry : positionWorld,
@@ -143,6 +144,15 @@ export function carvedClay({
           .add(0.12),
       ).mul(dust);
       c = mix(c, rgb(frost).mul(0.8), d);
+    }
+    if (ledge) {
+      // it is laid by the line of the layers and not by the net, or it would have teeth
+      const e = fract(s.add(soft.mul(0.035)).add(t.a.sub(0.5).mul(0.05))).toVar(),
+        aa = fwidth(s).mul(1.2).clamp(0.002, 0.2),
+        lies = smoothstep(0, aa.add(0.025), e)
+          .mul(smoothstep(soft.mul(0.1).add(0.2), 0.05, e))
+          .mul(smoothstep(-0.35, 0.3, softNoise(p.mul(vec3(0.33, 0.6, 0.33)).add(5))));
+      c = mix(c, rgb(frost).mul(mix(float(0.9), r, 0.3)), lies.mul(side).mul(ledge));
     }
     c = mix(c, rgb(frost).mul(mix(float(1), r, 0.34)), top.mul(0.9));
     h = h.add(t.a.mul(mix(float(0.004 * pit), float(0.026), top)).mul(size));

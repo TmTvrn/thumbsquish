@@ -30,12 +30,16 @@ const SMALL = [
 export const shells = saltPlace(
   level,
   {
+    open: ['sh_wall'],
     camera: { back: 21.5, stop: [-10, 125, -5.6, 9] },
     // the shore he comes in on is ground, not a shelf
     extra: [
       [-12, 5, -20, -0.04],
       // under the roof there is a wall behind him, and the steps grow out of it
       [36.5, 59.4, -20, 3.6, -1.1, -3.6],
+      // what the ends of the curl lean on
+      [65.5, 67.3, -20, -1.3, -1.25, -3.3],
+      [79, 80.8, -20, 5.1, -1.25, -3.3],
     ],
   },
   WINDS,

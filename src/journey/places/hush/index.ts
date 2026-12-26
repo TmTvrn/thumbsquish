@@ -8,7 +8,7 @@ import { beastView } from '../../beast/draw';
 import { casing } from '../../salt/casing';
 import { rubbed } from '../../salt/floors';
 import { rank } from '../../salt/giants';
-import { twice } from '../../salt/still';
+import { eye, twice } from '../../salt/still';
 import { cased, chips, small } from '../../salt/small';
 import { GALLERY, HOPPER, level, POSTS, STUCK } from './level';
 
@@ -39,13 +39,21 @@ export const hush = saltPlace(
     for (const [i, [u, y, z]] of ROW.entries()) cased(root, u, y, z, i, 1.1 + 0.4 * ((i * 7) % 3));
     await rest?.();
     const hall = new Group(),
-      row = (from, every, z, size, turn = 0) => Array.from({ length: Math.ceil(170 / every) }, (_, i) => [from + i * every, FLOOR, z, size, turn]); // prettier-ignore
-    hall.add(rank('bower', row(-20, 13, -17, 0.72, 0.25), 0.4));
+      // in processions: the big one, and after it one smaller than the other, at one step; then nobody, and one sees how far it goes on
+      row = (z, turn, us, sizes, step) => us.flatMap((u, k) => sizes.slice(0, 3 - (k % 2)).map((s, i) => [u - i * step * (0.55 + 0.45 * s / sizes[0]), FLOOR, z, s, turn])); // prettier-ignore
+    hall.add(rank('bower', row(-17, 0.25, [-3, 24, 40, 73, 108], [0.86, 0.66, 0.46], 6.2), 0.4));
     await rest?.();
-    hall.add(rank('walker', row(-24, 19.5, -32, 1.12), 0.56));
+    hall.add(rank('walker', row(-33, 0, [4, 49, 124], [1.4, 0.95, 0.62], 17), 0.56));
     await rest?.();
-    hall.add(rank('plant', row(-34, 13, -50, 1.5), 0.42));
-    root.add(hall, twice(hall, FLOOR), rubbed(-10, 114, FLOOR, '#c3d2d2', 0.8, 0.5));
+    hall.add(rank('plant', row(-52, 0, [-18, 34, 62, 100, 140], [2.1, 1.5, 1], 12), 0.42));
+    // one of them is not finished: the white has come up to its neck, and it still turns its eye after whoever is free
+    const last = rank('walker', [[84, FLOOR, -27, 0.95, 0]], 0.5, 6.1),
+      looks = eye('#8a4a34', '#d9a24a');
+    looks.g.position.set(84 + 5.3 * 0.95, FLOOR + 7.75 * 0.95, -27 + 1.85 * 0.95);
+    looks.g.scale.setScalar(0.62);
+    hall.add(last);
+    root.add(looks.g);
+    root.add(hall, twice(hall, FLOOR), rubbed(-10, 114, FLOOR, '#c3d2d2', 0.86, 0.5, 0.62));
     await rest?.();
     const hop = small(root, HOPPER.u, HOPPER.y, -0.7, 5, 1.2),
       it = polisherView(root, 'hush', (w) => POSTS[polisherOf(w, 'hush').post].half, { tint: LAMP, strong: 1.35 }),
@@ -68,6 +76,9 @@ export const hush = saltPlace(
       white.g.position.set(STUCK + G.du, 0.9 + G.dy, -1.9);
       if (f.beat === beat) return;
       beat = f.beat;
+      const h = w.hero;
+      if (Math.abs(h.u - 88) < 30)
+        looks.act((beat + 5) % 53 < 2 ? 0 : h.set > 0 ? 0.35 : 0.8, h.u - 89, h.y - 5);
       bits.update();
       white.update(beat, w.flags.hu_free ? 1 : 0, ([x, y]) => bits.pop(STUCK + x, 0.9 + y, -0.6, 0.9, 26, 1.3, 1.3));
       const isStill = !!w.flags.hu_hopper;

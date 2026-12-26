@@ -188,15 +188,16 @@ function light() {
   const c = uniform(COLD.clone()),
     much = uniform(new Color(0, 0, 0)), // how much of the middle, how much of the edges, how wide it is
     m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }),
-    x = uv().x.sub(0.5).mul(2).abs(),
     y = uv().y,
+    // a bell of light: as wide as it is as high as he jumps, then round, up to where it bows its head
+    x = uv().x.sub(0.5).mul(2).abs().div(smoothstep(0.92, 0.3, y).mul(0.85).add(0.15).sqrt()),
     away = float(1).sub(x).mul(much.b),
     fades = pow(float(1).sub(y), 2.2).mul(smoothstep(0, 0.02, y)),
     rays = softNoise(vec3(positionWorld.x.mul(1.3), positionWorld.y.mul(0.05), 4))
       .mul(0.35)
       .add(0.8);
   m.colorNode = c;
-  m.opacityNode = exp(away.mul(-9)).mul(much.g).mul(pow(float(1).sub(y), 3)).add(exp(away.mul(-1.6)).mul(0.5).add(0.5).mul(much.r).mul(rays)).mul(fades).clamp(0, 0.9); // prettier-ignore
+  m.opacityNode = exp(away.mul(-9)).mul(much.g).mul(pow(float(1).sub(y), 3)).add(exp(away.mul(-1.6)).mul(0.5).add(0.5).mul(much.r).mul(rays)).mul(fades).mul(smoothstep(0, 0.12, away)).clamp(0, 0.9); // prettier-ignore
   const p = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }),
     z = uv().y.sub(0.5).mul(2).abs();
   p.colorNode = c;

@@ -84,6 +84,7 @@ interface More {
   camera?: Partial<Place['camera']>;
   look?: (l: Look) => Look;
   /** clay that is only there to be looked at: [u0, u1, y0, y1, front, back] */ extra?: number[][];
+  /** blocks cut open toward us like a low roof, by name */ open?: string[];
   relight?(w: World, l: Look): void;
   /** what only this place has; it may take its time (await rest()) */ more?(
     K: any,
@@ -97,7 +98,7 @@ const SPECIAL = ['own', 'net', 'none'];
 const lasts = (q) => (q.clay ?? 'firm') === 'firm' && !q.brittle && !q.look;
 
 const MADE = new Map<string, Country>();
-export function dressed(level, country: Land, { camera, look, extra = [], more, relight }: More = {}): Place {
+export function dressed(level, country: Land, { camera, look, extra = [], open = [], more, relight }: More = {}): Place {
   const { shell } = level,
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
     lo = Math.min(...us),
@@ -153,7 +154,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         const wall = b.id === 'left' || b.id === 'right';
         if (wall) continue;
         still.push(
-          solidOfBlock(b, { deep: b.y0 <= shell.floor + 1 ? deep : undefined, front: crawl(b) ? -0.35 : undefined }),
+          solidOfBlock(b, { deep: b.y0 <= shell.floor + 1 ? deep : undefined, front: open.includes(b.id) || crawl(b) ? -0.35 : undefined }),
         );
       }
       for (const l of shell.ledges)
@@ -251,7 +252,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
       }
       // ---- pieces by themselves: they move, crack, break or hang
       const ropes = new Map(),
-        hang = (to, us: number[], y, z) => {
+        hang = (to, us: number[], y, z, ends = [y, y]) => {
           const over = still.filter((s) => s.u0 < us[0] && s.u1 > us[0] && s.y0 > y + 0.6).map((s) => s.y0 + 0.5),
             // what goes by together is drawn together, and what is out of the picture is not
             k = to === root ? Math.floor(us[0] / 24) : 0,
@@ -262,7 +263,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
           // something narrow hangs on one rope that forks
           if (us[1] - us[0] < 1.3 && top > y + 2)
             list.push(twine([mid, y + 1, z], [mid, top, z]), ...us.map((u) => twine([u, y, z], [mid, y + 1.06, z])));
-          else list.push(...us.map((u) => twine([u, y, z], [u, top, z])));
+          else list.push(...us.map((u, i) => twine([u, ends[i], z], [u, top, z])));
         };
       let seed = 1;
       for (const q of [...shell.ledges, ...shell.blocks]) {
@@ -286,7 +287,8 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
             wide = b[0] - a[0],
             mid = (a[0] + b[0]) / 2,
             thick = Math.min(land.dish.thick, 0.24 + wide * 0.16),
-            back = isGround(q);
+            // (what he slides down is a bowl on ropes, however long it is)
+            back = isGround(q) && !(land.sits && q.clay === 'glazed' && Math.abs(a[1] - b[1]) > 0.8);
           // a dish: flat on top, round below, longer than deep
           f = (x, y, z) => {
             const h = heightOn(path, x),
@@ -304,7 +306,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
             [b[0] + 0.4, up, 1.5],
           ];
           if (back) {
-            const s = solidOfLedge(q, () => a[1] - 1.2);
+            const s = solidOfLedge(q, () => Math.min(...path.map((p) => p[1])) - 1.2);
             f = bodyOf([s]);
             box = [
               [a[0] - 0.6, s.y0 - 0.6, -3.8],
@@ -320,6 +322,8 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
                 [a[0] + Math.min(0.4, wide * 0.15), b[0] - Math.min(0.4, wide * 0.15)],
                 Math.min(a[1], b[1]) - 0.05,
                 -0.55,
+                // on what slopes, each rope ends where it holds
+                land.sits ? [0, 1].map((i) => heightOn(path, i ? b[0] - Math.min(0.4, wide * 0.15) : a[0] + Math.min(0.4, wide * 0.15)) - 0.05) : undefined, // prettier-ignore
               );
           }
           ({ paint, cover } = land.dish);

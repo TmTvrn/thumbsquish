@@ -1,9 +1,12 @@
 /** The great perfect ones: whatever once was big here, glazed. All alike, all the same way round, the same way from one to the next, and one behind the other until the white has them. */
 // @ts-nocheck
 import { InstancedMesh, Matrix4 } from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { softNoise } from '../materials/noise';
 import { bumps, melt, net, skinned, step } from '../worlds/field';
 import { rgb } from '../materials/living';
 import { porcelain } from './clays';
+const { float, mix, positionGeometry, smoothstep, vec3 } = TSL as any;
 
 const ball = (x, y, z, r, ry = r, rz = r) => (Math.hypot(x / r, y / ry, z / rz) - 1) * Math.min(r, ry, rz),
   post = (x, y, z, y0, y1, r) => {
@@ -74,8 +77,8 @@ const FORMS = {
   ],
 };
 let CLAY = null;
-/** kind, and where each of them stands: [x, y, z, how big, turn] */
-export function rank(kind: keyof typeof FORMS, at: number[][], cell = 0.34) {
+/** kind, and where each of them stands: [x, y, z, how big, turn]. warm: from this height on (its own measure) the white has not come yet. */
+export function rank(kind: keyof typeof FORMS, at: number[][], cell = 0.34, warm = 0) {
   const [f, from, to] = FORMS[kind],
     g = skinned(net(f, from, to, cell), f, (x, y, z, nx, ny, nz, o) => ((o.r = o.g = o.b = 1), (o.mix = 0)), 0.8);
   if (!CLAY) {
@@ -83,7 +86,20 @@ export function rank(kind: keyof typeof FORMS, at: number[][], cell = 0.34) {
     // they stand in the shade of the evening: the one that glides is whiter than any of them
     CLAY.colorNode = CLAY.colorNode.mul(rgb('#9dbfc6'));
   }
-  const m = new InstancedMesh(g, CLAY, at.length),
+  let clay = CLAY;
+  if (warm) {
+    clay = porcelain({ veins: 0.35, mirror: 0, lit: 0.12, shade: true });
+    // brick red, dry and folded; where the glaze ends it hangs in tongues
+    const p = positionGeometry,
+      up = p.y.sub(warm).sub(softNoise(vec3(p.x.mul(0.9), 0, p.z.mul(0.9))).mul(0.9)).sub(p.x.mul(0.16)),
+      free = smoothstep(-0.06, 0.06, up),
+      fold = softNoise(vec3(p.x.mul(0.6), p.y.mul(2.6).add(p.x), p.z.mul(0.6)));
+    clay.colorNode = mix(clay.colorNode.mul(rgb('#b4cfd2')), mix(rgb('#6f4439'), rgb('#a8705a'), fold.mul(0.5).add(0.5)), free);
+    clay.roughnessNode = mix(float(0.13), float(0.85), free);
+    clay.clearcoatNode = free.oneMinus();
+    clay.emissiveNode = clay.emissiveNode.mul(free.oneMinus());
+  }
+  const m = new InstancedMesh(g, clay, at.length),
     M = new Matrix4();
   at.forEach(([x, y, z, s, turn = 0], i) => {
     M.makeRotationY(turn).scale({ x: s, y: s, z: s });
@@ -117,17 +133,20 @@ export function splash(root, u: number, y: number, r: number, m) {
           Math.abs(R - lean - 0.22 * Math.sin(a * 23 + bumps(a * 4, Y * 0.5, 2)) * step(0, 2, Y)) -
             0.4 -
             0.9 * Math.max(0, 1 - Y / 1.4) ** 2,
-          Y - top,
           -Y - 0.6,
         );
-      let d = wall * 0.72;
+      // its lip is a thick bead: what was flung up has drawn together there
+      const lip = Math.hypot(R - r - 0.052 * top * top, (Y - top) * 0.8) - 0.62;
+      let d = melt(Math.max(wall, Y - top) * 0.72, lip * 0.72, 0.4);
       for (const q of arms) {
         const along = X * q.c + Z * q.s,
           across = -X * q.s + Z * q.c;
         if (Math.abs(across) > 3 || along < 0) continue;
         const t = Math.min(1, Math.max(0, (Y - 1) / (q.h - 1))),
           at = r + 0.3 + q.out * t * t;
-        d = melt(d, Math.max(Math.hypot(along - at, across) - (0.85 - 0.45 * t), Y - q.h, 0.8 - Y) * 0.75, 1.1);
+        d = melt(d, Math.max(Math.hypot(along - at, across) - (0.95 - (q.off ? 0.6 : 0.42) * t), Y - q.h, 0.8 - Y) * 0.72, 1.2);
+        // where the drop has gone the tip is round
+        if (q.off) d = melt(d, Math.hypot(along - at, across, Y - q.h) - 0.42, 0.25;
         // the drop: some have left the tip, and hang there
         d = melt(d, Math.hypot(along - at - (q.off ? 0.5 : 0), across, Y - q.h - (q.off ? 1.7 : 0)) - q.ball * 1.15, q.off ? 0.05 : 0.5); // prettier-ignore
       }

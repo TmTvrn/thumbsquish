@@ -39,6 +39,7 @@ else {
         if (due === undefined || t > till) throw END;
         if (t < due) return;
         next++;
+        window.__g.stage?.fresh?.();
         g.draw();
         g.draw();
         shots.push(document.getElementById('c').toDataURL('image/png'));

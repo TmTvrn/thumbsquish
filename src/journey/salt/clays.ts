@@ -94,7 +94,7 @@ export function ice({ flash = 2.4 } = {}) {
     q = floor(positionWorld.mul(vec3(7, 5, 7))).add(floor(normalWorld.mul(3)).mul(7)),
     luck = fract(sin(dot(q, vec3(12.99, 78.23, 37.7)).add(floor(BEAT.div(3)).mul(0.731))).mul(43758.5));
   m.flatShading = true;
-  m.colorNode = mix(rgb('#2f7788'), rgb('#f4fbfb'), smoothstep(0.05, 0.75, t));
+  m.colorNode = mix(rgb('#236576'), rgb('#cfe9ee'), smoothstep(0.05, 0.85, t));
   m.emissiveNode = mix(rgb('#1f6f86'), rgb('#cfeef2'), smoothstep(0.1, 1, t))
     .mul(pow(float(1).sub(f), 1.6).mul(0.5).add(0.13))
     .add(
