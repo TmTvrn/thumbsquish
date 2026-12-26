@@ -217,7 +217,10 @@ async function boot() {
   const [stage, places] = await Promise.all([
       createStage($('c') as HTMLCanvasElement),
       Promise.all((options.places ?? level.places).map((id) => LOAD[id]())),
-      loadStack(options.textures ?? (still ? 1024 : undefined)),
+      loadStack(
+        options.textures ?? (still ? 1024 : undefined),
+        options.places ? levelOf(options.places[0]).id : level.id,
+      ),
     ]),
     input = createInput(window),
     watchers: Watcher[] = [(w, f) => input.feel(f.events, w.hero)],

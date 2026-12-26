@@ -7,7 +7,7 @@
 // @ts-nocheck
 import { Color, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, DoubleSide } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { LAYERS, MEAN, stack, type Layer } from './textures';
+import { slotOf, MEAN, stack, type Layer } from './textures';
 const {
   Fn,
   abs,
@@ -58,7 +58,7 @@ export interface Matter {
 }
 /** A tile's relief, as a part of its size. */ const DEEP = 0.012;
 const lin = (c) => new Color(c),
-  at = (l) => float(LAYERS.indexOf(l));
+  at = (l) => float(slotOf(l));
 /** One look into the stack: linear colour and height. */
 export const look = (p2, layer) => {
   const t = texture(stack, p2).depth(layer);
@@ -150,7 +150,7 @@ export function strata(bands: Stratum[], o: StrataLook = {}) {
   const m = base(o),
     [p, n] = where(o),
     band = varying(attribute('band', 'float')),
-    rag = tri(p.div(1.7), n, float(LAYERS.indexOf('ochre')))
+    rag = tri(p.div(1.7), n, float(slotOf('ochre')))
       .a.sub(0.5)
       .mul(2 * (o.ragged ?? 0.05)),
     b = band.add(rag).toVar(),
@@ -179,7 +179,7 @@ export function strata(bands: Stratum[], o: StrataLook = {}) {
   const t = tri(
       p.div(pick((s) => s.size ?? 3)),
       n,
-      pick((s) => LAYERS.indexOf(s.layer)),
+      pick((s) => slotOf(s.layer)),
     ).toVar(),
     mean = colour((s) => MEAN[s.layer].map((v) => Math.max(0.004, v ** 2.2))),
     want = colour((s) => (s.tint === undefined ? MEAN[s.layer].map((v) => v ** 2.2) : lin(s.tint).toArray())),

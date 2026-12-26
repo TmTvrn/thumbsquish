@@ -10,4 +10,4 @@ if (!existsSync(here('../dist/thumbsquish.html'))) {
 }
 copyFileSync(here('../dist/thumbsquish.html'), here('thumbsquish.html'));
 if (process.argv.includes('--page')) process.exit(0);
-process.exit(spawnSync('npx', ['electron-builder', '--dir', ...process.argv.slice(2)], { cwd: here('.'), stdio: 'inherit', shell: true }).status ?? 1);
+process.exit(spawnSync('npx', ['electron-builder', '--dir', '--publish', 'never', ...process.argv.slice(2)], { cwd: here('.'), stdio: 'inherit', shell: true }).status ?? 1);

@@ -5,7 +5,7 @@
 // @ts-nocheck
 import { Color, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { LAYERS, MEAN, type Layer } from './textures';
+import { slotOf, MEAN, type Layer } from './textures';
 import { relief, tri } from './matter';
 const {
   attribute,
@@ -44,7 +44,7 @@ export function hide(o: Hide) {
   const m = o.coat ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial(),
     size = o.size ?? 2,
     mean = MEAN[o.layer].map((v) => Math.max(0.004, v ** 2.2)),
-    t = tri((o.p ?? positionGeometry).div(size), normalGeometry, float(LAYERS.indexOf(o.layer))).toVar(),
+    t = tri((o.p ?? positionGeometry).div(size), normalGeometry, float(slotOf(o.layer))).toVar(),
     r = t.rgb.add(0.03).div(vec3(...mean.map((v) => v + 0.03)));
   let c = mix(vec3(1), mix(vec3(dot(r, vec3(0.333))), r, 0.65), o.contrast ?? 1).mul(rgb(o.tint));
   if (o.shade) c = c.mul(attribute('shade', 'float'));

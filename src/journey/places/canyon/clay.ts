@@ -6,7 +6,7 @@
 import { Color, DoubleSide, MeshStandardNodeMaterial, Vector4 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { craters } from './shapes';
-import { LAYERS, MEAN, stack, type Layer } from '../../materials/textures';
+import { slotOf, MEAN, stack, type Layer } from '../../materials/textures';
 import { softNoise } from '../../materials/noise';
 const {
   Fn,
@@ -166,7 +166,7 @@ export function clays(
       ),
     );
   }
-  const pre = tri(p.div(2.3 * big), n, float(LAYERS.indexOf('ochre')), 2).toVar(),
+  const pre = tri(p.div(2.3 * big), n, float(slotOf('ochre')), 2).toVar(),
     dent = softNoise(p.mul(3.1 / big)).toVar(),
     fine = softNoise(p.mul(vec3(8.3, 10.5, 8.3)).div(big)).toVar(),
     band = varying(attribute('band', 'float')),
@@ -202,10 +202,10 @@ export function clays(
   const t = tri(
       p.div(pick((s) => s.size ?? 3)),
       n,
-      pick((s) => LAYERS.indexOf(s.layer)),
+      pick((s) => slotOf(s.layer)),
       0,
     ).toVar(),
-    wide = o.far ? null : tri(p.div(11).add(0.37), n, float(LAYERS.indexOf('brick')), 1).toVar(),
+    wide = o.far ? null : tri(p.div(11).add(0.37), n, float(slotOf('brick')), 1).toVar(),
     mean = rgb((s) => MEAN[s.layer].map((v) => Math.max(0.004, v ** 2.2))),
     r = t.rgb.add(0.03).div(mean.add(0.03));
   let want;
@@ -332,7 +332,7 @@ export function clays(
         .negate(),
     ),
   ); // two clays' pictures do not meet at the same height: smooth it at the seam
-  const layer = pick((s) => LAYERS.indexOf(s.layer)),
+  const layer = pick((s) => slotOf(s.layer)),
     w0 = pow(abs(n), vec3(5)).toVar(),
     w = w0.div(w0.x.add(w0.y).add(w0.z)).toVar();
   const size = o.far ? 7 : 1.55,

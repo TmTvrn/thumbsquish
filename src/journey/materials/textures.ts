@@ -32,8 +32,22 @@ export const LAYERS = [
   'jelly',
   'water',
   'foam',
+  // grown by code for the later levels (tools/grown-textures.py)
+  'bark',
+  'felt',
+  'salt',
+  'pearl',
 ] as const;
 export type Layer = (typeof LAYERS)[number];
+/** What only one level is made of stays out of the others' memory. */
+const ONLY: Partial<Record<Layer, string>> = { bark: 'wax', felt: 'felt', salt: 'salt', pearl: 'salt' };
+let loaded: Layer[] = [...LAYERS];
+/** Where a picture lies in the stack. */
+export function slotOf(layer: Layer): number {
+  const k = loaded.indexOf(layer);
+  if (k < 0) console.error(`the picture "${layer}" is not loaded in this level (materials/textures.ts, ONLY)`);
+  return Math.max(0, k);
+}
 /** The average colour of each picture (sRGB 0..1), so that a tint can be worked out. */
 export const MEAN: Record<Layer, [number, number, number]> = {} as never;
 export let stack: DataArrayTexture;
@@ -51,14 +65,15 @@ async function pixels(url: string): Promise<Uint8ClampedArray> {
   x.drawImage(i, 0, 0, N, N);
   return x.getImageData(0, 0, N, N).data;
 }
-/** size: of each picture; by itself it goes by the screen. */
-export async function loadStack(size?: number): Promise<void> {
+/** size: of each picture; by itself it goes by the screen. level: whose pictures. */
+export async function loadStack(size?: number, level?: string): Promise<void> {
   if (stack) return;
+  loaded = LAYERS.filter((l) => !level || !ONLY[l] || ONLY[l] === level);
   N = size ?? (lines() < SMALL_SCREEN ? 512 : 1024);
   const n = N * N,
-    all = new Uint32Array(n * LAYERS.length);
+    all = new Uint32Array(n * loaded.length);
   await Promise.all(
-    LAYERS.map(async (name, k) => {
+    loaded.map(async (name, k) => {
       const [colour, height] = (
           await Promise.all([pixels(files[`./textures/${name}.webp`]), pixels(files[`./textures/${name}-h.webp`])])
         ).map((p) => new Uint32Array(p.buffer)), // a pixel at a time: alpha, blue, green, red
@@ -76,7 +91,7 @@ export async function loadStack(size?: number): Promise<void> {
       MEAN[name] = [r, g, b].map((v) => v / (n * 255)) as never;
     }),
   );
-  stack = new DataArrayTexture(new Uint8Array(all.buffer), N, N, LAYERS.length);
+  stack = new DataArrayTexture(new Uint8Array(all.buffer), N, N, loaded.length);
   Object.assign(stack, {
     format: RGBAFormat,
     type: UnsignedByteType,
@@ -96,7 +111,7 @@ export function reliefSpan(layer: Layer): [number, number] {
   const known = spans.get(layer);
   if (known) return known;
   const pixels = stack.image.data as Uint8Array,
-    from = LAYERS.indexOf(layer) * N * N * 4 + 3,
+    from = slotOf(layer) * N * N * 4 + 3,
     k = N / 1024, // looked at in the same spots, whatever the size
     all: number[] = [];
   for (let y = 0; y < N; y += 16 * k)
@@ -117,7 +132,7 @@ export function forgetPixels() {
   (stack.image as { data: unknown }).data = null;
 }
 /** A painted sky (3:1, its left and right edges meet, no moon in it), or the iris decal (one eye's middle, round). */
-export async function picture(name: 'sky-canyon' | 'sky-shore' | 'iris'): Promise<Texture> {
+export async function picture(name: `sky-${'canyon' | 'shore' | 'wax' | 'felt' | 'salt'}` | 'iris'): Promise<Texture> {
   const t = await new TextureLoader().loadAsync(files[`./textures/${name}.webp`]);
   t.colorSpace = SRGBColorSpace;
   t.wrapS = name === 'iris' ? ClampToEdgeWrapping : RepeatWrapping;
