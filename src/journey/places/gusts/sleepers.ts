@@ -12,7 +12,7 @@ import { eye } from '../../felt/eye';
 import { breathOf } from '../../felt/rules';
 import { blend, fleece, once, put, rnd, strips, tuft, WOOL } from '../../felt/wool';
 import { boulder, join, strand, v3 } from '../../sculpt';
-import { lock } from '../../worlds/felt';
+import { lock } from '../../felt/combed';
 import { bumps, melt, net, skinned, step } from '../../worlds/field';
 import { colours, lay, over } from '../../worlds/shapes';
 import { skin } from '../../worlds/skin';

@@ -36,6 +36,7 @@ export interface Country {
   /** how round its edges are, toward us */ round: number;
   paint: Paint;
   cover: any;
+  /** what is different in one of its places: other dyes, another shape */ of?(level: any): Partial<Country>;
   /** the same clay for what moves */ moving?: any;
   /** far away: its field, its colours, its material */ far?: {
     field: Field;
@@ -105,14 +106,16 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         low <= 1.2)
     );
   };
+  const mine = look ? look(structuredClone(country.look)) : structuredClone(country.look);
   return {
     ...level,
-    look: look ? look(structuredClone(country.look)) : structuredClone(country.look),
+    look: mine,
     painting: { file: 'none', pos: [0, 3, 21], to: [0, 2, 0], fov: 27, act: 'run' },
     camera: { back: 19, up: 1.5, high: 1.4, fov: 27, stop: [lo, hi, 1.6, top + 3], ...camera },
     async build({ w, root, rest, stage }) {
       if (!MADE.has(country.id)) MADE.set(country.id, country.make());
-      const land = MADE.get(country.id);
+      const whole = MADE.get(country.id),
+        land: Country = whole.of ? { ...whole, ...whole.of(level) } : whole;
       const groups = {},
         into = (name?: string) => {
           if (!name) return root;
@@ -403,8 +406,8 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         relight(_, l) {
           // the haze begins behind where he walks, however far back the eye stands
           const back = stage.camera.position.z;
-          l.fog.near = back + (country.look.fog.near - 21);
-          l.fog.far = back + (country.look.fog.far - 21);
+          l.fog.near = back + (mine.fog.near - 21);
+          l.fog.far = back + (mine.fog.far - 21);
           relight?.(w, l);
         },
         update(w: World, f: Frame) {

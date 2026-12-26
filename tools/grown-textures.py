@@ -73,8 +73,46 @@ def sky(name, stops, lit, shade, cover, where, long=.32, seed=0):
     over = nd.shift(nd.gaussian_filter(d, (8, 14), mode=('nearest', 'wrap')), (9, 0), order=1, mode='nearest'); light = np.clip(1.15 - over, 0, 1)[..., None]
     c = c * (1 - .82 * d[..., None]) + (hexc(lit) * light + hexc(shade) * (1 - light)) * .82 * d[..., None]; c += rng.normal(size=(H, W, 1)) * .004
     p = os.path.join(out, name + '.webp'); Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype('uint8')).save(p, quality=82, method=6); print(name, os.path.getsize(p) // 1024, 'KB')
+def clouds(W=2048,H=1024,seed=5):
+    """The sky of the felt country as numbers, coloured in the shader (felt/sky.ts), so that every place has its own hour: red how much light a cloud gets, green how thick it is, blue thin high wisps. Left and right edges meet."""
+    r=np.random.default_rng(seed)
+    y,x=np.mgrid[0:H,0:W]; up=1-y/H
+    # heaps: each a flat foot and many round heads, big ones low in the middle, small ones higher; one in front of the other, the nearest last
+    light=np.zeros((H,W)); cover=np.zeros((H,W))
+    fx=np.fft.fftfreq(W)*W; fy=np.fft.fftfreq(H)*W
+    q=np.hypot(*np.meshgrid(fx,fy)); q[0,0]=1
+    def noise(b,lo=0):
+        n=np.real(np.fft.ifft2(np.fft.fft2(r.standard_normal((H,W)))*np.where(q<lo,0,q**-b))); return n/n.std()
+    wx,wy=noise(1.9,6)*7,noise(1.9,6)*7
+    fine=noise(1.7,20)
+    def soft(a,s):
+        g=np.exp(-(q/W*s*2*np.pi)**2/2); return np.real(np.fft.ifft2(np.fft.fft2(a)*g))
+    banks=[]
+    for i in range(30):
+        far=r.random(); base=.12+.62*far**.9
+        banks.append((base,r.random()*W,(.05+.17*r.random()**1.5)*(1.15-.5*far)))
+    for base,cx,wide in sorted(banks,key=lambda b:-b[0]):
+        d=np.full((H,W),-99.); hi=np.zeros((H,W)); R=wide*W
+        for k in range(26):
+            t=(r.random()+r.random()+r.random())/1.5-1
+            rad=R*(.13+.2*r.random())*(1.12-abs(t)**1.5)
+            px=cx+t*R; py=(1-base)*H-rad*.5-R*.42*r.random()*(1-t*t)
+            dx=(x+wx-px+W/2)%W-W/2; dy=(y+wy-py)
+            dd=rad-np.hypot(dx,dy*1.12)
+            l=.5+.5*np.clip((-dx*.62-dy*.72)/rad,-1,1)
+            m=dd>d; hi=np.where(m,l,hi); d=np.maximum(d,dd)
+        foot=np.clip(((1-base)*H-y+6*fine)/(R*.22),0,1)
+        c=np.clip((d+4*fine)/(10+R*.05),0,1); c=c*c*(3-2*c)*foot**.7
+        hi=soft(hi,5)*.6+soft(hi,16)*.4
+        tall=np.clip(((1-base)*H-y)/(R*.8),0,1)
+        L=np.clip(.12+.62*hi*(.35+.65*tall)+.28*tall+.05*fine,0,1)
+        light=light*(1-c)+L*c; cover=cover*(1-c)+c
+    s=np.real(np.fft.ifft2(np.fft.fft2(r.standard_normal((H,W)))*np.hypot(np.meshgrid(fx,fy)[0]*1.0,np.meshgrid(fx,fy)[1]*.28+1e-9).clip(1)**-1.9)); s/=s.std()
+    wisp=np.clip(.35*s+.1,0,1)
+    a=np.stack([soft(light,1),soft(cover,1),wisp],-1)
+    return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 if __name__ == '__main__':
     felt(); bark(); salt(); pearl()
     sky('sky-wax', [(0, '#b9a48f'), (.4, '#d9bf9f'), (.72, '#efd3a8'), (1, '#f6d7a2')], '#fbe6c4', '#bf9f8a', .55, [(0, .5), (.5, .9), (.8, .6), (1, .1)], .22)
-    sky('sky-felt', [(0, '#7ea3c9'), (.4, '#a9c1d6'), (.75, '#e0d2cc'), (1, '#f0cdbd')], '#fbe3d3', '#b9a9b4', .8, [(0, .4), (.45, .85), (.8, 1), (1, .3)], .5)
+    clouds().save(os.path.join(out, 'sky-felt.webp'), quality=88, method=6)
     sky('sky-salt', [(0, '#1f6a73'), (.4, '#4f9097'), (.72, '#a8b9b3'), (1, '#f0b9a2')], '#f6cdbd', '#7fa0a2', .6, [(0, .45), (.5, .8), (.85, .9), (1, .2)], .16)

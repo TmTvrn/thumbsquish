@@ -3,11 +3,13 @@ import { burrView, swirl } from '../../felt/burr-view';
 import { isGone } from '../../../rules/level/space';
 import { curtain } from '../../felt/knit';
 import { feltMore } from '../../felt/country';
+import { hourly } from '../../felt/hours';
 import { greyAny } from '../grey-any';
 import { ALL, BURRS, FAR, GUSTS, HIGH, level, PIT, PUFFS, VEIL } from './level';
 
 export const burrs = greyAny(level, {
   hour: 'dusk',
+  ...hourly('burrs'),
   down: 6,
   camera: { stop: [-10, 113.6, PIT + 1.2, HIGH + 5] },
   more: feltMore(level, {
