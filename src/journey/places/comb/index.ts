@@ -17,10 +17,15 @@ export const comb = greyAny(level, {
       leaves = drawLeaves(kit, root, w, 'comb', (id) => (id === 'combgreat' ? 14 : id.startsWith('combleaf') ? 3 : 5)),
       falls = drawFalls(kit, root, w, 'comb'),
       drops = drawDrops(kit, root, w, 'comb'),
-      shells = drawShells(kit, root, [...SHELLS, ...HIGH], ['combsl1', 'combsl2', 'combsr1', 'combsr2']),
+      shells = drawShells(kit, root, SHELLS),
+      // up in the dark for two rounds; then they come down
+      loft = new Group(),
+      high = drawShells(kit, loft, HIGH, ['combsl1', 'combsl2', 'combsr1', 'combsr2']),
       wax = new Group(),
       X = kit(wax);
     root.add(wax);
+    root.add(loft);
+    loft.position.y = 12;
     X.boulder(DROP, 0, 0, 0, [0.95, 1.05, 0.95], 5, 0.06);
     X.boulder(DROP, 0, 0.85, 0, [0.5, 0.7, 0.5], 6, 0.06);
     // the great comb behind the cup: cells upon cells
@@ -45,6 +50,9 @@ export const comb = greyAny(level, {
       falls(w);
       drops(w, f);
       shells((id) => openOf(w, id), (id) => yawns(w, id), (id) => chewing(w, id), f); // prettier-ignore
+      high((id) => openOf(w, id), (id) => yawns(w, id), (id) => chewing(w, id), f); // prettier-ignore
+      loft.position.y = Math.max(roundOf(w) >= 2 ? 0 : 12, loft.position.y - 0.12);
+      loft.visible = loft.position.y < 11;
       const g = waxAt(w),
         s = 0.25 + 0.75 * g.size,
         shiver = g.now === 1 ? 0.09 * (f.beat % 2 ? 1 : -1) : 0;

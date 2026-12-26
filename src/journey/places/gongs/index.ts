@@ -2,10 +2,11 @@
 // @ts-nocheck
 import { Group } from 'three/webgpu';
 import { drawLeaves, drawShells } from '../../wax/grey';
+import { drawMark } from '../../wax/mark';
 import { chewing, openOf, yawns } from '../../wax/shells';
 import { greyAny } from '../grey-any';
 import { FAR, kit } from '../grey-blocks';
-import { B2, DISH, DISH_Y, level, ROPE_LEAF, SHELLS } from './level';
+import { B1, B2, DISH, DISH_Y, level, ROPE_LEAF, SHELLS } from './level';
 
 const BEAM = B2.y + 9;
 export const gongs = greyAny(level, {
@@ -16,6 +17,8 @@ export const gongs = greyAny(level, {
       shells = drawShells(kit, root, SHELLS, ['gongs3d', 'gongsgreat']),
       dish = new Group(),
       D = kit(dish),
+      // until he stands on the first bank
+      mark = drawMark(root, 'ring', { u: -0.6, y: -1, w: 5 }, (w) => w.hero.u < 8 && w.hero.y < B1.y - 0.2),
       mid = (DISH[0] + DISH[1]) / 2;
     root.add(dish);
     // the dish on its rope, the two bent roots the rope runs over, and the cleft the leaf comes up out of
@@ -28,6 +31,7 @@ export const gongs = greyAny(level, {
     K.boulder(0.04, ROPE_LEAF.u, B2.y - 0.02, 0.2, [0.95, 0.06, 0.75], 4, 0.1);
     return (w, f) => {
       leaves(w, f);
+      mark(w, f);
       shells((id) => openOf(w, id), (id) => yawns(w, id), (id) => chewing(w, id), f); // prettier-ignore
       dish.position.y = w.groups.gongsdish.dy;
     };

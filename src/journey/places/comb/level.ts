@@ -26,7 +26,7 @@ export const SHELLS: ShellDef[] = [
   { id: 'combs1', u: 13, y: 1.5, half: 1.5, leaves: ['combleaf'], spits: back },
   { id: 'combs2', u: 17, y: 2.4, half: 1.4, leaves: ['combleaf'], spits: back },
 ];
-export const DROPS: Drop[] = [{ id: 'combdrop', u: 26.9, y: 11.5, to: BANK.y, period: 6.6, cold: 'combstep' }];
+export const DROPS: Drop[] = [{ id: 'combdrop', u: 26.9, y: 11.5, to: BANK.y, period: 5, cold: 'combstep' }];
 export const FALLS: Fall[] = [{ id: 'combf', u: 28.4, top: 14, low: BANK.y, w: 0.8, on: 1.5, off: 3.6 }];
 const bank = (id: string, u0: number, u1: number, y0: number, y1: number) => ({
   ...wall(id, u0, u1, y0, y1),
@@ -110,7 +110,7 @@ function look(w: World) {
       high = roundOf(w) === 2 ? 1 : 0;
     w.shot = opened
       ? { shell: 'comb', u: 70, y: 5.5, view: 25, keep: h.u, rate: 3 }
-      : { shell: 'comb', u: h.u * 0.5 + HALL.at * 0.5, y: 6.1 + 0.7 * high, view: 28 + 2 * high, keep: h.u, rate: 3 };
+      : { shell: 'comb', u: h.u * 0.4 + HALL.at * 0.6, y: 6.1 + 0.7 * high, view: 30 + high, keep: h.u, rate: 3 };
   } else if (w.shot?.shell === 'comb') w.shot = null;
 }
 export function rules(w: World, dt: number) {
@@ -118,7 +118,9 @@ export function rules(w: World, dt: number) {
   // (the leaves first: the great one hangs from its group)
   runLeaves(w, 'comb', dt);
   runShells(w, 'comb', SHELLS, dt);
-  runShells(w, 'comb', HIGH, dt);
+  // (the four in the hollow stay up in the dark until the leaf is out of reach without them)
+  if (roundOf(w) >= 2) runShells(w, 'comb', HIGH, dt);
+  else for (const s of HIGH) if (w.groups[s.id]) w.groups[s.id].dy = -70;
   runWax(w, 'comb', FALLS, DROPS);
   runBoss(w, dt);
   lid(w, dt);

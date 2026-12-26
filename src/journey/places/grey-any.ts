@@ -16,7 +16,7 @@ import type { Place } from './place';
 /** What a surface is made of is seen, in grey too. */
 const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: '#e9eef2' },
   /** wood that can be bitten away, and what cannot */
-  LOOKS = { wood: '#8a5f3a', knot: '#2a211f' },
+  LOOKS = { wood: '#b3aa98', knot: '#2a211f' },
   SOFT = '#a8743a',
   WATER = '#3b5a66';
 interface Grey {
@@ -107,6 +107,9 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
       }
       await rest();
       for (let x = lo; x < hi; x += 26) giant(K(root), x + 9, -3, -46 - ((x * 7) % 9), 1.25 + 0.15 * Math.sin(x));
+      // the way out is a dark hole one can see, and so is the way in
+      for (const [k, at] of [level.from, level.out].entries())
+        if (at) K(root).boulder('#0d0a0c', at.u, at.y + 0.95, -0.75, [0.85, 1.15, 0.12], k, 0.05);
       const each = more?.(K(root), root, w);
       // the ridges he pulls: made again when they have grown
       const ridges = new Map(),

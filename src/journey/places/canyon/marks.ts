@@ -96,7 +96,7 @@ const W = 512,
   LIP = 'rgba(255,196,136,0.7)';
 
 /** A point in the hand: every line wavers a little, has a shadow along its upper side and pale clay where it was opened. */
-function pen(c: CanvasRenderingContext2D, seed: number) {
+export function pen(c: CanvasRenderingContext2D, seed: number) {
   const d = dice(seed);
   // a groove: its upper wall is in shadow, its lower lip catches the sun, and pale clay lies in the bottom of it
   const both = (draw: () => void, fill: boolean, width: number) => {
@@ -174,7 +174,7 @@ function pen(c: CanvasRenderingContext2D, seed: number) {
   };
   return { line, oval, arrow, shape };
 }
-type Pen = ReturnType<typeof pen>;
+export type Pen = ReturnType<typeof pen>;
 
 /** The thumbs' buttons, as input/touch.ts draws them (tests/marks.test.ts holds the two together). */
 export const THUMBS = {
@@ -191,7 +191,7 @@ export const THUMBS = {
     mark: 'M-24-6Q0 34 24-6Z',
   },
 };
-type Button = keyof typeof THUMBS;
+export type Button = keyof typeof THUMBS;
 const LETTER: Record<Button, number[][][]> = {
   jump: [
     // X
@@ -227,7 +227,7 @@ const LETTER: Record<Button, number[][][]> = {
     ],
   ],
 };
-const keycap = (p: Pen, x: number, y: number, r: number) =>
+export const keycap = (p: Pen, x: number, y: number, r: number) =>
   p.line(
     [
       [x - r * 0.7, y - r],
@@ -243,7 +243,7 @@ const keycap = (p: Pen, x: number, y: number, r: number) =>
     11,
   );
 /** One of the three buttons, about `r` to every side of x, y. A pad is its four buttons, the one that is meant filled: A below, X left, Y above. */
-function button(p: Pen, dev: string, which: Button, x: number, y: number, r: number) {
+export function button(p: Pen, dev: string, which: Button, x: number, y: number, r: number) {
   if (dev === 'touch') {
     p.shape(THUMBS[which].rim, x, y, r * 2.2, 9);
     p.shape(THUMBS[which].mark, x, y, r * 2.4, 14);
@@ -268,7 +268,7 @@ function button(p: Pen, dev: string, which: Button, x: number, y: number, r: num
   }
 }
 /** The way to steer: left and right. */
-function steer(p: Pen, dev: string, x: number, y: number) {
+export function steer(p: Pen, dev: string, x: number, y: number) {
   if (dev === 'keys') {
     for (const s of [-1, 1]) {
       keycap(p, x + s * 47, y, 38);
@@ -299,7 +299,7 @@ function steer(p: Pen, dev: string, x: number, y: number) {
     );
 }
 /** Him, in a few strokes: a lump and three eyes on stalks. */
-function him(p: Pen, x: number, y: number, r: number) {
+export function him(p: Pen, x: number, y: number, r: number) {
   p.oval(x, y, r, r * 0.8, 9, true);
   for (const [i, j] of [
     [-1.1, -1.5],
@@ -317,7 +317,7 @@ function him(p: Pen, x: number, y: number, r: number) {
   }
 }
 /** Lines round a button: keep it down. */
-function held(p: Pen, x: number, y: number, r: number) {
+export function held(p: Pen, x: number, y: number, r: number) {
   p.oval(x, y, r, r, 8, false, Math.PI * 0.68, Math.PI * 1.32);
   p.oval(x, y, r, r, 8, false, -Math.PI * 0.32, Math.PI * 0.32);
 }

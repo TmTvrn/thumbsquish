@@ -186,6 +186,7 @@ export function playDrips(w: World, h: Hands): boolean {
     },
     step = (id: string, from: number, to: number) => {
       const d = DROPS.find((q) => q.cold === id)!;
+      if (Math.abs(from - d.u) < 1.9) from = d.u - Math.sign(d.u - from) * 2;
       walk(w, h, from);
       waits(w, h, () => stands(id), 2.4);
       if (maybe(h, 0.8)) h.go(w, h.profile.react);
