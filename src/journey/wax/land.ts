@@ -25,10 +25,10 @@ import { dice, join } from '../sculpt';
 import { bumps, heaps, heightOn, melt, step } from '../worlds/field';
 import { colours, lay, over } from '../worlds/shapes';
 import { ball, bend, lid, MINE } from './clay';
-const { attribute, float, positionWorld, smoothstep, time, uv, varying, vec3 } = TSL as any;
+const { attribute, positionWorld, smoothstep, time, uv, varying, vec3 } = TSL as any;
 
-const [NIGHT, PLUM, WINE, DRIFT, SILVER, BONE, MOSS] = colours('#24131a', '#56303a', '#6d3b40', '#80685b', '#ac9682', '#c9b49b', '#6d6a33'); // prettier-ignore
-const [BURNT, AMBER, HONEY, CREAM] = colours('#7c3d14', '#b06a28', '#cf9244', '#e6bb78');
+const [NIGHT, PLUM, , DRIFT, SILVER, BONE, MOSS] = colours('#24131a', '#56303a', '#6d3b40', '#80685b', '#ac9682', '#c9b49b', '#6d6a33'); // prettier-ignore
+const [BURNT] = colours('#7c3d14', '#b06a28', '#cf9244', '#e6bb78');
 
 /** A net of rows and columns: P its points, C its colours; keep(i): is this point there; whole(a, b): is there anything half way between these two. */
 export function sheet(

@@ -4,7 +4,7 @@
  */
 // @ts-nocheck
 import { Color, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Vector3 } from 'three/webgpu';
-import { exp, float, length, uniform, uv, vec4 } from 'three/tsl';
+import { exp, length, uniform, uv, vec4 } from 'three/tsl';
 import { clamp, wrap } from '../core/math';
 import type { Frame } from '../core/frame';
 import type { World } from '../core/world';

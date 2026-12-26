@@ -73,8 +73,7 @@ export async function sight({ root, stage, hour, way, lo, hi, rest }: Sight) {
   ball.scale.setScalar(BIG);
   root.add(ball);
   const lines = [0, 1, 2, 3, 4].map((i) => line(root, '#b8443e', { n: 22, r: 0.1 + 0.02 * i }));
-  let beat = -1,
-    was = NaN;
+  let beat = -1;
   const spin = new Group();
   root.add(spin);
   return (w: World, f: Frame) => {
@@ -97,6 +96,5 @@ export async function sight({ root, stage, hour, way, lo, hi, rest }: Sight) {
       n++;
     }
     for (; n < lines.length; n++) lines[n]();
-    was = x;
   };
 }

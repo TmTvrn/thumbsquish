@@ -6,7 +6,7 @@ import { rgb } from '../../materials/living';
 import { softNoise } from '../../materials/noise';
 import { relief } from '../../materials/matter';
 import { FRONT, hit, under } from '../../salt/floors';
-const { Fn, abs, cameraPosition, dot, float, floor, fract, fwidth, max, min, mix, normalView, normalize, positionWorld, pow, sin, smoothstep, vec2, vec3 } = TSL as any; // prettier-ignore
+const { Fn, cameraPosition, dot, float, floor, fract, fwidth, max, min, mix, normalView, normalize, positionWorld, sin, smoothstep, vec2, vec3 } = TSL as any; // prettier-ignore
 
 /** Where the brine lies. */
 export const BRINE = -5.35;

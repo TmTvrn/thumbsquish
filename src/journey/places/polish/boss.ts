@@ -240,7 +240,6 @@ function stuck(w: World, p: Polisher, dt: number) {
 }
 export function fight(w: World, dt: number) {
   const f = w.flags,
-    h = w.hero,
     p = polisherOf(w, ID);
   if (!isOut(w, ID)) Object.assign(p, { u: 21, dir: -1 });
   if (!isSet(w, ID)) set(w, ID, STUCK, -1, IDLE);

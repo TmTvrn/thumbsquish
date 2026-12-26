@@ -5,7 +5,7 @@ import * as TSL from 'three/tsl';
 import type { Frame } from '../../../core/frame';
 import type { World } from '../../../core/world';
 import { burrView, swirl } from '../../felt/burr-view';
-import { BURR, burrOf } from '../../felt/burrs';
+import { BURR } from '../../felt/burrs';
 import { burl } from '../../felt/knit';
 import { blend, fleece, line, many, put, rnd, tuft, WOOL } from '../../felt/wool';
 import { homeOf } from '../../level/cup';

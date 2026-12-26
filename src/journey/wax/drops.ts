@@ -8,7 +8,7 @@
 import { Group } from 'three/webgpu';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
-import { bumps, heaps, melt, step, type Field } from '../worlds/field';
+import { bumps, heaps, melt, step } from '../worlds/field';
 import { amber, bend, egg, limb, made, MINE, pale, put, rod } from './clay';
 import { RIPE, SET } from './run';
 

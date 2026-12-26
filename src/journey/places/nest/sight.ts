@@ -7,12 +7,12 @@ import type { World } from '../../../core/world';
 import { combed } from '../../felt/combed';
 import { Hairs } from '../../felt/hang';
 import type { Sight } from '../../felt/scene';
-import { blend, fleece, once, put, rnd } from '../../felt/wool';
+import { blend, fleece, put, rnd } from '../../felt/wool';
 import { rgb } from '../../materials/living';
 import { join, strand } from '../../sculpt';
 import { bumps } from '../../worlds/field';
 import { C } from './boss';
-const { attribute, exp, float, positionLocal, smoothstep, uniform, uv, vec2, varying } = TSL as any;
+const { attribute, exp, uniform, uv, vec2, varying } = TSL as any;
 
 const GLOW = uniform(1),
   /** the middle of it all */ Y = 4.6,

@@ -5,7 +5,7 @@ import * as TSL from 'three/tsl';
 import { picture } from '../materials/textures';
 import { softNoise } from '../materials/noise';
 import { rgb } from '../materials/living';
-const { cameraPosition, exp, float, fract, mix, positionWorld, sin, dot, smoothstep, texture, time, vec2, vec3 } =
+const { cameraPosition, exp, fract, mix, positionWorld, sin, dot, smoothstep, texture, time, vec2, vec3 } =
   TSL as any;
 
 export async function paintedSky(

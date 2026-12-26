@@ -5,12 +5,12 @@
 // @ts-nocheck
 import { Group, Mesh } from 'three/webgpu';
 import { dice, join } from '../sculpt';
-import { bumps, heaps, step } from '../worlds/field';
-import { colours, lay, over } from '../worlds/shapes';
+import { step } from '../worlds/field';
+import { colours, over } from '../worlds/shapes';
 import { MINE, verdigris } from './clay';
 import { cord, sheet } from './land';
 
-const [TEAL, DEEP, WARM, NIGHT] = colours('#7fb3a3', '#3d6b64', '#c4703f', '#2c1a1c');
+const [, DEEP, , NIGHT] = colours('#7fb3a3', '#3d6b64', '#c4703f', '#2c1a1c');
 /** bare: 0..1, how much copper shows */
 const grown = (bareAt: (y: number, x: number) => number) => (o, x, y, z, c, up) => {
   verdigris(o, x * 0.6, y * 0.6, z * 0.6, bareAt(y, x) + 0.12 * c, 0.15);

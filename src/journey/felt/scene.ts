@@ -103,7 +103,7 @@ const lumps = (dark, rim, kind) => ({
 });
 
 export async function scene(o: Around, land) {
-  const { root, w, stage, level, lo, hi, ground: high, free, rest } = o,
+  const { root, stage, level, lo, hi, ground: high, free, rest } = o,
     hour = HOURS[level.id],
     way = ground(o),
     d = dice(level.id.length * 5 + level.id.charCodeAt(1)),

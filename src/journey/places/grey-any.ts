@@ -5,12 +5,12 @@
  *   more(K, root, w) may add what only this place has, and returns what to do once a picture.
  */
 // @ts-nocheck
-import { Group, MeshStandardNodeMaterial } from 'three/webgpu';
+import { Group } from 'three/webgpu';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
 import { strain } from '../../rules';
 import { isGone } from '../../rules/level/space';
-import { BOUNCE, DARK, FAR, giant, kit, MID, WALK } from './grey-blocks';
+import { BOUNCE, giant, kit, WALK } from './grey-blocks';
 import { greyLight, LAMP } from './grey-place';
 import { levelOf } from '../level/levels';
 import { dressed } from '../worlds/world';

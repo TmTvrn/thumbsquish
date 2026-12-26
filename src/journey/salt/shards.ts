@@ -8,12 +8,12 @@ import type { World } from '../../core/world';
 import { strain } from '../../rules';
 import { isGone } from '../../rules/level/space';
 import { dice, join, strand } from '../sculpt';
-import { bumps, heaps, step } from '../worlds/field';
+import { bumps, step } from '../worlds/field';
 import { colours, lay, over } from '../worlds/shapes';
 import { skin } from '../worlds/skin';
 import { twine } from '../worlds/world';
 import { pearl } from './clays';
-const { Fn, attribute, cos, cross, dot, float, max, normalize, positionGeometry, sin, uniform, vec3, vec4 } =
+const { Fn, attribute, cos, cross, dot, float, max, normalize, positionGeometry, sin, uniform, vec3 } =
   TSL as any;
 
 const [WHITE, CREAM, SAND, DARK, NACRE, ROSE, SEA, DEEP] = colours('#f6efe4', '#e8cfb4', '#c49a7a', '#6b4d42', '#f6e6da', '#e59a8c', '#a9d3cc', '#7c3f3a'); // prettier-ignore
@@ -50,7 +50,7 @@ export function plate(kind: Kind, wide: number, seed: number, o = {}) {
         z + Math.sign(z) * e * (rib - (1 - ends) * 0.22) + 0.07 * (1 - e) * bumps(x * 3, 9, z * 3 + seed),
       ];
     };
-  for (const [n, s] of sites.entries()) {
+  for (const s of sites) {
     let poly = [
       [0, -half],
       [wide, -half],

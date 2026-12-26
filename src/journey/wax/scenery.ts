@@ -1,13 +1,13 @@
 /** Puts the land of the second level round a place: pale roots over the edges of its ground, wax that ran over them, and behind it hills, arches and holes with light in them (land.ts), as hours.ts says for each. */
 // @ts-nocheck
-import { Group, Mesh } from 'three/webgpu';
+import { Mesh } from 'three/webgpu';
 import { bigOne, sprouts } from '../life';
 import { dice, join } from '../sculpt';
 import { bumps, net, skinned, step } from '../worlds/field';
 import { colours, lay, mountain, over } from '../worlds/shapes';
 import { skin } from '../worlds/skin';
 import { scene } from '../worlds/stock';
-import { bark, copper, press } from '../worlds/wax';
+import { bark, copper, press } from '../worlds/wax-surface';
 import { made, MINE } from './clay';
 import { sun } from './lobes';
 import { arches, glowing, hills, peepers, pourOver, riding, rooted, spill, tops, windows } from './land';
@@ -36,8 +36,7 @@ export function gather(root, list, material, every = 15, shade = true) {
 export function wall(b, put) {
   const H = b.y1 - b.y0;
   if (H < 1.2) return false;
-  const W = b.u1 - b.u0,
-    top = (u) => {
+  const top = (u) => {
       const e = Math.min(u - b.u0 + 0.5, b.u1 + 0.5 - u);
       return (
         b.y1 -

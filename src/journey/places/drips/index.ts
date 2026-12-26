@@ -6,7 +6,7 @@ import { Color } from 'three/webgpu';
 import { cord, glowing, shafts, windows } from '../../wax/land';
 import { gather } from '../../wax/scenery';
 import { bumps, step } from '../../worlds/field';
-import { amber } from '../../worlds/wax';
+import { amber } from '../../worlds/wax-surface';
 import { greyAny } from '../grey-any';
 import { BIG, bigNow, level, RIM } from './level';
 

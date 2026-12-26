@@ -111,7 +111,7 @@ export async function hangings(
   let i = 0;
   const N0 = [0, 1, 0.25],
     N1 = [0, 0.3, 1];
-  for (const { id, path, block } of tops) {
+  for (const { path, block } of tops) {
     const a = path[0][0],
       b = path[path.length - 1][0],
       solid = (x, y) => free(x, y - 0.3) < -0.05,

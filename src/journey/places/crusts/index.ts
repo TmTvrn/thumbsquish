@@ -4,7 +4,7 @@ import { saltPlace } from '../../salt/country';
 import { chips, small } from '../../salt/small';
 import { eye } from '../../salt/still';
 import { domes, scale } from '../../salt/things';
-import { CAUGHT, level, NEED, ROOF, WINDS } from './level';
+import { CAUGHT, level, NEED, WINDS } from './level';
 import { HALLS, hall, PEEP, shafts } from './view';
 
 export const crusts = saltPlace(

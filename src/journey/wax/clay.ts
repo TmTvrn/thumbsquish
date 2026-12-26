@@ -12,7 +12,7 @@ import { hide, rgb } from '../materials/living';
 import { bumps, heaps, net, skinned, step, type Field } from '../worlds/field';
 import { colours, lay, over } from '../worlds/shapes';
 import { skin } from '../worlds/skin';
-import { amber, bark, press, speckled } from '../worlds/wax';
+import { amber, bark, press, speckled } from '../worlds/wax-surface';
 const { float, mix, normalView, normalWorld, normalize, positionGeometry, positionView, pow, smoothstep, vec3 } =
   TSL as any;
 

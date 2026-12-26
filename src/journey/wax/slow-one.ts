@@ -218,7 +218,7 @@ const run = (x: number, s: number) => {
 };
 const LOW = (high: number, s: number) => (x, y, z) => high - 0.5 * run(x + 0.3 * z, s) - y;
 const eyeHoles = (d, x, y, z, k) => {
-  for (const [ex, ey, ez, r] of EYES) d = cut(d, k - Math.hypot(x - ex, y - ey, z - ez - 0.12), 0.08);
+  for (const [ex, ey, ez] of EYES) d = cut(d, k - Math.hypot(x - ex, y - ey, z - ez - 0.12), 0.08);
   return d;
 };
 const coat1 = over_(body, (x, y, z) => Math.max(LOW(0.86, 1)(x, y, z), -0.75 - x + 0.16 * bumps(2, y, z * 2)), 0.085);

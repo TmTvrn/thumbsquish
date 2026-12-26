@@ -16,7 +16,7 @@ import * as TSL from 'three/tsl';
 import { softNoise } from '../materials/noise';
 import { rgb } from '../materials/living';
 import { bumps } from '../worlds/field';
-const { abs, dot, float, floor, fract, max, mix, mod, positionGeometry, positionWorld, select, sin, smoothstep, vec2, vec3 } =
+const { abs, dot, float, floor, fract, max, mix, mod, positionGeometry, positionWorld, select, sin, smoothstep, vec2 } =
   TSL as any; // prettier-ignore
 
 const SIZE = 1.9;
