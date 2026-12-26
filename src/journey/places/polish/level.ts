@@ -10,6 +10,8 @@ import { CUP, SHELF, from, out, shell, things } from './land';
 export { from, out, shell, things } from './land';
 /** Coming in: the floor, the one on it, and who is at the end of it. */
 export const VIEW = { u: 15, y: 4.6, view: 34, secs: 2.8 };
+/** The three plates, from end to end. */
+const FLOOR = { u: 13.4, y: 4, view: 31, rate: 1.6 };
 export function rules(w: World, dt: number) {
   const h = w.hero;
   if (h.shell !== 'polish') {
@@ -19,6 +21,10 @@ export function rules(w: World, dt: number) {
   const round = roundOf(w);
   if (round < OVER) {
     fight(w, dt);
+    // while it comes over in strokes the whole floor is in the picture: where it draws itself up, and where the white is
+    const r = roundOf(w);
+    if ((r === 2 || r === 3) && h.u > 0.2) w.shot = { shell: 'polish', ...FLOOR, keep: h.u };
+    else if (w.shot?.shell === 'polish' && w.shot.view === FLOOR.view) w.shot = null;
     lookOnce(w, dt, 'po_seen', 'polish', h.on === 'po_in' && h.u > -6.4, VIEW);
   } else if (round === OVER) finale(w, dt);
   else ride(w, dt);

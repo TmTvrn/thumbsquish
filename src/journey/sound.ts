@@ -119,6 +119,11 @@ function polisher(b: Band, e: Ev, o: Say, t: number) {
   else if (e.id === 'wipe') {
     ting(81, 0, 0.18);
     [0.3, 0.8, 1.3].forEach((at, k) => b.play('scratch', { ...o, gain: 0.8 * g, rate: 1.4, k: k % 2, at: t + at }));
+  } else if (e.id === 'sneeze') {
+    // the first thing it has done by itself in a long time, and it is a big one
+    b.play('fling', { ...o, gain: 1 * g, rate: 0.6 });
+    b.play('pop', { ...o, gain: 1.1 * g, rate: 0.55, at: t + 0.06 });
+    b.play('crumble', { ...o, gain: 0.7 * g, rate: 1.1, at: t + 0.1 });
   } else if (e.id === 'warm') {
     // every pinch a little higher
     b.play('gulp', { ...o, gain: 0.7 * g, rate: 0.7 });
