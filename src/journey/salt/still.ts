@@ -72,7 +72,8 @@ export function eye(lid = '#d9c0b0', iris = '#c98a3c') {
       const g = dyed(boulder(1.2, { rough: 0.03, seed: 4, detail: 18 }), lid, 0.3),
         P = g.attributes.position;
       // the lower half of the ball is folded up into the upper: a thick lid
-      for (let i = 0; i < P.count; i++) if (P.getY(i) < 0) P.setXYZ(i, P.getX(i) * 0.9, P.getY(i) * 0.06, P.getZ(i) * 0.9);
+      for (let i = 0; i < P.count; i++)
+        if (P.getY(i) < 0) P.setXYZ(i, P.getX(i) * 0.9, P.getY(i) * 0.06, P.getZ(i) * 0.9);
       g.computeVertexNormals();
       return g;
     })()),

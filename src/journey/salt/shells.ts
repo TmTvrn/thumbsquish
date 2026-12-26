@@ -66,7 +66,11 @@ export function fan({ ribs = 11, open = 1.25, bowl = 0.42, torn = 0.06, seed = 1
     }
   for (let j = 0; j < V; j++) quad(U * W + j, U * W + j + 1, n + U * W + j, n + U * W + j + 1);
   for (let i = 0; i < U; i++)
-    for (const [j, f] of [[0, 0], [V, 1]]) { // prettier-ignore
+    for (const [j, f] of [
+      [0, 0],
+      [V, 1],
+    ]) {
+      // prettier-ignore
       const a = i * W + j;
       f ? quad(a, n + a, a + W, n + a + W) : quad(a, a + W, n + a, n + a + W);
     }
@@ -97,9 +101,15 @@ export function shellClay() {
     f = clamp(dot(normalView, positionView.negate().normalize()), 0, 1),
     s = u.mul(64).add(softNoise(p.mul(4)).mul(0.8)),
     clear = smoothstep(1, 0.2, fwidth(s)),
-    ring = softNoise(vec3(s, p.x.mul(0.8), 3)).mul(clear).toVar(),
+    ring = softNoise(vec3(s, p.x.mul(0.8), 3))
+      .mul(clear)
+      .toVar(),
     dust = smoothstep(0.35, 0.8, normalWorld.y.add(softNoise(p.mul(9)).mul(0.35)));
-  m.colorNode = mix(q.rgb.mul(nacre(p.mul(vec3(2.4, 0.7, 2.4)), 0.6)).mul(ring.mul(0.07).add(1)), rgb('#fbf3ea'), dust.mul(0.85));
+  m.colorNode = mix(
+    q.rgb.mul(nacre(p.mul(vec3(2.4, 0.7, 2.4)), 0.6)).mul(ring.mul(0.07).add(1)),
+    rgb('#fbf3ea'),
+    dust.mul(0.85),
+  );
   m.roughnessNode = mix(float(0.3), float(0.8), dust);
   m.normalNode = relief(ring.mul(0.007), normalView);
   m.emissiveNode = mix(rgb('#ff9468'), rgb('#ffd8b4'), u).mul(q.rgb).mul(pow(u, 3).mul(0.4).add(pow(f.oneMinus(), 2).mul(0.25)).add(0.05)); // prettier-ignore

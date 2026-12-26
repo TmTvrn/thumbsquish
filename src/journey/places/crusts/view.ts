@@ -18,7 +18,8 @@ interface Hall {
   /** holes: right of the middle, over the floor, how big; how far their light falls (0: none) */ holes: number[][];
 }
 const FRONT = -3.5,
-  /** a leaf is round and lies on the next */ scoop = (s) => 0.5 + 0.5 * Math.sin(6.283 * s + 0.7 * Math.sin(6.283 * s));
+  /** a leaf is round and lies on the next */ scoop = (s) =>
+    0.5 + 0.5 * Math.sin(6.283 * s + 0.7 * Math.sin(6.283 * s));
 export const HALLS: Hall[] = [
   { u: 14.5, y: -0.7, r: [22, 13.6, 14], holes: [[-9.5, 6.9, 1.7, 1], [1.5, 9.4, 1.15, 0.8], [10.5, 4.4, 0.75, 0], [13.6, 7.4, 1.25, 0.9], [-14.2, 3.6, 0.6, 0]] }, // prettier-ignore
   { u: 48.6, y: -0.7, r: [13, 12.6, 13], holes: [[1.2, 8, 1.9, 1], [-4.6, 6.2, 0.7, 0], [6.6, 5.2, 0.95, 0.7]] }, // prettier-ignore
@@ -127,7 +128,9 @@ export function shafts(all: Hall[]) {
     x = uv().x.sub(0.5).mul(2).abs(),
     v = uv().y,
     step3 = floor(BEAT.div(3)),
-    streak = softNoise(vec3(uv().x.mul(5), v.mul(0.4), 2)).mul(0.3).add(0.85),
+    streak = softNoise(vec3(uv().x.mul(5), v.mul(0.4), 2))
+      .mul(0.3)
+      .add(0.85),
     dust = smoothstep(0.6, 0.8, softNoise(positionWorld.mul(3.1).add(vec3(step3.mul(0.02), step3.mul(-0.05), 0))));
   m.colorNode = rgb('#ffe3c2');
   m.opacityNode = smoothstep(1, 0.25, x)

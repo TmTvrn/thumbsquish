@@ -79,7 +79,23 @@ const LUMA = vec3(0.333);
  * leaf: how far the pages stand out; pit: how deep its own grain is;
  * layer: the painted picture its grain is from; far: for what stands far off (no grains, no glints).
  */
-export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0, gloss = 0, layer = 'salt', grain = 0.3, size = 0.8, far = false, local = false, cold = '#a9c9cb', rim = 0.07, bump = 1, leaf = 0.6, pit = 1 } = {}) {
+export function carvedClay({
+  pages = 9,
+  line = 0.16,
+  frost = '#fbf6f0',
+  dust = 0,
+  gloss = 0,
+  layer = 'salt',
+  grain = 0.3,
+  size = 0.8,
+  far = false,
+  local = false,
+  cold = '#a9c9cb',
+  rim = 0.07,
+  bump = 1,
+  leaf = 0.6,
+  pit = 1,
+} = {}) {
   const m = gloss ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial(),
     p = local ? positionGeometry : positionWorld,
     n = local ? normalGeometry : normalWorld,
@@ -90,11 +106,22 @@ export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0
     thin = smoothstep(1.1, 0.25, fwidth(f1)),
     f2 = s.mul(pages * 3.1),
     hair = smoothstep(1, 0.2, fwidth(f2)),
-    a = softNoise(vec3(p.x.mul(0.28), f1, p.z.mul(0.28))).mul(thin).toVar(),
-    b = softNoise(vec3(p.x.mul(0.55).add(9), f2, p.z.mul(0.55))).mul(hair).toVar(),
+    a = softNoise(vec3(p.x.mul(0.28), f1, p.z.mul(0.28)))
+      .mul(thin)
+      .toVar(),
+    b = softNoise(vec3(p.x.mul(0.55).add(9), f2, p.z.mul(0.55)))
+      .mul(hair)
+      .toVar(),
     soft = softNoise(p.mul(vec3(0.5, 0.8, 0.5))),
     side = smoothstep(0.75, 0.35, normalWorld.y).toVar(); // on top there are no layers to be seen
-  let c = q.rgb.mul(a.mul(line).add(b.mul(line * 0.7)).mul(side).add(soft.mul(0.06)).add(1)),
+  let c = q.rgb.mul(
+      a
+        .mul(line)
+        .add(b.mul(line * 0.7))
+        .mul(side)
+        .add(soft.mul(0.06))
+        .add(1),
+    ),
     h = a.mul(0.05).add(b.mul(0.018)).mul(side).mul(leaf),
     rough = float(gloss ? 0.42 : 0.7);
   if (!far) {
@@ -105,17 +132,30 @@ export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0
     c = c.mul(mix(float(1), r, grain));
     if (dust) {
       // blown into what lies low, and along the pages
-      const d = smoothstep(0.66, 0.92, t.a.mul(0.7).add(soft.mul(0.34)).add(softNoise(p.mul(2.7)).mul(0.14)).add(normalWorld.y.mul(0.35)).add(0.12)).mul(dust);
+      const d = smoothstep(
+        0.66,
+        0.92,
+        t.a
+          .mul(0.7)
+          .add(soft.mul(0.34))
+          .add(softNoise(p.mul(2.7)).mul(0.14))
+          .add(normalWorld.y.mul(0.35))
+          .add(0.12),
+      ).mul(dust);
       c = mix(c, rgb(frost).mul(0.8), d);
     }
-    c = mix(c, rgb(frost).mul(mix(float(1), r, 0.16)), top.mul(0.9));
-    h = h.add(t.a.mul(mix(float(0.004 * pit), float(0.014), top)).mul(size));
+    c = mix(c, rgb(frost).mul(mix(float(1), r, 0.34)), top.mul(0.9));
+    h = h.add(t.a.mul(mix(float(0.004 * pit), float(0.026), top)).mul(size));
     rough = rough.add(top.mul(0.12));
     // here and there, for one drawing, a grain of it looks into the light
     const at = floor(p.mul(26)),
       luck = fract(sin(dot(at, vec3(12.99, 78.23, 37.7)).add(floor(BEAT.div(4)).mul(0.731))).mul(43758.5)),
       near = smoothstep(30, 12, positionView.z.negate());
-    m.emissiveNode = rgb(frost).mul(smoothstep(0.9965, 0.999, luck)).mul(top.mul(0.8).add(0.2)).mul(near).mul(0.8);
+    m.emissiveNode = rgb(frost)
+      .mul(smoothstep(0.9965, 0.999, luck))
+      .mul(top.mul(0.8).add(0.2))
+      .mul(near)
+      .mul(0.8);
   }
   m.metalness = 0;
   m.colorNode = c;
@@ -123,7 +163,9 @@ export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0
   m.normalNode = relief(h.mul(bump), normalView);
   // light goes a little way into salt: what turns away from us is never black, and cold
   const f = clamp(dot(normalView, positionView.negate().normalize()), 0, 1),
-    e = mix(rgb(cold), q.rgb, 0.4).mul(pow(float(1).sub(f), 2.2).add(0.12)).mul(rim);
+    e = mix(rgb(cold), q.rgb, 0.4)
+      .mul(pow(float(1).sub(f), 2.2).add(0.12))
+      .mul(rim);
   m.emissiveNode = m.emissiveNode ? m.emissiveNode.add(e) : e;
   if (gloss) {
     m.clearcoat = gloss;

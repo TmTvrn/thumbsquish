@@ -30,7 +30,12 @@ export const flats = saltPlace(
     // ---- what stands out there, and stands on its head in the brine
     const paint = saltOf('flats').paint,
       forms = [];
-    for (const [seed, r] of [[3, 0.3], [11, 0.42], [20, 0.24]]) { // prettier-ignore
+    for (const [seed, r] of [
+      [3, 0.3],
+      [11, 0.42],
+      [20, 0.24],
+    ]) {
+      // prettier-ignore
       forms.push(blade(seed, r, paint, 0.05));
       await rest();
     }

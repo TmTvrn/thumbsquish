@@ -49,11 +49,18 @@ const FORMS = {
       let d = ball(x + 0.1 * y * y * 0.1, y - 4, z, 2.6 * k, 3.5, 2.3 * k);
       for (let i = 0; i < 5; i++) {
         const a = i * 1.257 + 0.5;
-        d = melt(d, post(x - 1.75 * Math.cos(a), y, z - 1.35 * Math.sin(a), 0.35, 2.4, () => 0.62), 0.4);
+        d = melt(
+          d,
+          post(x - 1.75 * Math.cos(a), y, z - 1.35 * Math.sin(a), 0.35, 2.4, () => 0.62),
+          0.4,
+        );
       }
       // the shut lid, one heavy half ball over the other
       d = melt(d, ball(x - 0.9, y - 5, z - 1.75, 1.05, 0.9, 0.85), 0.15);
-      d = Math.max(d, 0.1 - Math.hypot(Math.max(0, Math.abs(x - 0.9) - 0.95), y - 4.75 - 0.16 * (x - 0.9) ** 2, z - 2.62));
+      d = Math.max(
+        d,
+        0.1 - Math.hypot(Math.max(0, Math.abs(x - 0.9) - 0.95), y - 4.75 - 0.16 * (x - 0.9) ** 2, z - 2.62),
+      );
       // the thing on its head: up, over, down, and a drop at its end
       for (let i = 0; i <= 9; i++) {
         const t = i / 9,
@@ -106,7 +113,13 @@ export function splash(root, u: number, y: number, r: number, m) {
         // the wall, thin on top and thick at its foot, leaning out
         top = 2.5 + 0.7 * Math.sin(a * 9 + 1) + 0.5 * bumps(a * 3, 1, 4),
         lean = r + 0.16 * Y * Y * 0.32,
-        wall = Math.max(Math.abs(R - lean - 0.22 * Math.sin(a * 23 + bumps(a * 4, Y * 0.5, 2)) * step(0, 2, Y)) - 0.4 - 0.9 * Math.max(0, 1 - Y / 1.4) ** 2, Y - top, -Y - 0.6);
+        wall = Math.max(
+          Math.abs(R - lean - 0.22 * Math.sin(a * 23 + bumps(a * 4, Y * 0.5, 2)) * step(0, 2, Y)) -
+            0.4 -
+            0.9 * Math.max(0, 1 - Y / 1.4) ** 2,
+          Y - top,
+          -Y - 0.6,
+        );
       let d = wall * 0.72;
       for (const q of arms) {
         const along = X * q.c + Z * q.s,

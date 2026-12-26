@@ -24,7 +24,7 @@ import { company, cup, sun } from './morning';
 const { exp, positionWorld, sin, smoothstep, uv, vec3 } = TSL as any;
 
 /** Caught, all along the way home; and round the cup. */
-const CAUGHT = [36.5, 39, 45, 47.4, 51.6, 55, 57.8, 62, 64.6, 68.4, 72.4, 73.4, 79.4, 82.8, 85];
+const CAUGHT = [36.5, 39, 45, 47.4, 51.6, 55, 57.8, 62, 68.4, 73.4, 79.4, 85];
 const NIGHT = saltOf('polish').look,
   MORNING = {
     key: [new Color('#ffc48a'), 5.4, [0.66, 0.4, 0.6]],
@@ -46,7 +46,7 @@ function relight(w, look) {
   look.rim.power = NIGHT.rim.power + (MORNING.rim[1] - NIGHT.rim.power) * k;
   look.sky.up = over('up', NIGHT.sky.up, MORNING.up, k);
   look.sky.down = over('down', NIGHT.sky.down, MORNING.down, k);
-  look.sky.power = NIGHT.sky.power + (1.25 - NIGHT.sky.power) * k;
+  look.sky.power = NIGHT.sky.power + (0.85 - NIGHT.sky.power) * k;
   look.sky.hero = NIGHT.sky.hero + (1.05 - NIGHT.sky.hero) * k;
   look.fog.color = over('fog', NIGHT.fog.color, MORNING.back, k);
   look.back = over('back', NIGHT.back, MORNING.back, k);

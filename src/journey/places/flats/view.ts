@@ -34,13 +34,24 @@ export function floorOf(lo: number, hi: number) {
     e = seam(bent.mul(vec2(0.21, 0.25))).toVar(),
     thin = fwidth(e).toVar(),
     // two rims with a groove between: they grew against each other
-    rim = smoothstep(thin.add(0.12), 0.03, e).mul(smoothstep(0.5, 0.12, thin)).toVar(),
+    rim = smoothstep(thin.add(0.12), 0.03, e)
+      .mul(smoothstep(0.5, 0.12, thin))
+      .toVar(),
     split = smoothstep(0.03, 0.005, e).mul(smoothstep(0.05, 0.015, thin)),
-    dry = softNoise(vec3(p.mul(vec2(0.045, 0.09)), 4)).add(softNoise(vec3(p.mul(0.21), 9)).mul(0.35)).toVar(),
+    dry = softNoise(vec3(p.mul(vec2(0.045, 0.09)), 4))
+      .add(softNoise(vec3(p.mul(0.21), 9)).mul(0.35))
+      .toVar(),
     to = normalize(cameraPosition.sub(positionWorld)),
     steep = smoothstep(0.02, 0.32, to.y),
     wet = smoothstep(0.5, 0.15, dry).mul(rim.oneMinus()).toVar(),
-    h = rim.mul(0.09).sub(split.mul(0.07)).add(softNoise(vec3(p.mul(2.2), 2)).mul(0.012).mul(wet.oneMinus()));
+    h = rim
+      .mul(0.09)
+      .sub(split.mul(0.07))
+      .add(
+        softNoise(vec3(p.mul(2.2), 2))
+          .mul(0.012)
+          .mul(wet.oneMinus()),
+      );
   m.colorNode = mix(rgb('#f6f1e8'), rgb('#8fb9bc'), wet).mul(split.mul(-0.35).add(1)).mul(softNoise(vec3(p.mul(0.6), 5)).mul(0.05).add(1)); // prettier-ignore
   m.opacityNode = mix(float(0.96), mix(float(0.06), float(0.42), steep), wet);
   m.roughnessNode = mix(float(0.8), float(0.22), wet);

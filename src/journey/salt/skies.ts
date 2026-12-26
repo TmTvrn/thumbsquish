@@ -30,7 +30,13 @@ const paint = (o: Hour, x, y) => {
   let c = mix(rgb(o.low), rgb(o.mid), smoothstep(0, at, y));
   c = mix(c, rgb(o.top), smoothstep(at * 0.7, 0.3, y));
   if (o.side)
-    c = mix(c, rgb(o.side[0]), smoothstep(0.25, -0.5, x).mul(smoothstep(0.34, 0.02, y)).mul(o.side[1]));
+    c = mix(
+      c,
+      rgb(o.side[0]),
+      smoothstep(0.25, -0.5, x)
+        .mul(smoothstep(0.34, 0.02, y))
+        .mul(o.side[1]),
+    );
   if (o.threads) {
     // long and thin, all combed one way, and curling a little where they end
     const q = vec3(x.mul(2.1).add(time.mul(0.004)), y.mul(9).sub(x.mul(1.5)), 3),
@@ -41,11 +47,23 @@ const paint = (o: Hour, x, y) => {
     c = mix(c, rgb(o.threads[0]), smoothstep(0.06, 0.55, n.add(w.mul(0.25))).mul(smoothstep(0.015, 0.09, y)).mul(o.threads[1])); // prettier-ignore
   }
   // the film darkens what is not lit: near the horizon the sky is a lamp itself
-  c = c.mul(exp(y.mul(-11)).mul(o.glow ?? 0.55).add(1.06));
+  c = c.mul(
+    exp(y.mul(-11))
+      .mul(o.glow ?? 0.55)
+      .add(1.06),
+  );
   if (o.sun) {
     const [a, b, r, col, power] = o.sun,
       q = length(vec2(x.sub(a), y.sub(b)));
-    c = c.add(rgb(col).mul(exp(q.mul(-5)).mul(0.55).add(smoothstep(r, r * 0.86, q).mul(1.4))).mul(power));
+    c = c.add(
+      rgb(col)
+        .mul(
+          exp(q.mul(-5))
+            .mul(0.55)
+            .add(smoothstep(r, r * 0.86, q).mul(1.4)),
+        )
+        .mul(power),
+    );
   }
   if (o.stars) {
     const g = vec2(x, y).mul(64),
@@ -53,7 +71,15 @@ const paint = (o: Hour, x, y) => {
       luck = (k) => fract(sin(dot(cell, vec2(12.99, 78.23)).add(k)).mul(43758.5)),
       off = vec2(luck(1), luck(2)).mul(0.7).add(0.15),
       // they are far too bright, and twinkle on twos
-      twinkle = fract(sin(luck(3).mul(91).add(floor(BEAT.div(3)))).mul(437.5)).mul(0.5).add(0.6),
+      twinkle = fract(
+        sin(
+          luck(3)
+            .mul(91)
+            .add(floor(BEAT.div(3))),
+        ).mul(437.5),
+      )
+        .mul(0.5)
+        .add(0.6),
       r = length(fract(g).sub(off));
     c = c.add(vec3(0.95, 1, 0.98).mul(smoothstep(luck(4).mul(0.035).add(0.022), 0, r)).mul(luck(5).greaterThan(0.8).select(1, 0)).mul(twinkle).mul(smoothstep(0.03, 0.12, y)).mul(o.stars)); // prettier-ignore
   }
