@@ -30,7 +30,7 @@ const lump = (x, y, z, [a, b, c, p, q, r]) => {
     l = Math.hypot(X / p, Y / q, Z / r);
   return l < 1e-6 ? -q : (k * (k - 1)) / l;
 };
-export function casing(root: Group, rest?) {
+export function casing(root: Group) {
   const g = new Group(),
     all = (x, y, z) => {
       let d = 9;
@@ -60,7 +60,6 @@ export function casing(root: Group, rest?) {
       return { m, h, off: -1 };
     });
   root.add(g);
-  void rest;
   return {
     g,
     /** gone: how many have come off, 0..6. onDrop is told where one breaks off */

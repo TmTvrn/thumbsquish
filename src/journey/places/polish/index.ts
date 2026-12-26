@@ -99,7 +99,9 @@ function lane(root: Group) {
     WAY = TSL.uniform(1),
     x = uv().x,
     z = uv().y.sub(0.5).mul(2).abs(),
-    runs = sin(positionWorld.x.mul(1.6).sub(BEAT.mul(0.9).mul(WAY))).mul(0.5).add(0.5);
+    runs = sin(positionWorld.x.mul(1.6).sub(BEAT.mul(0.9).mul(WAY)))
+      .mul(0.5)
+      .add(0.5);
   m.colorNode = rgb('#ff9040').mul(1.25);
   m.opacityNode = exp(z.oneMinus().abs().mul(-9)).mul(0.8).add(runs.mul(0.38).add(0.14))
     .mul(smoothstep(1, 0.93, z))

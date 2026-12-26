@@ -10,7 +10,7 @@ import { softNoise } from '../materials/noise';
 import { dice, spots } from '../sculpt';
 import { BEAT, ice } from './clays';
 import { thingOf } from './white';
-const { float, positionWorld, smoothstep, uniform, vec3 } = TSL as any;
+const { positionWorld, smoothstep, uniform, vec3 } = TSL as any;
 
 const M = new Matrix4(),
   Q = new Quaternion(),
@@ -147,17 +147,22 @@ function breath(root, def, wide, high) {
     y = positionWorld.y,
     n = softNoise(vec3(positionWorld.x.mul(0.45).add(BEAT.mul(0.02)), y.mul(0.7).sub(BEAT.mul(0.025)), 3)),
     shore = TOP.y.add(softNoise(vec3(positionWorld.x.mul(1.1), BEAT.mul(0.06), 1)).mul(0.16)),
-    side = smoothstep(TOP.z, TOP.z.sub(1.1), x.abs());
+    side = smoothstep(TOP.z, TOP.z.sub(1.6), x.abs().add(n.mul(0.45))),
+    // threads of cold that lean and curl, and nothing between them
+    wisp = smoothstep(
+      0.12,
+      0.62,
+      softNoise(vec3(positionWorld.x.mul(0.8).add(n.mul(1.3)), y.mul(0.42).sub(BEAT.mul(0.035)), 7)),
+    );
   m.colorNode = rgb('#e2f3f3');
-  m.opacityNode = n
-    .mul(0.13)
-    .add(0.24)
-    .add(smoothstep(0.55, 0, shore.sub(y)).mul(0.3))
+  m.opacityNode = wisp
+    .mul(0.34)
+    .add(0.05)
+    .add(smoothstep(0.4, 0, shore.sub(y)).mul(wisp.mul(0.3).add(0.22)))
     .mul(smoothstep(0, 0.14, shore.sub(y)))
     .mul(side)
     .mul(TOP.w)
     .clamp(0, 0.7);
-  void float;
   const sheets = [-0.75, 0.75].map((z) => {
       const q = new Mesh(new PlaneGeometry(wide + 0.6, high + 0.8), m);
       q.position.set(def.u, def.y + high / 2 + 0.1, z);
@@ -165,8 +170,8 @@ function breath(root, def, wide, high) {
       root.add(q);
       return q;
     }),
-    c = Math.ceil(wide * high * 0.8),
-    g = new OctahedronGeometry(1, 0).scale(0.055, 0.09, 0.02),
+    c = Math.ceil(wide * high * 2.2),
+    g = new OctahedronGeometry(1, 0).scale(0.06, 0.13, 0.035),
     d = dice(Math.round(def.u) + 3),
     luck = Array.from({ length: c }, () => [d() - 0.5, d(), d() * 2 - 1, d()]);
   g.setAttribute('tip', new BufferAttribute(new Float32Array(g.attributes.position.count).fill(0.9), 1));
@@ -181,7 +186,7 @@ function breath(root, def, wide, high) {
       const [a, b, z, s] = luck[i],
         up = (b * high + f.beat * 0.02 * (0.5 + s)) % high,
         y = def.y + up,
-        k = y < y1 - 0.1 ? 0.6 + s : 0;
+        k = y < y1 - 0.1 ? 0.5 + 0.8 * s ** 3 : 0;
       Q.setFromAxisAngle(P.set(a, s, z).normalize(), f.beat * 0.12 * (1 + s) + i);
       M.compose(P.set(t.u + a * wide + 0.15 * Math.sin(f.beat * 0.07 + i), y, z * 1.1), Q, S.set(k, k, k));
       flakes.setMatrixAt(i, M);

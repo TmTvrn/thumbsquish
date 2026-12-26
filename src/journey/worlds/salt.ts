@@ -104,7 +104,12 @@ export const salt: Land = {
       paint: salted,
       cover: skin({ layer: 'salt', size: 2.4, rough: 0.72, bump: 0.5, own: 0.1, contrast: 0.42 }, { layer: 'brick', size: 2, rough: 0.8 }, { fuzz: { color: '#ffffff', power: 0.12 } }), // prettier-ignore
       moving: skin({ layer: 'brick', size: 1.8, rough: 0.8, bump: 1.2 }, { layer: 'salt', size: 1.2, rough: 0.75, bump: 1.2 }, { local: true }), // prettier-ignore
-      special: (q) => (q.clay === 'glazed' ? { paint: shell, cover: (shining ??= pearl({ much: 0.9 })) } : !q.path ? { paint: crust } : null),
+      special: (q) =>
+        q.clay === 'glazed'
+          ? { paint: shell, cover: (shining ??= pearl({ much: 0.9 })) }
+          : !q.path
+            ? { paint: crust }
+            : null,
       far: { field: far, box: [[-15, -64], [24, -5]], cell: 1.15, peak: true, paint: farPaint }, // prettier-ignore
       farCover: skin({ layer: 'salt', size: 5, rough: 0.9, bump: 0.35, own: 0.1, contrast: 0.35 }, { layer: 'salt', size: 8, rough: 0.9 }), // prettier-ignore
       dish: {

@@ -19,7 +19,9 @@ export function sun(root: Group) {
     up = uniform(0),
     m = new MeshBasicNodeMaterial({ fog: false }),
     f = clamp(dot(normalView, normalize(positionView.negate())), 0, 1),
-    haze = softNoise(vec3(positionWorld.x.mul(0.05), positionWorld.y.mul(0.5), 2)).mul(0.5).add(0.5);
+    haze = softNoise(vec3(positionWorld.x.mul(0.05), positionWorld.y.mul(0.5), 2))
+      .mul(0.5)
+      .add(0.5);
   m.colorNode = mix(rgb('#ff9a62'), rgb('#ffe9b8'), smoothstep(0.1, 0.8, f)).mul(mix(float(0.86), float(1.35), up)).mul(haze.mul(0.12).add(0.9)); // prettier-ignore
   const a = new MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, blending: AdditiveBlending }),
     r = uv().sub(0.5).length().mul(2);

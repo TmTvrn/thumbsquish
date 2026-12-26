@@ -12,7 +12,7 @@ import { dice, join, strand } from '../sculpt';
 import { bumps } from '../worlds/field';
 import { porcelain } from './clays';
 import { isOut, polisherOf } from './polisher';
-const { abs, attribute, exp, float, mix, positionGeometry, positionLocal, positionWorld, pow, sin, smoothstep, uniform, uv, vec3 } = TSL as any; // prettier-ignore
+const { exp, float, mix, positionGeometry, positionLocal, positionWorld, pow, sin, smoothstep, uniform, uv, vec3 } = TSL as any; // prettier-ignore
 
 /** Its spine, foot to head: x, y, and how thick. */
 const SPINE = [
@@ -72,7 +72,11 @@ function skin(n = 90, m = 64) {
       const a = (j / m) * Math.PI * 2,
         ang = Math.atan2(Math.sin(a), Math.cos(a)),
         y = along(i / n, 1),
-        v = 1 - 0.62 * bell(ang / 0.55) * bell((y - 5.36) / 0.42) - 0.3 * bell(ang / 0.9) * bell((y - 1.75) / 0.7) - 0.5 * bell(y / 0.28);
+        v =
+          1 -
+          0.62 * bell(ang / 0.55) * bell((y - 5.36) / 0.42) -
+          0.3 * bell(ang / 0.9) * bell((y - 1.75) / 0.7) -
+          0.5 * bell(y / 0.28);
       dark.push(v, v, v, 0);
     }
   g.setAttribute('skin', new BufferAttribute(new Float32Array(dark), 4));
@@ -107,7 +111,9 @@ function hem() {
       const a = (j / m) * Math.PI * 2,
         c = Math.cos(a),
         s = Math.sin(a),
-        r = k * (2.35 + 0.24 * bumps(c * 1.9 + 4, s * 1.9, 2) + 0.12 * bumps(c * 5, s * 5, 7) + 0.35 * Math.max(0, c) ** 2);
+        r =
+          k *
+          (2.35 + 0.24 * bumps(c * 1.9 + 4, s * 1.9, 2) + 0.12 * bumps(c * 5, s * 5, 7) + 0.35 * Math.max(0, c) ** 2);
       pos.push(-0.25 + c * r, y, s * r * 0.8);
     }
   for (let i = 0; i < rings.length - 1; i++)
@@ -118,6 +124,7 @@ function hem() {
     }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('skin', new BufferAttribute(new Float32Array((pos.length / 3) * 4).fill(1), 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
@@ -168,7 +175,11 @@ const flowing = () => {
   const p = positionLocal,
     r = p.xz.length();
   HEM.positionNode = p.add(
-    vec3(p.x, 0, p.z).mul(sin(p.x.mul(2.1).add(p.z.mul(2.7)).add(FLOW.mul(1.1))).mul(0.035).mul(smoothstep(1.2, 2.2, r))),
+    vec3(p.x, 0, p.z).mul(
+      sin(p.x.mul(2.1).add(p.z.mul(2.7)).add(FLOW.mul(1.1)))
+        .mul(0.035)
+        .mul(smoothstep(1.2, 2.2, r)),
+    ),
   );
   return HEM;
 };
@@ -181,13 +192,19 @@ function light() {
     y = uv().y,
     away = float(1).sub(x).mul(much.b),
     fades = pow(float(1).sub(y), 2.2).mul(smoothstep(0, 0.02, y)),
-    rays = softNoise(vec3(positionWorld.x.mul(1.3), positionWorld.y.mul(0.05), 4)).mul(0.35).add(0.8);
+    rays = softNoise(vec3(positionWorld.x.mul(1.3), positionWorld.y.mul(0.05), 4))
+      .mul(0.35)
+      .add(0.8);
   m.colorNode = c;
   m.opacityNode = exp(away.mul(-9)).mul(much.g).mul(pow(float(1).sub(y), 3)).add(exp(away.mul(-1.6)).mul(0.5).add(0.5).mul(much.r).mul(rays)).mul(fades).clamp(0, 0.9); // prettier-ignore
   const p = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }),
     z = uv().y.sub(0.5).mul(2).abs();
   p.colorNode = c;
-  p.opacityNode = exp(away.mul(-7)).mul(much.g).add(much.r.mul(1.5)).mul(smoothstep(1, 0.55, z)).clamp(0, 0.8);
+  p.opacityNode = exp(away.mul(-7))
+    .mul(much.g)
+    .add(much.r.mul(1.5))
+    .mul(smoothstep(1, 0.55, z))
+    .clamp(0, 0.8);
   p.polygonOffset = true;
   p.polygonOffsetFactor = p.polygonOffsetUnits = -4;
   return { c, much, curtain: m, pool: p };
@@ -211,7 +228,9 @@ export function polisherView(root: Group, shell: string, halfAt: (w: World) => n
     d = dice(9),
     luck = Array.from({ length: N }, () => [d(), d(), d(), d()]),
     M = new Matrix4();
-  hot.emissiveNode = mix(rgb('#ff5a1e'), rgb('#ffc37a'), softNoise(positionGeometry.mul(3)).mul(0.5).add(0.5)).mul(glow);
+  hot.emissiveNode = mix(rgb('#ff5a1e'), rgb('#ffc37a'), softNoise(positionGeometry.mul(3)).mul(0.5).add(0.5)).mul(
+    glow,
+  );
   body.castShadow = body.receiveShadow = skirt.receiveShadow = true;
   dust.frustumCulled = false;
   curtain.renderOrder = 58;
@@ -285,4 +304,3 @@ export function polisherView(root: Group, shell: string, halfAt: (w: World) => n
     },
   };
 }
-void [abs, attribute];

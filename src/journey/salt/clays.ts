@@ -30,12 +30,18 @@ export function pearl({ thin = 0, much = 0.75, local = true } = {}) {
   const m = skin(
     { layer: 'pearl', size: 1.8, rough: 0.16, bump: 0.35, own: 0.35, contrast: 0.45 },
     { layer: 'salt', size: 1, rough: 0.75, bump: 0.8 },
-    { local, coat: 1, then: (c, h, w) => c.mul(mix(nacre(local ? positionGeometry : positionWorld, much), vec3(1), w)) },
+    {
+      local,
+      coat: 1,
+      then: (c, h, w) => c.mul(mix(nacre(local ? positionGeometry : positionWorld, much), vec3(1), w)),
+    },
   );
   m.clearcoatRoughness = 0.12;
   if (thin) {
     const f = facing();
-    m.emissiveNode = mix(rgb('#ff9a72'), rgb('#ffd9b8'), pow(f, 1.5)).mul(thin).mul(float(1.15).sub(f.mul(0.5)));
+    m.emissiveNode = mix(rgb('#ff9a72'), rgb('#ffd9b8'), pow(f, 1.5))
+      .mul(thin)
+      .mul(float(1.15).sub(f.mul(0.5)));
   }
   return m;
 }
@@ -54,15 +60,25 @@ export function mirrored(power = 1) {
     .mul(power);
 }
 /** The white glaze: smooth, deep, cold in the shade, with a breath of pearl where one looks along it, and veins as fine as hair. */
-export function porcelain({ veins = 0.5, mirror = 0.5, lit = 0.16, /** worked-in shadow is in the attribute `skin` */ shade = false } = {}) {
+export function porcelain({
+  veins = 0.5,
+  mirror = 0.5,
+  lit = 0.16,
+  /** worked-in shadow is in the attribute `skin` */ shade = false,
+} = {}) {
   const m = new MeshPhysicalNodeMaterial({ roughness: 0.13, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 }),
     f = facing().toVar(),
     p = positionGeometry,
     n = softNoise(p.mul(vec3(0.9, 0.55, 0.9)).add(softNoise(p.mul(2.3)).mul(0.35))),
-    vein = smoothstep(0.035, 0, n.abs()).mul(softNoise(p.mul(1.3).add(9)).mul(0.5).add(0.5)).mul(veins),
+    vein = smoothstep(0.035, 0, n.abs())
+      .mul(softNoise(p.mul(1.3).add(9)).mul(0.5).add(0.5))
+      .mul(veins),
     rim = pow(float(1).sub(f), 2.2);
   m.colorNode = mix(rgb('#f5f0e8'), rgb('#b7a894'), vein);
-  if (shade) m.colorNode = m.colorNode.mul(mix(rgb('#6f8f98'), vec3(1), smoothstep(0.25, 0.95, varying(attribute('skin', 'vec4')).x)));
+  if (shade)
+    m.colorNode = m.colorNode.mul(
+      mix(rgb('#6f8f98'), vec3(1), smoothstep(0.25, 0.95, varying(attribute('skin', 'vec4')).x)),
+    );
   let e = mix(rgb('#9fc3cc'), rgb('#f0b8a8'), smoothstep(-0.5, 0.9, normalWorld.y.add(softNoise(p.mul(0.7)).mul(0.6))))
     .mul(rim.mul(1.5).add(0.35))
     .mul(lit);
@@ -81,6 +97,11 @@ export function ice({ flash = 2.4 } = {}) {
   m.colorNode = mix(rgb('#2f7788'), rgb('#f4fbfb'), smoothstep(0.05, 0.75, t));
   m.emissiveNode = mix(rgb('#1f6f86'), rgb('#cfeef2'), smoothstep(0.1, 1, t))
     .mul(pow(float(1).sub(f), 1.6).mul(0.5).add(0.13))
-    .add(vec3(1, 0.97, 0.9).mul(smoothstep(0.972, 0.99, luck)).mul(t).mul(flash));
+    .add(
+      vec3(1, 0.97, 0.9)
+        .mul(smoothstep(0.972, 0.99, luck))
+        .mul(t)
+        .mul(flash),
+    );
   return m;
 }

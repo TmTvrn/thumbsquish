@@ -1,6 +1,6 @@
 /** Things of the salt country that several places have, or that are too long for their own: towers the wind has cut, old red domes far off, the pearl, shells that look, and the dish that wants a weight. */
 // @ts-nocheck
-import { Group, Mesh, MeshPhysicalNodeMaterial, SphereGeometry } from 'three/webgpu';
+import { Group, Mesh, MeshPhysicalNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { dyed } from '../friends/clay';
 import { rgb } from '../materials/living';
@@ -10,7 +10,8 @@ import { bumps, heaps, melt, net, skinned, step } from '../worlds/field';
 import { colours, lay, over } from '../worlds/shapes';
 import { skin } from '../worlds/skin';
 import { mirrored, pearl } from './clays';
-const { attribute, clamp, dot, float, mix, normalView, normalize, positionGeometry, positionView, pow, sin } = TSL as any;
+const { attribute, clamp, dot, float, mix, normalView, normalize, positionGeometry, positionView, pow, sin } =
+  TSL as any;
 
 const [WHITE, CREAM, PEACH, SHADE, RED, OLDRED, ROSE, SEA, HOLE] = colours('#f6ece2', '#ecd9c8', '#cf9c86', '#8a7f80', '#97402c', '#65281f', '#e8a596', '#9fcbc4', '#4a1c18'); // prettier-ignore
 const lay3 = (g, m, shade = true) => {
@@ -60,14 +61,18 @@ export async function domes(root, at: number[][], rest) {
         [0.35, 0.6, 0.085],
         [0.1, 0.34, 0.055],
       ].map(([a, b, s]) => [x0 + a * r, y0 + b * h, s * r]),
-      wind = (x, y) => (y - y0) * 0.27 + (x - x0) * 0.11 + 0.03 * (x - x0) ** 2 * 0.16 + 0.35 * bumps(x * 0.1, y * 0.1, i),
+      wind = (x, y) =>
+        (y - y0) * 0.27 + (x - x0) * 0.11 + 0.03 * (x - x0) ** 2 * 0.16 + 0.35 * bumps(x * 0.1, y * 0.1, i),
       f = (x, y, z) => {
         const X = (x - x0) / r,
           Y = (y - y0) / h,
           Z = (z - z0) / deep,
           k = Math.hypot(X, Y, Z),
           a = (((wind(x, y) % 1) + 1) % 1) * 2 - 1;
-        let d = (k - 1) * Math.min(r, h, deep) * 0.9 - 0.42 * (1 - a * a) ** 1 * 0.8 - 0.4 * bumps(x * 0.18, y * 0.2, z * 0.2);
+        let d =
+          (k - 1) * Math.min(r, h, deep) * 0.9 -
+          0.42 * (1 - a * a) ** 1 * 0.8 -
+          0.4 * bumps(x * 0.18, y * 0.2, z * 0.2);
         for (const [a, b, s] of holes) {
           const q = Math.hypot(x - a, y - b) - s;
           d = -melt(-d, Math.max(q, z0 + deep * 0.45 - z), 0.6);
@@ -80,7 +85,12 @@ export async function domes(root, at: number[][], rest) {
         f,
         (x, y, z, nx, ny, nz, o) => {
           const a = (((wind(x, y) % 1) + 1) % 1) * 2 - 1;
-          lay(o, OLDRED, RED, (0.35 + 0.65 * step(0.98, 0.5, Math.abs(a))) * (0.75 + 0.25 * heaps(x * 0.3, y * 0.3, z)));
+          lay(
+            o,
+            OLDRED,
+            RED,
+            (0.35 + 0.65 * step(0.98, 0.5, Math.abs(a))) * (0.75 + 0.25 * heaps(x * 0.3, y * 0.3, z)),
+          );
           let s = step(0.4, 0.95, ny * 0.9 + 0.35 * heaps(x * 0.35, y * 0.35, z * 0.35) - 0.15);
           s = Math.max(s, 0.45 * step(0.75, 0.98, Math.abs(a)) * step(-0.1, 0.5, ny + 0.4 * bumps(x * 0.4, y, z)));
           over(o, CREAM, s * 0.7);
@@ -152,7 +162,11 @@ export function peeper(seed: number) {
     const R = 0.27,
       ball = join([
         dyed(boulder(R, { rough: 0.02, detail: 24 }), '#f0e2cc', 0.15),
-        dyed(boulder([R * 0.5, R * 0.52, R * 0.2], { rough: 0.02, detail: 14 }).translate(0, 0, R * 0.87), '#171110', 0),
+        dyed(
+          boulder([R * 0.5, R * 0.52, R * 0.2], { rough: 0.02, detail: 14 }).translate(0, 0, R * 0.87),
+          '#171110',
+          0,
+        ),
         dyed(boulder(R * 0.12, { rough: 0, detail: 8 }).translate(R * 0.18, R * 0.22, R * 1.04), '#fffaf2', 0),
       ]),
       flesh = dyed(boulder([0.62, 0.16, 0.42], { seed: 4, rough: 0.12, detail: 26 }), '#c07a6c', 0.3);
@@ -218,12 +232,15 @@ export function scale(u: number, y: number, wide: number, need: number) {
       }),
       pearl({ much: 0.9 }),
     ),
-    stalk = join([
-      dyed(boulder(0.15, { rough: 0.05, detail: 18 }).translate(0, 0.3, 0), '#d98a63', 0.3),
-      dyed(strand([[0, -0.25, 0], [0.02, 0.05, 0], [0, 0.2, 0]], (t) => 0.06 - 0.02 * t, { sides: 7, step: 0.06 }), '#8a5a4a'), // prettier-ignore
-    ].map((q) => (q.index || q.setIndex(Array.from({ length: q.attributes.position.count }, (_, i) => i)), q))),
+    stalk = join(
+      [
+        dyed(boulder(0.15, { rough: 0.05, detail: 18 }).translate(0, 0.3, 0), '#d98a63', 0.3),
+        dyed(strand([[0, -0.25, 0], [0.02, 0.05, 0], [0, 0.2, 0]], (t) => 0.06 - 0.02 * t, { sides: 7, step: 0.06 }), '#8a5a4a'), // prettier-ignore
+      ].map((q) => (q.index || q.setIndex(Array.from({ length: q.attributes.position.count }, (_, i) => i)), q)),
+    ),
     beads = Array.from({ length: need }, (_, k) => {
       const m = lay3(stalk, PITS());
+      m.scale.setScalar(0.82);
       m.position.set((k - (need - 1) / 2) * 0.42, 0, 1.15 + 0.05 * Math.sin(k * 3));
       g.add(m);
       return { m, now: 0, v: 0 };
@@ -238,7 +255,7 @@ export function scale(u: number, y: number, wide: number, need: number) {
         const to = k < load ? 1 : 0;
         q.v = q.v * 0.5 + (to - q.now) * 0.5;
         q.now += q.v;
-        q.m.position.y = -0.24 + 0.36 * q.now;
+        q.m.position.y = -0.32 + 0.3 * q.now;
         // the next one that is wanted looks up now and then
         if (k === load && beat % 26 < 3) q.m.position.y += 0.07;
         q.m.rotation.z = 0.12 * Math.sin(k * 2.1) + (to ? 0.05 * ((beat >> 2) % 2) : 0);
@@ -246,4 +263,3 @@ export function scale(u: number, y: number, wide: number, need: number) {
     },
   };
 }
-void SphereGeometry;

@@ -13,7 +13,8 @@ import { colours, lay, over } from '../worlds/shapes';
 import { skin } from '../worlds/skin';
 import { twine } from '../worlds/world';
 import { pearl } from './clays';
-const { Fn, attribute, cos, cross, dot, float, max, normalize, positionGeometry, sin, uniform, vec3, vec4 } = TSL as any;
+const { Fn, attribute, cos, cross, dot, float, max, normalize, positionGeometry, sin, uniform, vec3, vec4 } =
+  TSL as any;
 
 const [WHITE, CREAM, SAND, DARK, NACRE, ROSE, SEA, DEEP] = colours('#f6efe4', '#e8cfb4', '#c49a7a', '#2c1a18', '#f6e6da', '#e59a8c', '#a9d3cc', '#7c3f3a'); // prettier-ignore
 export type Kind = 'crust' | 'shell';
@@ -97,14 +98,16 @@ export function plate(kind: Kind, wide: number, seed: number, o = {}) {
       base = P.length / 3,
       m = edge.length,
       deep = thick * (0.75 + 0.6 * luck),
-      under = (x, z) => (isShell ? 0.17 * Math.abs(Math.sin(((x + seed) * Math.PI) / 0.62)) - 0.04 : 0.1 * bumps(x * 2.6 + seed, 3, z * 2.6)), // prettier-ignore
+      under = (x, z) => (isShell ? (0.17 * Math.abs(Math.sin(((x + seed) * Math.PI) / 0.62)) - 0.04) * Math.min(1, Math.max(0, (Math.abs(z) / half - 0.62) / 0.3)) : 0.1 * bumps(x * 2.6 + seed, 3, z * 2.6)), // prettier-ignore
       put = (x, y, z, dark, side) => {
         P.push(x, y, z);
         B.push(cx, -deep / 2, cz, luck);
         const g = 0.5 + 0.5 * bumps(x * 1.7 + seed, y * 9, z * 1.7);
         if (isShell) {
           // it grew line by line, out from the hinge
-          const s = Math.sin(y * 34 + z * 5 + 3 * Math.abs(Math.sin(((x + seed) * Math.PI) / 0.62)) + 2 * bumps(x, 1, z));
+          const s = Math.sin(
+            y * 34 + z * 5 + 3 * Math.abs(Math.sin(((x + seed) * Math.PI) / 0.62)) + 2 * bumps(x, 1, z),
+          );
           lay(T, NACRE, ROSE, step(0.1, 1, s) * 0.65);
           over(T, SEA, 0.4 * step(0.2, 1, -s));
           over(T, DEEP, 0.55 * dark);
@@ -165,11 +168,22 @@ const fall = Fn(() => {
     k = normalize(vec3(sin(s.mul(41)), sin(s.mul(17)).mul(0.4), cos(s.mul(29)))),
     p = positionGeometry.sub(b.xyz).mul(NOW.z).toVar(),
     c = cos(a),
-    q = p.mul(c).add(cross(k, p).mul(sin(a))).add(k.mul(dot(k, p)).mul(float(1).sub(c))),
-    tremble = sin(NOW.w.mul(2.4).add(s.mul(50))).mul(NOW.y).mul(0.028);
+    q = p
+      .mul(c)
+      .add(cross(k, p).mul(sin(a)))
+      .add(k.mul(dot(k, p)).mul(float(1).sub(c))),
+    tremble = sin(NOW.w.mul(2.4).add(s.mul(50)))
+      .mul(NOW.y)
+      .mul(0.028);
   return q
     .add(b.xyz)
-    .add(vec3(sin(s.mul(91)).mul(t).mul(1.1), t.mul(t).mul(-9).add(s.mul(NOW.y).mul(-0.11)).add(tremble), cos(s.mul(67)).mul(t).mul(0.9)));
+    .add(
+      vec3(
+        sin(s.mul(91)).mul(t).mul(1.1),
+        t.mul(t).mul(-9).add(s.mul(NOW.y).mul(-0.11)).add(tremble),
+        cos(s.mul(67)).mul(t).mul(0.9),
+      ),
+    );
 });
 let CLAYS = null;
 export const clays = () =>

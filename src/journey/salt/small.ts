@@ -1,7 +1,7 @@
 /** The small ones of the salt country: a warm pebble on two feet with one eye far too big for it, which goes first wherever it looks and nearly tips it over. When the white has caught one it stands there smooth and pale, in the middle of what it was doing, its lid not quite shut.
  *  And who was inside the Polisher: nobody ever saw anybody so small, so pale, or so worried. */
 // @ts-nocheck
-import { Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalNodeMaterial, IcosahedronGeometry, Quaternion, SphereGeometry, Vector3, BufferAttribute } from 'three/webgpu'; // prettier-ignore
+import { Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalNodeMaterial, IcosahedronGeometry, Quaternion, SphereGeometry, Vector3 } from 'three/webgpu'; // prettier-ignore
 import { attribute } from 'three/tsl';
 import { dyed, face, flesh, hewn } from '../friends/clay';
 import { boulder, dice, join, strand } from '../sculpt';
@@ -27,7 +27,14 @@ function parts() {
     wet = new MeshPhysicalNodeMaterial({ roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.08 });
   wet.colorNode = attribute('color', 'vec3');
   const bodies = DYES.map(([a, b, c], k) => {
-      const p = hewn([0.33, 0.3, 0.29], { seed: k * 5 + 4, cuts: 70, uneven: 0.05, dyes: [a, b], detail: 30, sits: 0.8 }),
+      const p = hewn([0.33, 0.3, 0.29], {
+          seed: k * 5 + 4,
+          cuts: 70,
+          uneven: 0.05,
+          dyes: [a, b],
+          detail: 30,
+          sits: 0.8,
+        }),
         // the bed the eye lies in
         ring = Array.from({ length: 10 }, (_, i) => {
           const q = (i / 10) * 6.283;
@@ -45,7 +52,8 @@ function parts() {
     }),
     feet = DYES.map(([, , c]) =>
       join(
-        [-1, 1].map((s) =>
+        [-1, 1].map(
+          (s) =>
           indexed(dyed(boulder([0.12, 0.075, 0.16], { seed: s + 5, rough: 0.12, detail: 14 }).translate(0.15 * s, 0.06, 0.05 + 0.03 * s), c)), // prettier-ignore
         ),
       ),
@@ -238,7 +246,6 @@ export function chips(root: Group, n = 60) {
   m.visible = false;
   root.add(m);
   let next = 0;
-  void BufferAttribute;
   return {
     pop(u, y, z, floor, count = 12, wild = 1, size = 1) {
       for (let i = 0; i < count; i++) {
@@ -315,4 +322,3 @@ export function wee(root: Group) {
     },
   };
 }
-void step;

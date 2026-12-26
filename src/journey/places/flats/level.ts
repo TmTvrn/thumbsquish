@@ -86,7 +86,7 @@ export const shell: Shell = land('flats', {
     body('fl_bankbody', 61.9, 70.2, -5, 1),
     { ...body('fl_stack', 70.2, 75, 0.9, HIGH), end: true },
     // a heap of old crust in his way: one as hard as he now is goes through it
-    { ...body('fl_heap', 104.6, 105.5, 0, 0.8), clay: 'dry', brittle: true },
+    { ...body('fl_heap', 104.6, 105.5, 0, 0.8), clay: 'dry', brittle: true, look: 'own' },
   ],
 });
 export const things: ThingDef[] = [
