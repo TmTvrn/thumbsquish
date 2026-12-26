@@ -19,7 +19,7 @@ const STEPS: [number, number][] = [
   [19.4, 1.4],
   [36.5, 0.9],
   [50.5, 1.8],
-  [56, 2.7],
+  [53.8, 2.7],
 ];
 export const groundOf = (u: number) => STEPS.reduce((y, [a, b]) => (u >= a ? b : y), 0);
 /** Where the slow one sleeps, how long it is, and how high its back. */
