@@ -92,6 +92,13 @@ describe('setting', () => {
     expect(w.hero.on).toBe('floor');
     expect(w.hero.size).toBe(13);
   });
+  it('standing still on one, he goes through it by coming down with all his weight', () => {
+    const w = strip({ ledges: [ledge('a', [[-3, 2], [3, 2]], { brittle: true }), ledge('floor', [[-9, 0], [9, 0]])], things: [white(0, 4, 2)], y: 2.05 }); // prettier-ignore
+    setNow(w);
+    expect(w.hero.on).toBe('a');
+    expect(run(w, 1.5, { squash: true })).toContain('shatter');
+    expect(w.hero.on).toBe('floor');
+  });
   it('soft, he only makes them ring', () => {
     const w = strip({ ledges: [ledge('a', [[-3, 0], [3, 0]], { brittle: true })], things: [], y: 3 }); // prettier-ignore
     expect(run(w, 2, { squash: true })).toContain('hollow');
