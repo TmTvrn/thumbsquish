@@ -145,6 +145,8 @@ export function drawShells(kitOf, root: Group, all, up: string[] = []) {
       lid.scale.y = chews(s.id) ? 1.5 + 0.2 * (f.beat % 2) : 1 - 0.42 * o;
       tongue.visible = o > 0.05;
       g.position.x = s.u + shiver * 0.3;
+      // shut, it has drawn back into the dark: whoever runs by there is in front of it
+      g.position.z = -1.9 * (1 - Math.min(1, o * 1.6)) * (chews(s.id) ? 0 : 1);
     }
   };
 }

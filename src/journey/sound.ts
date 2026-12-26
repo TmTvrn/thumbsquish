@@ -73,6 +73,16 @@ function gear(b: Band, e: Ev, o: Say, t: number) {
       b.note('cup', 62, t + 0.06, 0.28 * g, 0, o.pan);
       b.note('cup', 69, t + 0.17, 0.3 * g, 0, o.pan);
     }
+  } else if (e.id === 'thump') {
+    // an old stone goes into the clay a bit further. All the way: it sits, and it rings
+    b.play('stoneDrop', { ...o, gain: 1.1 * g, rate: 0.72 });
+    b.play('squash', { ...o, gain: 0.7 * g, rate: 0.55, at: t + 0.03 });
+    if ((e.power ?? 0) > 0.9) b.note('cup', 45, t + 0.05, 0.5 * g, 0, o.pan);
+  } else if (e.id === 'heave') {
+    // and the clay it pushed aside lifts its twin
+    b.play('stoneDrag', { ...o, gain: 0.8 * g, rate: 1.15, at: t + 0.1 });
+    b.play('squash', { ...o, gain: 0.45 * g, rate: 0.42, at: t + 0.12 });
+    b.note('cup', 57, t + 0.3, 0.3 * g, 0, o.pan);
   } else if (e.id === 'hiss') {
     // salt: something is about to come over the ground, or through the air
     b.play('scratch', { ...o, gain: 0.8 * g, rate: 0.7 });

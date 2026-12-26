@@ -13,6 +13,7 @@ import { ORDER } from './level';
 /** What the ground is made of, and how dry it is. */
 const GROUND: Record<string, [string, number]> = {
   canyon: ['#8a3f22', 0.6],
+  steps: ['#94502a', 0.7],
   rope: ['#a05a2c', 0.7],
   feet: ['#a4653c', 1],
   chase: ['#8f4a30', 1],

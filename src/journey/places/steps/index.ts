@@ -2,7 +2,8 @@
 // @ts-nocheck
 import { rock } from '../../worlds/rock';
 import { dressed } from '../../worlds/world';
-import { level } from './level';
+import { drawMark } from '../../wax/mark';
+import { DECK, driven, level } from './level';
 
 export const steps = dressed(level, rock, {
   camera: { back: 20 },
@@ -12,4 +13,13 @@ export const steps = dressed(level, rock, {
     [32.6, 49, -2, 7.2, -2.4, -5],
     [39, 45, 5, 13, -2.2, -5],
   ],
+  // how it is done is scratched into the rock in front of him, each move where it is first of use
+  more(K, root) {
+    const marks = [
+      drawMark(root, 'crawl', { u: -1.4, y: -0.95 }, (w) => w.hero.u < 1.6),
+      drawMark(root, 'spring', { u: 6.9, y: -0.95 }, (w) => w.hero.u > 5 && w.hero.u < 9 && w.hero.y < 2),
+      drawMark(root, 'slam', { u: 15.45, y: DECK - 0.95, w: 2.9 }, (w) => w.hero.u > 9 && driven(w, 'one') < 1),
+    ];
+    return (w, f) => marks.forEach((m) => m(w, f));
+  },
 });

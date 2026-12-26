@@ -40,7 +40,7 @@ const walk = (w: World, h: Hands, u: number, secs = 6) => {
   if (left() > 0.25) h.go(w, secs, { x }, () => left() < 0.1);
   h.go(w, h.profile.react + 0.1);
 };
-const lands = (w: World, h: Hands) => h.go(w, 4, {}, () => !!w.hero.on);
+const lands = (w: World, h: Hands) => h.go(w, 6, {}, () => !!w.hero.on && w.hero.mode !== 'lost');
 /** Waits as long as his patience goes, and a bit. */
 const waits = (w: World, h: Hands, till: Till, times = 1.6) => h.go(w, h.profile.patience * times + 1, {}, till);
 /** Presses and runs to u. He sees the end coming, so his lateness is mostly allowed for. */
@@ -186,6 +186,7 @@ export function playDrips(w: World, h: Hands): boolean {
     },
     step = (id: string, from: number, to: number) => {
       const d = DROPS.find((q) => q.cold === id)!;
+      if (Math.abs(from - d.u) < 1.9) from = d.u - Math.sign(d.u - from) * 2;
       walk(w, h, from);
       waits(w, h, () => stands(id), 2.4);
       if (maybe(h, 0.8)) h.go(w, h.profile.react);
@@ -377,7 +378,8 @@ export function playGnaw(w: World, h: Hands): boolean {
     if (now === LEG.asleep) {
       if (maybe(h, 0.3)) toss(w, h, 1, () => false, 1);
       h.go(w, 2.5, { x: 1, jump: maybe(h, 0.3) || he.u > 0 });
-    } else if (now === LEG.first) ride(w, h, id, 4, () => leg() !== now);
+    } else if (now === LEG.first && he.y > 2.3 && he.u > 4 && he.u < 9) walk(w, h, 3.4);
+    else if (now === LEG.first) ride(w, h, id, 4, () => leg() !== now);
     else if (now === LEG.over) {
       const f = w.things.find((t) => t.def.id === 'gnawf1')!;
       ride(
@@ -401,9 +403,11 @@ export function playGnaw(w: World, h: Hands): boolean {
       } else if (to === 0) toss(w, h, 1, () => false, 1, maybe(h, 0.6) ? 1 : maybe(h, 0.5) ? 0 : -1);
       ride(w, h, id, 5, () => leg() !== now);
       if (he.y > Y.over - 0.2 && he.u > SHAFT.u0) h.go(w, 0.8, { x: -1 });
-    } else if (now === LEG.back) ride(w, h, id, 4, () => leg() !== now);
+    } else if (now === LEG.back && he.y < Y.over - 1) h.go(w, 0.5);
+    else if (now === LEG.back) ride(w, h, id, 4, () => leg() !== now);
     else if (now === LEG.wax) {
-      if (he.y < Y.bank - 0.3) {
+      if (he.y < Y.over - 1) h.go(w, 1);
+      else if (he.y < Y.bank - 0.3) {
         walk(w, h, 35.4);
         pull(w, h, EDGE - 1.4);
         h.go(w, 0.6, { x: -1 });
@@ -413,13 +417,15 @@ export function playGnaw(w: World, h: Hands): boolean {
       }
     } else if (now === LEG.bank) ride(w, h, id, 4, () => leg() !== now);
     else if (now === LEG.last) {
-      ride(w, h, id, 3, () => ridesIt(w, id), undefined, -0.8);
+      // (on the side of it that is away from the fall)
+      const dry = () => 0.7 * b.dir;
+      ride(w, h, id, 3, () => ridesIt(w, id), undefined, dry());
       const k = w.flags.gnawAt ?? 0;
       if (k === 0 || k === 2) {
         // to the side that looks open; some try the other one first
         if (b.s !== 'chew') toss(w, h, (k === 0) === maybe(h, 0.75) ? -1 : 1, () => false, 1);
-        ride(w, h, id, 4, () => (w.flags.gnawAt ?? 0) !== k, undefined, -0.8);
-      } else ride(w, h, id, 4, () => (w.flags.gnawAt ?? 0) !== k || he.y > Y.top - 0.5, undefined, -0.8);
+        ride(w, h, id, 4, () => (w.flags.gnawAt ?? 0) !== k, undefined, dry());
+      } else ride(w, h, id, 4, () => (w.flags.gnawAt ?? 0) !== k || he.y > Y.top - 0.5, undefined, dry());
       if (he.y > Y.top) h.go(w, 1.5, { x: 1 });
     } else h.walkOut(w, undefined, 10);
     void LAST;
@@ -435,23 +441,31 @@ export function playComb(w: World, h: Hands): boolean {
     const { u, y } = he;
     if (he.act === 'home') h.go(w, 2, {}, () => homeOf(w) >= 1);
     else if (u < BANK.u0 && y < BANK.y - 0.3) {
-      if (u > RUNWAY) {
+      if (u > RUNWAY || y < -0.5) {
         // on a shell, or on the way down
         lands(w, h);
+        if (he.u < RUNWAY - 0.5) continue;
         if (he.y > 0.5) hop(w, h, he.u < 15 ? 17 : 21.4);
+        else if (he.y < -0.5) {
+          walk(w, h, RUNWAY + 2.6);
+          hop(w, h, RUNWAY - 1.6);
+        }
         continue;
       }
       if (he.size < 7) h.callAll(w);
       if (maybe(h, 0.7)) {
         walk(w, h, 5.6);
+        if (he.y < -0.5 || he.u < 3) continue;
         toss(w, h, 1, () => ringLeft(w, 'combleaf') > 4 + learnt, 5);
       }
       walk(w, h, 0.8);
+      if (he.y < -0.5) continue;
       pull(w, h, 12, () => he.u + he.vx * h.profile.react > RUNWAY - 0.4 || !he.on);
-      for (let k = 0; k < 240 && !(he.on && k > 40) && !h.timedOut(w); k++) {
-        const d = 13.3 - he.u - he.vx * h.profile.react * 0.85;
-        h.tick(w, { x: Math.abs(d) > 0.2 ? Math.sign(d) : 0 });
-      }
+      // (nobody lets go of the way he flies before he sees himself come down)
+      const jumps = maybe(h, 0.5);
+      for (let k = 0; k < 300 && !(he.on && he.u > RUNWAY) && he.y > -1 && !h.timedOut(w); k++)
+        h.tick(w, { x: he.u + he.vx * h.profile.react * 0.4 < 12.8 ? 1 : 0, jump: jumps });
+      lands(w, h);
       learnt++;
     } else if (u < RIM.u0 && y < RIM.y - 0.3) {
       walk(w, h, 25);

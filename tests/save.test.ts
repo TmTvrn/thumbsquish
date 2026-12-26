@@ -121,8 +121,8 @@ describe('what is kept of what he has done', () => {
   });
   it('a level shows the places up to where he has been, and its hollows', () => {
     const [canyon, wax] = cards({ place: 'feet', stamped: 0, settings: {}, prints: ['print-rope1'] }, 'feet');
-    expect(canyon.places.map((p) => p.id)).toEqual(['canyon', 'rope', 'feet']);
-    expect(canyon.places.map((p) => p.found)).toEqual([0, 1, 0]);
+    expect(canyon.places.map((p) => p.id)).toEqual(['canyon', 'steps', 'rope', 'feet']);
+    expect(canyon.places.map((p) => p.found)).toEqual([0, 0, 1, 0]);
     expect(wax.places).toEqual([]);
   });
   it('the list of what was achieved', () => {

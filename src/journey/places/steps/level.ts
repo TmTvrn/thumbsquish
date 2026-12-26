@@ -23,6 +23,10 @@ export interface Twins {
   up: number;
   blow: number;
   back?: [wait: number, rate: number];
+  /** past here it does not creep back all the way, or he would stand behind it and never get over: [u, how far in it stays] */ past?: [
+    number,
+    number,
+  ];
 }
 export const DECK = 2.7,
   CLIFF = 6.8,
@@ -31,9 +35,9 @@ export const DECK = 2.7,
   TOP = 9.7;
 export const TWINS: Twins[] = [
   { id: 'one', a: 'st_a1', b: 'st_b1', down: 1.5, up: 2, blow: 0.5 },
-  { id: 'two', a: 'st_a2', b: 'st_b2', down: 1.2, up: 2.6, blow: 1, back: [2.4, 0.3] },
+  { id: 'two', a: 'st_a2', b: 'st_b2', down: 1.2, up: 2.6, blow: 1, back: [3.2, 0.26] },
   { id: 'three', a: 'st_a3', b: 'st_b3', down: 6, up: 2.2, blow: 0.25 },
-  { id: 'four', a: 'st_a4', b: 'st_b4', down: 2.4, up: 1.95, blow: 1, back: [3.4, 0.28] },
+  { id: 'four', a: 'st_a4', b: 'st_b4', down: 2.4, up: 1.95, blow: 1, back: [3.4, 0.28], past: [56, 0.65] },
 ];
 /** The amber caps: out of the pit, and under the highest stone. */
 export const PIT_CAP = 27.95,
@@ -85,7 +89,7 @@ export const things: ThingDef[] = [
   // up in the pocket of the roof, for whoever springs where he was pressed flat; and in the side of the chimney, for whoever does not only look down
   hollow(ID, 1, 5.9, 2.2),
   hollow(ID, 2, 36.4, 2.9),
-  { id: 'st_pitcap', kind: 'sponge', shell: ID, u: PIT_CAP, y: 4.2 + 0.12, w: 1.4 },
+  { id: 'st_pitcap', kind: 'sponge', shell: ID, u: PIT_CAP, y: 4.2 + 0.12, w: 1.8 },
   { id: 'st_cap', kind: 'sponge', shell: ID, u: CAP, y: HALL + 0.12, w: 1.6 },
 ];
 export const from = { u: -7.2, y: 0.02 },
@@ -128,7 +132,10 @@ export function rules(w: World, dt: number) {
         } else if (e.type === 'land') give = (isA ? 1 : -1) * 0.16 * (0.4 + 0.6 * (h.size / 13)); // he only sat down on it: it gives a little, and so does its twin. Harder!
       }
     if (t.back && v > 0 && isHere) {
-      if ((f[`${k}w`] = Math.max(0, (f[`${k}w`] ?? 0) - dt)) === 0) v = Math.max(0, v - t.back[1] * dt);
+      const least = t.past && h.u > t.past[0] ? Math.min(v, t.past[1]) : 0;
+      // the twin does not sink under his feet: it waits until he is off it
+      if (h.on === t.b) f[`${k}w`] = Math.max(f[`${k}w`] ?? 0, 0.6);
+      else if ((f[`${k}w`] = Math.max(0, (f[`${k}w`] ?? 0) - dt)) === 0) v = Math.max(least, v - t.back[1] * dt);
     }
     f[k] = v;
     f[`${k}g`] = give || (f[`${k}g`] ?? 0) * Math.exp(-5 * dt);

@@ -1,6 +1,6 @@
-# The places: canyon → rope lift → the feet → the chase → inside the rock → the sleeper → its top → shore
+# The places: canyon → the stamp steps → rope lift → the feet → the chase → inside the rock → the sleeper → its top → shore
 
-One level in eight places. All eight are built after paintings. The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber, and each grey place has the light of its hour (`HOURS` in `grey-place.ts`): the way goes from noon to night, and after the cave it is dark.
+One level in nine places. Eight are built after paintings, the Stamp Steps in the canyon's own rock (`worlds/rock.ts`). The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber, and each grey place has the light of its hour (`HOURS` in `grey-place.ts`): the way goes from noon to night, and after the cave it is dark.
 
 It begins beside his name in clay: something big squishes him, he pops back into shape, and off he goes (`level/opening.ts`, `title.ts`). Only at the very start of a new game.
 
@@ -9,6 +9,7 @@ It begins beside his name in clay: something big squishes him, he pops back into
 | Place | Painting (`art/thumbsquish/look-1/`) | Folder in `src/journey/places/` |
 |---|---|---|
 | Canyon | `L1.png` | `canyon/` |
+| The Stamp Steps | no painting: the clay of `L1.png`, sculpted from the rules | `steps/` |
 | Rope lift | `L8.png`, built | `rope/` |
 | Under the feet | `L9b.png`, built (the feet are no animal's) | `feet/` |
 | The chase | `../creature/E2a.png`, built (working pick) | `chase/` |
@@ -24,6 +25,7 @@ What lives there (creatures, plants, moss) is in `src/journey/life/`. The layout
 | Place | What he needs | Where he met it |
 |---|---|---|
 | Canyon | The amber cap: hold jump to get up. The stone before the hollow hangs on the same rope as the dish: clay in the dish, or he himself, lifts it for good | here, in safety |
+| The Stamp Steps | What is pressed down here comes up there. Flat under a low roof, a spring onto the ledge, and then old red stones, two and two with the same sign: a hard landing drives one in, and its twin rises. First in peace; then the clay creeps back; then he rides one down a chimney, blow by blow; then from high up, off the cap. Three scratched drawings show the three moves, each where it is first of use | canyon: the cap, the slam |
 | Rope lift | Throw clay up ahead, be lighter, ride up, call it back: it lifts ten, and he is thirteen. Then the same rope the other way round: seven pinches left in a little dish lift a bridge, and the small rest of him crosses and jumps high. Then two dishes on one rope: throw into the other until it outweighs him | canyon: throw, weight, call |
 | Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print, and there they stick: go back, wait for that foot to stamp once more and shake them loose, and fetch them before it falls again. Then three out of step, and one that helps: it stamps on one end of an amber bladder, and the other end throws him up onto a shelf | new |
 | The chase | `../creature/E2a.png`, built (working pick) | feet: watch, then go; throw, call |

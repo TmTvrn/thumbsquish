@@ -67,7 +67,7 @@ export const solve = (w: World) => {
     to(w, 26.6);
     if (leap(w, 30.2, 'st_b2')) leap(w, 34.4, 'st_lid');
   }
-  if (h.on !== 'st_lid') return false;
+  if ((h.on as string) !== 'st_lid') return false;
   to(w, 39);
   for (let n = 0; n < 12 && driven(w, 'three') < 1; n++) slam(w);
   go(w, 1);
@@ -84,7 +84,7 @@ export const solve = (w: World) => {
     if (h.u > 57) to(w, 57);
     if (driven(w, 'four') < 0.99) offCap(w, CAP, 55.4, () => h.on !== null && h.u > 53.9);
     go(w, 0.1);
-    if (driven(w, 'four') < 0.8 || h.on !== 'st_a4') continue;
+    if (driven(w, 'four') < 0.8 || (h.on as string) !== 'st_a4') continue;
     leap(w, 59.6, 'st_b4');
     to(w, 60);
     spring(w, 1, TOP);

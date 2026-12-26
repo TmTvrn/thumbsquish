@@ -22,7 +22,7 @@ export const SHELF = {
     second: { y: 9, u0: 0.2, u1: 9 },
     third: { y: 13, u0: -9.6, u1: 1.4 },
     cold1: { y: 15.3, u0: 0.9, u1: 9 },
-    cold2: { y: 17.6, u0: 6, u1: 9 },
+    cold2: { y: 17.6, u0: 5.1, u1: 9 },
     fifth: { y: 19.9, u0: -9.6, u1: 6.2 },
   },
   /** The rim of the trunk. */ RIM = { u0: 9, u1: 11, y: 26.6 },
@@ -34,16 +34,16 @@ export const SHELF = {
   };
 export const FALLS: Fall[] = [
   { id: 'dripsfall1', u: -0.6, top: 11.4, low: 0, w: 1.3, on: 2.2, off: 2.8 },
-  { id: 'dripsfall2', u: 1.2, top: 28.7, low: SHELF.fifth.y, w: 1.4, on: 2, off: 3 },
+  { id: 'dripsfall2', u: 1.2, top: 28.7, low: SHELF.fifth.y, w: 1.4, on: 1.8, off: 3.8 },
 ];
 export const DROPS: Drop[] = [
   { id: 'dripsd1', u: -4.6, y: 4.2, to: 0, period: 4.6 },
-  { id: 'dripsd2', u: 3.4, y: 14.35, to: SHELF.second.y, period: 5.4, at: 0.5 },
-  { id: 'dripsd3', u: 6.8, y: 14.35, to: SHELF.second.y, period: 5.4 },
+  { id: 'dripsd2', u: 3.4, y: 14.35, to: SHELF.second.y, period: 6.6, at: 0.5 },
+  { id: 'dripsd3', u: 6.8, y: 14.35, to: SHELF.second.y, period: 6.6 },
   // they set where they land, one after the other, up the cold side
-  { id: 'dripsc1', u: -1.1, y: 19, to: SHELF.third.y, period: 5.6, cold: 'dripsset1' },
-  { id: 'dripsc2', u: 4.2, y: 19, to: SHELF.cold1.y, period: 5.6, at: -1.5, cold: 'dripsset2' },
-  { id: 'dripsc3', u: 7.9, y: 21.4, to: SHELF.cold2.y, period: 5.6, at: -3, cold: 'dripsset3' },
+  { id: 'dripsc1', u: -1.1, y: 19, to: SHELF.third.y, period: 5, cold: 'dripsset1' },
+  { id: 'dripsc2', u: 4.2, y: 19, to: SHELF.cold1.y, period: 5, at: -1.3, cold: 'dripsset2' },
+  { id: 'dripsc3', u: 7.9, y: 21.4, to: SHELF.cold2.y, period: 5, at: -2.6, cold: 'dripsset3' },
   { id: 'dripsd4', u: 4.8, y: 29.7, to: SHELF.fifth.y, period: 5, at: 1.5 },
 ];
 const shelf = (id: string, k: keyof typeof SHELF) =>
@@ -88,7 +88,7 @@ export const shell: Shell = land('drips', {
   ],
 });
 export const things: ThingDef[] = [
-  check('drips', -6.4),
+  check('drips', -3.4),
   check('drips', -4, SHELF.first.y, '2'),
   check('drips', 8.2, SHELF.second.y, '3'),
   check('drips', -4.6, SHELF.third.y, '4'),

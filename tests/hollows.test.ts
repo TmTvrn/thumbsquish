@@ -5,7 +5,7 @@ import { noInput } from '../src/core/input';
 import { journey, LEVELS } from '../src/journey/level';
 import { LOAD } from '../src/journey/places';
 
-describe.each(LEVELS.filter((l) => l.id === 'canyon'))('$name', async ({ places }) => {
+describe.each(LEVELS)('$name', async ({ places }) => {
   const stretches = await Promise.all(places.map((p) => LOAD[p]()));
   it.each([...places])('%s has two, and he fits into both', (id) => {
     for (const n of [1, 2]) {

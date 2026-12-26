@@ -2,6 +2,7 @@
 import type { World } from '../../src/core/world';
 import { PANT, beastOf } from '../../src/journey/beast/rules';
 import * as rope from '../../src/journey/places/rope/level';
+import * as steps from '../../src/journey/places/steps/level';
 import * as feet from '../../src/journey/places/feet/level';
 import { ROCKS } from '../../src/journey/places/chase/level';
 import { isWatched } from '../../src/journey/places/cave/level';
@@ -82,6 +83,108 @@ export function playRope(w: World, h: ClumsyHands): boolean {
     }
   }
   return w.hero.shell !== 'rope';
+}
+
+export function playSteps(w: World, h: ClumsyHands): boolean {
+  const hero = w.hero,
+    slam = () => {
+      h.go(w, 0.3, { jump: true });
+      h.go(w, 1.6, { squash: true }, () => !!hero.on);
+      h.go(w, 0.25);
+    },
+    spring = (x: number) => {
+      const y = hero.y;
+      h.go(w, 0.35 + h.profile.react, { squash: true });
+      h.go(w, 0.02 + h.rng() * 0.1 * h.profile.jumpErr);
+      h.go(w, 1.3, { jump: true, x }, () => hero.on !== null && hero.y > y + 0.6);
+      h.go(w, 0.3);
+    },
+    /** jumps for something that stands there, and is content with the right one */ onto = (u: number, id: string) => {
+      h.go(w, 0.15);
+      return h.steer(w, u, 1.5, () => hero.on === id);
+    };
+  // he does not know what the red stones are for: the first one he tries everything at
+  let knows = false;
+  while (hero.shell === 'steps' && !h.timedOut(w)) {
+    const u = hero.u,
+      y = hero.y;
+    if (y > steps.TOP - 0.2) return h.walkOut(w);
+    if (u < 9 && y < 2.4) {
+      if (u < 7) h.go(w, 9, { x: 1, squash: u > 0 }, () => hero.u > 7.5);
+      h.to(w, 7.8);
+      spring(1);
+    } else if (u < 19.3 && y < 6) {
+      if (steps.driven(w, 'one') < 1) {
+        if (!knows) h.explore(w, Math.min(h.profile.patience, 4));
+        if (hero.on !== 'st_a1') {
+          h.to(w, 11.2);
+          onto(13, 'st_a1');
+        }
+        if (hero.on === 'st_a1') {
+          if (!knows) h.explore(w, Math.min(h.profile.patience * 0.5, 2));
+          knows = true;
+          if (hero.on === 'st_a1') slam();
+        }
+      } else {
+        if (hero.on !== 'st_b1') {
+          h.to(w, 16);
+          onto(18, 'st_b1');
+        }
+        if (hero.on === 'st_b1') onto(20.3, 'st_cliff');
+      }
+    } else if (y < 6.2 && u > 26.5 && u < 33.4) {
+      // down in the pit: he hops onto the amber
+      h.steer(w, steps.PIT_CAP - (y > 5.4 ? 1.6 : 0), 1.2, () => hero.on === 'st_cliff');
+      h.go(w, 0.1);
+    } else if (u < 33.4 && y > 6) {
+      if (steps.driven(w, 'two') < 0.9) {
+        if (hero.on !== 'st_a2') {
+          h.to(w, u > 24 ? 25.6 : 21.4);
+          onto(23.5, 'st_a2');
+        }
+        if (hero.on === 'st_a2') slam();
+      }
+      if (steps.driven(w, 'two') > 0.4) {
+        h.to(w, 26.2, 1.5);
+        if (h.steer(w, 30.2, 1.4, () => hero.on === 'st_b2')) onto(34.6, 'st_lid');
+      }
+    } else if (y > 2.5 && u < 40.2) {
+      h.to(w, 39.1, 2);
+      slam();
+    } else if (y < 4.6 && u < 48.3) {
+      if (hero.on !== 'st_b3') {
+        h.to(w, 44.9);
+        onto(47, 'st_b3');
+      }
+      if (hero.on === 'st_b3') onto(49.6, 'st_hall');
+    } else if (steps.driven(w, 'four') < 0.8 && hero.on !== 'st_b4') {
+      if (hero.on === 'st_a4') {
+        slam();
+        continue;
+      }
+      if (hero.u > 56) {
+        // past it already: it is low from here
+        onto(55.4, 'st_a4');
+        continue;
+      }
+      h.to(w, steps.CAP - 2.2);
+      h.steer(w, steps.CAP, 1.6, () => hero.mode === 'flat');
+      const isHigh = () => hero.y > steps.HALL + 3 && Math.abs(hero.u - 55.4) < 0.8 && hero.vy < 2;
+      h.steer(w, 55.4, 1.6, isHigh);
+      if (isHigh()) h.go(w, 1, { squash: true }, () => !!hero.on);
+      h.go(w, 0.2);
+    } else {
+      if (hero.on !== 'st_b4') {
+        if (u > 56.6) h.to(w, 57.3, 2);
+        onto(59.6, 'st_b4');
+      }
+      if (hero.on === 'st_b4') {
+        h.to(w, 59.9, 1);
+        spring(1);
+      }
+    }
+  }
+  return hero.shell !== 'steps';
 }
 
 export function playFeet(w: World, h: ClumsyHands): boolean {
@@ -351,6 +454,7 @@ export function playShore(w: World, h: ClumsyHands): boolean {
 
 export const PLAYERS: Record<string, (w: World, h: ClumsyHands) => boolean> = {
   canyon: playCanyon,
+  steps: playSteps,
   rope: playRope,
   feet: playFeet,
   chase: playChase,

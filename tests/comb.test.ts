@@ -53,6 +53,7 @@ it('the wax trembles for longer than half a second, and whoever stands there is 
   expect(t('let go') - t('swell')).toBeGreaterThan(0.6);
   expect(t('plop') - t('swell')).toBeGreaterThan(1);
   expect(roundOf(w)).toBe(0);
+  putSlow(w, DEN, { u: 41, s: 'stay' });
   go(w, 2);
   expect(w.hero.mode).toBe('ground');
   expect(clay(w)).toBe(13);

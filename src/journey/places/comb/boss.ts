@@ -22,12 +22,12 @@ export const HALL = { y: 2, u0: 34, u1: 72, at: 53 };
 export const GREAT = { y: 8.2, up: [0, 0.5, 1.8, 0.2], s: 2.2, id: 'combgreat' };
 export const ROUNDS = 3;
 /** It has to be so near the middle to be hit; the wax trembles for so long, falls with this, and needs so long to gather again. */
-export const CATCH = 2.8,
+export const CATCH = 3,
   TREMBLES = 0.8,
   PULLS = 24,
   GATHERS = 2.6;
 /** How long it stops under the leaf each time it comes by; longer with every coat: so warm. */
-const BASKS = [3, 4, 5.5];
+const BASKS = [3.4, 4.4, 6];
 /** How long it sits there under a coat before it has licked itself free. */
 const FREE = 3.6;
 export const DEN: Den = { shell: 'comb', id: 'combslow', wood: [], walks: true, warm: HALL.at };
@@ -163,7 +163,33 @@ function great(w: World, dt: number) {
     if (isTucked(w)) sit(w, DEN, 'sleep', Infinity);
     else sit(w, DEN, 'wax', FREE);
     sayOf(w, DEN, b)('coat', 1);
+    w.flags.combTune = 0.001;
   }
+}
+/** Every coat is a line of a lullaby: the copper hums it by itself, one line longer each time; and while it sleeps, softly, over and over. */
+const TUNE = [
+  [55, 59, 62],
+  [55, 60, 64, 62],
+  [55, 59, 62, 67, 64, 62, 59],
+];
+function sings(w: World, dt: number) {
+  const t = w.flags.combTune ?? 0,
+    line = TUNE[clamp(roundOf(w), 1, ROUNDS) - 1],
+    each = 0.34 + 0.08 * roundOf(w),
+    k = Math.floor(t / each);
+  if (!t) return;
+  w.flags.combTune = t + dt;
+  if (k < line.length && Math.floor((t - dt) / each) !== k)
+    w.events.push({
+      type: 'ring',
+      id: 'combtune',
+      shell: 'comb',
+      u: HALL.at + (k - 1) * 2,
+      y: greatY(w),
+      n: line[k],
+      power: 0.45,
+    });
+  if (k > line.length + 5) w.flags.combTune = isTucked(w) ? 0.001 : 0;
 }
 /** The falls begin with the second round. When one begins to run it takes a ridge with it. */
 function falls(w: World) {
@@ -196,5 +222,6 @@ export function runBoss(w: World, dt: number) {
   runSlow(w, DEN, wants(w, dt), dt);
   great(w, dt);
   falls(w);
+  sings(w, dt);
   if (isTucked(w) && Math.floor(b.t / 3.7) !== Math.floor((b.t - dt) / 3.7)) sayOf(w, DEN, b)('snore', 0.7);
 }

@@ -84,7 +84,7 @@ export const shell: Shell = land('gongs', {
   bands: [{ id: 'gongsw', u0: 54.4, u1: B3.u1, y0: B3.y, y1: B3.y + 4.4 }],
 });
 export const things: ThingDef[] = [
-  check('gongs', -6),
+  check('gongs', -3.4),
   check('gongs', 10.4, B1.y, '2'),
   check('gongs', 32.4, B2.y, '3'),
   check('gongs', 50.8, B3.y, '4'),
