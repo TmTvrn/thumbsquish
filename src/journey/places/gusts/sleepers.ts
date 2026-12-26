@@ -32,7 +32,7 @@ const LID = '#c9b7a6',
 const cover = () =>
   once('sleeper', () =>
     skin(
-      { layer: 'felt', size: 1.7, rough: 0.97, bump: 1.2, own: 0.1, contrast: 0.95 },
+      { layer: 'felt', size: 4.4, rough: 1, bump: 0, own: 0.1, contrast: 0.95 },
       { layer: 'skin', size: 1.6, rough: 0.72, bump: 1, own: 0.15, contrast: 0.8 },
       { local: true, fuzz: { color: '#fff0e4', power: 0.7 } },
     ),

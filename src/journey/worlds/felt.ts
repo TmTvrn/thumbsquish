@@ -37,28 +37,38 @@ const cushion = (q) => {
   };
 };
 
-/** What throws him up: a plump mustard pouf, gathered all round in fat folds toward one deep button in its middle. Nothing else here has this colour. */
+/** What throws him up: one fat mustard roll, wound like a snail's shell and higher toward its middle, so that one sees it is a spring. Nothing else here has this colour or this shape. */
 function bolster(w: number, seed: number, cover) {
-  const n = Math.max(9, Math.round(w * 4)),
-    // 0 in a seam, 1 on the back of a fold
-    fold = (x, z) => Math.abs(Math.sin((Math.atan2(z * 1.1, (x * 2.2) / w) * n) / 2 + seed)) ** 0.6,
-    out = (x, z) => Math.hypot(x / (w / 2 + 0.04), z),
+  const R = w / 2,
+    N = 2.3,
+    turn = 0.9 + seed * 1.7,
+    // at a point: which winding is nearest, how far off its middle it is, how far along the roll
+    nearest = (x, z) => {
+      const X = x / R,
+        Z = z / 1.02,
+        q = Math.hypot(X, Z),
+        a = (((Math.atan2(Z, X) + turn) / 6.283) % 1) + 1,
+        k = Math.max(0, Math.round(q * N - 0.42 + (a % 1))),
+        qk = (k + 0.42 - (a % 1)) / N,
+        L = q > 0.05 ? Math.hypot(x, z) / q : Math.min(R, 1);
+      return [(q - Math.max(0, qk)) * L, Math.max(0, qk), k + 1 - (a % 1), q];
+    },
     f = (x, y, z) => {
-      const q = out(x, z),
-        t = (y + 0.08) / (y > -0.08 ? 0.44 : 0.36);
-      // fat at its edge, like a ring that is full
-      return (
-        Math.max(((q ** 3 + Math.abs(t) ** 2.4) ** 0.38 - 1) * 0.34, -0.42 - y) +
-        0.1 * (1 - fold(x, z)) * step(0.1, 0.4, q) +
-        (y > 0 ? 0.24 * Math.exp(-((q / 0.2) ** 2)) : 0)
-      );
+      const [across, qk, along, q] = nearest(x, z),
+        fat = ((0.5 * Math.min(R, 1.05)) / N) * 1.12 * step(1.06, 0.86, qk),
+        mid = 0.2 * (1 - qk * qk) - 0.02,
+        d = Math.hypot(across, (y - mid) * 0.95) - fat,
+        // two strands twisted round each other
+        ply = 0.02 * Math.cos(Math.atan2(y - mid, across) * 2 + along * 15);
+      return Math.max(Math.min(d - ply, Math.max(y - mid, (q - 0.86) * R)) * 0.8, -0.42 - y);
     },
     paint = (x, y, z, nx, ny, nz, o) => {
-      lay(o, HONEY, AMBER, step(-0.2, 0.7, ny + 0.4 * bumps(x * 2, y * 2, z * 2)));
-      over(o, RUST, 0.6 * step(0.45, 0.1, fold(x, z)));
+      const [across, qk] = nearest(x, z);
+      lay(o, HONEY, AMBER, step(-0.1, 0.8, ny + 0.3 * bumps(x * 2, y * 2, z * 2)));
+      over(o, RUST, 0.75 * step(0.14, 0.24, Math.abs(across)) * step(0.3, -0.2, y - 0.2 * (1 - qk * qk)));
       o.mix = 0;
     };
-  return solid(skinned(net(f, [-w / 2 - 0.3, -0.6, -1.3], [w / 2 + 0.3, 0.5, 1.3], 0.085), f, paint, 0.4), cover);
+  return solid(skinned(net(f, [-w / 2 - 0.3, -0.6, -1.4], [w / 2 + 0.3, 0.6, 1.4], 0.075), f, paint, 0.55), cover);
 }
 const DISH: any = { thick: 0.85, press: (x, y, z) => 0.09 * bumps(x * 2.6, y * 1.6, z * 2.6) };
 export const felt: Land = {
@@ -88,13 +98,13 @@ export const felt: Land = {
       },
       rope: hide({ layer: 'rope', tint: '#cdb491', size: 0.9, rough: 0.97 }),
       soft: {
-        cover: skin({ layer: 'felt', size: 0.9, rough: 0.95, bump: 1.3, own: 0.1 }, { layer: 'felt', size: 0.9, rough: 0.95 }, { fuzz: { color: '#fff0d8', power: 0.5 } }), // prettier-ignore
+        cover: skin({ layer: 'felt', size: 3, rough: 1, bump: 0, own: 0.1 }, { layer: 'felt', size: 3, rough: 1, bump: 0 }, { fuzz: { color: '#fff0d8', power: 0.5 } }), // prettier-ignore
         paint: yarn,
       },
       ridge: (path, depth) => ridgeOf(path, depth, yarn),
       water: (x0, x1) => pool(x0, x1, { layer: 'water', tint: '#6f8ea6', size: 5, rough: 0.1, bump: 2, coat: 1, contrast: 0.4 }), // prettier-ignore
       fall: (wide, y0, y1, i) =>
-      pour({ wide, y0, y1, seed: i }, yarn, skin({ layer: 'felt', size: 1, rough: 0.95, bump: 1.2, own: 0.1 }, { layer: 'felt', size: 1, rough: 0.95 }, { then: running(1.2, i) })), // prettier-ignore
+      pour({ wide, y0, y1, seed: i }, yarn, skin({ layer: 'felt', size: 3, rough: 1, bump: 0, own: 0.1 }, { layer: 'felt', size: 3, rough: 1, bump: 0 }, { then: running(1.2, i) })), // prettier-ignore
       thing(kind, w, seed) {
         if (kind === 'sponge') return bolster(w, seed, this.dish.cover);
         if (kind === 'plate') return button(w, this.dish.paint, this.dish.cover);

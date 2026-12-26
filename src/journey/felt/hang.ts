@@ -132,7 +132,8 @@ export async function hangings(
         wide = fine ? 0.008 : 0.012 + 0.016 * rnd(i + 2);
       // from the top
       if (k % 3) {
-        const l = (0.06 + 0.55 * rnd(i + 3) ** 2 + 0.28 * bumps(x * 0.4, y, 4) + 0.12 * bumps(x * 1.9, y, 6)) * long,
+        const l = (0.05 + 0.34 * rnd(i + 3) ** 2 + 0.16 * bumps(x * 0.4, y, 4) + 0.1 * bumps(x * 1.9, y, 6)) * long,
+          curl = 0.16 * (rnd(i + 7) - 0.5),
           p = [],
           far = 0.1 + 0.5 * rnd(i + 4);
         for (const t of [0, 0.3, 0.55, 0.8, 1]) {
@@ -142,23 +143,24 @@ export async function hangings(
             q = Math.min(1, Math.max(0, d / arc)) * 1.571,
             yy = y - R + R * Math.cos(q) - Math.max(0, d - arc),
             z = front - R + R * Math.sin(q);
-          p.push(x + lean * t * t, yy + 0.03 * (1 - t) + 0.025, z + out(x, yy) * Math.sin(q) + 0.06 * t + (fine ? 0.07 * t : 0)); // prettier-ignore
+          p.push(x + lean * t * t + curl * Math.sin(t * 4.4), yy + 0.03 * (1 - t) + 0.025, z + out(x, yy) * Math.sin(q) + 0.06 * t + (fine ? 0.07 * t : 0)); // prettier-ignore
         }
         if (l < 0.04) continue;
         const c = dye(o.paint, x, y, 0.9, 1, 0.92 + 0.2 * rnd(i + 5)),
           e = dye(o.paint, x, y - 0.5 - l, 1.35, 0.52, 1.15);
-        for (let q = 0; q < 3; q++) e[q] = e[q] * 0.6 + c[q] * 0.4;
+        for (let q = 0; q < 3; q++) e[q] = e[q] * 0.8 + c[q] * 0.2;
         H.add(p, N0, N1, wide, c, e);
         if (o.tips && k % 26 === 1) o.tips.push([p[12], p[13], p[14]]);
       } else {
         // and out of its face, one layer under the other
         const down = 0.75 + 3.6 * rnd(i + 6) ** 1.3,
-          l = (0.7 + 0.9 * rnd(i + 3)) * long,
+          l = (0.35 + 0.45 * rnd(i + 3)) * long,
+          curl = 0.22 * (rnd(i + 7) - 0.5),
           y0 = y - down;
         if (free(x, y0 - l) > -0.1 || free(x, y0) > -0.1) continue;
         const p = [];
         for (const t of [0, 0.35, 0.7, 1])
-          p.push(x + lean * t * t, y0 - l * t, front + out(x, y0 - l * t) + 0.09 * Math.sin(t * 2.2) - 0.03);
+          p.push(x + lean * t * t + curl * Math.sin(t * 3.6), y0 - l * t, front + out(x, y0 - l * t) + 0.09 * Math.sin(t * 2.2) - 0.03);
         H.add(p, [0, 0.5, 0.9], N1, wide * 1.15, dye(o.paint, x, y0, 1.35, 0, 0.8), dye(o.paint, x, y0 - 0.2, 1.35, 0, 1.12 + 0.2 * rnd(i))); // prettier-ignore
       }
     }
@@ -230,21 +232,30 @@ export async function hangings(
       wide = b[0] - a[0],
       mid = (a[0] + b[0]) / 2;
     if (free(mid, heightOn(l.path, mid) - 0.3) < 0.1) continue;
-    const n = Math.round((wide * 60 + 40) * thick);
+    // short and curled, all over its round belly, each lying a little over the next
+    const deep = Math.min(0.85, 0.24 + wide * 0.16) + 0.12,
+      n = Math.round((wide * 150 + 90) * thick);
     for (let k = 0; k < n; k++) {
       i++;
-      const q = (k / n) * 6.283,
+      const low = rnd(i + 1) ** 0.8 * 0.92,
+        r = Math.sqrt(1 - low * low),
+        // (more of them in front, where one sees them)
+        q = k % 4 ? 3.1416 * ((k + rnd(i)) / n) : 6.283 * rnd(i),
         c = Math.cos(q),
         s = Math.sin(q),
-        x = mid + c * (wide / 2 + 0.06),
-        z = 1.12 * s,
-        y = heightOn(l.path, x) - 0.02,
-        d = 0.16 + 0.3 * rnd(i),
-        low = rnd(i + 1) * 0.45,
-        X = mid + (x - mid) * (1 - low * 0.35),
-        Z = z * (1 - low * 0.35);
+        x = mid + c * r * (wide / 2 + 0.1),
+        z = 1.18 * s * r,
+        y = heightOn(l.path, x) - 0.03 - low * deep,
+        d = 0.13 + 0.15 * rnd(i + 3),
+        side = 0.24 * (rnd(i + 4) - 0.5) + 0.12 * bumps(x * 1.4, y * 1.4, 3),
+        up = low < 0.12;
       if (free(x + c * 0.2, y) < 0.05) continue;
-      into(x).add([X, y - low, Z, X + c * 0.07, y - low - d * 0.35, Z + 0.09 * s, X + c * 0.05, y - low - d, Z + 0.07 * s], [c, 0.8, s], [c, 0.1, s], 0.013 + 0.012 * rnd(i + 2), dye(o.dish, X, y - low, Z, low < 0.12 ? 1 : 0, 0.9), dye(o.dish, X, y - low, Z, low < 0.12 ? 1 : 0, 1.15), 1); // prettier-ignore
+      into(x).add([
+        x - side * 0.2, y + 0.04, z,
+        x + side * 0.4 + c * 0.05, y - d * 0.3, z + 0.07 * s,
+        x + side + c * 0.05, y - d * 0.75, z * 0.985 + 0.06 * s,
+        x + side * 1.2 + c * 0.03, y - d, z * 0.97 + 0.08 * s,
+      ], [c * r, 0.5 - low, s * r + 0.2], [c * r, 0.4 - low, s * r + 0.3], 0.008 + 0.012 * rnd(i + 2), dye(o.dish, x, y, z, up ? 1 : 0, 0.78), dye(o.dish, x, y, z, up ? 1 : 0, 1.12 + 0.2 * rnd(i + 6)), 0.6); // prettier-ignore
     }
   }
   for (const H of cells.values()) {

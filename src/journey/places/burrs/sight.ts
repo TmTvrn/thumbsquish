@@ -56,7 +56,10 @@ export async function sight({ root, lo, hi, way, crest, rest }: Sight) {
         long = 7 + 1.5 * rnd(k + 3),
         to = -(s - Math.floor(s) - 0.5) * 1.1,
         p = [];
-      for (const t of [0, 0.35, 0.7, 1]) p.push(x + to * t * t, tip + long * (1 - t), z + 0.25 * Math.sin(t * 3));
+      // (each lock has its own wave, its hairs go with it, not quite)
+      const wave = Math.floor(s) * 2.7 + 0.5 * rnd(k + 6);
+      for (const t of [0, 0.42, 0.58, 0.72, 0.85, 1])
+        p.push(x + to * t * t + 0.16 * Math.sin(t * 13 + wave) * t, tip + long * (1 - t), z + 0.25 * Math.sin(t * 3));
       const c = layer === 2 ? ROSE : PLUM,
         d = 0.7 + 0.6 * rnd(k + 4);
       H.add(p, [0, 0.2, 1], [0, -0.3, 1], 0.02 + 0.034 * rnd(k + 5), c.map((v) => v * 0.75), c.map((v) => v * d * 1.5)); // prettier-ignore

@@ -71,9 +71,9 @@ export function surfaceOf(r: Row, way) {
       y = y0 - deep * 0.72 - (t - 1) * deep;
       z = r.z + deep + 0.06 * (t - 1) * deep;
     }
-    const k = step(0.1, 1.5, t) * fold * (0.2 * l + 0.5 * bumps(x * 0.4, y * 0.12, r.seed));
+    const k = step(0.5, 2.6, t) * fold * (0.2 * l + 0.5 * bumps(x * 0.4, y * 0.12, r.seed));
     out[0] = x;
-    out[1] = y + k * 0.1;
+    out[1] = y;
     out[2] = z + k;
   };
 }

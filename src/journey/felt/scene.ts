@@ -136,7 +136,7 @@ export async function scene(o: Around, land) {
       u = (level.start ?? level.from).u + 1.2;
     written = [u - wide / 2 - 0.6, u + wide / 2 + 0.6];
     rows.forEach((r, i) => r.geometry.translate(u, high(u) - 0.05 + i * 1.18, -1.5));
-    put(root, join(rows.map((r) => r.geometry)), hide({ layer: 'felt', tint: '#a83f4a', size: 0.8, rough: 0.97, bump: 1.3 })); // prettier-ignore
+    put(root, join(rows.map((r) => r.geometry)), hide({ layer: 'felt', tint: '#a83f4a', size: 2.4, rough: 0.97, bump: 0.1 })); // prettier-ignore
     await rest();
   }
   const clear = (u, y) => y > -20 && free(u, y + 1.6) > 0.5 && !(u > written[0] && u < written[1]),

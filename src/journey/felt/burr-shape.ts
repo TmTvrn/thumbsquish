@@ -24,7 +24,7 @@ const BODY = {
 export const hideOf = () =>
   once('burr hide', () =>
     skin(
-      { layer: 'felt', size: 0.6, rough: 0.95, bump: 1.7, own: 0.15, contrast: 1.15 },
+      { layer: 'felt', size: 1.9, rough: 0.95, bump: 0.12, own: 0.15, contrast: 1.15 },
       { layer: 'wood', size: 0.7, rough: 0.4, bump: 0.7, own: 0.1, contrast: 0.7 },
       { local: true, fuzz: { color: '#ffc4ac', power: 0.85 } },
     ),

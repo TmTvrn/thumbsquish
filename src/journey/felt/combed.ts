@@ -7,7 +7,7 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { rgb } from '../materials/living';
-import { relief, tri } from '../materials/matter';
+import { tri } from '../materials/matter';
 import { softNoise } from '../materials/noise';
 import { reliefSpan, slotOf } from '../materials/textures';
 import { bumps, step } from '../worlds/field';
@@ -27,24 +27,25 @@ export function combed(
     /** light that comes through it from behind, by how high: (position) => 0..1 */ lit?: (p) => any;
   } = {},
 ) {
-  const m = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.97 }),
+  const m = new MeshStandardNodeMaterial({ metalness: 0, roughness: 1 }),
     p = o.local ? positionGeometry : positionWorld,
     n = o.local ? normalGeometry : normalWorldGeometry,
     s = varying(attribute('skin', 'vec4')),
     size = o.size ?? 1,
     // it is not ruled with a comb: the hairs wander, and lie across each other a little
     w = softNoise(p.mul(0.45 / size)).toVar(),
-    long = 0.075 / (o.long ?? 1),
-    q = vec3(p.x.add(w.mul(0.5 * size)).add(p.y.mul(0.05)), p.y.mul(long), p.z.mul(0.55).add(w.mul(0.3 * size))),
+    long = 0.62 / (o.long ?? 1),
+    // the locks of the picture hang down its sides, and lie toward us on its top
+    q = vec3(p.x.add(w.mul(0.5 * size)).add(p.y.mul(0.05)), p.y.mul(long), p.z.mul(-0.7).add(w.mul(0.3 * size))),
     at = float(slotOf('felt')),
     [low, span] = reliefSpan('felt'),
-    A = tri(q.div(1.9 * size), n, at).a.toVar(),
-    B = tri(q.add(vec3(w.mul(0.2), 0, 0.3)).div(0.8 * size), n, at).a.toVar(),
+    A = tri(q.div(5.2 * size), n, at).a.toVar(),
+    B = tri(q.add(vec3(w.mul(0.4), 0.7, 0.3)).div(3.1 * size), n, at).a.toVar(),
     a = A.sub(low).div(span),
     b = B.sub(low).div(span),
     h = clamp(a.mul(0.6).add(b.mul(0.4)), 0, 1.1).toVar(),
     f = clamp(dot(normalView, positionView.negate().normalize()), 0, 1);
-  let c = s.rgb.mul(mix(float(0.62), float(1.12), smoothstep(0.1, 0.9, h)));
+  let c = s.rgb.mul(mix(float(1 - 0.44 * (o.deep ?? 1)), float(1.2), smoothstep(0, 0.95, h)));
   // where one looks along it the ends of the hairs are full of light
   let e = rgb(o.fuzz ?? '#ffe6cf')
     .mul(s.rgb.add(0.12))
@@ -58,15 +59,7 @@ export function combed(
   if (o.lit) e = e.add(o.lit(p).mul(s.rgb).mul(h.mul(0.7).add(0.5)));
   m.colorNode = c;
   m.emissiveNode = e;
-  m.normalNode = relief(
-    a
-      .mul(0.0085)
-      .add(b.mul(0.0035))
-      .mul((o.deep ?? 1) * size)
-      // (where one looks along it, it would only flicker)
-      .mul(smoothstep(0.08, 0.45, clamp(dot(normalView, positionView.negate().normalize()), 0, 1))),
-    normalView,
-  );
+  // (no relief worked out from the picture: hairs are as fine as the screen's own points, and it would only glitter)
   return m;
 }
 

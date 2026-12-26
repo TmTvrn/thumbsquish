@@ -42,7 +42,7 @@ export const fleece = (tint = WOOL, glow = 0.7, lit = null) =>
   once(`fleece${tint}${glow}${lit ? lit.uuid : ''}`, () => {
     const m = new MeshStandardNodeMaterial({ metalness: 0 }),
       s = varying(attribute('skin', 'vec4')),
-      t = tri(positionGeometry.div(0.9), normalGeometry, float(slotOf('felt'))).toVar(),
+      t = tri(positionGeometry.div(2.2), normalGeometry, float(slotOf('felt'))).toVar(),
       f = clamp(dot(normalViewGeometry, positionView.negate().normalize()).abs(), 0, 1),
       c = s.rgb.mul(rgb(tint)).mul(mix(float(0.84), float(1.1), smoothstep(0.2, 0.75, t.a)));
     m.colorNode = c;

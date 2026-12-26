@@ -45,7 +45,7 @@ function walls(root: Group) {
         () => 0,
       );
     });
-  put(root, join(rolls), skin({ layer: 'felt', size: 2.4, rough: 1, bump: 1.1, own: 0.1 }, { layer: 'felt', size: 3, rough: 1 }, { fuzz: { color: '#ffe6d8', power: 0.8 } }), false); // prettier-ignore
+  put(root, join(rolls), skin({ layer: 'felt', size: 5.5, rough: 1, bump: 0, own: 0.1 }, { layer: 'felt', size: 5.5, rough: 1, bump: 0 }, { fuzz: { color: '#ffe6d8', power: 0.35 } }), false); // prettier-ignore
 }
 
 export function big(K, root: Group, w: World) {
