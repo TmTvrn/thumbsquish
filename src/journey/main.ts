@@ -232,7 +232,7 @@ async function boot() {
       places,
       watchers,
       options.save ? saved : undefined,
-      options.save && !!nextAfter(level.id),
+      options.save, // (after the last level the page begins again, with the title)
     ),
     { w } = game;
   if (options.size) w.hero.size = options.size;

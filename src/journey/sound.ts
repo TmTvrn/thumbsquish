@@ -26,6 +26,7 @@ const TUNES: Record<string, { file: string; bpm: number; bars: number }> = {
   wax: { file: waxTune, bpm: 88, bars: 38 },
   felt: { file: feltTune, bpm: 76, bars: 30 },
   salt: { file: saltTune, bpm: 108, bars: 55 },
+  home: { file: air, bpm: 92, bars: 38 },
 };
 /** The bytes of a file, also when it is built into the page, where fetch may be forbidden. */
 const bytes = (url: string): Promise<ArrayBuffer | null> =>
@@ -62,6 +63,7 @@ const AIR: Record<string, [string, number, number]> = {
   shells: ['saltAir', 0.08, 0.84],
   crusts: ['saltAir', 0.05, 0.66],
   hush: ['hushAir', 0.06, 1],
+  dawn: ['canyonWind', 0.06, 1.2],
   polish: ['hushAir', 0.05, 1.12],
 };
 const AIRS = [...new Set(Object.values(AIR).map(([name]) => name))];

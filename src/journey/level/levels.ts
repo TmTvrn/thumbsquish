@@ -8,6 +8,7 @@ export const LEVELS = [
   { id: 'wax', name: 'Where the Wax Runs', places: ['roots', 'drips', 'gongs', 'gnaw', 'comb'] },
   { id: 'felt', name: 'Felt Country', places: ['tufts', 'gusts', 'threads', 'burrs', 'nest'] },
   { id: 'salt', name: 'Salt and Shell', places: ['flats', 'shells', 'crusts', 'hush', 'polish'] },
+  { id: 'home', name: 'Home', places: ['dawn'] },
 ] as const;
 export type LevelId = (typeof LEVELS)[number]['id'];
 export type PlaceId = (typeof LEVELS)[number]['places'][number];

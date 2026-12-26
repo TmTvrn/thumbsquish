@@ -158,7 +158,7 @@ export const rock: Land = {
         if (kind === 'plate') return button(w, plate, this.dish.cover);
         return thorns(seed, (this.spike ??= hide({ layer: 'wood', tint: '#4a2c28', size: 0.8, rough: 0.6 })));
       },
-      async around(o) {
+      /** `more`: what is different where the same clay lies under another sky */ async around(o, more = {}) {
         // cushions of moss along the back of the way, thick in the middle
         const spots = [],
           d = dice(o.level.id.length * 3 + 1);
@@ -176,13 +176,14 @@ export const rock: Land = {
         o.root.add(green.root);
         await o.rest();
         const each = await scene(o, {
-          air: sky(o.stage.renderer),
+          air: more.sky ? undefined : sky(o.stage.renderer),
           gate: { press, paint: strata, cover: this.cover, rim: 0.4, rimPaint: plate, rimCover: this.cover },
           plants: { ball: ['#a8443a', '#b85a48', '#94382f'], stalk: '#6d4030', often: 0.8 },
           near: ['#3a1c18', '#a2553f'],
           big: 5,
           fly: ['#b8664c', '#c07a5c'],
           name: { layer: 'ochre', tint: '#b06f34', size: 1.4, rough: 0.8 },
+          ...more,
         });
         return (w, f) => {
           green.update?.(w, f);
@@ -227,6 +228,36 @@ export const inside: Land = {
           fly: ['#c87a4c', '#c07a5c'],
         });
       },
+    };
+  },
+};
+
+/** And at the very first light of day, in the last place of the game: rose and apricot, long shadows, mist in the valleys. */
+export const morning: Land = {
+  id: 'morning',
+  look: {
+    key: { dir: [0.62, 0.36, 0.62], color: '#ffc08a', power: 3.4 },
+    rim: { dir: [-0.6, 0.5, -0.6], color: '#c8b4e0', power: 1.6 },
+    sky: { up: '#b8b4d6', down: '#a8685c', power: 1.5, hero: 1.2 },
+    env: { up: '#8fa0c4', mid: '#e0b4a4', down: '#5a2a1e', power: 0.5, cards: [{ dir: [0.62, 0.36, 0.62], size: [0.6, 0.5], color: '#ffd2a0', power: 11 }] }, // prettier-ignore
+    fog: { color: '#d8aca4', near: 20, far: 74 },
+    back: '#d8aca4',
+    focus: { near: [10.5, 14.5], far: [26, 64], size: 0.011 },
+    bloom: { power: 0.35, from: 1.02 },
+    exposure: 1,
+    vignette: 0.36,
+  },
+  make() {
+    const m = rock.make() as any;
+    return {
+      ...m,
+      around: (o) =>
+        m.around(o, {
+          sky: 'felt',
+          haze: { haze: '#f0b89a', high: 0.13, sun: [0.12, 0.02], glow: '#ffc890', power: 0.5 },
+          big: 0,
+          near: ['#4a2624', '#c4705a'],
+        }),
     };
   },
 };

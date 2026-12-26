@@ -153,7 +153,7 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
         },
         { i: 1, off: 99 },
       ).i,
-      rows = [words.slice(cut).join(' '), words.slice(0, cut).join(' ')].map((r) => nameIn(r, 1.15)),
+      rows = [words.slice(cut).join(' '), words.slice(0, cut).join(' ')].filter(Boolean).map((r) => nameIn(r, 1.15)),
       wide = Math.max(...rows.map((r) => r.wide)),
       u = (level.start ?? level.from).u + 1.2;
     written = [u - wide / 2 - 0.6, u + wide / 2 + 0.6];

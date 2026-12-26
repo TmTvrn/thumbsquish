@@ -45,5 +45,6 @@ it('every place knows its level, and every level the next', () => {
   expect(new Set(PLACES).size).toBe(PLACES.length);
   for (const l of LEVELS) for (const p of l.places) expect(levelOf(p).id).toBe(l.id);
   expect(nextAfter('canyon')?.id).toBe('wax');
-  expect(nextAfter('salt')).toBeUndefined();
+  expect(nextAfter('salt')?.id).toBe('home');
+  expect(nextAfter('home')).toBeUndefined();
 });

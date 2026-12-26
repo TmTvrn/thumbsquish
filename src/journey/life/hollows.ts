@@ -28,7 +28,7 @@ function shape(x: number, z: number, seed: number): [number, number] {
   const back = Math.max(0, Math.min(1, (0.75 - z) / 1.5));
   return [0.03 + 0.62 * back * back + 0.13 * rim - 0.05 * inside, inside];
 }
-function nest(seed: number) {
+export function nest(seed: number) {
   const around = 60,
     rings = 26,
     pos = [],

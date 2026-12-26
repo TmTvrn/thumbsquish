@@ -66,4 +66,6 @@ After `look-1/L6.png`: wind-carved salt, mother-of-pearl, crusted brick-red dome
 | `hush` Hush | The Polisher. Keep still when its light comes over, or be perfect: set, he looks like everything else here. A pinch thrown away draws it off. On the slide he runs into it, hard, and it sways: so that can be done. He finds the one with the eye, half white, and its eye follows him |
 | `polish` The Last Soft Thing | The Polisher comes for them both. Three rounds: crack the ground under it, set and be struck by it so that *it* cracks (the second time all the white is in one place, and he has to run there), and last he spends all his clay on the one with the eye, throw by throw, until it can move (half warm it sneezes, and blows the other one right back), and it does the rest. Then it carries him home: the last cup, where the sun comes up |
 
-The end of the game is quiet: who he met, sitting together, and then the title.
+## The end: Home (`home`)
+
+One place, `dawn`, a minute long, and nothing in it wants anything from him. The canyon's clay at the first light there is. The slow one lies asleep across the path and yawns as he climbs over it; a copper leaf hangs there to be rung; the littlest burr hops after him. Then the shadow and the big foot of the very first scene once more: it sees him in time, holds still, and is put down beside him on tiptoe. On top of the hill is a hollow with his shape beside the big one. He sits down, the others come and sit with him, the sun rises, and the small ones that fly bring THE END, letter by letter. After that the title.

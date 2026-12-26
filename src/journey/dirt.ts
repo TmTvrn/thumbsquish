@@ -15,6 +15,7 @@ const GROUND: Record<string, [string, number]> = {
   canyon: ['#8a3f22', 0.6],
   steps: ['#94502a', 0.7],
   peep: ['#94502a', 0.7],
+  dawn: ['#94502a', 0.5],
   rope: ['#a05a2c', 0.7],
   feet: ['#a4653c', 1],
   chase: ['#8f4a30', 1],

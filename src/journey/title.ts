@@ -7,7 +7,8 @@ import type { World } from '../core/world';
 import { AT, DOWN, openingOf, SHADOW, UP } from './level/opening';
 import { grounded } from './materials/contact';
 import { matter } from './materials/matter';
-import { boulder, join, strand } from './sculpt';
+import { hide, leg, nail, toes } from './places/feet/foot';
+import { join, strand } from './sculpt';
 import type { JourneyStage } from './stage';
 
 /** Strokes in a box 1 high; and how wide the letter is. */
@@ -377,10 +378,22 @@ const footY = (t: number) =>
           ? 0.3
           : 0.3 + 13 * clamp((t - UP) / 0.9, 0, 1) ** 1.6;
 
+/** A foot and as much of its leg as fits into the picture. It comes down on him here, and once more at the very end (places/dawn). */
+export function bigFoot() {
+  const foot = new Group();
+  for (const [g, m] of [
+    [leg(2, { tall: 15 }), hide()],
+    [toes(2), nail()],
+  ]) {
+    const q = new Mesh(g, m);
+    q.castShadow = q.receiveShadow = true;
+    foot.add(q);
+  }
+  return foot;
+}
 export function createTitle(stage: JourneyStage) {
   const root = new Group(),
     skin = grounded(matter({ layer: 'ochre', by: 'local', size: 2.2, bump: 1.3, rough: 0.85 })),
-    hide = matter({ layer: 'ochre', by: 'local', size: 3.4, bump: 1.7, rough: 0.92, tint: '#8a5a48' }),
     letters: { m: Mesh; y: number; k: number; tilt: number }[] = [];
   const row = (word: string, y: number, z: number) => {
     const wide = [...word].reduce((n, c) => n + LETTERS[c][0] * TALL + GAP, -GAP);
@@ -408,34 +421,7 @@ export function createTitle(stage: JourneyStage) {
   };
   row('SQUISH', 0.0, -1.0);
   row('THUMB', TALL + 0.02, -1.0);
-  const foot = new Group(),
-    // one soft lopsided pad, wider than it is high, with three blunt lobes toward us
-    leg = strand(
-      [
-        [0, 1.15, 0],
-        [0.12, 1.6, -0.1],
-        [0.2, 4, -0.2],
-        [-0.15, 8, -0.3],
-        [0.1, 13.5, -0.3],
-      ],
-      (t) => 1.22 + 0.42 * Math.exp(-t * 13),
-      { sides: 34, step: 0.2, seed: 2 },
-    ),
-    sole = join([
-      boulder([1.72, 0.5, 1.3], { seed: 9, rough: 0.05, detail: 40 }).translate(0, 0.46, 0),
-      ...[-0.98, 0.02, 0.94].map((x, i) =>
-        boulder([0.6, 0.44, 0.55], { seed: 3 + i, rough: 0.06, detail: 26 }).translate(
-          x,
-          0.42,
-          0.95 - 0.12 * Math.abs(i - 1),
-        ),
-      ),
-    ]);
-  for (const g of [sole, leg]) {
-    const m = new Mesh(g, hide);
-    m.castShadow = m.receiveShadow = true;
-    foot.add(m);
-  }
+  const foot = bigFoot();
   foot.position.set(AT, 13, -1.05); // a little behind him: what is squeezed out of him comes toward us
   root.add(foot);
   stage.scene.add(root);

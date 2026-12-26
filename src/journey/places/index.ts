@@ -28,5 +28,6 @@ export const LOAD = {
   crusts: () => import('./crusts').then((m) => m.crusts),
   hush: () => import('./hush').then((m) => m.hush),
   polish: () => import('./polish').then((m) => m.polish),
+  dawn: () => import('./dawn').then((m) => m.dawn),
 } satisfies Record<PlaceId, () => Promise<Place>>;
 export type { PlaceId };
