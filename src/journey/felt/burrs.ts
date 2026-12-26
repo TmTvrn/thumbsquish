@@ -147,7 +147,10 @@ function meets(w: World, shell: string, u: number, y: number, fell: number): boo
   if (blockAt(w, shell, u, y - 0.05, 0.05, 0.1)) return true;
   if (fell <= 0) return false;
   const g = groundAt(w, shell, u, 0.02, y, y + fell);
-  return !!g && !g.id.startsWith('chunk') && w.level.shells[shell].ledges.find((l) => l.id === g.id)?.look !== 'net';
+  if (!g || g.id.startsWith('chunk')) return false;
+  // between threads there is room for a hook, and to look through
+  const look = w.level.shells[shell].ledges.find((l) => l.id === g.id)?.look;
+  return look !== 'net' && look !== 'thread';
 }
 const nameOfChunk = (l: Chunk) => `chunk${l.id}`;
 /** Clay it has had in its mouth: nobody wants that again until it has been in him. */

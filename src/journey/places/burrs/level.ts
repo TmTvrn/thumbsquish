@@ -33,8 +33,8 @@ export const BURRS = {
     u: 42,
     y: 9.2,
     r: 0.85,
-    reach: 12,
-    fling: [5.2, 4],
+    reach: 13.5,
+    fling: [12, 4.4],
     isKind: true,
     isKeen: true,
     aims: 1,
@@ -75,10 +75,15 @@ export const shell: Shell = land('burrs', {
       [29.6, PIT],
       [44, PIT],
     ]),
-    ledge('bu_shelf', [
-      [36.9, 3.4],
-      [40.8, 3.4],
-    ]),
+    // (of threads: it sees him through that)
+    ledge(
+      'bu_shelf',
+      [
+        [36.9, 3.4],
+        [40.8, 3.4],
+      ],
+      { look: 'thread' },
+    ),
     ledge('bu_high', [
       [44, HIGH],
       [55, HIGH],

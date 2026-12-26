@@ -106,6 +106,10 @@ describe('what they are good for', () => {
     expect(getLifted(w)).toBe(true);
     expect(w.hero.size).toBe(13);
   });
+  it.each([36.5, 38, 39.5, 41, 43])('and it finds him wherever he stands in there (%d)', (u) => {
+    const w = at(u, PIT);
+    expect(go(w, 12, {}, () => w.hero.on === 'bu_high')).toBe(true);
+  });
   it('two are knotted by a pinch between them, and he walks across on their thread', () => {
     const w = at(50, HIGH);
     expect(knotThem(w)).toBe(true);
