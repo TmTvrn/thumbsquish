@@ -11,7 +11,7 @@ import { beastView } from '../../beast/draw';
 import { beastOf } from '../../beast/rules';
 import { homeOf } from '../../level/cup';
 import { FEED, FREE, GATHER, OVER, STROKE, givenOf, halfOf, phaseOf, roundOf, wants } from './boss';
-import { CRASH, RIDES, THERE, UP } from './home';
+import { CRASH, RIDES, THERE, UP, WEE } from './home';
 import { CUP, STUCK, groundOf } from './land';
 import { level } from './level';
 
@@ -65,7 +65,8 @@ export const polish = greySalt(
       [-0.8, 0.5, 1, 0.9, 7],
       [1.6, 0.6, 0.4, 1.4, 2],
       [0.4, 0.4, 1, 1.2, 3],
-    ].map(([x, y, z, r, s]) =>
+    ].map(
+      ([x, y, z, r, s]) =>
       kit(casing).boulder('#ffffff', x, y, z, [r, r * 0.8, r], s, 0.12, { mat: { emissive: '#9fb4c4', emissiveIntensity: 0.3 } }), // prettier-ignore
     );
     casing.position.set(STUCK, 0, -1.8);
@@ -131,7 +132,11 @@ export const polish = greySalt(
             t = Math.min(since, fall);
           Q.setFromAxisAngle(V.set(luck(i), luck(i + 1), 0.4).normalize(), t * 9 + i);
           M.compose(
-            V.set(CRASH + a * (0.3 + 1.3 * t), Math.max(r * 0.5, y0 + v * t - 10 * t * t), -1.4 + 1.2 * luck(i + 7) - 0.4),
+            V.set(
+              CRASH + a * (0.3 + 1.3 * t),
+              Math.max(r * 0.5, y0 + v * t - 10 * t * t),
+              -1.4 + 1.2 * luck(i + 7) - 0.4,
+            ),
             Q,
             S.set(r, r * 0.7, r),
           );
@@ -147,9 +152,13 @@ export const polish = greySalt(
           isUp = round >= FREE && (ride === UP || ride === RIDES || b.u > CRASH + 4),
           tremble = !homeOf(w) && since < 9 ? 0.03 * (beat % 2 ? 1 : -1) : 0;
         if (ride === THERE) g.position.set(CUP.u - 2.1, CUP.y + 0.2 * Math.abs(Math.sin(beat * 0.3)), 0.4);
-        else if (isUp) g.position.set(b.u - 0.9, groundOf(b.u) + b.y + 3.1 + 0.12 * (beat % 2), -0.9);
-        else g.position.set(CRASH - 0.9 + tremble, 0.9 * Math.max(0, Math.sin((since - 0.5) * 5)) * (since < 1.13), 0.5);
-        g.scale.setScalar(since < 0.9 ? 0.6 : 1);
+        else if (isUp) g.position.set(b.u - 1.1, groundOf(b.u) + b.y + 2.55 + 0.12 * (beat % 2), -0.9);
+        else {
+          // out of the rubble in one hop; then it only trembles
+          const k = Math.min(1, (since - 0.5) / 0.6);
+          g.position.set(CRASH + (WEE - CRASH) * k + tremble, 2.4 * Math.sin(Math.PI * k), 0.7);
+        }
+        g.scale.setScalar(1.25);
         inside.body.rotation.y = since < 4 ? 0.9 * Math.sign(Math.sin(beat * 0.5)) : Math.max(-1, Math.min(1, h.u - g.position.x)); // prettier-ignore
       }
     };

@@ -31,7 +31,8 @@ const KEYS = ['u', 'y', 'dir', 'lit', 'notice', 'blind', 'fu', 'dwell', 'rest', 
 /** How long he may stir in the light before it has him. */
 export const NOTICE = 0.42,
   /** Its light comes on over so long. */ WARNS = 0.9,
-  /** So long it polishes a pinch of clay. */ DWELL = 5.2,
+  /** So long it polishes a pinch of clay; */ DWELL = 6.4,
+  /** ...and so much longer every further pinch in the same lump. */ LONGER = 0.9,
   /** How fast it goes to what stirs. */ QUICK = 7;
 /** Picks him up, and lets him down: seconds. */
 const LIFT = 0.4,
@@ -84,14 +85,9 @@ export function sees(w: World, shell: string, p: Polisher, half: number, dt: num
 /** What flies draws it, and what has just come down. */
 export function drawnBy(w: World, shell: string, p: Polisher, lo: number, hi: number, dwell = DWELL) {
   for (const l of w.chunks)
-    if (
-      l.shell === shell &&
-      (l.state === 'fly' || (l.state === 'home' && l.t > 0.1)) &&
-      l.u > lo - 4 &&
-      l.u < hi + 4
-    ) {
+    if (l.shell === shell && (l.state === 'fly' || (l.state === 'home' && l.t > 0.1)) && l.u > lo - 4 && l.u < hi + 4) {
       p.fu = clamp(l.u, lo, hi);
-      p.dwell = l.state === 'home' ? 0.7 : dwell;
+      p.dwell = l.state === 'home' ? 0.7 : dwell + LONGER * ((l.n ?? 1) - 1);
     }
 }
 /** It has him: up he goes. */

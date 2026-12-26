@@ -1,11 +1,14 @@
 /** The Salt Flats as the rules see them. One idea: here the ground does not wait for him, and the white does.
- * Crust, first over a hollow that hurts nobody, then over nothing, then so much of it that one can only run. White that creeps up whoever keeps still, before a step that a stiff one does not get up. Then both, in time with each other.
+ * Crust, first over a hollow that hurts nobody, then over nothing, then upwards; and then down a shaft, where he has to wait for it to break. White that creeps up whoever keeps still, before a step that a stiff one does not get up. Then both, in time with each other.
  * Up a stack of salt, from where he sees far off the one thing that moves as nothing moves; and down again on the first long slide of his life. */
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 import { body, crust, flat, lookOnce, runTide, white, type Tide } from '../../salt/white';
 
+/** The top of the shaft, and the hole in its wall. */
+export const DEEP = 3.9,
+  NOOK = 2;
 /** Side by side, one after the other, from u on. */
 const row = (id: string, u: number, n: number, wide: number, y: number, gap = 0) =>
   Array.from({ length: n }, (_, i) => crust(`${id}${i}`, u + i * (wide + gap), u + i * (wide + gap) + wide, y));
@@ -37,13 +40,19 @@ export const shell: Shell = land('flats', {
     crust('fl_first', 4, 6.4, 0),
     flat('fl_hollow', 3.9, 6.5, -0.8),
     flat('fl_stone1', 6.4, 9, 0),
-    ...row('fl_a', 9, 3, 1.7, 0),
+    crust('fl_a0', 9, 10.9, 0),
+    crust('fl_a1', 11.6, 13.5, 0.3),
     flat('fl_stone2', 14.1, 16.6, 0),
-    // the long run. Whoever lets himself fall in the middle of it finds something
-    ...row('fl_b', 16.6, 6, 1.6, 0),
-    flat('fl_under', 19.6, 23.6, -2.3),
-    flat('fl_underup', 24.2, 25.7, -1.15),
-    flat('fl_stone3', 26.2, 40.1, 0),
+    // up, with nothing under it
+    crust('fl_b0', 17.3, 19.1, 0.9),
+    crust('fl_b1', 19.9, 21.7, 1.8),
+    crust('fl_b2', 22.5, 24.3, 2.7),
+    flat('fl_tower', 25, 27.25, DEEP),
+    // and down again: here he has to let it break. Whoever looks about him on the way finds a hole in the wall
+    crust('fl_s0', 27.2, 30.2, DEEP),
+    crust('fl_s1', 27.2, 30.2, NOOK),
+    flat('fl_nook', 24.9, 27.25, NOOK),
+    flat('fl_stone3', 27.1, 40.1, 0),
     // out of reach of any jump but one
     flat('fl_shelf', 32.4, 35, 2.75),
     flat('fl_step', 40, 46, STEP),
@@ -68,7 +77,11 @@ export const shell: Shell = land('flats', {
     // whoever has fallen into the hollow, or onto the shelf, is stopped by these and hops out
     body('fl_shorebody', -10, 4, -5, 0),
     body('fl_lip', 6.5, 9, -5, 0),
-    body('fl_stonebody', 26.2, 40, -5, 0),
+    body('fl_towerfoot', 25, 27.2, -5, NOOK),
+    { ...wall('fl_towerback', 24.6, 25, NOOK - 0.04, DEEP - 0.04), end: true },
+    body('fl_towertop', 25, 27.2, DEEP - 0.36, DEEP),
+    { ...wall('fl_shaft', 30.2, 31.2, 1.6, DEEP + 2.6), end: true },
+    body('fl_stonebody', 27.2, 40, -5, 0),
     body('fl_stepbody', 40, 46, -5, STEP),
     body('fl_bankbody', 61.9, 70.2, -5, 1),
     { ...body('fl_stack', 70.2, 75, 0.9, HIGH), end: true },
@@ -79,15 +92,15 @@ export const shell: Shell = land('flats', {
 export const things: ThingDef[] = [
   check('flats', -6),
   check('flats', 15.3, 0, '2'),
-  check('flats', 27.6, 0, '3'),
+  check('flats', 32, 0, '3'),
   check('flats', 43.6, STEP, '4'),
   check('flats', 62.8, 1, '5'),
   check('flats', 71, HIGH, '6'),
   check('flats', 109, 0, '7'),
-  white('fl_white', 'flats', 30.5, 38.8, 0),
+  white('fl_white', 'flats', 32.6, 39, 0),
   white('fl_tide', 'flats', 46.5, 61.5, STEP, 2),
   white('fl_top', 'flats', 71.9, 78.6, 5.5, 3, HIGH + 0.7 - 5.5),
-  { id: 'print-flats1', kind: 'print', shell: 'flats', u: 20.6, y: -2.3 },
+  { id: 'print-flats1', kind: 'print', shell: 'flats', u: 25.9, y: NOOK },
   { id: 'print-flats2', kind: 'print', shell: 'flats', u: 33.4, y: 2.75 },
 ];
 export const from = { u: -7.2, y: 0.02 },

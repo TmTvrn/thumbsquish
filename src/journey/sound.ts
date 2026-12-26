@@ -134,7 +134,8 @@ function polisher(b: Band, e: Ev, o: Say, t: number) {
   } else if (e.id === 'stroke') {
     b.play('fling', { ...o, gain: 0.8 * g, rate: 0.5 });
     b.play('stoneDrag', { ...o, gain: 1 * g, rate: 1.7 });
-  } else if (e.id === 'wipe') {
+  } else if (e.id === 'spark') b.play('pop', { ...o, gain: 0.8 * g, rate: 1 });
+  else if (e.id === 'wipe') {
     ting(81, 0, 0.18);
     [0.3, 0.8, 1.3].forEach((at, k) => b.play('scratch', { ...o, gain: 0.8 * g, rate: 1.4, k: k % 2, at: t + at }));
   } else if (e.id === 'warm') {

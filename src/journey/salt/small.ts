@@ -39,7 +39,9 @@ export function wee(root: Group) {
   const g = new Group(),
     body = new Group();
   const K = kit(body);
-  K.boulder('#f0b7a4', 0, 0.24, 0, [0.25, 0.25, 0.23], 3, 0.06, { mat: { emissive: '#f0b7a4', emissiveIntensity: 0.25 } });
+  K.boulder('#f0b7a4', 0, 0.24, 0, [0.25, 0.25, 0.23], 3, 0.06, {
+    mat: { emissive: '#f0b7a4', emissiveIntensity: 0.25 },
+  });
   for (const s of [-1, 1]) {
     K.eye(0.1 * s + 0.03, 0.36, 0.17, 0.1, [0.1, 0.1, 1], 0);
     K.boulder('#e09a86', 0.15 * s, 0.03, 0.05, [0.08, 0.05, 0.1], s + 2, 0.05);

@@ -6,12 +6,14 @@ import { mindOf, setMode } from '../../../rules/mind';
 import { GAG, IDLE, PANT, RUN, SEE, SKID, beastOf, giveBack, keep, type Beast } from '../../beast/rules';
 import { isOut, keepPolisher, polisherOf, says } from '../../salt/polisher';
 import { FREE, ID } from './boss';
-import { REST, STUCK, groundOf } from './land';
+import { homeOf } from '../../level/cup';
+import { CUP, REST, STUCK, groundOf } from './land';
 
-/** Seconds: it rears; it runs; it comes down on the smooth one; it gives him his clay back; he may go. */
-export const FINALE = { rears: 0.35, runs: 1.6, lands: 3, coughs: 4.7, gives: 5.2, view: 5.9, end: 6.3 };
+/** Seconds: it rears; it runs; it comes down on the smooth one; somebody peeps; it gives him his clay back; he may go. */
+export const FINALE = { rears: 0.35, runs: 1.6, lands: 3, peeps: 3.7, coughs: 5.9, gives: 6.4, view: 7, end: 7.4 };
 /** Where it catches it. */
-export const CRASH = 14.6;
+export const CRASH = 14.6,
+  /** ...and where he lands who was in it */ WEE = 9.2;
 /** How high he sits on it. */
 export const BACK = 3.15;
 /** What he does with it, or it with him. */
@@ -94,7 +96,9 @@ export function finale(w: World, dt: number) {
     say(w, b, 'cough');
   }
   if (at(FINALE.gives) || isOff) giveBack(w, ID);
-  if (now < FINALE.view) w.shot = { shell: ID, u: 20.5, y: 4.2, view: 29, keep: h.u };
+  // and what was in it: somebody very small
+  if (now >= FINALE.peeps && now < FINALE.coughs) w.shot = { shell: ID, u: WEE + 2.2, y: 2.3, view: 14 };
+  else if (now < FINALE.view) w.shot = { shell: ID, u: 20.5, y: 4.2, view: 29, keep: h.u };
   else if (w.shot?.shell === ID) w.shot = null;
   if (now >= FINALE.end || isOff) {
     f.po_round = FREE;
@@ -208,7 +212,10 @@ export function ride(w: World, dt: number) {
       b.dir = 1;
       break;
   }
-  f.po_wake = Math.max(f.po_wake ?? 0, h.u + 3);
+  f.po_wake = Math.max(f.po_wake ?? 0, h.u + 3 + 14 * homeOf(w));
+  // in the cup: all of them together, and the sun
+  if (h.act === 'home') w.shot = { shell: ID, u: CUP.u - 2.4, y: 6, view: 24, rate: 1.2 };
+  else if (w.shot?.shell === ID) w.shot = null;
   f.po_dawn = Math.max(f.po_dawn ?? 0, smooth(42, 74, h.u));
   keep(w, ID, b);
 }

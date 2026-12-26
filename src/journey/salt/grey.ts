@@ -81,9 +81,26 @@ function needles(root, q: Sharp) {
     m.instanceMatrix.needsUpdate = true;
   };
 }
-export const greySalt = (level, o, sharps: Sharp[] = [], more?) =>
-  greyAny(level, {
+/** The hours of the salt: a hard sky that is no sky's colour, so that what is white is seen; and after it the white night. */
+const SKIES = {
+  noon: { back: '#2f7d86', up: '#cfeef0', down: '#7a4f42', key: ['#fff6e6', 3.7], dir: [-0.5, 0.72, 0.5], rim: ['#ffd9b0', 2.2] }, // prettier-ignore
+  low: { back: '#5b8f94', up: '#d6ebe6', down: '#8a5346', key: ['#ffe7c8', 3.7], dir: [-0.74, 0.5, 0.5], rim: ['#ffb893', 2.6] }, // prettier-ignore
+};
+const skyOf = (look, s) =>
+  s && {
+    ...look,
+    key: { dir: s.dir, color: s.key[0], power: s.key[1] },
+    rim: { ...look.rim, color: s.rim[0], power: s.rim[1] },
+    sky: { ...look.sky, up: s.up, down: s.down },
+    env: { ...look.env, up: s.up, mid: s.back, down: s.down },
+    fog: { ...look.fog, color: s.back },
+    back: s.back,
+  };
+/** `sky`: one of SKIES, instead of the hour's own. */
+export const greySalt = (level, { sky, ...o }, sharps: Sharp[] = [], more?) => {
+  const place = greyAny(level, {
     ...o,
+    giants: false,
     more(K, root, w) {
       const all = level.things.filter((t) => t.kind === 'white').map((t) => crystals(root, w, t)),
         winds = sharps.map((q) => needles(root, q)),
@@ -95,3 +112,5 @@ export const greySalt = (level, o, sharps: Sharp[] = [], more?) =>
       };
     },
   });
+  return sky ? { ...place, look: skyOf(place.look, SKIES[sky]) } : place;
+};

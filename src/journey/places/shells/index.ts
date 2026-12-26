@@ -8,7 +8,7 @@ import { level, LOW, PEARL, PEEPERS, WINDS } from './level';
 const SHELL = '#cfc6cf';
 export const shells = greySalt(
   level,
-  { hour: 'late', camera: { back: 21.5, stop: [-10, 125, -5.6, 9] } },
+  { hour: 'late', sky: 'noon', camera: { back: 21.5, stop: [-10, 125, -5.6, 9] } },
   WINDS,
   (K, root) => {
     const r = PEARL.size / 2,

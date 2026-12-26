@@ -1,5 +1,5 @@
 /** Mother-of-Pearl as the rules see it. One idea: what was a nuisance on the flats is what he wants here. He lets himself set, on purpose.
- * Down a little slope through salt so sharp that only shell stands it. Off a step, through a floor that only rings under a soft one. Into a great pearl that lies in his way, and it rolls off and fills a hole. Up, for bursting out throws him higher than he can jump. Then the long curl, three shells one under the other, and off its lip into the air; and at last all of it in one go. */
+ * Down a little slope through salt so sharp that only shell stands it. Off a step, through a floor that only rings under a soft one. Into a great pearl that lies in his way, and it rolls off and fills a hole. Up, for bursting out throws him higher than he can jump, and further. Then the long curl, three shells one under the other, and off its lip into the air; and at last all of it in one go. */
 import type { Block, Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
 import { damp } from '../../../core/math';
@@ -10,6 +10,7 @@ import { body, flat, runSharp, skin, white, type Sharp } from '../../salt/white'
 export const LOW = -3.2,
   /** every step of the way up: too high for him, not for him bursting */ RUNG = 2.7,
   TOP = LOW + 3 * RUNG,
+  /** over the roof under which the pearl lay */ PERCH = 1.9,
   /** the last lap: where he lands after the long curl */ END = -6.7;
 export const WINDS: Sharp[] = [
   { id: 'sh_wind1', shell: 'shells', u0: 15.4, u1: 17.4, y0: 0, y1: 3.2, dir: [0.25, 1] },
@@ -54,13 +55,18 @@ const pearl = (b: Block): Block => ({ ...b, clay: 'glazed' });
 export const shell: Shell = land('shells', {
   floor: -13,
   ledges: [
-    flat('sh_in', -10, 4.3, 0),
-    ledge('sh_mound', [
-      [5.4, 1.6],
-      [7.6, 1.6],
-      [9, 1.4],
-      [13.6, 0],
-    ]),
+    flat('sh_in', -10, 5.1, 0),
+    flat('sh_mound', 5, 7.65, 1.5),
+    // shell: whoever sets up there does not stop before he is through the wind
+    ledge(
+      'sh_moundslope',
+      [
+        [7.6, 1.5],
+        [9, 1.3],
+        [13.6, 0],
+      ],
+      { clay: 'glazed' },
+    ),
     flat('sh_lane', 13.5, 30.6, 0),
     // up two steps, and off the second one
     flat('sh_step1', 24, 27.1, 1.2),
@@ -70,9 +76,15 @@ export const shell: Shell = land('shells', {
     // under it
     flat('sh_low', 28, PEARL.hole[0], LOW),
     flat('sh_low2', PEARL.hole[1], 58.4, LOW),
-    flat('sh_rung1', 52.4, 57.6, LOW + RUNG),
-    flat('sh_rung2', 50.8, 55, LOW + 2 * RUNG),
-    flat('sh_top', 53, 64.05, TOP),
+    flat('sh_rung1', 52, 56.05, LOW + RUNG, { clay: 'glazed' }),
+    flat('sh_rung1b', 56, 58.4, LOW + RUNG),
+    // over there: only for one who slides off the end of the last one and bursts in the air
+    flat('sh_rung2', 45.4, 49.3, PERCH),
+    flat('sh_rung3', 50, 52, PERCH + 1.2),
+    flat('sh_rung4', 52.8, 54.6, PERCH + 2.2),
+    // whoever misses it is not down again
+    flat('sh_catch', 48, 51, LOW + 1.9),
+    flat('sh_top', 55.2, 64.05, TOP),
     ledge('sh_curl1', CURL[0], { clay: 'glazed' }),
     ledge('sh_curl2', CURL[1], { clay: 'glazed' }),
     ledge('sh_curl3', CURL[2], { clay: 'glazed' }),
@@ -100,7 +112,7 @@ export const shell: Shell = land('shells', {
   blocks: [
     wall('left', -13, -9.6, -5, 12),
     wall('right', 124.6, 128, -14, 10),
-    body('sh_moundin', 5.4, 7.6, 0, 1.6),
+    body('sh_moundin', 5, 7.6, -1.1, 1.5),
     body('sh_step1in', 24, 27, 0, 1.2),
     body('sh_step2in', 27, 30.5, 0, 2.4),
     // the ground he walks on up here is thick, and there is no way on but down
@@ -108,7 +120,7 @@ export const shell: Shell = land('shells', {
     { ...body('sh_wall', 36, 39.5, LOW + 1.95, 5.5), end: true },
     { ...wall('sh_cellar', 25, 28, -5, -1.1), end: true },
     // a low roof, and the pearl under it fills the way
-    { ...wall('sh_roof', 39.5, 47.5, LOW + 1.95, 5.5), end: true },
+    { ...wall('sh_roof', 39.5, 45.5, LOW + 1.95, 5.5), end: true },
     { id: 'sh_pearl', group: 'sh_pearl', u0: PEARL.u0, u1: PEARL.u0 + PEARL.size, y0: LOW, y1: LOW + PEARL.size, depth: 2, clay: 'fired' }, // prettier-ignore
     { ...wall('sh_shaft', 58.4, 59.6, LOW - 2, TOP - 0.7), end: true },
     // the ends of the curl send him back
@@ -126,13 +138,13 @@ export const things: ThingDef[] = [
   check('shells', 60, TOP, '5'),
   check('shells', 97, END, '6'),
   check('shells', 119, END - 1 + RUNG, '7'),
-  white('sh_white1', 'shells', 5.5, 9.6, 1.2, 1.7, 1.2),
-  white('sh_white2', 'shells', 27.6, 30.6, 2.4, 1.7),
+  white('sh_white1', 'shells', 5.2, 9.6, 1.1, 2, 1.2),
+  // so strong that he goes over the edge set, whether he means to or not: the first time it shows him
+  white('sh_white2', 'shells', 27.6, 30.6, 2.4, 7),
   white('sh_white3', 'shells', 39, 43.2, LOW, 1.7),
   // at the foot of every rung
-  white('sh_white4', 'shells', 54.3, 57.3, LOW, 1.5),
-  white('sh_white5', 'shells', 52.6, 55, LOW + RUNG, 1.5),
-  white('sh_white6', 'shells', 53, 55, LOW + 2 * RUNG, 1.5),
+  white('sh_white4', 'shells', 52.8, 55.4, LOW, 1.5),
+  white('sh_white5', 'shells', 56.1, 58.3, LOW + RUNG, 2),
   white('sh_white7', 'shells', 60.2, 66, TOP - 0.6, 4.4, 1.3),
   // whoever came down the curl soft sets here, just before its lip
   white('sh_white8', 'shells', 77, 83.4, -7.5, 4),
