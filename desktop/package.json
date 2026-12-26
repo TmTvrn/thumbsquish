@@ -1,0 +1,27 @@
+{
+  "name": "thumbsquish-desktop",
+  "productName": "Thumbsquish",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Thumbsquish as a program of its own: a window round the one built page.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "node pack.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.0",
+    "electron-builder": "^26.0.0"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "build": {
+    "appId": "game.thumbsquish",
+    "files": ["main.cjs", "preload.cjs", "thumbsquish.html"],
+    "directories": { "output": "../dist/desktop" },
+    "win": { "target": "dir" },
+    "linux": { "target": "dir", "category": "Game" },
+    "mac": { "target": "dir", "category": "public.app-category.games" }
+  }
+}

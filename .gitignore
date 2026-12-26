@@ -22,3 +22,8 @@ playwright-report/
 # The old game's full-size captures stay local (archive/bubble-trouble keeps WebP copies)
 archive/bubble-trouble/gauntlet/latest/
 archive/bubble-trouble/gauntlet/**/*.png
+
+# The desktop program
+desktop/node_modules/
+desktop/thumbsquish.html
+desktop/package-lock.json
