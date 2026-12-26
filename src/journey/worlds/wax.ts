@@ -47,7 +47,7 @@ export const honey = (x, y, z, nx, ny, nz, o) => {
   lay(o, AMBER, HONEY, step(-0.5, 0.45, bumps(x * 0.8, y * 0.5, z) + 0.35 * ny));
   o.mix = 0;
 };
-const [STRAW, BROWN, WINE, RED, CREAM] = colours('#d3a873', '#8a5b3a', '#1d1014', '#5a2a22', '#e8cf98');
+const [STRAW, BROWN, WINE, RED, CREAM] = colours('#b98e60', '#744a30', '#26141a', '#7c3d30', '#e8cf98');
 /** Old wood, gone soft: pale and dry, brown in its cracks. */
 const punk = (x, y, z, nx, ny, nz, o) => {
   const [a, b] = strands(x, y, z);
@@ -70,6 +70,12 @@ const ringsOf = (q) => {
 const lidWax = (x, y, z, nx, ny, nz, o) => {
   const [a] = strands(x, y, z);
   lay(o, HONEY, CREAM, step(0.1, 0.8, a + 0.3 * ny));
+  o.mix = 0;
+};
+const [BURNT, TOFFEE] = colours('#7e3a0e', '#d88428');
+/** Warm wax that comes down on him: dark amber, lighter where it is thin. */
+export const amber = (x, y, z, nx, ny, nz, o) => {
+  lay(o, BURNT, TOFFEE, step(-0.5, 0.7, bumps(x * 1.3, y * 0.8, z) + 0.5 * ny));
   o.mix = 0;
 };
 /** Far roots: great arches that rise out of the haze and go down again, with holes that glow. */
@@ -190,12 +196,12 @@ export const wax: Land = {
       fall: (wide, y0, y1, i) =>
         pour(
           // (a fall says where it begins and where it ends)
-          { wide, y0: Math.min(y0, y1), y1: Math.max(y0, y1), seed: i },
-          honey,
+          { wide, y0: Math.min(y0, y1), y1: Math.max(y0, y1) + 1.2, seed: i },
+          amber,
           skin(
             { layer: 'jelly', size: 2.2, rough: 0.18, bump: 0.6, own: 0.2, contrast: 0.45 },
             { layer: 'jelly', size: 2.2, rough: 0.2 },
-            { coat: 1, lit: { color: '#d27a1c', power: 0.4 }, then: running(1.5, i) },
+            { coat: 1, lit: { color: '#ff7a14', power: 0.34 }, then: running(1.5, i, 0.5) },
           ),
         ),
       thing(kind, w, seed) {

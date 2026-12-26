@@ -58,7 +58,10 @@ export const puddle = () =>
       const a = Math.atan2(z, x),
         r = Math.hypot(x, z),
         edge = 0.84 + 0.07 * Math.sin(a * 4 + 1) + 0.05 * Math.sin(a * 7);
-      return Math.max((r - edge) * 0.6, Math.abs(y) - 0.22 + 0.1 * step(0.55, 0.3, Math.abs(((r * 2.3) % 1) - 0.5) * 2)) - 0.04;
+      return (
+        Math.max((r - edge) * 0.6, Math.abs(y) - 0.22 + 0.1 * step(0.55, 0.3, Math.abs(((r * 2.3) % 1) - 0.5) * 2)) -
+        0.04
+      );
     },
     [[-1.1, -0.5, -1.1], [1.1, 0.5, 1.1]], // prettier-ignore
     0.06,
@@ -110,7 +113,8 @@ export function drawDrops(root: Group, w: World, shell: string) {
   const all = w.things
     .filter((t) => t.def.kind === 'drop' && t.shell === shell)
     .map((t, k) => {
-      const G = w.groups[t.def.id.replace('dripsc', 'dripsset')] ?? (t.def.id === 'combdrop' ? w.groups.combstep : null),
+      const G =
+          w.groups[t.def.id.replace('dripsc', 'dripsset')] ?? (t.def.id === 'combdrop' ? w.groups.combstep : null),
         { u, y, y1 } = t.def,
         top = put(crust(), MINE.pale(), root, [u, y + 0.72, -0.15]);
       top.rotation.y = k * 1.9;

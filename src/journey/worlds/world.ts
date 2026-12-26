@@ -451,7 +451,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
   } as Place;
 }
 /** A straight rope: three thin strands wound round each other, with no more corners than one sees. */
-function twine(from: number[], to: number[]) {
+export function twine(from: number[], to: number[]) {
   const r = 0.075,
     long = Math.hypot(to[0] - from[0], to[1] - from[1]),
     n = Math.max(3, Math.ceil(long / 0.17)),

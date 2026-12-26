@@ -81,7 +81,12 @@ const skull: Field = (x, y, z) => {
   // brows, heavy ones
   for (const [ex, ey, ez, r] of EYES) d = melt(d, egg(x - ex + 0.05, y - ey, z - ez, r * 1.35, r * 1.2, r * 1.2), 0.12);
   // (and the holes the eyes sit in)
-  for (const [ex, ey, ez, r, turn] of EYES) d = cut(d, r * 1.27 - Math.hypot(x - ex - 0.1 * Math.sin(turn), y - ey + 0.02, z - ez - 0.1 * Math.cos(turn)), 0.05);
+  for (const [ex, ey, ez, r, turn] of EYES)
+    d = cut(
+      d,
+      r * 1.27 - Math.hypot(x - ex - 0.1 * Math.sin(turn), y - ey + 0.02, z - ez - 0.1 * Math.cos(turn)),
+      0.05,
+    );
   d = melt(d, lip(x, y, z, 0.98, 0.78, 1.06, 0.66 - 0.1 * step(1.2, 0.3, x), 0.15) + 0.4 * step(0.35, 0, x), 0.1);
   // the roll behind the head
   d = melt(d, egg(x - 0.34, y - 0.7, z, 0.3, 0.5, 1.02), 0.1);
@@ -147,20 +152,38 @@ const teeth = () => {
       for (const [a, b, r] of at) d = Math.min(d, rod(x, y, z, a, b, r * 1.05, r * 0.82));
       return d - 0.012 * bumps(x * 9, y * 5, z * 9);
     };
-  return made(f, [[-0.2, 0, -1.5], [2.3, 1.2, 1.5]], 0.045, (x, y, z, nx, ny, nz, o) => { // prettier-ignore
-    lay(o, ROOT, TOOTH, step(0.55, 0.78, y + 0.06 * bumps(x * 6, y * 4, z * 6)));
-    over(o, ROOT, 0.45 * step(0.2, 0.6, bumps(x * 5, 2, z * 5)));
-    o.mix = 0;
-  });
+  return made(
+    f,
+    [
+      [-0.2, 0, -1.5],
+      [2.3, 1.2, 1.5],
+    ],
+    0.045,
+    (x, y, z, nx, ny, nz, o) => {
+      // prettier-ignore
+      lay(o, ROOT, TOOTH, step(0.55, 0.78, y + 0.06 * bumps(x * 6, y * 4, z * 6)));
+      over(o, ROOT, 0.45 * step(0.2, 0.6, bumps(x * 5, 2, z * 5)));
+      o.mix = 0;
+    },
+  );
 };
 const tongue = () => {
   const f: Field = (x, y, z) =>
     egg(x - 1.1, y - 0.42 - 0.1 * step(1.3, 1.9, x), z, 0.74, 0.14, 0.6) + 0.05 * Math.exp(-((z / 0.09) ** 2)) - 0.02 * heaps(x * 6, y, z * 6); // prettier-ignore
-  return made(f, [[0.2, 0.1, -0.8], [2, 0.8, 0.8]], 0.07, (x, y, z, nx, ny, nz, o) => { // prettier-ignore
-    lay(o, GUM, TONGUE, step(-0.2, 0.6, ny));
-    over(o, DUST, 0.5 * step(0.25, 0.6, heaps(x * 4, 2, z * 4)));
-    o.mix = 0;
-  });
+  return made(
+    f,
+    [
+      [0.2, 0.1, -0.8],
+      [2, 0.8, 0.8],
+    ],
+    0.07,
+    (x, y, z, nx, ny, nz, o) => {
+      // prettier-ignore
+      lay(o, GUM, TONGUE, step(-0.2, 0.6, ny));
+      over(o, DUST, 0.5 * step(0.25, 0.6, heaps(x * 4, 2, z * 4)));
+      o.mix = 0;
+    },
+  );
 };
 const foot = () => {
   const f: Field = (x, y, z) => {
@@ -168,10 +191,19 @@ const foot = () => {
     for (const t of [-1, 0, 1]) d = melt(d, egg(x - 0.05 - 0.14 * t, y - 0.075, z - 0.17 + 0.04 * t * t, 0.095, 0.085, 0.13), 0.05); // prettier-ignore
     return Math.max(d, -y);
   };
-  return made(f, [[-0.4, -0.06, -0.55], [0.45, 0.6, 0.45]], 0.055, (x, y, z, nx, ny, nz, o) => { // prettier-ignore
-    lay(o, FOLD, BELLY, step(0.05, 0.3, y + 0.3 * z));
-    o.mix = 0;
-  });
+  return made(
+    f,
+    [
+      [-0.4, -0.06, -0.55],
+      [0.45, 0.6, 0.45],
+    ],
+    0.055,
+    (x, y, z, nx, ny, nz, o) => {
+      // prettier-ignore
+      lay(o, FOLD, BELLY, step(0.05, 0.3, y + 0.3 * z));
+      o.mix = 0;
+    },
+  );
 };
 /** Wax over a shape: `at`: where it lies (below 0), its rim hanging down in runs. */
 const over_ = (f: Field, at: Field, thick: number): Field => {
@@ -201,11 +233,14 @@ const coat3: Field = (x, y, z) => {
   return eyeHoles(d, x, y, z, 0.36);
 };
 const shroud: Field = (x, y, z) => {
-  let d = melt(melt(body(x, y, z), skull(x, y, z), 0.5), jaw(x, y, z), 0.5) - 0.13 - 0.06 * bumps(x * 1.4, y * 0.5, z * 1.4);
+  let d =
+    melt(melt(body(x, y, z), skull(x, y, z), 0.5), jaw(x, y, z), 0.5) - 0.13 - 0.06 * bumps(x * 1.4, y * 0.5, z * 1.4);
   d = melt(d, Math.hypot(Math.max(0, Math.hypot(x / 2.5, z / 1.4) - 1), y - 0.02) - 0.13, 0.25); // it has run out on the floor
   // runs down its side
   d -= 0.07 * step(0.2, 0.9, Math.sin(x * 5 + 1.5 * bumps(x, 2, 2))) * step(1.2, 0.5, y);
-  return eyeHoles(d, x, y, z, 0.33);
+  // two holes it has blinked free
+  for (const [ex, ey, ez, r, turn] of EYES) d = cut(d, -rod(x, y, z, [ex, ey, ez], [ex + Math.sin(turn), ey + 0.1, ez + Math.cos(turn)], r * 1.12, r * 1.3), 0.08); // prettier-ignore
+  return d;
 };
 
 interface Face {
@@ -225,7 +260,16 @@ interface Face {
 }
 const REST: Face = { a: 0.02, b: 0.14, low: 0.45, px: 0.25, py: -0.05, head: 0, lift: 0, jaw: 0, grind: 0, cheek: 0, lick: 0, high: 0, long: 0 }; // prettier-ignore
 const KEYS = Object.keys(REST) as (keyof Face)[],
-  /** what snaps, and what drags behind */ QUICK = { a: 0.7, b: 0.5, low: 0.6, px: 0.9, py: 0.9, jaw: 0.75, grind: 0.9, cheek: 0.7 };
+  /** what snaps, and what drags behind */ QUICK = {
+    a: 0.7,
+    b: 0.5,
+    low: 0.6,
+    px: 0.9,
+    py: 0.9,
+    jaw: 0.75,
+    grind: 0.9,
+    cheek: 0.7,
+  };
 
 /** `coats`: how much wax lies on it, 0 to 3. */
 export function drawSlow(root: Group, id: string, coats: (w: World) => number = () => 0) {
@@ -295,10 +339,19 @@ export function drawSlow(root: Group, id: string, coats: (w: World) => number = 
     );
   const [STEM, BERRY] = colours('#5d4037', '#dba38a');
   put(
-    made(stem, [[-0.6, -0.2, -0.25], [0.35, 1, 0.3]], 0.04, (x, y, z, nx, ny, nz, o) => { // prettier-ignore
-      lay(o, STEM, BERRY, step(0.17, 0.13, Math.min(Math.hypot(x + 0.33, y - 0.72, z), Math.hypot(x - 0.16, y - 0.42, z - 0.05) + 0.06))); // prettier-ignore
-      o.mix = 0;
-    }),
+    made(
+      stem,
+      [
+        [-0.6, -0.2, -0.25],
+        [0.35, 1, 0.3],
+      ],
+      0.04,
+      (x, y, z, nx, ny, nz, o) => {
+        // prettier-ignore
+        lay(o, STEM, BERRY, step(0.17, 0.13, Math.min(Math.hypot(x + 0.33, y - 0.72, z), Math.hypot(x - 0.16, y - 0.42, z - 0.05) + 0.06))); // prettier-ignore
+        o.mix = 0;
+      },
+    ),
     MINE.wet(),
     sprout,
   );

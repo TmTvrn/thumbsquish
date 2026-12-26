@@ -12,8 +12,9 @@ import { hide, rgb } from '../materials/living';
 import { bumps, heaps, net, skinned, step, type Field } from '../worlds/field';
 import { colours, lay, over } from '../worlds/shapes';
 import { skin } from '../worlds/skin';
-import { bark, press } from '../worlds/wax';
-const { float, mix, normalView, normalize, positionGeometry, positionView, pow, smoothstep, vec3 } = TSL as any;
+import { amber, bark, press } from '../worlds/wax';
+const { float, mix, normalView, normalWorld, normalize, positionGeometry, positionView, pow, smoothstep, vec3 } =
+  TSL as any;
 
 export const made = (f: Field, box, cell: number, paint, shadow = 0.8) =>
   skinned(net(f, box[0], box[1], cell), f, paint, shadow);
@@ -35,10 +36,7 @@ export const rod = (x, y, z, a, b, ra, rb = ra) => {
   const ux = b[0] - a[0],
     uy = b[1] - a[1],
     uz = b[2] - a[2],
-    t = Math.min(
-      1,
-      Math.max(0, ((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz)),
-    );
+    t = Math.min(1, Math.max(0, ((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz)));
   return Math.hypot(x - a[0] - ux * t, y - a[1] - uy * t, z - a[2] - uz * t) - ra - (rb - ra) * t;
 };
 /** Colours laid on a shape that was not made by distance (a lathe, a ball). */
@@ -56,27 +54,26 @@ export function tinted(g, paint) {
   return g;
 }
 
-const [VERDIGRIS, DEEPGREEN, COPPER, DARKCOPPER, GLOW, AMBER, HONEY, PALE, CREAM, SHADE] = colours(
-  '#5aa392', '#25564f', '#b0623a', '#5a2c20', '#f0a24e', '#7e3a0e', '#d88428', '#e6cf9c', '#f3e4bd', '#b98f55'); // prettier-ignore
+const [VERDIGRIS, DEEPGREEN, COPPER, DARKCOPPER, GLOW, PALE, CREAM, SHADE] = colours(
+  '#8cbcab', '#477a70', '#b8683e', '#5e3226', '#f0a24e', '#e6cf9c', '#f3e4bd', '#b98f55'); // prettier-ignore
 /** Copper that has grown green: bare where it is touched (ridges, edges), dark in its dents. `bare`: 0..1 there. */
 export function verdigris(o, x, y, z, bare: number, deep = 0) {
   const n = heaps(x * 2.3, y * 2.3, z * 2.3 + 4),
     b = step(0.45, 0.75, bare + 0.35 * n);
   lay(o, DEEPGREEN, VERDIGRIS, step(-0.45, 0.35, n - deep));
-  over(o, DARKCOPPER, 0.55 * step(0.12, 0.5, heaps(x * 4 + 9, y * 4, z * 4)));
-  over(o, COPPER, b);
-  o.mix = 1 - b;
+  // where it has not gone green yet: brown patches, with copper in the middle of them
+  const p = heaps(x * 1.5 + 9, y * 1.5, z * 1.5);
+  over(o, DARKCOPPER, 0.9 * step(0.02, 0.22, p));
+  over(o, COPPER, Math.max(b, 0.8 * step(0.2, 0.45, p)));
+  o.mix = (1 - b) * (1 - 0.8 * step(0.05, 0.25, p));
 }
 /** The same while it rings: warm all over. */
 export function ringing(o, x, y, z, bare: number) {
-  lay(o, COPPER, GLOW, step(-0.3, 0.6, bare - 0.2 + heaps(x * 2.3, y * 2.3, z * 2.3 + 4)));
+  lay(o, DARKCOPPER, COPPER, step(-0.35, 0.15, heaps(x * 3.3, y * 3.3, z * 3.3 + 4)));
+  over(o, GLOW, step(0.25, 0.9, bare + 0.5 * heaps(x * 2.3, y * 2.3, z * 2.3 + 4)));
   o.mix = 0;
 }
-/** Warm wax that comes down: dark amber, lighter where it is thin. */
-export const amber = (x, y, z, nx, ny, nz, o) => {
-  lay(o, AMBER, HONEY, step(-0.5, 0.7, bumps(x * 1.3, y * 0.8, z) + 0.5 * ny));
-  o.mix = 0;
-};
+export { amber };
 /** Wax that has set: pale, dull, a little brown in the folds. */
 export const pale = (x, y, z, nx, ny, nz, o) => {
   lay(o, SHADE, PALE, step(-0.7, 0.1, bumps(x * 1.7, y * 1.7, z * 1.7) + 0.5 * ny));
@@ -115,18 +112,22 @@ export const MINE = {
       skin(
         { layer: 'copper', size: 0.9, rough: 0.24, bump: 1.2, own: 0.35 },
         { layer: 'copper', size: 0.9, rough: 0.3 },
-        { local: true, lit: { color: '#ff9a3c', power: 0.42 } },
+        { local: true, lit: { color: '#ff8a2c', power: 0.17 } },
       ),
       { metalness: 0.2 },
     ),
   ),
-  amber: once('amber', () =>
-    skin(
-      { layer: 'jelly', size: 1.7, rough: 0.14, bump: 0.5, own: 0.3, contrast: 0.5 },
-      { layer: 'jelly', size: 1.7, rough: 0.2 },
-      { local: true, coat: 1, lit: { color: '#ff7a14', power: 0.36 } },
-    ),
-  ),
+  amber: once('amber', () => {
+    const m = skin(
+        { layer: 'jelly', size: 1.7, rough: 0.12, bump: 0.5, own: 0.3, contrast: 0.7 },
+        { layer: 'jelly', size: 1.7, rough: 0.2 },
+        { local: true, coat: 1, lit: { color: '#ff6a10', power: 0.2 } },
+      ),
+      // the light goes in on one side, is gathered, and comes out on the other
+      out = pow(normalWorld.dot(normalize(vec3(0.62, -0.62, 0.3))).clamp(0, 1), 2.2);
+    m.emissiveNode = m.emissiveNode.add(rgb('#ffa53a').mul(out).mul(0.75));
+    return m;
+  }),
   pale: once('pale', () =>
     skin(
       { layer: 'jelly', size: 1.9, rough: 0.5, bump: 0.9, own: 0.12, contrast: 0.4 },
@@ -147,7 +148,9 @@ export const MINE = {
       { layer: 'moss', size: 1.6, rough: 0.95 },
     ),
   ),
-  /** the wall far inside a hollow root: soft, no shine */ wall: once('wall', () =>
+  /** the wall far inside a hollow root: soft, no shine */ wall: once(
+    'wall',
+    () =>
     skin({ layer: 'bark', size: 7, rough: 0.95, bump: 0.5, own: 0.1, contrast: 0.45 }, { layer: 'bark', size: 7, rough: 0.95 }), // prettier-ignore
   ),
   rope: once('rope', () => hide({ layer: 'rope', tint: '#6b4a33', size: 0.9, rough: 0.95 })),
@@ -189,36 +192,37 @@ export const MINE = {
     return m;
   }),
 };
-export const ball = once('ball', () => new SphereGeometry(1, 28, 18));
+/** `fine`: how many corners round it; less for small ones */
+export const ball = once('ball', (fine = 28) => new SphereGeometry(1, fine, Math.round(fine * 0.64)));
 /** A thick lid, for a ball of radius 1: half a shell with a rolled edge. The pole is up; turned round x it shuts (+) or opens (-). */
-export const lid = once('lid', (kind: string, isUpper = 0) => {
+export const lid = once('lid', (kind: string, isUpper = 0, fine = 26) => {
   const p = [new Vector2(0, 1.17)],
     out = 1.17,
     inn = 1.02,
-    N = 9;
+    N = Math.round(fine / 3);
   for (let i = 1; i <= N; i++) {
     const a = (i / N) * 1.5;
     p.push(new Vector2(Math.sin(a) * out, Math.cos(a) * out));
   }
-  for (let i = 0; i <= 5; i++) {
-    const a = (i / 5) * Math.PI,
+  for (let i = 0; i <= 4; i++) {
+    const a = (i / 4) * Math.PI,
       m = (out + inn) / 2 + 0.015,
       r = 0.095;
     p.push(new Vector2(m + Math.cos(a) * r, 0.03 - Math.sin(a) * r));
   }
-  const g = new LatheGeometry(p.reverse(), 26);
+  const g = new LatheGeometry(p.reverse(), fine);
   return tinted(g, (x, y, z, ...q) => LIDS[kind](x, y + 0.12 * (1 - isUpper), z, ...q));
 });
 const [FLESH, FLESHDARK, LIDGREEN, LINE] = colours('#b57a63', '#7d4c40', '#6f8f7c', '#34140f');
 const LIDS = {
   slow: (x, y, z, nx, ny, nz, o) => {
     lay(o, FLESHDARK, FLESH, step(0, 0.35, y + 0.15 * bumps(x * 3, y * 3, z * 3)));
-    over(o, LINE, step(0.02, -0.03, y));
+    over(o, LINE, step(0.075, 0.035, y));
     o.mix = 0;
   },
   shell: (x, y, z, nx, ny, nz, o) => {
     lay(o, FLESHDARK, LIDGREEN, step(0, 0.35, y));
-    over(o, LINE, step(0.02, -0.03, y));
+    over(o, LINE, step(0.075, 0.035, y));
     o.mix = 0;
   },
 };
@@ -264,17 +268,18 @@ const [NIGHT, PLUM, DUST] = colours('#2a171d', '#54303a', '#8a6f62');
 /** The inside of a hollow root, far behind him: folds of bark that go up or along, dark and dull, so that he stands out before it. `up`: they go up. */
 export async function hollow(to, rest, [u0, u1, y0, y1]: number[], z0: number, up = false) {
   const fold = (x, y) => (up ? press(y * 0.45, x * 0.55, z0) : press(x * 0.45, y * 0.55, z0)),
-    f: Field = (x, y, z) => (z - z0 - 1.1 * fold(x, y) + 0.5) * 0.7,
+    f: Field = (x, y, z) => (z - z0 - 1.1 * fold(x, y) + 0.5 - 3 * step(u0 + 6, u0, x)) * (x < u0 + 6 ? 0.5 : 0.7), // (at its left it comes round toward us)
     paint = (x, y, z, nx, ny, nz, o) => {
-      lay(o, NIGHT, PLUM, step(z0 - 1.2, z0 + 0.1, z));
-      over(o, DUST, 0.5 * step(z0 - 0.4, z0 + 0.3, z) + 0.12);
+      const k = z - 3 * step(u0 + 6, u0, x);
+      lay(o, NIGHT, PLUM, step(z0 - 1.2, z0 + 0.1, k));
+      over(o, DUST, 0.5 * step(z0 - 0.4, z0 + 0.3, k) + 0.12);
       o.mix = 0;
     },
     CELL = 0.36,
     g = (v) => Math.floor(v / CELL) * CELL;
   for (let x = u0; x < u1; x += 12)
     for (let y = y0; y < y1; y += 12) {
-      const m = put(made(f, [[g(x) - CELL, g(y) - CELL, g(z0 - 1.8)], [g(Math.min(u1, x + 12)) + CELL, g(Math.min(y1, y + 12)) + CELL, z0 + 0.9]], CELL, paint, 0.9), MINE.wall(), to); // prettier-ignore
+      const m = put(made(f, [[g(x) - CELL, g(y) - CELL, g(z0 - 1.8)], [g(Math.min(u1, x + 12)) + CELL, g(Math.min(y1, y + 12)) + CELL, z0 + (x < u0 + 6 ? 3.9 : 0.9)]], CELL, paint, 0.9), MINE.wall(), to); // prettier-ignore
       m.castShadow = false;
       await rest?.();
     }
