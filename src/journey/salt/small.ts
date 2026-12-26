@@ -169,7 +169,8 @@ export function small(root: Group, u: number, y: number, z: number, seed = 1, si
     lid = lay(P.lids[k], P.clay),
     shell = lay(caseOf(seed), white()),
     feet = lay(P.feet[k], P.clay);
-  ball.castShadow = false;
+  // its body's shadow is enough for all of it
+  ball.castShadow = lid.castShadow = feet.castShadow = false;
   head.position.set(...AT);
   head.add(ball, lid);
   it.add(lay(P.bodies[k], P.clay), head);

@@ -5,6 +5,7 @@ import * as TSL from 'three/tsl';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
 import { groundAt } from '../../rules';
+import { isGone } from '../../rules/level/space';
 import { rgb } from '../materials/living';
 import { softNoise } from '../materials/noise';
 import { dice, spots } from '../sculpt';
@@ -97,11 +98,11 @@ export function bed(root, w: World, def) {
         lean: (d() - 0.5) * 0.35,
         size: 0.55 + 0.75 * d() ** 2,
         // it stands on whatever ground is there
-        foot: groundAt(w, def.shell, def.u + x, 0.1, def.y - 0.35, def.y + high)?.y ?? null,
+        ground: groundAt(w, def.shell, def.u + x, 0.1, def.y - 0.35, def.y + high),
         now: 0,
         v: 0,
       };
-    });
+    }).map((q) => ({ ...q, foot: q.ground?.y ?? null, on: q.ground?.id }));
   m.castShadow = false;
   m.receiveShadow = true;
   m.frustumCulled = false;
@@ -120,7 +121,11 @@ export function bed(root, w: World, def) {
     for (let i = 0; i < n; i++) {
       const q = all[i],
         in0 = isOn && q.foot !== null ? Math.min(1, Math.max(0, (k / 2 - Math.abs(q.x) / wide) * wide * 1.3 + 0.12)) : 0, // prettier-ignore
-        to = q.foot === null || q.foot > y1 + 0.05 ? 0 : in0 * q.size * (0.34 + 0.13 * Math.min(2.2, hold));
+        // what it stood on has broken: it is gone with it
+        to =
+          q.foot === null || isGone(w, q.on) || q.foot > y1 + 0.05
+            ? 0
+            : in0 * q.size * (0.34 + 0.13 * Math.min(2.2, hold));
       q.v = q.v * 0.42 + (to - q.now) * 0.55;
       q.now = Math.max(0, q.now + q.v);
       if (q.now > 0.01) any = true;

@@ -23,7 +23,7 @@ import { company, cup, sun } from './morning';
 const { exp, positionWorld, sin, smoothstep, uv, vec3 } = TSL as any;
 
 /** Caught, all along the way home; and round the cup. */
-const CAUGHT = [36.5, 39, 45, 47.4, 51.6, 55, 57.8, 62, 64.6, 68.4, 72.4, 73.4, 79.4, 81, 82.6, 85];
+const CAUGHT = [36.5, 39, 45, 47.4, 51.6, 55, 57.8, 62, 64.6, 68.4, 72.4, 73.4, 79.4, 82.8, 85];
 const NIGHT = greyLight('night'),
   MORNING = {
     key: [new Color('#ffd9a0'), 4.4, [0.62, 0.42, 0.66]],
