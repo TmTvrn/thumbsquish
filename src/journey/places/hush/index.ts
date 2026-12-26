@@ -26,7 +26,7 @@ const ROW = [
 ];
 export const hush = saltPlace(
   level,
-  { hour: 'dusk', camera: { back: 21.5, up: 1.9, stop: [-10, 114, 2.4, 9] } },
+  { camera: { back: 21.5, up: 1.9, stop: [-10, 114, 2.4, 9] } },
   [],
   async (K, root, w0, rest) => {
     for (const [i, [u, y, z]] of ROW.entries()) cased(root, u, y, z, i, 1.1 + 0.4 * ((i * 7) % 3));

@@ -52,6 +52,7 @@ export interface Country {
     press?: (x: number, y: number, z: number) => number;
   };
   rope: any;
+  /** a ledge that lies on solid ground all along is not drawn as a dish: the ground is what he sees */ sits?: boolean;
   /** the soft wall that ridges are pulled out of */ soft: { cover: any; paint: Paint };
   water: any;
   /** a fall that drags him down */ fall?: any;
@@ -265,6 +266,13 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         if (SPECIAL.includes(q.look) || q.id === 'left' || q.id === 'right') continue;
         if (path ? isGround(q) && (q.clay ?? 'firm') === 'firm' : !q.group && lasts(q)) continue;
         seed++;
+        if (land.sits && path && !q.group && lasts(q)) {
+          const [a, b] = [path[0], path[path.length - 1]];
+          if ([0.06, 0.3, 0.5, 0.7, 0.94].every((t) => {
+            const u = a[0] + (b[0] - a[0]) * t;
+            return still.some((s) => s.front > 0.9 && s.at(u, heightOn(path, u) - 0.12) < 0);
+          })) continue; // prettier-ignore
+        }
         const to = into(q.group),
           sd = seed * 13.7;
         let f: Field, box, paint, cover;

@@ -3,14 +3,53 @@
 import { Mesh } from 'three/webgpu';
 import { saltPlace } from '../../salt/country';
 import { clays, plate } from '../../salt/shards';
+import { fan, standing } from '../../salt/shells';
 import { bigPearl, peeper } from '../../salt/things';
 import { level, LOW, PEARL, PEEPERS, WINDS } from './level';
 
+/** The great ones: which form, where, how high, how they lean. The one behind the long curl is what the curl was cut from. */
+const GREAT = [
+  [0, 4, -8, -20, 17, -0.16, 0.1, 0.06],
+  [1, 21, -6, -27, 13, 0.42, -0.2],
+  [1, 37, -7, -34, 11, -0.5, 0.2],
+  [0, 51, -9, -15, 9.5, 0.95, -0.15, 0.1],
+  [0, 79, -16, -17, 19, 0.2, -0.14, 0.05],
+  [1, 104, -15, -25, 15, -0.28, 0.2],
+  [0, 118, -14, -19, 10, 0.5, -0.3],
+];
+/** And some that never grew: beside the way. */
+const SMALL = [
+  [2, -2.6, -0.35, -2, 1.9, 0.35, 0.2],
+  [2, 19.4, -0.3, -2.1, 1.5, -0.5, 0.3],
+  [2, 20.6, -0.3, -2.4, 2.2, 0.2, -0.2],
+  [2, 57.6, 4.6, -2.2, 1.7, -0.4, 0.1],
+  [2, 99.4, -7, -2.2, 2.3, 0.5, -0.1],
+  [2, 90, -7, -2.3, 1.6, -0.25, 0.3],
+  [2, 121, -5.3, -2.2, 1.8, -0.4, 0],
+];
 export const shells = saltPlace(
   level,
-  { hour: 'late', sky: 'noon', camera: { back: 21.5, stop: [-10, 125, -5.6, 9] } },
+  {
+    camera: { back: 21.5, stop: [-10, 125, -5.6, 9] },
+    // the shore he comes in on is ground, not a shelf
+    extra: [
+      [-12, 5, -20, -0.04],
+      // under the roof there is a wall behind him, and the steps grow out of it
+      [36.5, 59.4, -20, 3.6, -1.1, -3.6],
+    ],
+  },
   WINDS,
   async (K, root, w0, rest, breaks) => {
+    const forms = [fan({ ribs: 11, seed: 1 }), fan({ ribs: 7, open: 1.0, bowl: 0.55, seed: 5, torn: 0.12 }), fan({ ribs: 9, seed: 3, fine: 0.45, torn: 0.03 })]; // prettier-ignore
+    standing(root, forms, GREAT);
+    standing(root, forms, SMALL, true);
+    await rest();
+    // the greatest of the shut ones, up where he rests
+    const old = peeper(3);
+    old.g.scale.set(6.4, 6, 6);
+    old.g.position.set(73, 0.4, -19);
+    old.g.rotation.set(0.12, -0.12, 0.07);
+    root.add(old.g);
     const r = PEARL.size / 2,
       ball = bigPearl(r * 1.05);
     root.add(ball);
@@ -32,13 +71,19 @@ export const shells = saltPlace(
       root.add(q.g);
       return q;
     });
-    let beat = -1;
+    let beat = -1,
+      calm = 0;
     return (w, f) => {
       const G = w.groups.sh_pearl;
       ball.position.set(PEARL.u0 + r + G.du, LOW + r + G.dy, 0);
       ball.rotation.z = -G.du / r;
       if (f.beat === beat) return;
       beat = f.beat;
+      // it only looks when he sits still up there; and shuts, rather quickly, when he stirs
+      const h = w.hero,
+        rests = h.on === 'sh_top' && Math.abs(h.vx) < 0.2;
+      calm = rests ? calm + 1 : 0;
+      old.act(beat, calm > 26 ? 1 : 0, h.u - 73, h.y - 3);
       all.forEach((q, k) => {
         const [u, y] = PEEPERS[k];
         if (Math.abs(w.hero.u - u) < 24) q.act(beat, w.flags[`sh_peep${k}`] ?? 0, w.hero.u - u, w.hero.y - y);

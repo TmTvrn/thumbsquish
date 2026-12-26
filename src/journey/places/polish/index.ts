@@ -116,7 +116,7 @@ function lane(root: Group) {
 }
 export const polish = saltPlace(
   level,
-  { hour: 'night', camera: { back: 26.5, up: 2.7, stop: [-10, 91, 3, 11] }, relight },
+  { camera: { back: 26.5, up: 2.7, stop: [-10, 91, 3, 11] }, relight },
   [],
   async (K, root, w0, rest) => {
     const it = polisherView(root, 'polish', halfOf, {

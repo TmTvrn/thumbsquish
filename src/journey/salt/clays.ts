@@ -14,7 +14,7 @@ export const HIM = uniform(new Vector3(0, -99, 0));
 
 const facing = () => clamp(dot(normalView, normalize(positionView.negate())), 0, 1);
 /** The colours that lie in mother-of-pearl: rose, cream, sea. They run as one looks along it. */
-const nacre = (p, much) => {
+export const nacre = (p, much) => {
   const t = facing()
       .mul(2.3)
       .add(softNoise(p.mul(0.55)).mul(1.1))
@@ -28,7 +28,7 @@ const nacre = (p, much) => {
 /** Mother-of-pearl for sculpted pieces (attribute `skin`). thin: light comes through it. */
 export function pearl({ thin = 0, much = 0.75, local = true } = {}) {
   const m = skin(
-    { layer: 'pearl', size: 1.8, rough: 0.16, bump: 0.35, own: 0.35, contrast: 0.45 },
+    { layer: 'pearl', size: 1.8, rough: 0.16, bump: 0.14, own: 0.3, contrast: 0.35 },
     { layer: 'salt', size: 1, rough: 0.75, bump: 0.8 },
     {
       local,

@@ -7,7 +7,7 @@ import { CAUGHT, level, NEED, ROOF, WINDS } from './level';
 
 export const crusts = saltPlace(
   level,
-  { hour: 'late', sky: 'low', camera: { back: 20.5, stop: [-10, 120, -3.4, 14] } },
+  { camera: { back: 20.5, stop: [-10, 120, -3.4, 14] } },
   WINDS,
   async (K, root, w0, rest) => {
     await domes(

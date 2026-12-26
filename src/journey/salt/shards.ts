@@ -7,7 +7,7 @@ import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
 import { strain } from '../../rules';
 import { isGone } from '../../rules/level/space';
-import { dice, join } from '../sculpt';
+import { dice, join, strand } from '../sculpt';
 import { bumps, heaps, step } from '../worlds/field';
 import { colours, lay, over } from '../worlds/shapes';
 import { skin } from '../worlds/skin';
@@ -16,7 +16,7 @@ import { pearl } from './clays';
 const { Fn, attribute, cos, cross, dot, float, max, normalize, positionGeometry, sin, uniform, vec3, vec4 } =
   TSL as any;
 
-const [WHITE, CREAM, SAND, DARK, NACRE, ROSE, SEA, DEEP] = colours('#f6efe4', '#e8cfb4', '#c49a7a', '#2c1a18', '#f6e6da', '#e59a8c', '#a9d3cc', '#7c3f3a'); // prettier-ignore
+const [WHITE, CREAM, SAND, DARK, NACRE, ROSE, SEA, DEEP] = colours('#f6efe4', '#e8cfb4', '#c49a7a', '#6b4d42', '#f6e6da', '#e59a8c', '#a9d3cc', '#7c3f3a'); // prettier-ignore
 export type Kind = 'crust' | 'shell';
 /** A plate from 0 to `wide`, its top at 0, in pieces. */
 export function plate(kind: Kind, wide: number, seed: number, o = {}) {
@@ -188,14 +188,30 @@ const fall = Fn(() => {
 let CLAYS = null;
 export const clays = () =>
   (CLAYS ??= (() => {
-    const crust = skin({ layer: 'salt', size: 1.7, rough: 0.8, bump: 1.1, own: 0.1, contrast: 0.7 }, { layer: 'salt', size: 1, rough: 0.8 }, { local: true }), // prettier-ignore
+    const crust = skin({ layer: 'salt', size: 1.2, rough: 0.75, bump: 0.6, own: 0.1, contrast: 0.3 }, { layer: 'salt', size: 1, rough: 0.8 }, { local: true }), // prettier-ignore
       shell = pearl({ thin: 0.34 });
     for (const m of [crust, shell]) m.positionNode = fall();
     return { crust, shell };
   })());
 
-/** All the plates of a place, and the ropes of those that nothing else holds. */
-export async function plates(root, w: World, level, rest) {
+/** A thin leg of salt that has grown up under a plate, a little behind the way; it stays when the plate goes. */
+function leg(u: number, y: number, wide: number, seed: number) {
+  const d = dice(seed + 31),
+    lean = (d() - 0.5) * 0.7,
+    y0 = -13,
+    n = 12;
+  return strand(
+    Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n;
+      return [u + lean * (1 - t) + 0.12 * Math.sin(t * 7 + seed), y0 + (y - 0.3 - y0) * t, -0.95];
+    }),
+    // it widens where it holds, and where it stands; between, the wind has been at it
+    (t) => 0.2 + 0.05 * Math.sin(t * 40 + seed) + wide * 0.2 * Math.max(0, (t - 0.82) / 0.18) ** 2 + 0.5 * (1 - t) ** 2,
+    { sides: 12, step: 0.3, bark: 0.2, seed },
+  );
+}
+/** All the plates of a place, and the ropes of those that nothing else holds (or their legs). */
+export async function plates(root, w: World, level, rest, legs = false) {
   const { shell } = level,
     mine = shell.ledges.filter((l) => l.look === 'own' && (l.clay === 'dry' || l.brittle)),
     held = new Set(),
@@ -224,7 +240,10 @@ export async function plates(root, w: World, level, rest) {
     m.userData.now = REST.clone();
     root.add(m);
     all.push({ m, id: l.id, went: -1, back: -1 });
-    if (!held.has(l.id)) {
+    if (!held.has(l.id) && legs) {
+      const k = Math.floor(a[0] / 22);
+      (ropes.get(k) ?? ropes.set(k, []).get(k)).push(leg((a[0] + b[0]) / 2, a[1], b[0] - a[0], n));
+    } else if (!held.has(l.id)) {
       const k = Math.floor(a[0] / 22),
         list = ropes.get(k) ?? ropes.set(k, []).get(k),
         top = Math.min(a[1] + 15, ...shell.blocks.filter((q) => q.u0 < a[0] && q.u1 > b[0] && q.y0 > a[1] + 1).map((q) => q.y0 + 0.3)); // prettier-ignore
