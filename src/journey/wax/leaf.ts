@@ -9,8 +9,9 @@ import { clamp } from '../../core/math';
 import { chunkMind, mindOf } from '../../rules/mind';
 import { heightOf } from '../../rules';
 
-/** How long it rings for the first pinch, how much longer for each one after it, and at most. In seconds. */
-export const RING = { first: 3.4, more: 1.5, most: 11, body: 3 };
+/** How long it rings for the first pinch, how much longer for each one after it, and at most. In seconds.
+ * `body`: when he flies into it himself; `small`: how much longer if he is tiny. A pebble makes it sing, a lump damps it. */
+export const RING = { first: 3.4, more: 1.5, most: 11, body: 3, small: 2.4 };
 /** Half its width and height, for clay and for him. */
 export const LEAF = { w: 0.42, h: 0.72 };
 /** `note`: what it sounds like, as the number of a key on a piano. */
@@ -77,7 +78,8 @@ export function runLeaves(w: World, shell: string, dt: number) {
     t.data.had = n;
     const fast = Math.hypot(h.vx, h.vy) > 2.5 && !h.on && h.mode !== 'lost' && h.mode !== 'door',
       touches = h.shell === shell && isAt(t, { u: h.u, y: h.y + heightOf(w) / 2 }, 0.35);
-    if (touches && fast && !t.data.near) strike(w, t, Math.max(0, RING.body - ((t.data.left as number) ?? 0)), 1);
+    if (touches && fast && !t.data.near)
+      strike(w, t, Math.max(0, RING.body + RING.small * (1 - h.size / 13) - ((t.data.left as number) ?? 0)), 1);
     t.data.near = touches;
     t.data.left = Math.max(0, ((t.data.left as number) ?? 0) - dt);
     t.on = clamp((t.data.left as number) / 1.2, 0, 1);

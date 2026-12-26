@@ -10,14 +10,16 @@ import { RIPE, SET } from './run';
 export const COPPER = '#4f9484',
   /** wax about to come down: dark. Once it has set: pale, and good to stand on */ DROP = '#5f3312',
   PALE = '#ecd9a8',
+  /** a shell that sleeps */ SHUT = '#46606e',
   /** while it rings */ LIT = '#e8b04a';
 /** The leaves of a place, each on its stalk: they swing while they ring. Returns what to do once a picture. */
-export function drawLeaves(kitOf, root: Group, w: World, shell: string, stalk = 5) {
+export function drawLeaves(kitOf, root: Group, w: World, shell: string, stalkOf: (id: string) => number = () => 5) {
   const all = w.things
     .filter((t) => t.def.kind === 'leaf' && t.shell === shell)
     .map((t) => {
       const g = new Group(),
         K = kitOf(g),
+        stalk = stalkOf(t.def.id),
         at = [0, stalk, 0];
       root.add(g);
       K.rope([[0, 0, 0], at], 0.045);
@@ -106,5 +108,41 @@ export function drawFalls(kitOf, root: Group, w: World, shell: string) {
         m.visible = (t.data.run ?? 0) === 1;
         m.position.y = t.def.y - ((((i * 2.6 + w.t * 7) % long) + long) % long);
       });
+  };
+}
+
+/** Shells: two halves, shut like a fist; gaping, the lower one is a step and the upper one stands up behind it. About to shut they shiver. `nose`: this one points up. */
+export function drawShells(kitOf, root: Group, all, up: string[] = []) {
+  const parts = all.map((s) => {
+    const g = new Group(),
+      lid = new Group(),
+      K = kitOf(g),
+      L = kitOf(lid),
+      deep = 0.42 + 0.12 * s.half;
+    g.position.set(s.u, s.y, 0);
+    root.add(g);
+    g.add(lid);
+    K.boulder(SHUT, 0, -deep * 0.95, -0.1, [s.half * 1.08, deep, 0.95], 3, 0.08);
+    // ribs, so that it is a shell
+    for (const k of [-0.7, -0.35, 0, 0.35, 0.7]) {
+      L.boulder(SHUT, k * s.half, 0.2, 0.75, [0.1, deep * 1.3 * Math.sqrt(1 - k * k * 0.75), 1], 9, 0.04);
+      K.boulder(SHUT, k * s.half, -deep * 0.95, 0, [0.1, deep * Math.sqrt(1 - k * k * 0.75), 1], 9, 0.04);
+    }
+    const tongue = K.boulder(PALE, 0, -0.1, 0.05, [s.half * 0.98, 0.12, 0.85], 6, 0.03);
+    lid.position.set(0, -0.12, -0.75);
+    L.boulder(SHUT, 0, 0.12, 0.65, [s.half * 1.08, deep * 1.25, 0.95], 7, 0.1);
+    for (const k of [-0.6, 0, 0.6]) L.boulder(PALE, k * s.half, 0.02, 1.5, [0.12, 0.2, 0.1], 2, 0.05);
+    if (up.includes(s.id)) K.boulder(PALE, 0, -deep * 1.9, 0, [0.3, 0.35, 0.3], 4, 0.08);
+    return { s, g, lid, tongue };
+  });
+  return (open, yawns, chews, f: Frame) => {
+    for (const { s, g, lid, tongue } of parts) {
+      const o = open(s.id),
+        shiver = yawns(s.id) ? 0.16 * (f.beat % 2 ? 1 : -1) : 0;
+      lid.rotation.x = -1.95 * o + shiver * 0.8;
+      lid.scale.y = chews(s.id) ? 1.5 + 0.2 * (f.beat % 2) : 1 - 0.42 * o;
+      tongue.visible = o > 0.05;
+      g.position.x = s.u + shiver * 0.3;
+    }
   };
 }
