@@ -61,7 +61,8 @@ function leap(w: World, h: ClumsyHands, u: number, secs = 1.5) {
     if (k > 30 + h.delayTicks && w.hero.on !== null && w.hero.vy === 0) break;
   }
   // off a crust everybody hurries
-  if (w.level.shells[w.hero.shell].ledges.find((l) => l.id === w.hero.on)?.clay !== 'dry') h.go(w, h.profile.react * 0.5);
+  if (w.level.shells[w.hero.shell].ledges.find((l) => l.id === w.hero.on)?.clay !== 'dry')
+    h.go(w, h.profile.react * 0.5);
 }
 /** Stands in the white until he is hard; sees it a moment later. */
 const setHere = (w: World, h: ClumsyHands, secs = 4) => h.go(w, secs, {}, () => w.hero.set > 0);
@@ -71,13 +72,18 @@ const waitFor = (w: World, h: ClumsyHands, ok: () => boolean, secs = h.profile.p
 
 /** Plays a place: `turn` does one thing, depending on where he is, until he is out of it. */
 const player =
-  (id: string, turn: (w: World, h: ClumsyHands) => void, isDone = (w: World) => ORDER.indexOf(w.hero.shell) > ORDER.indexOf(id)) =>
+  (
+    id: string,
+    turn: (w: World, h: ClumsyHands) => void,
+    isDone = (w: World) => ORDER.indexOf(w.hero.shell) > ORDER.indexOf(id),
+  ) =>
   (w: World, h: ClumsyHands) => {
     while (!isDone(w) && !h.timedOut(w)) {
       const t = w.t;
       if (busy(w)) h.go(w, 6, {}, () => !busy(w));
       // back out of the hole he came in by
-      else if (w.hero.shell !== id) h.go(w, 1.2, { x: h.rng() < 0.5 ? 1 : -1 }, () => w.hero.shell === id);
+      else if (w.hero.shell !== id)
+        h.go(w, 1.2, { x: h.rng() < 0.7 ? 1 : -1, squash: h.rng() < 0.5 }, () => w.hero.shell === id);
       else turn(w, h);
       if (w.t === t) h.go(w, 0.2);
     }
@@ -322,6 +328,7 @@ const hush = player('hush', (w, h) => {
     half = POSTS[p.post].half;
   if (u < 22) {
     learn(w, h, 'light', 3);
+    if (w.hero.shell !== 'hush') return;
     return void sneak(w, h, 22.3, half);
   }
   if (u < 44.9 && y < 5) {
@@ -342,6 +349,7 @@ const hush = player('hush', (w, h) => {
     return void run(w, h, to, 4);
   }
   if (u < 60 && y < HUSH_TOP - 0.3) {
+    if (w.hero.on === null) return void rest(w, h);
     rest(w, h);
     if (y > 5 && u < 52) return void stop(w, h, 51.7, 3);
     if (y > 1.8) {

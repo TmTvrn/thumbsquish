@@ -31,7 +31,10 @@ const LO = 2,
   HI = 25,
   /** so far away it is at least when it draws itself up */ ROOM = 10,
   AWAY = { u: -2, y: SHELF },
-  /** while he feeds the other one, it has no time for the shelf: not so far, and not past it again */ ASIDE = { u: 9.4, y: 0 };
+  /** while he feeds the other one, it has no time for the shelf: not so far, and not past it again */ ASIDE = {
+    u: 9.4,
+    y: 0,
+  };
 /** By round: how fast it comes to what stirred, and how long it cares. */
 export const HUNTS = [
   { speed: 2.6, dwell: 3 },
