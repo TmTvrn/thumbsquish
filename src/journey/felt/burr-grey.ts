@@ -38,6 +38,32 @@ export function rod(root: Group, color = THREAD) {
     m.rotation.z = Math.atan2(y1 - y0, x1 - x0);
   };
 }
+/** Loose wool that its thread drags round it, once it has him by his coat: the way he is going, or could. */
+export function swirl(root: Group, b: Burr) {
+  const all = Array.from({ length: 7 }, (_, i) => {
+    const t = new Mesh(new SphereGeometry(0.2 + 0.05 * (i % 3), 12, 9), plain(WOOL));
+    t.visible = false;
+    root.add(t);
+    return t;
+  });
+  let turned = 0;
+  return (w: World, f: Frame) => {
+    const m = burrOf(w, b),
+      wide = b.r + 1.1,
+      // on the way he goes already, or under it from the side he has it by
+      way = Math.abs(m.turn) > 0.3 ? Math.sign(m.turn) : w.hero.u < b.u ? 1 : -1,
+      from = Math.atan2(w.hero.y + 0.5 - b.y, w.hero.u - b.u);
+    turned += f.dt * 0.375;
+    all.forEach((t, i) => {
+      const k = (i / all.length + turned) % 1,
+        a = from + way * (0.35 + 2.6 * k),
+        up = Math.sin(a);
+      t.visible = m.phase === 'snag';
+      t.position.set(b.u + Math.cos(a) * wide, b.y + up * (up < 0 ? wide - 0.4 : wide), -0.3);
+      t.scale.setScalar((Math.sin(k * Math.PI) + 0.02) * Math.min(1, 0.45 + 0.3 * b.r));
+    });
+  };
+}
 /** So many cones, standing out of a ball of radius r. */
 function hooks(g: Group, r: number, n: number, long: number) {
   const m = new InstancedMesh(new ConeGeometry(0.09 * Math.sqrt(r) + 0.02, long, 7), plain(SPIKE), n),

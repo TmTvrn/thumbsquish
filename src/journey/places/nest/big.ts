@@ -3,7 +3,7 @@
 import { Group, Mesh, MeshStandardNodeMaterial, SphereGeometry, TorusGeometry } from 'three/webgpu';
 import type { Frame } from '../../../core/frame';
 import type { World } from '../../../core/world';
-import { burrGrey, rod } from '../../felt/burr-grey';
+import { burrGrey, rod, swirl } from '../../felt/burr-grey';
 import { BURR, burrOf } from '../../felt/burrs';
 import { homeOf } from '../../level/cup';
 import { AWAY, BIG, C, isAwake, isBound, isReeling, isWon, LOOP, pulledOf, REELS, roundOf, ROUNDS } from './boss';
@@ -31,29 +31,7 @@ export function big(K, root: Group, w: World) {
     knot = new Group();
   K.boulder(0.3, LOOP.u, 11.5, -0.3, [0.5, 0.5, 0.5], 3, 0.06);
   root.add(knot);
-  // loose wool that its thread drags round it: the way he is going, or could
-  const dust = Array.from({ length: 7 }, (_, i) => {
-    const t = new Mesh(new SphereGeometry(0.2 + 0.05 * (i % 3), 12, 9), rim.clone());
-    t.visible = false;
-    root.add(t);
-    return t;
-  });
-  let turned = 0;
-  const swirl = (w: World, f: Frame) => {
-    const m = burrOf(w, BIG),
-      is = m.phase === 'snag';
-    // under it from whichever side he has it by
-    turned += f.dt * 1.5;
-    const way = Math.abs(m.turn) > 0.3 ? Math.sign(m.turn) : w.hero.u < BIG.u ? 1 : -1,
-      from = Math.atan2(w.hero.y + 0.5 - BIG.y, w.hero.u - BIG.u);
-    dust.forEach((t, i) => {
-      const k = (i / dust.length + turned * 0.25) % 1,
-        a = from + way * (0.35 + 2.6 * k);
-      t.visible = is;
-      t.position.set(BIG.u + Math.cos(a) * 3.1, BIG.y + Math.sin(a) * (Math.sin(a) < 0 ? 2.6 : 3), -0.3);
-      t.scale.setScalar(Math.sin(k * Math.PI) + 0.02);
-    });
-  };
+  const hint = swirl(root, BIG);
   const draw = burrGrey(K, root, w, 'nest', [GUARD, BIG], {
     little: true,
     more(b, { m, it, hook, line }, w: World, f: Frame) {
@@ -92,7 +70,7 @@ export function big(K, root: Group, w: World) {
   });
   return (w: World, f: Frame) => {
     draw(w, f);
-    swirl(w, f);
+    hint(w, f);
     cup.visible = isWon(w);
     rim.emissiveIntensity = isWon(w) ? 0.25 + 0.9 * homeOf(w) + 0.1 * Math.sin(w.t * 3) : 0;
     const dy = w.groups.ne_loop?.dy ?? AWAY,
