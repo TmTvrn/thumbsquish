@@ -279,14 +279,23 @@ export function bend(points, n = 5) {
 }
 
 const [NIGHT, PLUM, DUST] = colours('#2a171d', '#54303a', '#8a6f62');
-/** The inside of a hollow root, far behind him: folds of bark that go up or along, dark and dull, so that he stands out before it. `up`: they go up. */
-export async function hollow(to, rest, [u0, u1, y0, y1]: number[], z0: number, up = false) {
+/** The inside of a hollow root, far behind him: folds of bark that go up or along, dark and dull, so that he stands out before it. `up`: they go up. light: how bright it is there (1). */
+export async function hollow(
+  to,
+  rest,
+  [u0, u1, y0, y1]: number[],
+  z0: number,
+  up = false,
+  light: (x: number, y: number) => number = () => 1,
+) {
   const fold = (x, y) => (up ? press(y * 0.45, x * 0.55, z0) : press(x * 0.45, y * 0.55, z0)),
     f: Field = (x, y, z) => (z - z0 - 1.1 * fold(x, y) + 0.5 - 3 * step(u0 + 6, u0, x)) * (x < u0 + 6 ? 0.5 : 0.7), // (at its left it comes round toward us)
     paint = (x, y, z, nx, ny, nz, o) => {
       const k = z - 3 * step(u0 + 6, u0, x);
       lay(o, NIGHT, PLUM, step(z0 - 1.2, z0 + 0.1, k));
       over(o, DUST, 0.5 * step(z0 - 0.4, z0 + 0.3, k) + 0.12);
+      const l = light(x, y);
+      ((o.r *= l), (o.g *= l), (o.b *= l));
       o.mix = 0;
     },
     CELL = 0.5,

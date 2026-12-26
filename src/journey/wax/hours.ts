@@ -15,6 +15,11 @@ export interface Here {
   bunches?: number[][];
   plants?: { ball: string[]; stalk: string; often: number };
   big?: { x: number; y: number; z: number; seed: number; s: number };
+  /** the sun can be seen: to the right and up of the middle */ sun?: {
+    at: [number, number];
+    colour: string;
+    power: number;
+  };
   near?: [string, string];
   /** where wax has run over the edge: how often (1); its length */ wax?: number;
   long?: number;
@@ -82,6 +87,8 @@ export const HERE: Record<string, Here> = {
     ],
     plants: { ball: ['#d59a78', '#c78a64'], stalk: '#4d322b', often: 0.4 },
     peaks: [[31, 1, -50, 1.4]],
+    eyes: [{ x: 5.7, y: 6.75, z: -2.42, r: 0.26, n: 2, near: 2.5 }],
+    near: ['#24130f', '#6b4024'],
     wax: 0.8,
   },
   /** The grove: rose dusk, and copper that grew like coral. */
@@ -99,15 +106,20 @@ export const HERE: Record<string, Here> = {
   },
   /** Inside the wood. No sky but at its end. */
   gnaw: {
-    haze: { haze: '#b98660', high: 0.3, sun: [0.2, 0.12], glow: '#ffc07a', power: 0.5 },
-    rows: [{ z: -24, base: 12, high: 6, wide: 30, seed: 4 }],
-    plants: { ball: ['#c98f6c', '#b77c5a'], stalk: '#40271f', often: 0.3 },
-    near: ['#2a1612', '#6b3f22'],
-    wax: 0.5,
+    haze: { haze: '#a86f4c', high: 0.3, sun: [0.2, 0.12], glow: '#ffb060', power: 0.6 },
+    rows: [{ z: -24, base: 6, high: 6, wide: 30, seed: 4 }],
+    plants: { ball: ['#c98f6c', '#b77c5a'], stalk: '#40271f', often: 0.25 },
+    near: ['#24130f', '#5a331c'],
+    eyes: [
+      { x: 25.8, y: 3.75, z: -2.75, r: 0.22, n: 3, near: 2.6 },
+      { x: 33.2, y: 14.3, z: -2.8, r: 0.3, n: 2, near: 3 },
+    ],
+    wax: 0.45,
   },
   /** The great comb: honey gold, the sun going down behind it. */
   comb: {
-    haze: { haze: '#dd9a4a', high: 0.36, sun: [0.16, 0.12], glow: '#ffd070', power: 1.1 },
+    haze: { haze: '#c47a34', high: 0.55, sun: [0.17, 0.06], glow: '#ff9a3c', power: 0.8 },
+    sun: { at: [0.17, 0.055], colour: '#ffca70', power: 1 },
     rows: [{ z: -30, base: -4, high: 5, wide: 34, seed: 8 }],
     plants: { ball: ['#e0a064', '#d08c50'], stalk: '#4d2d1e', often: 0.35 },
     near: ['#4a2812', '#c07a30'],

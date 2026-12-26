@@ -52,12 +52,16 @@ export const honey = (x, y, z, nx, ny, nz, o) => {
 };
 const [STRAW, BROWN, WINE, RED, CREAM] = colours('#b98e60', '#8a6040', '#38221f', '#74493a', '#e8cf98');
 /** Old wood, gone soft: pale and dry, brown in its cracks. */
-const punk = (x, y, z, nx, ny, nz, o) => {
-  const [a, b] = strands(x, y, z);
-  lay(o, BROWN, STRAW, step(0.15, 0.75, a * (0.75 + 0.25 * b) + 0.25 * bumps(x * 2.2, y * 2.2, z * 2.2)));
-  over(o, SILVER, 0.5 * step(0.6, 0.95, ny));
-  o.mix = 0;
-};
+const crumbly = (x, y, z) =>
+    step(0.72, 1.05, z) *
+    (0.55 * heaps(x * 0.9, y * 1.5, z * 1.1) - 0.5 * step(0.35, 0.6, bumps(x * 1.7 + 4, y * 1.7, z * 1.7))),
+  punk = (x, y, z, nx, ny, nz, o) => {
+    const grain = bumps(x * 0.7, y * 4.5, z * 3) + 0.5 * bumps(x * 1.3, y * 9, z * 5);
+    lay(o, BROWN, STRAW, step(-0.7, 0.5, grain));
+    over(o, RED, 0.7 * step(0.25, 0.6, bumps(x * 1.7 + 4, y * 1.7, z * 1.7)));
+    over(o, SILVER, 0.5 * step(0.6, 0.95, ny));
+    o.mix = 0;
+  };
 /** Rings round its middle. */
 const ringsOf = (q) => {
   const u = (q.u0 + q.u1) / 2,
@@ -147,7 +151,7 @@ export const wax: Land = {
       },
       /** What it can bite is dry and pale, all fibres; a knot is dark, hard and polished, with rings in it; what shuts the comb is wax. */
       special(q) {
-        if (q.look === 'wood') return { paint: punk, cover: (this.punk ??= skin({ layer: 'wood', size: 2.4, rough: 0.95, bump: 1.5, own: 0.25 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
+        if (q.look === 'wood') return { paint: punk, press: crumbly, round: 0.05, cover: (this.punk ??= skin({ layer: 'wood', size: 2.4, rough: 0.95, bump: 1.5, own: 0.25 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
         if (q.look === 'knot') return { paint: ringsOf(q), cover: (this.knot ??= skin({ layer: 'bark', size: 3, rough: 0.32, bump: 0.5, own: 0.1, contrast: 0.5 }, { layer: 'bark', size: 3, rough: 0.4 }, { local: true, coat: 0.6 })) }; // prettier-ignore
         if (q.id === 'comblid') return { paint: lidWax, cover: (this.lid ??= skin({ layer: 'jelly', size: 2.4, rough: 0.4, bump: 0.8, own: 0.15, contrast: 0.5 }, { layer: 'jelly', size: 2.4, rough: 0.4 }, { local: true, coat: 0.4, lit: { color: '#d98a2c', power: 0.22 } })) }; // prettier-ignore
       },

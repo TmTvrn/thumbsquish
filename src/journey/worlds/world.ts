@@ -311,8 +311,8 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
           ({ paint, cover } = land.dish);
         } else {
           const s = solidOfBlock(q, { front: 1.1, back: -1.7 }),
-            free = push2(special?.press ?? land.press, sd);
-          f = bodyOf([s], (x, y, z) => 0.5 * free(x, y, z), 0.3);
+            free = special?.press ?? push2(land.press, sd);
+          f = bodyOf([s], (x, y, z) => 0.5 * free(x, y, z), special?.round ?? 0.3);
           box = [
             [q.u0 - 0.5, q.y0 - 0.5, -2.2],
             [q.u1 + 0.5, q.y1 + 0.5, 1.7],

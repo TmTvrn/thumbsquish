@@ -21,7 +21,8 @@ const edgeOf = (x: number, y: number) => {
   return (Math.abs(x) - wide(t, x) + 0.02 * bumps(y * 5, x > 0 ? 1 : 4, 2)) * 0.72;
 };
 /** How far from where it began to grow: a little below its stem, and not in the middle. */
-const grown = (x: number, y: number) => Math.max(0, Math.hypot((x - 0.06) * 1.05, y + 0.42 + 0.1 * x) + 0.02 * bumps(x * 3, y * 3, 6));
+const grown = (x: number, y: number) =>
+  Math.max(0, Math.hypot((x - 0.06) * 1.05, y + 0.42 + 0.1 * x) + 0.02 * bumps(x * 3, y * 3, 6));
 /** Where its middle lies: a shallow bowl that turns its hollow to us, its rim drawn up on one side. */
 const midOf = (x: number, y: number) => {
   const r = grown(x, y);

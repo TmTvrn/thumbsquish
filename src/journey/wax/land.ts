@@ -30,8 +30,16 @@ const { attribute, float, positionWorld, smoothstep, time, uv, varying, vec3 } =
 const [NIGHT, PLUM, WINE, DRIFT, SILVER, BONE, MOSS] = colours('#24131a', '#56303a', '#6d3b40', '#80685b', '#ac9682', '#c9b49b', '#6d6a33'); // prettier-ignore
 const [BURNT, AMBER, HONEY, CREAM] = colours('#7c3d14', '#b06a28', '#cf9244', '#e6bb78');
 
-/** A net of rows and columns: P its points, C its colours; keep(i): is this point there. */
-export function sheet(P, C, rows: number, cols: number, round = false, keep?: (i: number) => boolean) {
+/** A net of rows and columns: P its points, C its colours; keep(i): is this point there; whole(a, b): is there anything half way between these two. */
+export function sheet(
+  P,
+  C,
+  rows: number,
+  cols: number,
+  round = false,
+  keep?: (i: number) => boolean,
+  whole?: (a: number, d: number) => boolean,
+) {
   const I = [];
   for (let i = 0; i < rows - 1; i++)
     for (let j = 0; j < cols - (round ? 0 : 1); j++) {
@@ -40,6 +48,7 @@ export function sheet(P, C, rows: number, cols: number, round = false, keep?: (i
         c = a + cols,
         d = b + cols;
       if (keep && !(keep(a) && keep(b) && keep(c) && keep(d))) continue;
+      if (whole && !(whole(a, d) && whole(b, c))) continue;
       if (round) I.push(a, b, c, c, b, d);
       else I.push(a, c, b, c, d, b);
     }
@@ -66,10 +75,11 @@ interface CordLook {
   turn?: number;
   paint?: typeof rootPaint;
   /** its ends are not drawn out to a point */ blunt?: boolean;
+  /** ... but the far one is round */ tip?: boolean;
 }
 /** A root through these points: [x, y, z, r]. */
 export function cord(points: number[][], o: CordLook = {}) {
-  const { sides = 11, every = 0.3, grooves = 5, deep = 0.1, turn = 0.5, paint = rootPaint, blunt } = o,
+  const { sides = 11, every = 0.3, grooves = 5, deep = 0.1, turn = 0.5, paint = rootPaint, blunt, tip } = o,
     way = bend(points, 6),
     Q = [];
   // even steps along it
@@ -103,7 +113,11 @@ export function cord(points: number[][], o: CordLook = {}) {
     const bx = ty * nz - tz * ny,
       by = tz * nx - tx * nz,
       bz = tx * ny - ty * nx,
-      end = blunt ? 1 : Math.sqrt(Math.min(1, 0.02 + Math.min(s, long - s) / (r * 2.2))),
+      end = tip
+        ? Math.sqrt(Math.min(1, 0.01 + (long - s) / r))
+        : blunt
+          ? 1
+          : Math.sqrt(Math.min(1, 0.02 + Math.min(s, long - s) / (r * 2.2))),
       fat = r * end * (1 + 0.14 * bumps(s * 0.45, seed, 1));
     for (let j = 0; j < sides; j++) {
       const a = (j / sides) * Math.PI * 2 + Math.PI,
@@ -135,7 +149,8 @@ export interface Top {
   y(u: number): number;
   /** does it end in a drop there */ dropL: boolean;
   dropR: boolean;
-  /** how much clay is under it */ deep: number;
+  /** how much clay is under it: in its middle, and at u */ deep: number;
+  at(u: number): number;
 }
 /** Every stretch of ground with air above it, found from the rules. */
 export function tops({ level, free, lo, hi }, least = 1.6): Top[] {
@@ -165,10 +180,21 @@ export function tops({ level, free, lo, hi }, least = 1.6): Top[] {
       if (u1 > hi - 4.5) u1 = hi + 9;
       from = null;
       if (u1 - u0 < least) continue;
-      let deep = 0;
-      const mid = (u0 + u1) / 2;
-      while (deep < 8 && free(mid, y(mid) - deep - 0.5) < 0) deep += 0.5;
-      out.push({ u0, u1, y, deep, dropL: free(u0 - 0.7, y(u0) - 0.8) > 0.3, dropR: free(u1 + 0.7, y(u1) - 0.8) > 0.3 });
+      const at = (u) => {
+          let q = 0;
+          while (q < 8 && free(u, y(u) - q - 0.5) < 0) q += 0.5;
+          return q;
+        },
+        deep = at((u0 + u1) / 2);
+      out.push({
+        u0,
+        u1,
+        y,
+        deep,
+        at,
+        dropL: free(u0 - 0.7, y(u0) - 0.8) > 0.3,
+        dropR: free(u1 + 0.7, y(u1) - 0.8) > 0.3,
+      });
     }
   }
   return out;
@@ -237,7 +263,8 @@ export function rooted(all: Top[], seed = 1, ways: number[][][] = []): [BufferGe
         steep = room < 3.5 || d() < (deep > 5 ? 0.45 : 0.15),
         far = steep ? Math.min(room, 0.5 + 1.2 * d()) : Math.min(5 + 6 * d(), room),
         R = r * (0.6 + 0.55 * d()),
-        low = steep ? drop + 0.6 : Math.min(drop, 1.8 + 3.4 * d()),
+        here = Math.min(drop, t.at(Math.max(t.u0 + 0.1, Math.min(t.u1 - 0.1, u + dir * far))) - 0.5, t.at(u) - 0.5),
+        low = steep ? here + (here > 6 ? 0.8 : 0) : Math.min(here, 1.8 + 3.4 * d()),
         y = t.y(u) - LIP.down * small - 0.08,
         // it lies along the edge a while, inside the thick one, before it goes
         P = [[u - dir * 1.5, y + 0.02, 0.98, R * 0.8], [u - dir * 0.7, y - 0.03, 1.12, R]]; // prettier-ignore
@@ -245,8 +272,9 @@ export function rooted(all: Top[], seed = 1, ways: number[][][] = []): [BufferGe
         const s = steep ? q : q ** 1.9 * (1.5 - 0.5 * q);
         P.push([u + dir * far * (steep ? q ** 0.4 : q) + (steep ? sway(q * 6) * q : 0), y - low * s, 1.26 + 0.1 * Math.sin(q * Math.PI) - (steep ? 0 : 1.15 * step(0.68, 1, q)), R * (1.12 + (steep ? 0.35 * q : -0.2 * q))]); // prettier-ignore
       }
+      if (low < 1.2) continue;
       ways.push(P);
-      out.push([cord(P, { grooves: 4, every: 0.27, blunt: steep }), u + (dir * far) / 2]);
+      out.push([cord(P, { grooves: 4, every: 0.27, blunt: steep && here > 6 }), u + (dir * far) / 2]);
     }
   }
   return out;
@@ -309,18 +337,27 @@ const snap = (at: (x: number, s: number) => number, x: number, s: number, cell: 
       const e = 0.01,
         gx = (at(x + e, s) - q) / e,
         gy = (at(x, s + e) - q) / e,
-        l = Math.max(0.3, gx * gx + gy * gy);
-      x -= (gx * q) / l;
-      s -= (gy * q) / l;
+        l = Math.max(0.5, gx * gx + gy * gy),
+        m = Math.min(1, (cell * 0.8) / Math.max(1e-6, (Math.abs(q) * Math.hypot(gx, gy)) / l));
+      x -= (m * gx * q) / l;
+      s -= (m * gy * q) / l;
       q = at(x, s);
     }
   to[0] = x;
   to[1] = s;
   to[2] = q;
-  return near && q < 0.05;
+  return near && q < cell * 0.25;
 };
 /** Wax that has run over the edge of the ground at u, y, long ago. `wide` it is there, and at most so long. push: how the clay under it swells. */
-export function spill(u: number, y: number, wide: number, long: number, seed: number, push, over_ = (x: number, y: number) => 0) {
+export function spill(
+  u: number,
+  y: number,
+  wide: number,
+  long: number,
+  seed: number,
+  push,
+  over_ = (x: number, y: number) => 0,
+) {
   const d = dice(seed + 31),
     n = Math.max(2, Math.round(wide / 0.62)),
     side = d() > 0.5 ? 1 : -1,
@@ -338,17 +375,19 @@ export function spill(u: number, y: number, wide: number, long: number, seed: nu
     P = [],
     C = [],
     In = [],
+    S = [],
     o = { r: 0, g: 0, b: 0, mix: 0 };
   const At = [0, 0, 0],
     out = (x, s) => {
       // the puddle on top it comes from
       const pool = (Math.hypot(x / (wide / 2 + 0.12), Math.max(0, -s - 0.02 + 0.18 * bumps(x * 1.3, seed, 1)) / 0.6) - 1) * Math.min(0.55, wide / 2), // prettier-ignore
         cover = s < 0.35 ? pool : 9;
-      return melt(tongueAt(all, x, s, 0.42), cover, 0.4);
+      return melt(tongueAt(all, x, s, 0.2), cover, 0.35);
     };
   for (let i = 0; i < rows; i++)
     for (let j = 0; j < cols; j++) {
       In.push(snap(out, (j - (cols - 1) / 2) * CELL, s0 + i * CELL, CELL, At));
+      S.push(At[0], At[1]);
       const [x, s, q] = At,
         k = Math.min(1, Math.max(0, -q / 0.24)),
         [dy, z, ny, nz] = faceOf(s),
@@ -360,7 +399,15 @@ export function spill(u: number, y: number, wide: number, long: number, seed: nu
       waxPaint(o, X, y + dy, thick, 0.35 * step(0.09, 0, thick));
       C.push(o.r, o.g, o.b, 0);
     }
-  return sheet(P, C, rows, cols, false, (i) => In[i]);
+  return sheet(
+    P,
+    C,
+    rows,
+    cols,
+    false,
+    (i) => In[i],
+    (a, b) => out((S[a * 2] + S[b * 2]) / 2, (S[a * 2 + 1] + S[b * 2 + 1]) / 2) < 0.02,
+  );
 }
 /** The wax he pulls ridges out of: it comes over a bank behind the way and runs down in tongues; at his feet it is old and dark, so that he stands out before it. */
 export function pourOver(b, y0: number, top: (u: number) => number, face: (u: number, y: number) => number) {
@@ -368,21 +415,23 @@ export function pourOver(b, y0: number, top: (u: number) => number, face: (u: nu
     W = b.u1 - b.u0,
     all: Tongue[] = [],
     H = b.y1 - y0;
-  for (let u = 0.45; u < W - 0.2; u += 0.65 + 0.85 * d()) all.push({ x: u, long: Math.max(1, H * (d() < 0.4 ? 0.45 + 0.35 * d() : 0.85 + 0.4 * d())) + 0.7, r: 0.3 + 0.34 * d(), drift: 0.4 * (d() - 0.5) }); // prettier-ignore
+  for (let u = 0.45; u < W - 0.2; u += 0.8 + 0.85 * d()) all.push({ x: u, long: Math.max(1, H * (d() < 0.4 ? 0.45 + 0.35 * d() : 0.85 + 0.4 * d())) + 0.7, r: 0.3 + 0.34 * d(), drift: 0.4 * (d() - 0.5) }); // prettier-ignore
   const CELL = Math.min(0.17, 0.1 + H * 0.02),
     cols = Math.ceil((W + 1.2) / CELL) + 1,
     rows = Math.ceil((H + 1.9) / CELL),
     P = [],
     C = [],
     In = [],
+    S = [],
     o = { r: 0, g: 0, b: 0, mix: 0 };
   const At = [0, 0, 0],
     out = (x, s) =>
-      melt(tongueAt(all, x, s, 0.35), Math.max(-x + 0.25 * bumps(s * 0.7, 1, W) - 0.05, x - W + 0.25 * bumps(s * 0.7, 5, W) - 0.05, s - H * 0.4 - 0.22 * H * bumps(x * 0.45, 2, W), -0.75 - s), 0.5); // prettier-ignore
+      melt(tongueAt(all, x, s, 0.14), Math.max(-x + 0.25 * bumps(s * 0.7, 1, W) - 0.05, x - W + 0.25 * bumps(s * 0.7, 5, W) - 0.05, s - H * 0.4 - 0.22 * H * bumps(x * 0.45, 2, W), -0.75 - s), 0.5); // prettier-ignore
   for (let i = 0; i < rows; i++)
     for (let j = 0; j < cols; j++) {
-      const near = snap(out, -0.6 + j * CELL, -0.8 + i * CELL, CELL, At),
-        [x, s, q] = At,
+      const near = snap(out, -0.6 + j * CELL, -0.8 + i * CELL, CELL, At);
+      S.push(At[0], At[1]);
+      const [x, s, q] = At,
         u = b.u0 + x,
         T = top(u),
         Y = s < 0 ? T - 0.05 * s * s : T - s * (1 - 0.35 * step(0.7, 0, s)),
@@ -399,7 +448,15 @@ export function pourOver(b, y0: number, top: (u: number) => number, face: (u: nu
       C.push(o.r, o.g, o.b, 0);
       In.push(Y > y0 - 0.3 && near);
     }
-  return sheet(P, C, rows, cols, false, (i) => In[i]);
+  return sheet(
+    P,
+    C,
+    rows,
+    cols,
+    false,
+    (i) => In[i],
+    (a, b) => out((S[a * 2] + S[b * 2]) / 2, (S[a * 2 + 1] + S[b * 2 + 1]) / 2) < 0.02,
+  );
 }
 
 // ---- far off
@@ -470,7 +527,15 @@ export const arches = (all: number[][]) =>
           k = Math.sin(Math.PI * t) ** 0.72;
         return [a + (b - a) * t + 1.6 * r * bumps(t * 3, a, 1) * k, foot + (h - foot) * k + r * 0.6 * bumps(t * 4, a, 5), z + 1.5 * bumps(t * 2.4, a, 9), r * (1.25 - 0.45 * k)]; // prettier-ignore
       });
-    return cord(P, { sides: 14, every: 0.5 + r * 0.35, grooves: 6, deep: 0.16, turn: 0.35, paint: farRoot, blunt: true });
+    return cord(P, {
+      sides: 14,
+      every: 0.5 + r * 0.35,
+      grooves: 6,
+      deep: 0.16,
+      turn: 0.35,
+      paint: farRoot,
+      blunt: true,
+    });
   });
 
 /** Light in a hole: bright in its middle and at its foot. */
@@ -553,7 +618,11 @@ const flip = (g) => {
   for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]];
 };
 /** Light that falls in: from [x, y] down to [x1, y1], `wide` there. One mesh for all; it only adds. */
-export function shafts(all: { from: number[]; to: number[]; wide: number; z: number }[], colour: string, power: number) {
+export function shafts(
+  all: { from: number[]; to: number[]; wide: number; z: number }[],
+  colour: string,
+  power: number,
+) {
   const m = new MeshBasicNodeMaterial();
   m.transparent = true;
   m.blending = AdditiveBlending;
@@ -562,8 +631,15 @@ export function shafts(all: { from: number[]; to: number[]; wide: number; z: num
   m.side = DoubleSide;
   const q = uv(),
     side = smoothstep(0, 0.42, q.x).mul(smoothstep(1, 0.58, q.x)),
-    smoke = softNoise(vec3(q.x.mul(5), q.y.mul(1.2).add(time.mul(0.05)), positionWorld.z)).mul(0.35).add(0.75);
-  m.colorNode = rgb(colour).mul(side).mul(smoke).mul(smoothstep(0, 0.9, q.y)).mul(smoothstep(1, 0.93, q.y)).mul(power);
+    smoke = softNoise(vec3(q.x.mul(5), q.y.mul(1.2).add(time.mul(0.05)), positionWorld.z))
+      .mul(0.35)
+      .add(0.75);
+  m.colorNode = rgb(colour)
+    .mul(side)
+    .mul(smoke)
+    .mul(smoothstep(0, 0.9, q.y))
+    .mul(smoothstep(1, 0.93, q.y))
+    .mul(power);
   const list = all.map(({ from, to, wide, z }) => {
     const g = new PlaneGeometry(1, 1, 1, 8),
       p = g.attributes.position;

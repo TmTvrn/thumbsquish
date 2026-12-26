@@ -10,6 +10,7 @@ import { skin } from '../worlds/skin';
 import { scene } from '../worlds/stock';
 import { bark, copper, press } from '../worlds/wax';
 import { made, MINE } from './clay';
+import { sun } from './lobes';
 import { arches, glowing, hills, peepers, pourOver, riding, rooted, spill, tops, windows } from './land';
 
 let FAR = null,
@@ -39,7 +40,13 @@ export function wall(b, put) {
   const W = b.u1 - b.u0,
     top = (u) => {
       const e = Math.min(u - b.u0 + 0.5, b.u1 + 0.5 - u);
-      return b.y1 - 0.12 + 0.32 * bumps(u * 0.32, b.u0, 1) + 0.1 * bumps(u * 0.9, b.u0, 4) - 0.45 * (1 - step(-0.2, 1.7, e)) ** 2;
+      return (
+        b.y1 -
+        0.12 +
+        0.32 * bumps(u * 0.32, b.u0, 1) +
+        0.1 * bumps(u * 0.9, b.u0, 4) -
+        0.45 * (1 - step(-0.2, 1.7, e)) ** 2
+      );
     },
     face = (u, y) => -1.82 + 0.16 * bumps(u * 0.45, y * 0.3, b.u0) + 0.3 * step(b.y0 + 1.4, b.y0, y),
     f = (x, y, z) => {
@@ -68,16 +75,23 @@ const peak = () => {
 };
 export async function dress(o, land, here) {
   const { root, lo, hi, ground, free, rest, level } = o,
-    still = await scene({ ...o, free: (u, y) => (level.shell.bands.some((b) => u > b.u0 - 0.8 && u < b.u1 + 0.8 && y > b.y0 && y < b.y1 + 2) ? 0 : free(u, y)) }, {
-      sky: 'wax',
-      haze: here.haze,
-      gate: { press, paint: bark, cover: land.cover, rim: 0.34, rimPaint: copper, rimCover: MINE.copper() },
-      plants: here.plants,
-      big: 0,
-      near: here.near ?? ['#4a2c1c', '#c98a52'],
-      fly: ['#a5654a', '#d8b48a'],
-      name: { layer: 'jelly', tint: '#e0a04c', size: 1.2, rough: 0.2, bump: 0.4, coat: 1, contrast: 0.3 },
-    }),
+    still = await scene(
+      {
+        ...o,
+        free: (u, y) =>
+          level.shell.bands.some((b) => u > b.u0 - 0.8 && u < b.u1 + 0.8 && y > b.y0 && y < b.y1 + 2) ? 0 : free(u, y),
+      },
+      {
+        sky: 'wax',
+        haze: here.haze,
+        gate: { press, paint: bark, cover: land.cover, rim: 0.34, rimPaint: copper, rimCover: MINE.copper() },
+        plants: here.plants,
+        big: 0,
+        near: here.near ?? ['#4a2c1c', '#c98a52'],
+        fly: ['#a5654a', '#d8b48a'],
+        name: { layer: 'jelly', tint: '#e0a04c', size: 1.2, rough: 0.2, bump: 0.4, coat: 1, contrast: 0.3 },
+      },
+    ),
     all = tops(o),
     d = dice(level.id.length * 11 + level.id.charCodeAt(1));
   const ways = [];
@@ -98,7 +112,9 @@ export async function dress(o, land, here) {
   await rest();
   // ---- far away
   const N = Math.ceil((hi - lo) / 2) + 40,
-    raw = Array.from({ length: N }, (_, i) => Math.max(-1, ground(Math.min(hi - 1, Math.max(lo + 1, lo - 40 + i * 2))))),
+    raw = Array.from({ length: N }, (_, i) =>
+      Math.max(-1, ground(Math.min(hi - 1, Math.max(lo + 1, lo - 40 + i * 2)))),
+    ),
     soft = raw.map((_, i) => {
       let s = 0;
       for (let k = -7; k <= 7; k++) s += raw[Math.min(N - 1, Math.max(0, i + k))];
@@ -127,6 +143,7 @@ export async function dress(o, land, here) {
     gather(root, lights.map((g, i) => [g, here.holes[i].x]), glowing(), 30, false); // prettier-ignore
   }
   const look = peepers(root, here.eyes ?? []);
+  const low = here.sun ? sun(root, o.stage, here.sun.at, here.sun.colour, here.sun.power) : null;
   let tall = null;
   if (here.bunches) {
     tall = sprouts(
@@ -147,6 +164,7 @@ export async function dress(o, land, here) {
   return (w, f) => {
     still?.(w, f);
     look(w, f);
+    low?.();
     tall?.update(w, f);
     if (!big) return;
     big.update(w, f);

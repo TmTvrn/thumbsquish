@@ -5,6 +5,7 @@ import { bend, limb, MINE, put } from '../../wax/clay';
 import { drawDrops, drawFalls, flying, hung, puddle } from '../../wax/drops';
 import { drawLeaves } from '../../wax/leaves';
 import { drawShells } from '../../wax/sleepers';
+import { lobes } from '../../wax/lobes';
 import { drawSlow } from '../../wax/slow-one';
 import { greyAny } from '../grey-any';
 import { DEN, HALL, roundOf, SHELLS as HIGH, waxAt } from './boss';
@@ -21,10 +22,33 @@ const FEET = {
 /** A root that comes down out of the haze to let its wax run at u, y, and goes up again. */
 const spout = (u, y) =>
   limb(bend([[u - 7, y + 11, -7, 1.3], [u - 3, y + 3.4, -3.6, 0.9], [u, y + 1, -1.1, 0.6], [u + 3, y + 2.8, -3, 0.75], [u + 6, y + 10, -6, 1.2]]), 0.26); // prettier-ignore
+/** Comb that hangs down out of the light and stands up out of the haze: [u, y, z, half its width, half its height]. Between them the sun goes down. */
+const LOBES = [
+  [-11, 11.5, -9, 5.5, 6.5], [0, 14.5, -14, 6, 7.5], [11, 13, -10, 5.6, 6.4], [22, 17.5, -13, 6, 7.5], [33.5, 17, -10, 5.6, 7], [45, 19, -15, 7, 8.5], [55, 17.5, -10, 5, 6.5], [66, 18.5, -14, 6, 8],
+  [-5, -5, -13, 7.5, 6.8], [10, -4.6, -18, 8, 8], [24, -3.4, -12, 6, 6.5], [38, -4, -16, 8, 9], [52, -4, -19, 9, 9.5], [66, -3, -14, 7, 8],
+  [-14, 19, -24, 9, 12], [8, 21, -27, 9, 12], [29, 23, -25, 9, 13], [55, 25, -27, 10, 14], [80, 27, -24, 10, 12],
+  [0, -6, -31, 13, 13], [28, -5, -33, 14, 14], [58, -5, -31, 14, 15], [92, -2, -30, 12, 15],
+]; // prettier-ignore
 export const comb = greyAny(level, {
   hour: 'dusk',
   camera: { back: 21, up: 1.8, stop: [-10, 91, -1.4, 25] },
+  // the last sun, low behind the comb: everything has a burning edge
+  look: (l) => ({
+    ...l,
+    key: { dir: [0.5, 0.55, 0.6], color: '#ffc27a', power: 3.9 },
+    rim: { dir: [0.35, 0.3, -0.85], color: '#ffa63e', power: 4.6 },
+    sky: { up: '#d9a468', down: '#6d3417', power: 1.1, hero: 1.3 },
+    env: { ...l.env, up: '#c99455', mid: '#e0a050', down: '#4e2412', power: 0.65 },
+    fog: { ...l.fog, color: '#b87034' },
+    back: '#b87034',
+    bloom: { power: 0.36, from: 0.95 },
+  }),
+  relight(w, l) {
+    l.fog.near -= 2;
+    l.fog.far -= 14;
+  },
   more(_, root, w) {
+    lobes(root, LOBES);
     const slow = drawSlow(root, DEN.id, roundOf),
       leaves = drawLeaves(root, w, 'comb'),
       falls = drawFalls(root, w, 'comb'),

@@ -159,7 +159,10 @@ export function hole(root, at) {
       const inside = step(1.32, 1.2, six(x, y));
       over(o, BROWN, inside * step(0, -0.7, z));
       over(o, DARK, inside * deep);
-      o.mix = 0.1 * (1 - inside);
+      // at its end the evening comes in
+      const far = inside * step(-1.35, -1.85, z);
+      over(o, GLOW, far);
+      o.mix = Math.max(0.1 * (1 - inside), 0.95 * far, 0.45 * inside * step(-0.9, -1.7, z));
     };
   put(made(f, [[-2, -1.95, -2.4], [2.1, 1.95, 0.5]], 0.12, paint), LIT, root, at); // prettier-ignore
 }
