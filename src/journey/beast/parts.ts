@@ -74,7 +74,7 @@ function eyeball(lit = null, lids = null) {
     m = new MeshPhysicalNodeMaterial(),
     t = tri(positionLocal.div(1.9), normalLocal, float(LAYERS.indexOf('eye'))).toVar(),
     t2 = tri(positionLocal.div(0.62), normalLocal, float(LAYERS.indexOf('eye'))).toVar(),
-    M = MEAN.eye.map((v) => v ** 2.2 + 0.02);
+    M = MEAN.eye.map((v) => v + 0.02);
   const ang = acos(clampn(normalize(positionLocal).z, -1, 1)),
     ragged = t2.a.sub(0.5).mul(0.075).add(t.a.sub(0.5).mul(0.1)),
     a = ang.add(ragged).sub(pupil.mul(0.36)).toVar(),

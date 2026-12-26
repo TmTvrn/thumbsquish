@@ -37,7 +37,7 @@ export function skin(
     s = varying(attribute('skin', 'vec4')),
     one = (q: Cover) => {
       const t = tri((o.warp ? o.warp(p) : p).div(q.size), n, float(slotOf(q.layer))).toVar(),
-        mean = MEAN[q.layer].map((v) => Math.max(0.004, v ** 2.2)),
+        mean = MEAN[q.layer],
         r = t.rgb.add(0.03).div(vec3(...mean.map((v) => v + 0.03)));
       return { h: t.a, c: mix(vec3(1), mix(vec3(dot(r, vec3(0.333))), r, q.own ?? 0.4), q.contrast ?? 1) };
     },

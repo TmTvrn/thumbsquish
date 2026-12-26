@@ -12,7 +12,8 @@ const tint = (c: Tint): Color => {
   if (!k) mixed.set(c, (k = new Color(c)));
   return k;
 };
-const UP = new Vector3(0, 1, 0);
+const UP = new Vector3(0, 1, 0),
+  /** Every second picture of a screen that shows 60, every fourth of one that shows 120. */ SHADOWS_EVERY = 1 / 40;
 
 export function createLights(scene: Scene) {
   const sun = new DirectionalLight(),
@@ -30,6 +31,9 @@ export function createLights(scene: Scene) {
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 3;
+  sun.shadow.autoUpdate = false;
+  /** Seconds since the shadows were last drawn. */
+  let old = 0;
 
   /** Shadows only where the camera looks. They move in whole shadow pixels, or their edges would crawl. */
   function aim(target: Vector3, distance: number) {
@@ -80,12 +84,23 @@ export function createLights(scene: Scene) {
       fog.far = l.fog.far;
       aim(target, distance);
     },
+    /**
+     * Draws the shadows anew with the next picture, if it is time. They are nearly half of all draws, nothing that throws one is quicker than the eye at 30 a second, and whoever acts, acts on twos.
+     * What was drawn keeps its own place in the world meanwhile, so the camera may go on. `now`: whatever the time.
+     */
+    cast(dt: number, now = false) {
+      old += dt;
+      if (!now && old < SHADOWS_EVERY) return;
+      old = 0;
+      sun.shadow.needsUpdate = true;
+    },
     /** How fine the shadows are, in pixels. */
     shadows(size: number) {
       if (sun.shadow.mapSize.x === size) return;
       sun.shadow.mapSize.set(size, size);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
+      sun.shadow.needsUpdate = true;
     },
   };
 }

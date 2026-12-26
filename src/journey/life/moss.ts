@@ -128,7 +128,7 @@ function material(o: MossLook, him) {
     t = tri(at.mul(1.15), normalWorldGeometry, float(LAYERS.indexOf('moss'))).toVar(),
     slow = tri(at.mul(0.21).add(0.37), normalWorldGeometry, float(LAYERS.indexOf('moss'))).a.toVar(),
     lobe = tri(at.mul(0.52).add(0.11), normalWorldGeometry, float(LAYERS.indexOf('moss'))).a.toVar(),
-    r = dot(t.rgb.div(vec3(...MEAN.moss.map((q) => q ** 2.2))), vec3(0.333)).toVar();
+    r = dot(t.rgb.div(vec3(...MEAN.moss)), vec3(0.333)).toVar();
   // a comb: six blunt little tufts, each its own height. From far away it is simply thinner toward the top
   const u = x.mul(3).add(y.mul(x).mul(0.5)).add(k).toVar(),
     cell = u.floor(),

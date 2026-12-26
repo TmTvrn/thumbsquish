@@ -609,7 +609,7 @@ export function clay(inside = false) {
     size = float(2.4); // one size for all three: a jump in it would show as a dotted line along every seam
   const t = tri(p.div(size), n, layer).toVar(),
     fine = tri(p.div(0.83), n, layer).toVar(),
-    M = (l) => vec3(...MEAN[l].map((v) => v ** 2.2 + 0.02)),
+    M = (l) => vec3(...MEAN[l].map((v) => v + 0.02)),
     mean = pick(M('ochre'), M('oxblood'), M('brick')),
     hue = k.w;
   const wantO = mix(

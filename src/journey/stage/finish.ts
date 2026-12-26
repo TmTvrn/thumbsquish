@@ -119,11 +119,18 @@ export function createFinish(renderer: WebGPURenderer): Finish {
             sum = vec3(0).toVar(),
             all = float(0).toVar(),
             near = float(0).toVar(),
-            turn = fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5)).mul(0.9);
+            // the whole ring of looks is turned a little from point to point: one sine and one cosine for all of them
+            turn = fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5))
+              .mul(0.9)
+              .toVar(),
+            c = turn.cos().toVar(),
+            s = turn.sin().toVar(),
+            wide = vec2(float(1).div(U.asp), 1).mul(U.size).toVar();
           for (let i = 0; i < taps; i++) {
             const q = Math.sqrt((i + 0.5) / taps),
-              a = turn.add(i * 2.39996),
-              t = texture(half.texture, p.add(vec2(a.cos().div(U.asp), a.sin()).mul(U.size.mul(q)))).toVar(),
+              x = q * Math.cos(i * 2.39996),
+              y = q * Math.sin(i * 2.39996),
+              t = texture(half.texture, p.add(vec2(c.mul(x).sub(s.mul(y)), s.mul(x).add(c.mul(y))).mul(wide))).toVar(),
               far = smoothstep(q - 0.12, q + 0.12, min(t.a, me.a.max(0).add(0.02))),
               nr = smoothstep(q - 0.12, q + 0.12, t.a.negate()),
               k = max(far, nr).add(0.0001),

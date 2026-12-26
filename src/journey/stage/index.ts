@@ -64,6 +64,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<JourneySta
   scene.add(pot);
   let here: Place,
     forced = false,
+    /** another place, another shadow */ moved = true,
     then = 0;
   const step = (n: number) => {
       finish.step(n);
@@ -76,6 +77,8 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<JourneySta
     const now = performance.now(),
       dt = then ? (now - then) / 1000 : 0;
     then = now;
+    lights.cast(dt, forced || moved);
+    moved = false;
     if (forced) return;
     if (stage.busy || document.hidden || dt <= 0 || dt > 1.5) pace.skip();
     else pace.took(dt);
@@ -97,6 +100,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<JourneySta
     lamps: lights,
     enter(p) {
       here = p;
+      moved = true;
       if (!seen.has(p.id)) seen.set(p.id, reflections(renderer, p.look));
       // always the same node with other contents: a new one would have every shader made again, at every door
       mirrored.value = seen.get(p.id)!;

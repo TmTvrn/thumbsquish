@@ -57,7 +57,7 @@ export function damp1(layer, tint, o = {}) {
             float(LAYERS.indexOf(layer)),
           )
     ).toVar(),
-    M = MEAN[layer].map((v) => v ** 2.2 + 0.02),
+    M = MEAN[layer].map((v) => v + 0.02),
     c = lin(tint)
       .mul(mix(vec3(1), t.rgb.add(0.02).div(vec3(...M)), 0.8))
       .mul(mix(float(0.6), float(1.1), smoothstep(0.15, 0.6, t.a)))

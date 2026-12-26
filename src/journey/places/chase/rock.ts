@@ -747,7 +747,7 @@ export function clay({ breaks = false, moves = false } = {}) {
     layer = pick(float(LAYERS.indexOf('ochre')), float(LAYERS.indexOf('oxblood')), float(LAYERS.indexOf('brick'))),
     t = tri(p.div(SIZE), n, layer).toVar(),
     fine = tri(p.div(0.71), n, layer).toVar(),
-    avg = (l) => vec3(...MEAN[l].map((v) => v ** 2.2 + 0.02)),
+    avg = (l) => vec3(...MEAN[l].map((v) => v + 0.02)),
     mean = pick(avg('ochre'), avg('oxblood'), avg('brick')),
     r = t.rgb.add(0.02).div(mean),
     q = dot(fine.rgb.add(0.02).div(mean), vec3(0.333)),

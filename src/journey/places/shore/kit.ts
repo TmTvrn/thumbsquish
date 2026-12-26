@@ -183,7 +183,7 @@ export function wet(o) {
     P = positionWorld,
     n = normalWorldGeometry,
     size = o.size ?? 2.6,
-    tune = MEAN[o.layer].map((v) => Math.max(0.004, v ** 2.2)),
+    tune = MEAN[o.layer],
     mean = vec3(...tune.map((v) => v + 0.02)),
     T = new Color(o.tint),
     L0 = at(o.layer),

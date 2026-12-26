@@ -42,7 +42,7 @@ export interface Hide {
 export function hide(o: Hide) {
   const m = o.coat ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial(),
     size = o.size ?? 2,
-    mean = MEAN[o.layer].map((v) => Math.max(0.004, v ** 2.2)),
+    mean = MEAN[o.layer],
     t = tri((o.p ?? positionGeometry).div(size), normalGeometry, float(slotOf(o.layer))).toVar(),
     r = t.rgb.add(0.03).div(vec3(...mean.map((v) => v + 0.03)));
   let c = mix(vec3(1), mix(vec3(dot(r, vec3(0.333))), r, 0.65), o.contrast ?? 1).mul(rgb(o.tint));

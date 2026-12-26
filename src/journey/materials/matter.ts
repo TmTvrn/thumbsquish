@@ -34,7 +34,6 @@ const {
   uv,
   varying,
   vec3,
-  vec4,
 } = TSL as any;
 
 export interface Matter {
@@ -58,7 +57,7 @@ const lin = (c) => new Color(c),
 /** One look into the stack: linear colour and height. */
 export const look = (p2, layer) => {
   const t = texture(stack, p2).depth(layer);
-  return vec4(pow(t.rgb.max(0.0001), vec3(2.2)), t.a);
+  return t;
 };
 /** Three looks, weighed by which way the surface faces. p in units / size. */
 export const tri = Fn(([p, n, layer]) => {
@@ -81,7 +80,7 @@ const tinted = (o) => {
   if (o.tint === undefined) return null;
   const m = MEAN[o.layer],
     t = lin(o.tint);
-  return [m.map((v) => Math.max(0.004, v ** 2.2)), t];
+  return [m, t];
 };
 const paint = (t, o) => {
   const q = tinted(o);
@@ -92,7 +91,7 @@ const paint = (t, o) => {
     c = mix(vec3(dot(r, vec3(0.333))), r, 0.6).mul(vec3(k.r, k.g, k.b));
   }
   if ((o.contrast ?? 1) !== 1) {
-    const k = q ? q[1] : { r: MEAN[o.layer][0] ** 2.2, g: MEAN[o.layer][1] ** 2.2, b: MEAN[o.layer][2] ** 2.2 };
+    const k = q ? q[1] : { r: MEAN[o.layer][0], g: MEAN[o.layer][1], b: MEAN[o.layer][2] };
     c = mix(vec3(k.r, k.g, k.b), c, o.contrast);
   }
   return c;

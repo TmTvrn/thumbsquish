@@ -4,7 +4,6 @@ import {
   DataArrayTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
-  NoColorSpace,
   RepeatWrapping,
   RGBAFormat,
   SRGBColorSpace,
@@ -53,7 +52,7 @@ export function slotOf(layer: Layer): number {
   if (k < 0) console.error(`the picture "${layer}" is not loaded in this level (materials/textures.ts, ONLY)`);
   return Math.max(0, k);
 }
-/** The average colour of each picture (sRGB 0..1), so that a tint can be worked out. */
+/** The average colour of each picture as light (linear, never quite black), so that a tint can be worked out. */
 export const MEAN: Record<Layer, [number, number, number]> = {} as never;
 export let stack: DataArrayTexture;
 /** A screen of fewer lines than this never shows the painted pictures at their full size: half of it (a quarter of the memory) looks the same there. */
@@ -70,6 +69,8 @@ async function pixels(url: string): Promise<Uint8ClampedArray> {
   x.drawImage(i, 0, 0, N, N);
   return x.getImageData(0, 0, N, N).data;
 }
+/** sRGB, 0..1, as an amount of light. */
+const asLight = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 /** size: of each picture; by itself it goes by the screen. level: whose pictures. */
 export async function loadStack(size?: number, level?: string): Promise<void> {
   if (stack) return;
@@ -93,14 +94,14 @@ export async function loadStack(size?: number, level?: string): Promise<void> {
         b += (c >>> 16) & 255;
         all[from + i] = (c & 0xffffff) | (height[i] << 24);
       }
-      MEAN[name] = [r, g, b].map((v) => v / (n * 255)) as never;
+      MEAN[name] = [r, g, b].map((v) => Math.max(0.004, asLight(v / (n * 255)))) as never;
     }),
   );
   stack = new DataArrayTexture(new Uint8Array(all.buffer), N, N, loaded.length);
   Object.assign(stack, {
     format: RGBAFormat,
     type: UnsignedByteType,
-    colorSpace: NoColorSpace,
+    colorSpace: SRGBColorSpace, // the card turns the colours into light while it looks them up; the height, in alpha, stays as it is
     wrapS: RepeatWrapping,
     wrapT: RepeatWrapping,
     magFilter: LinearFilter,

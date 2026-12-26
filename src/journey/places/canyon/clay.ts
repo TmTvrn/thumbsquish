@@ -38,7 +38,6 @@ const {
   uniform,
   varying,
   vec3,
-  vec4,
 } = TSL as any;
 /** How far hanging things bob just now, when something heavy puts its foot down far away. */
 export const THUD = uniform(0);
@@ -80,7 +79,7 @@ const tri = Fn(([p, n, layer, soft]) => {
   w.divAssign(w.x.add(w.y).add(w.z));
   const l = (q) => {
     const t = texture(stack, q).depth(layer).bias(soft);
-    return vec4(pow(t.rgb.max(0.0001), vec3(2.2)), t.a);
+    return t;
   };
   return l(p.zy).mul(w.x).add(l(p.xz).mul(w.y)).add(l(p.xy).mul(w.z));
 });
@@ -203,7 +202,7 @@ export function clays(
       0,
     ).toVar(),
     wide = o.far ? null : tri(p.div(11).add(0.37), n, float(slotOf('brick')), 1).toVar(),
-    mean = rgb((s) => MEAN[s.layer].map((v) => Math.max(0.004, v ** 2.2))),
+    mean = rgb((s) => MEAN[s.layer]),
     r = t.rgb.add(0.03).div(mean.add(0.03));
   let want;
   if (o.far) {

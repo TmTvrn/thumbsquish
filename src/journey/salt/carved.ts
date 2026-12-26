@@ -127,7 +127,7 @@ export function carvedClay({
     rough = float(gloss ? 0.42 : 0.7);
   if (!far) {
     const t = tri(p.div(size), n, float(slotOf(layer))).toVar(),
-      mean = MEAN[layer].map((v) => Math.max(0.004, v ** 2.2)),
+      mean = MEAN[layer],
       r = dot(t.rgb.add(0.03).div(vec3(...mean.map((v) => v + 0.03))), LUMA),
       top = smoothstep(0.45, 0.85, normalWorld.y.add(t.a.sub(0.5).mul(0.5)).add(soft.mul(0.12))).toVar();
     c = c.mul(mix(float(1), r, grain));

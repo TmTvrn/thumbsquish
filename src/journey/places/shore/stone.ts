@@ -83,11 +83,9 @@ export function wetStone(o: any = {}) {
   const N1 = normalize(n.sub(L.g).sub(M.g.mul(mix(float(0.16), float(1), flat.oneMinus())))).toVar(),
     N2 = normalize(n.sub(L.g.mul(1.2)).sub(M.g.mul(mix(float(0.9), float(2.1), flat.oneMinus())))).toVar();
   // colour: dark, neutral, flecked; slow stains; olive growth
-  const mean = MEAN.shorestone.map((v) => Math.max(0.004, v ** 2.2)),
+  const mean = MEAN.shorestone,
     t = mix(see('shorestone', B.div(1.9).add(0.37), 0), see('shorestone', A.div(1.9).add(0.37), 0), flat)
-      .rgb.max(0.0001)
-      .pow(vec3(2.2))
-      .add(0.02)
+      .rgb.add(0.02)
       .div(vec3(...mean).add(0.02))
       .toVar(),
     grey = dot(t, vec3(0.333)),
