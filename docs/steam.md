@@ -10,7 +10,7 @@ What exists, what the shop needs, and what only the owner can do. Working picks,
 npm run build && cd desktop && npm install && npm run pack
 ```
 
-That makes the program for the system it is run on, in `dist/desktop`. Windows, Mac and Linux each have to be packed on their own kind of machine (or with electron-builder's own ways round that). Saves lie in the program's own data folder; Steam Cloud can be pointed at that folder.
+That makes the program for the system it is run on, in `dist/desktop`. For Windows it can be packed on Linux too: `npm run pack -- --win --x64`. Both were packed on 26 December; the Linux one was started and played its title, the Windows one has not been started by anybody. Mac needs a Mac. Nothing is signed. Saves lie in the program's own data folder; Steam Cloud can be pointed at that folder.
 
 If the optional package `steamworks.js` is there and the game was started from Steam, achievements are told to it. Until there is an app number nothing of that can be tried.
 
@@ -43,7 +43,7 @@ By these ids (`src/journey/progress.ts`). Three for each level (`canyon`, `wax`,
 
 | Needed | Where it stands |
 |---|---|
-| Small, main and vertical capsules, library pictures, page background | Not made. The painter's job; nothing of a level that is still grey |
+| Small, header, main and vertical capsules, library capsule and library hero | A first set, taken in the game by `node tools/shop.mjs`, in `art/shop/`. A painter may make better ones. The logo by itself (without a ground) and the page background are missing |
 | Five or more screenshots, 1920 × 1080 | `npm run look` makes them; take them when the levels have their scenery |
 | A trailer, the first ten seconds only play | `tools/film.mjs` films a place as it is played, with its sound. Not cut yet |
 | Whole game with a pad | Yes, menus too. Not tried with a real pad by anybody |

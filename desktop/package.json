@@ -18,10 +18,27 @@
   },
   "build": {
     "appId": "game.thumbsquish",
-    "files": ["main.cjs", "preload.cjs", "thumbsquish.html"],
-    "directories": { "output": "../dist/desktop" },
-    "win": { "target": "dir" },
-    "linux": { "target": "dir", "category": "Game" },
-    "mac": { "target": "dir", "category": "public.app-category.games" }
-  }
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "thumbsquish.html"
+    ],
+    "directories": {
+      "output": "../dist/desktop"
+    },
+    "win": {
+      "target": "dir",
+      "signExecutable": false
+    },
+    "linux": {
+      "target": "dir",
+      "category": "Game"
+    },
+    "mac": {
+      "target": "dir",
+      "category": "public.app-category.games"
+    },
+    "icon": "icon.png"
+  },
+  "author": "Thumbsquish"
 }
