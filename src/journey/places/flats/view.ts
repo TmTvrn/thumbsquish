@@ -5,6 +5,7 @@ import * as TSL from 'three/tsl';
 import { rgb } from '../../materials/living';
 import { softNoise } from '../../materials/noise';
 import { relief } from '../../materials/matter';
+import { FRONT, hit, under } from '../../salt/floors';
 const { Fn, abs, cameraPosition, dot, float, floor, fract, fwidth, max, min, mix, normalView, normalize, positionWorld, pow, sin, smoothstep, vec2, vec3 } = TSL as any; // prettier-ignore
 
 /** Where the brine lies. */
@@ -29,7 +30,7 @@ const seam = Fn(([p]) => {
 /** The floor. What is wet lets through what lies under it: the sky, which goes on down there (salt/skies.ts), and whatever `twice` has turned over. */
 export function floorOf(lo: number, hi: number) {
   const m = new MeshStandardNodeMaterial({ transparent: true, metalness: 0 }),
-    p = positionWorld.xz,
+    p = hit(BRINE).xz,
     bent = p.add(vec2(softNoise(vec3(p.mul(0.35), 1)), softNoise(vec3(p.mul(0.35), 7))).mul(0.5)),
     e = seam(bent.mul(vec2(0.21, 0.25))).toVar(),
     thin = fwidth(e).toVar(),
@@ -57,7 +58,8 @@ export function floorOf(lo: number, hi: number) {
   m.roughnessNode = mix(float(0.8), float(0.22), wet);
   m.normalNode = relief(h, normalView);
   const q = new Mesh(new PlaneGeometry(hi - lo + 260, 190).rotateX(-Math.PI / 2), m);
-  q.position.set((lo + hi) / 2, BRINE, -84);
+  q.position.set((lo + hi) / 2, BRINE, FRONT - 95);
+  q.add(under(lo, hi, 95, m));
   q.receiveShadow = true;
   q.renderOrder = 51; // after the sky, which it lets through
   return q;

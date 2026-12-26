@@ -17,7 +17,7 @@ import type { Land } from './world';
 const [WHITE, PEACH, RED, OLDRED, PEARL, PINK, SEA, DARKRED, SOFT] = colours('#faf3ea', '#e6c4b0', '#96402f', '#662a22', '#f1e2d6', '#eab1a2', '#a9d0ca', '#401713', '#d79a78'); // prettier-ignore
 
 /** Old crust: brick red, laid down in thin leaves, wound the way it grew. */
-export const OLD: Cut = { up: 0.42, run: 0.16, deep: 0.3, bend: 0.9, much: 0.34, seed: 21 };
+export const OLD: Cut = { up: 0.42, run: 0.16, deep: 0.3, bend: 0.9, much: 0.27, seed: 21 };
 const oldFlow = flowOf(OLD);
 export const oldCut = cut(OLD);
 export const crust = (x, y, z, nx, ny, nz, o) => {
@@ -106,7 +106,7 @@ const CARVED = {
   bright: { frost: '#fdf9f2', pit: 2.5, line: 0.07, pages: 6, grain: 0.12 },
   warm: { frost: '#f9e6d9', pit: 3, line: 0.08, pages: 6, grain: 0.13 },
   red: { layer: 'brick', frost: '#f4e6da', dust: 0.55, grain: 0.75, pages: 5, line: 0.09, size: 2.6, leaf: 0.22, pit: 3, ledge: 0.85, cold: '#5f8f95', rim: 0.08 }, // prettier-ignore
-  rubbed: { frost: '#dce6e6', pages: 5, line: 0.05, gloss: 0.55, grain: 0.1, bump: 0.45 },
+  rubbed: { frost: '#dce6e6', pages: 6, line: 0.1, gloss: 0.4, grain: 0.2, bump: 0.7, pit: 2 },
   night: { frost: '#f4f8f6', line: 0.05, pages: 5, grain: 0.12, cold: '#9fc9cf', rim: 0.12, bump: 0.55 },
   // far off
   brightFar: { far: true, line: 0.08, pages: 4 },
@@ -151,7 +151,10 @@ const farOf = (rows, tone, o = {}, box = [-46, -8]) => {
     [crest, low, top] = colours(...tone);
   return {
     // where it comes as near as this it breaks off, or one would look in under it
-    field: box[1] > -5 ? (x, y, z) => Math.max(D.field(x, y, z), z - box[1] + 0.9) : D.field,
+    field:
+      box[1] > -5
+        ? (x, y, z) => Math.max(D.field(x, y, z), z - box[1] + 1.6 + 0.5 * bumps(x * 0.22, y * 0.3, 3))
+        : D.field,
     box: [
       [-9 + (o.low ?? 0), box[0]],
       [Math.max(...rows.map((r) => r[1] + r[2])) + 1.5, box[1]],
@@ -163,7 +166,8 @@ const farOf = (rows, tone, o = {}, box = [-46, -8]) => {
         h = scoop(s);
       lay(q, low, crest, step(0, 0.8, h));
       over(q, top, 0.75 * step(0.55, 0.95, ny));
-      q.mix = s;
+      // (where it is broken off no layers are drawn: they would run straight at us)
+      q.mix = box[1] > -5 && z > box[1] - 2.4 ? 0 : s;
     },
   };
 };
@@ -253,8 +257,8 @@ const MOODS: Record<string, Mood> = {
       exposure: 0.92,
       vignette: 0.34,
     },
-    cut: { up: 0.2, run: 0.02, deep: 0.1, bend: 0.35, much: 0.24, seed: 4 },
-    tone: { crest: '#dfe3e0', scoop: '#d3cfca', shade: '#8fb0b6', top: '#d9e4e4' },
+    cut: { up: 0.3, run: 0.05, deep: 0.16, bend: 0.8, much: 0.5, seed: 4 },
+    tone: { crest: '#dfe3e0', scoop: '#cfc0b6', shade: '#86aab2', top: '#d9e4e4' },
     clay: 'rubbed',
     far: farOf([[-52, 1.2, 1.4, 90, 1]], ['#f2ebe3', '#dfd3c9', '#fffaf4'], { cell: 1.2, folds: 0.25 }, [-62, -44]), // prettier-ignore
     plants: { ...PLANTS, often: 0 },

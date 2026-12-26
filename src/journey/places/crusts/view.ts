@@ -71,13 +71,15 @@ export function hall({ u, y: y0, r: [rx, ry, rz], holes }: Hall, seed: number) {
           s = leaf(X, Y, Z),
           h = scoop(s),
           inside = step(1.02, 0.96, k);
+        let blind = 1; // no frost where nothing falls in
         lay(o, OLDRED, RED, step(0, 0.75, h + 0.3 * heaps(x * 0.4, y * 0.4, z * 0.4)));
         // it gets darker upward and backward, where no light finds the way
         over(o, DEEP, inside * (0.06 + 0.24 * step(0.2, 0.95, Y) + 0.1 * step(0.4, 0.9, -Z)));
         for (const [a, b, q, light] of holes) {
           const w = Math.hypot(x - u - a, y - y0 - b) / q;
           if (!light) {
-            over(o, DEEP, 0.95 * step(1.05, 0.85, w) * inside);
+            over(o, DEEP, 0.95 * step(1.25, 0.9, w));
+            blind = Math.min(blind, step(1.1, 1.8, w));
             continue;
           }
           over(o, WARM, 0.75 * step(2.6, 1, w) * inside);
@@ -85,7 +87,7 @@ export function hall({ u, y: y0, r: [rx, ry, rz], holes }: Hall, seed: number) {
         }
         const cut = step(FRONT - 0.5, FRONT - 0.1, z) * step(0.4, 0.9, nz);
         over(o, WARM, 0.35 * cut);
-        over(o, FROST, 0.9 * step(0.35, 0.8, ny + 0.3 * bumps(x * 0.5, y, z * 0.5)) * (1 - 0.35 * inside));
+        over(o, FROST, 0.9 * step(0.62, 0.98, ny + 0.2 * bumps(x * 0.5, y, z * 0.5)) * (1 - 0.35 * inside) * blind);
         o.mix = s;
       },
       0.75,

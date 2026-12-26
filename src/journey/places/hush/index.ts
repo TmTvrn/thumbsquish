@@ -50,7 +50,7 @@ export const hush = saltPlace(
     const last = rank('walker', [[84, FLOOR, -27, 0.95, 0]], 0.5, 6.1),
       looks = eye('#8a4a34', '#d9a24a');
     looks.g.position.set(84 + 5.3 * 0.95, FLOOR + 7.75 * 0.95, -27 + 1.85 * 0.95);
-    looks.g.scale.setScalar(0.62);
+    looks.g.scale.setScalar(0.8);
     hall.add(last);
     root.add(looks.g);
     root.add(hall, twice(hall, FLOOR), rubbed(-10, 114, FLOOR, '#c3d2d2', 0.86, 0.5, 0.62));
@@ -77,8 +77,7 @@ export const hush = saltPlace(
       if (f.beat === beat) return;
       beat = f.beat;
       const h = w.hero;
-      if (Math.abs(h.u - 88) < 30)
-        looks.act((beat + 5) % 53 < 2 ? 0 : h.set > 0 ? 0.35 : 0.8, h.u - 89, h.y - 5);
+      if (Math.abs(h.u - 88) < 30) looks.act((beat + 5) % 53 < 2 ? 0 : h.set > 0 ? 0.35 : 0.8, h.u - 89, h.y - 5);
       bits.update();
       white.update(beat, w.flags.hu_free ? 1 : 0, ([x, y]) => bits.pop(STUCK + x, 0.9 + y, -0.6, 0.9, 26, 1.3, 1.3));
       const isStill = !!w.flags.hu_hopper;

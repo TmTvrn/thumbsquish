@@ -53,6 +53,7 @@ export const shells = saltPlace(
     old.g.scale.set(6.4, 6, 6);
     old.g.position.set(73, 0.4, -19);
     old.g.rotation.set(0.12, -0.12, 0.07);
+    old.g.traverse((q) => (q.castShadow = false)); // (its shadow would fall where nobody looks)
     root.add(old.g);
     const r = PEARL.size / 2,
       ball = bigPearl(r * 1.05);

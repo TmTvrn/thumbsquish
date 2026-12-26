@@ -226,8 +226,21 @@ export function wind(root, q) {
   dust.opacityNode = smoothstep(0.1, 0.75, softNoise(vec3(along.mul(0.5).sub(BEAT.mul(0.42)), across.mul(5.5), 2)))
     .mul(0.55)
     .add(0.05)
-    .mul(smoothstep(wide / 2 + 0.35, wide / 2 - 0.25, positionWorld.x.sub(mx).abs()))
-    .mul(smoothstep(high / 2 + 0.5, high / 2 - 0.3, positionWorld.y.sub(my).abs()))
+    .mul(smoothstep(wide / 2 + 0.35, wide / 2 - 0.45, positionWorld.x.sub(mx).abs()))
+    .mul(
+      smoothstep(
+        high / 2 + 0.5,
+        high / 2 - 0.9,
+        positionWorld.y
+          .sub(my)
+          .abs()
+          .add(
+            softNoise(vec3(positionWorld.x.mul(1.3), BEAT.mul(0.13), 4))
+              .mul(0.35)
+              .add(0.4),
+          ),
+      ),
+    )
     .mul(ON);
   const sheet = new Mesh(new PlaneGeometry(wide + 0.8, high + 1.1), dust);
   sheet.position.set(mx, my, 0.7);

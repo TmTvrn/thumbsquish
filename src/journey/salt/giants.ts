@@ -91,10 +91,17 @@ export function rank(kind: keyof typeof FORMS, at: number[][], cell = 0.34, warm
     clay = porcelain({ veins: 0.35, mirror: 0, lit: 0.12, shade: true });
     // brick red, dry and folded; where the glaze ends it hangs in tongues
     const p = positionGeometry,
-      up = p.y.sub(warm).sub(softNoise(vec3(p.x.mul(0.9), 0, p.z.mul(0.9))).mul(0.9)).sub(p.x.mul(0.16)),
+      up = p.y
+        .sub(warm)
+        .sub(softNoise(vec3(p.x.mul(0.9), 0, p.z.mul(0.9))).mul(0.9))
+        .sub(p.x.mul(0.16)),
       free = smoothstep(-0.06, 0.06, up),
       fold = softNoise(vec3(p.x.mul(0.6), p.y.mul(2.6).add(p.x), p.z.mul(0.6)));
-    clay.colorNode = mix(clay.colorNode.mul(rgb('#b4cfd2')), mix(rgb('#6f4439'), rgb('#a8705a'), fold.mul(0.5).add(0.5)), free);
+    clay.colorNode = mix(
+      clay.colorNode.mul(rgb('#b4cfd2')),
+      mix(rgb('#6f4439'), rgb('#a8705a'), fold.mul(0.5).add(0.5)),
+      free,
+    );
     clay.roughnessNode = mix(float(0.13), float(0.85), free);
     clay.clearcoatNode = free.oneMinus();
     clay.emissiveNode = clay.emissiveNode.mul(free.oneMinus());
@@ -144,18 +151,22 @@ export function splash(root, u: number, y: number, r: number, m) {
         if (Math.abs(across) > 3 || along < 0) continue;
         const t = Math.min(1, Math.max(0, (Y - 1) / (q.h - 1))),
           at = r + 0.3 + q.out * t * t;
-        d = melt(d, Math.max(Math.hypot(along - at, across) - (0.95 - (q.off ? 0.6 : 0.42) * t), Y - q.h, 0.8 - Y) * 0.72, 1.2);
+        d = melt(
+          d,
+          Math.max(Math.hypot(along - at, across) - (0.95 - (q.off ? 0.6 : 0.42) * t), Y - q.h, 0.8 - Y) * 0.72,
+          1.2,
+        );
         // where the drop has gone the tip is round
-        if (q.off) d = melt(d, Math.hypot(along - at, across, Y - q.h) - 0.42, 0.25;
+        if (q.off) d = melt(d, Math.hypot(along - at, across, Y - q.h) - 0.42, 0.25);
         // the drop: some have left the tip, and hang there
         d = melt(d, Math.hypot(along - at - (q.off ? 0.5 : 0), across, Y - q.h - (q.off ? 1.7 : 0)) - q.ball * 1.15, q.off ? 0.05 : 0.5); // prettier-ignore
       }
       return d;
     },
-    g = skinned(net(f, [u - r - 4, y - 0.7, -3.4 - (r + 3.6) / 1.6], [u + r + 4, y + 11.5, -3.3], 0.38), f, (x, Y, z, nx, ny, nz, o) => ((o.r = o.g = o.b = 1), (o.mix = 0)), 0.8), // prettier-ignore
+    g = skinned(net(f, [u - r - 4, y - 0.7, -3.4 - (r + 3.6) / 1.6], [u + r + 4, y + 11.5, -3.3], 0.3), f, (x, Y, z, nx, ny, nz, o) => ((o.r = o.g = o.b = 1), (o.mix = 0)), 0.8), // prettier-ignore
     q = new InstancedMesh(g, m, 1);
   q.setMatrixAt(0, new Matrix4());
-  q.frustumCulled = false;
+  q.computeBoundingSphere();
   root.add(q);
   return q;
 }

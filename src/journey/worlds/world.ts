@@ -98,7 +98,11 @@ const SPECIAL = ['own', 'net', 'none'];
 const lasts = (q) => (q.clay ?? 'firm') === 'firm' && !q.brittle && !q.look;
 
 const MADE = new Map<string, Country>();
-export function dressed(level, country: Land, { camera, look, extra = [], open = [], more, relight }: More = {}): Place {
+export function dressed(
+  level,
+  country: Land,
+  { camera, look, extra = [], open = [], more, relight }: More = {},
+): Place {
   const { shell } = level,
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
     lo = Math.min(...us),
@@ -154,7 +158,10 @@ export function dressed(level, country: Land, { camera, look, extra = [], open =
         const wall = b.id === 'left' || b.id === 'right';
         if (wall) continue;
         still.push(
-          solidOfBlock(b, { deep: b.y0 <= shell.floor + 1 ? deep : undefined, front: open.includes(b.id) || crawl(b) ? -0.35 : undefined }),
+          solidOfBlock(b, {
+            deep: b.y0 <= shell.floor + 1 ? deep : undefined,
+            front: open.includes(b.id) || crawl(b) ? -0.35 : undefined,
+          }),
         );
       }
       for (const l of shell.ledges)
@@ -192,6 +199,17 @@ export function dressed(level, country: Land, { camera, look, extra = [], open =
           for (const s of some) d = Math.min(d, s.at(u, y));
           return d;
         };
+      /** (land.sits:) what looks away from us is never seen, and is left out */
+      const seen = (g) => {
+        if (!land.sits || !g.index) return g;
+        const N = g.attributes.normal,
+          I = g.index.array,
+          keep = [];
+        for (let i = 0; i < I.length; i += 3)
+          if (Math.max(N.getZ(I[i]), N.getZ(I[i + 1]), N.getZ(I[i + 2])) > -0.5) keep.push(I[i], I[i + 1], I[i + 2]);
+        g.setIndex(keep);
+        return g;
+      };
       const press = land.press,
         R = land.round;
       /** the body as a field: near these solids */
@@ -247,7 +265,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], open =
           // nets that meet share their seam: the same grid everywhere
           g = (v) => Math.floor(v / CELL) * CELL,
           n = net(f, [g(x) - CELL, g(y0), g(-4.2)], [g(x + STEP) + CELL, y1, 2.4], CELL, (u, y) => flatAll(u, y, some));
-        if (n.I.length) put(skinned(n, f, land.paint), land.cover);
+        if (n.I.length) put(seen(skinned(n, f, land.paint)), land.cover);
         await rest();
       }
       // ---- pieces by themselves: they move, crack, break or hang
@@ -342,8 +360,13 @@ export function dressed(level, country: Land, { camera, look, extra = [], open =
         if (special) ({ paint, cover } = { paint, cover, ...special });
         if (box[1].some((v, i) => v - box[0][i] < 0.05)) continue;
         const small = Math.min(box[1][0] - box[0][0], 12),
-          n = net(f, box[0], box[1], small < 5 ? 0.12 : 0.15);
-        if (n.I.length) parts[q.id] = put(skinned(n, f, paint, 0.35), cover, to);
+          n = net(
+            f,
+            box[0],
+            box[1],
+            small < 5 ? 0.12 : land.sits && path && small > 8 ? 0.21 : land.sits ? 0.17 : 0.15,
+          );
+        if (n.I.length) parts[q.id] = put(seen(skinned(n, f, paint, 0.35)), cover, to);
         await rest();
       }
       for (const [to, all] of ropes) for (const list of all.values()) put(join(list), land.rope, to);
