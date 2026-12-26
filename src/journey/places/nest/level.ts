@@ -7,7 +7,7 @@ import { littleThing, runLittle } from '../../felt/little';
 import { country, felt, net, print, wool } from '../../felt/rules';
 import { onward, settle } from '../../level/cup';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
-import { BIG, boss, BREATH, C, FLOOR, HOLE, isAwake, isBound, isWon, LOOP, pulledOf } from './boss';
+import { BIG, boss, BREATH, C, CUSHIONS, FLOOR, HOLE, isAwake, isBound, isWon, LOOP, pulledOf } from './boss';
 
 /** Where he comes in, high up; under the hole in the floor; and what only somebody light gets up to. */
 export const TOP = 9,
@@ -55,12 +55,12 @@ export const shell: Shell = land('nest', {
       }),
     ),
     ledge('ne_shelfl', [
-      [19, 2.9],
-      [21.8, 2.9],
+      [C.u - 7, 2.9],
+      [C.u - 3.6, 2.9],
     ]),
     ledge('ne_shelfr', [
-      [30.2, 2.9],
-      [33, 2.9],
+      [C.u + 3.6, 2.9],
+      [C.u + 7, 2.9],
     ]),
     ledge('ne_perch', [
       [PERCH.u - 1.1, PERCH.y],
@@ -96,10 +96,10 @@ export const things: ThingDef[] = [
   check('nest', 5.4, 0, '2'),
   check('nest', 13, 0, '3'),
   wool('ne_wool1', 'nest', 15.4, 0, 2.6),
-  felt('ne_feltl1', 'nest', 17.9, 0.45, 1.8),
-  felt('ne_feltl2', 'nest', 20.6, 3.35, 1.8),
-  felt('ne_feltr2', 'nest', 31.4, 3.35, 1.8),
-  felt('ne_feltr1', 'nest', 34.1, 0.45, 1.8),
+  felt('ne_feltl1', 'nest', C.u - CUSHIONS[0], 0.45, 2.6),
+  felt('ne_feltl2', 'nest', C.u - CUSHIONS[1], 3.35, 2),
+  felt('ne_feltr2', 'nest', C.u + CUSHIONS[1], 3.35, 2),
+  felt('ne_feltr1', 'nest', C.u + CUSHIONS[0], 0.45, 2.6),
   wool('ne_wool2', 'nest', 36.7, 0, 2.6),
   wool('ne_wool3', 'nest', C.u, LOW, 2.4),
   print('nest', 2, PERCH.u, PERCH.y),

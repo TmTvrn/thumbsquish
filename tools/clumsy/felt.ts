@@ -39,7 +39,12 @@ const leap = (w: World, h: Hands, u: number, at: number, secs = 14) => {
   if ((w.hero.u - u) * x > -0.8) walk(w, h, u - x * 1.6, 3);
   h.go(w, 5, { x }, () => (w.hero.u + w.hero.vx * h.profile.react - off) * x > 0);
   h.go(w, h.profile.react + 0.2, { x, jump: true });
-  h.go(w, secs, { x, jump: true }, () => (at - w.hero.u - w.hero.vx * h.profile.react * 0.8) * x < 0.4 || (!!w.hero.on && w.hero.vy <= 0));
+  h.go(
+    w,
+    secs,
+    { x, jump: true },
+    () => (at - w.hero.u - w.hero.vx * h.profile.react * 0.8) * x < 0.4 || (!!w.hero.on && w.hero.vy <= 0),
+  );
   h.go(w, 5, {}, () => !!w.hero.on);
   h.go(w, h.profile.react);
 };
@@ -261,7 +266,7 @@ export function playThreads(w: World, h: Hands): boolean {
     } else if (u < 45.6 && y > Y1 - 0.5 && y < Y2 - 1) {
       const p = PULLS[0];
       if (threads.loadOf(w, p) < p.need) {
-        walk(w, h, p.loop[0] - 1.5, 5);
+        walk(w, h, p.loop[0] - 1.5 - 2 * h.rng(), 5);
         h.face(w, 1);
         for (let n = 0; n < 9 && threads.loadOf(w, p) < p.need && he.size > 1 && !h.timedOut(w); n++) {
           if (!h.skills.throw) h.explore(w, 2, 'throw');
@@ -271,13 +276,18 @@ export function playThreads(w: World, h: Hands): boolean {
         }
       }
       h.go(w, 0.9 + h.rng());
+      // (he sees that it hangs too high still: most think again)
+      if (threads.loadOf(w, p) < p.need && maybe(h, 0.8)) {
+        h.callAll(w);
+        continue;
+      }
       run(w, h, 46.6, 6);
       if (he.u > 45.8) h.callAll(w);
     } else if (u < 58.4 && y < Y2 - 0.4) {
       const p = PULLS[1],
         on = he.on === `${p.id}leaf`;
       if (!on && threads.loadOf(w, p) < p.need) {
-        walk(w, h, p.loop[0] - 1.5, 5);
+        walk(w, h, p.loop[0] - 1.5 - 2 * h.rng(), 5);
         h.face(w, 1);
         for (let n = 0; n < 11 && threads.loadOf(w, p) < p.need && he.size > 1 && !h.timedOut(w); n++) {
           h.go(w, 0.07, { throw: true });
@@ -298,9 +308,9 @@ export function playThreads(w: World, h: Hands): boolean {
       if (he.y > HALL + 0.5) h.explore(w, 1.2);
     } else if (u < 80 && y > HALL - 0.5) {
       if (maybe(h, 0.8)) stuff(w, h, 77, maybe(h, 0.6));
-      dashOn([88, 96, 103.8, 109.6, 119], END.u - 2, () => he.mode === 'lost');
+      dashOn([88, 97.4, 103.8, 109.6, 119], END.u - 2, () => he.mode === 'lost');
     } else if (u >= 80 && u < END.u - 3)
-      dashOn([88, 96, 103.8, 109.6, 119], END.u - 2, () => he.mode === 'lost' || he.u < 80);
+      dashOn([88, 97.4, 103.8, 109.6, 119], END.u - 2, () => he.mode === 'lost' || he.u < 80);
     else if (he.size < 12 && maybe(h, 0.4)) h.callAll(w);
     else h.walkOut(w, undefined, 10);
   }
@@ -398,18 +408,37 @@ export function playNest(w: World, h: Hands): boolean {
         continue;
       }
       if (knows < 1 && maybe(h, 0.4)) h.explore(w, 2);
-      if (w.flags.ne_wind)
-        waits(w, h, () => breathOf(boss.BREATH[0], w.t).power + breathOf(boss.BREATH[0], w.t + 1.4).power < 0.1, 1);
       if (w.flags.ne_heaves) waits(w, h, () => boss.heaveOf(w) > 0 && boss.heaveOf(w, w.flags.ne_heaves + 1) > 0.2, 1);
-      walk(w, h, C.u - s * 8, 5);
+      const on = () => has() !== 'snag',
+        /** Over it, if he is high enough and sees how. */
+        overIt = () => h.go(w, 5, { x: s, jump: true }, () => on() || !!he.on);
+      if (w.flags.ne_wind) {
+        walk(w, h, C.u - s * 7, 5);
+        over(boss.BREATH[s < 0 ? 1 : 0], w, h);
+        h.go(w, 3.6, { jump: true }, () => he.y > 6.6 + h.rng() || on());
+        overIt();
+        continue;
+      }
+      walk(w, h, C.u - s * 9.8, 5);
       knows += 0.5;
-      if (has() !== 'snag') continue;
-      const on = () => has() !== 'snag';
-      bounce(w, h, C.u - s * 7.9, C.u - s * 6.6, () => on() || (he.y > 2.7 && !!he.on), 3);
+      if (on()) continue;
+      const [low, high] = boss.CUSHIONS;
+      bounce(
+        w,
+        h,
+        C.u - s * low,
+        C.u - s * high,
+        () => on() || (he.y > 2.7 && !!he.on) || (he.vy > 4 && he.y > 3.2),
+        3,
+      );
       if (he.y > 2.5 && !on()) {
-        if (w.flags.ne_heaves)
-          waits(w, h, () => boss.heaveOf(w) < 0.3 && boss.heaveOf(w, w.flags.ne_heaves + 1) < 0, 1);
-        bounce(w, h, C.u - s * 5.4, C.u + s * 9, on, 2);
+        if (!he.on) h.go(w, 0.3, { jump: true });
+        else {
+          if (w.flags.ne_heaves)
+            waits(w, h, () => boss.heaveOf(w) < 0.3 && boss.heaveOf(w, w.flags.ne_heaves + 1) < 0, 1);
+          bounce(w, h, C.u - s * high, C.u - s * high, () => on() || (he.vy > 4 && he.y > 3.2), 2);
+        }
+        overIt();
       }
     }
   }

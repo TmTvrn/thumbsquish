@@ -79,7 +79,7 @@ export const BURR = {
   chews: 2.4,
   hugs: 0.75,
   /** Standing still this long, he is not there. */ still: 0.2,
-  /** So far round it, and it is tied. */ lap: 5.1,
+  /** So far round it, and it is tied. */ lap: 4.8,
   /** Pulling at the end of its thread for so long tears the wool off him. */ strains: 0.9,
 };
 export const aimsOf = (w: World, b: Burr) => (typeof b.aims === 'function' ? b.aims(w) : (b.aims ?? BURR.aims));
@@ -398,10 +398,11 @@ function one(w: World, dt: number, shell: string, b: Burr, m: BurrMind, burrs: B
       return;
   }
 }
-/** Does the hook touch him? Flat, he lies under it. */
+/** Does the hook touch him? Flat, he lies under it. (Wool sticks out all round him: there it finds hold sooner.) */
 function touches(w: World, at: At): boolean {
-  const h = w.hero;
-  return Math.abs(at.u - h.u) < 0.62 && at.y > h.y - 0.2 && at.y < h.y + heightOf(w) + 0.12;
+  const h = w.hero,
+    more = isRound(w) ? 0.45 : 0;
+  return Math.abs(at.u - h.u) < 0.62 + more && at.y > h.y - 0.2 - more && at.y < h.y + heightOf(w) + 0.12 + more;
 }
 /** Out of its hold, with this speed. */
 function free(w: World, [vx, vy]: [number, number] = [0, 0]) {

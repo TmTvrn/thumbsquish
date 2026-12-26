@@ -1,7 +1,7 @@
 /** The big one that lives in the heart of the wool. It is all hooks, and wants everything soft: whoever comes in a coat of wool, its hook sticks in the coat, and its thread goes where he goes. Once round it, under it and back over it, and it is wound up a turn.
  *   The first turn: only that.
- *   The second: it has had enough and blows. Its breath comes in time, away from it to both sides.
- *   The third: it pulls the floor from under itself. What is left is a net, and that bears nobody without a coat. And it heaves itself up and down on its thread: under it when it is up, over it when it is down.
+ *   The second: it wants the cushions too, and has them. But it is out of breath by now, and its breath rises on either side of it, in turn: that carries a ball of fluff up as well as any cushion.
+ *   The third: it spits the cushions out again, and pulls the floor from under itself. What is left is a net, and that bears nobody without a coat. And it heaves itself up and down on its thread: under it when it is up, over it when it is down.
  * Then it hangs in its own thread, and the end of that comes down as a loop. Whoever pulls it lifts the big one up out of its nest; and it finds that, all wound up like this, it is soft at last. */
 import { clamp, damp, smooth } from '../../../core/math';
 import type { World } from '../../../core/world';
@@ -12,7 +12,7 @@ import { burrOf, runBurrs, type Burr } from '../../felt/burrs';
 import { knit, type Gust } from '../../felt/rules';
 
 export const C = { u: 26, y: 3.4 },
-  /** So near its middle one is in its hooks. */ TOUCH = 1.5,
+  /** So near its middle one is in its hooks. */ TOUCH = 1.35,
   ROUNDS = 3,
   /** It opens its eye for so long before it does anything; it reels for so long after each turn. */ WAKES = 1.8,
   REELS = 3.2,
@@ -25,11 +25,11 @@ export const isAwake = (w: World) => (w.flags.ne_awake ?? 0) >= WAKES;
 export const isReeling = (w: World) => (w.flags.ne_reels ?? 0) > 0;
 /** It hangs there tied up, and only wants pulling. */
 export const isBound = (w: World) => roundOf(w) >= ROUNDS && !isReeling(w);
-/** 0..1: how far it has been pulled up. */
 /** How far it is from where it hangs, up or down. */
 export const HEAVE = { high: 0.85, period: 5.6 };
 export const heaveOf = (w: World, t = w.flags.ne_heaves ?? 0) =>
   HEAVE.high * Math.sin((t / HEAVE.period) * 2 * Math.PI);
+/** 0..1: how far it has been pulled up. */
 export const pulledOf = (w: World) => w.flags.ne_pull ?? 0;
 export const isWon = (w: World) => pulledOf(w) >= 1;
 const fights = (w: World) => isAwake(w) && !isReeling(w) && roundOf(w) < ROUNDS;
@@ -44,19 +44,34 @@ export const BIG: Burr = {
 };
 /** The floor it sits over, knitted; it pulls it in from the middle. */
 export const FLOOR = knit('ne_floor', [[[HOLE[0], 0], [HOLE[1], 0]]], 0.7); // prettier-ignore
+type Tell = (id: string, power?: number) => void;
+/** The second round: up past it, first on one side, then on the other. So strong that it lifts all of him. */
 export const BREATH: Gust[] = [-1, 1].map((side) => ({
   id: `ne_breath${side}`,
-  u0: side < 0 ? 13 : C.u + 1,
-  u1: side < 0 ? C.u - 1 : 38.5,
+  u0: C.u + (side < 0 ? -8.6 : 2.2),
+  u1: C.u + (side < 0 ? -2.2 : 8.6),
   y0: -0.3,
-  y1: 8.6,
-  x: 5.6 * side,
-  y: 0,
-  period: 6.4,
-  at: 0,
-  blow: 1.8,
+  y1: 9,
+  x: 0,
+  y: 16,
+  period: 6.8,
+  at: side < 0 ? 0 : 3.4,
+  blow: 4,
   flag: 'ne_wind',
 }));
+/** The cushions on either side: how far from its middle. */
+export const CUSHIONS = [7.7, 4.6] as const;
+/** It has them in the second round, and gives them back. */
+function cushions(w: World, say: Tell) {
+  const has = roundOf(w) === 1 && !isReeling(w),
+    had = !!w.flags.ne_has;
+  if (has !== had) {
+    say(has ? 'burrhug' : 'burrspit');
+    if (has) burrOf(w, BIG).wig++;
+  }
+  w.flags.ne_has = has ? 1 : 0;
+  for (const t of w.things) if (t.def.id.startsWith('ne_felt') && t.def.id !== 'ne_felt0') t.y = has ? -40 : t.def.y;
+}
 export function boss(w: World, dt: number) {
   const h = w.hero,
     m = burrOf(w, BIG),
@@ -89,6 +104,7 @@ export function boss(w: World, dt: number) {
     }
   }
   f.ne_wind = fights(w) && roundOf(w) === 1 ? 1 : 0;
+  cushions(w, say);
   hole(w, dt, say);
   // in its hooks: it has the coat, and a pinch of him
   if (fights(w) && isHere && h.mode !== 'held' && h.safe <= 0) {
@@ -102,7 +118,6 @@ export function boss(w: World, dt: number) {
   }
   loop(w, dt, say);
 }
-type Tell = (id: string, power?: number) => void;
 function hole(w: World, dt: number, say: Tell) {
   const f = w.flags,
     isOpen = roundOf(w) === ROUNDS - 1 && !isReeling(w) && isAwake(w),

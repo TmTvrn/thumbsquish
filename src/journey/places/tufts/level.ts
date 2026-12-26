@@ -110,14 +110,14 @@ export const shell: Shell = land('tufts', {
     ]),
     ledge('tu_up2', [
       [69.8, 3.8],
-      [76.6, 3.8],
+      [78, 3.8],
     ]),
     ledge('tu_up2b', [
       [66.6, 5.3],
       [69.2, 5.3],
     ]),
     ledge('tu_top', [
-      [77.2, 6.7],
+      [75.4, 6.5],
       [79.5, TOP.y],
       [TOP.u, TOP.y],
     ]),

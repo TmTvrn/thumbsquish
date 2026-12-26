@@ -70,8 +70,8 @@ export const lastRun = (w: World) => {
     at = (u: number) => go(w, 12, { x: 1 }, () => h.u > u || h.mode === 'lost');
   at(87.6);
   hopTo(w, 88, 91);
-  at(95.6);
-  hopTo(w, 96, 101.6);
+  at(97);
+  hopTo(w, 97.4, 101.6);
   at(103.3);
   go(w, 1, { x: 1, jump: true }, () => h.u > 105);
   at(106.4);

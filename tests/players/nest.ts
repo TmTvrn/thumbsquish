@@ -2,7 +2,18 @@ import type { World } from '../../src/core/world';
 import { homeOf } from '../../src/journey/level/cup';
 import { burrOf } from '../../src/journey/felt/burrs';
 import { breathOf } from '../../src/journey/felt/rules';
-import { BIG, BREATH, C, heaveOf, isBound, isReeling, isWon, LOOP, roundOf } from '../../src/journey/places/nest/boss';
+import {
+  BIG,
+  BREATH,
+  C,
+  CUSHIONS,
+  heaveOf,
+  isBound,
+  isReeling,
+  isWon,
+  LOOP,
+  roundOf,
+} from '../../src/journey/places/nest/boss';
 import { isRound } from '../../src/rules/hero/fluff';
 import { bounce, hopTo, roll } from './felt';
 import { callAll, go, to } from './hands';
@@ -35,15 +46,12 @@ export const turn = (w: World) => {
     if (has(w) !== 'snag' && Math.abs(Math.abs(h.u - C.u) - 8.1) < 1.6) to(w, C.u + s * 10);
     go(w, 12, {}, () => has(w) === 'snag' || h.mode === 'held');
     if (has(w) !== 'snag') continue;
-    // not into its breath
     const heaves = (from: number, till: number, is: (y: number) => boolean) => () => {
       const t = w.flags.ne_heaves;
       if (!t) return true;
       for (let q = from; q <= till; q += 0.2) if (!is(heaveOf(w, t + q))) return false;
       return true;
     };
-    const calm = () => !w.flags.ne_wind || breathOf(BREATH[0], w.t).power + breathOf(BREATH[0], w.t + 1.5).power < 0.1;
-    go(w, 7, {}, calm);
     const far = (Math.abs(h.u - C.u) - 2) / 4;
     go(
       w,
@@ -51,13 +59,22 @@ export const turn = (w: World) => {
       {},
       heaves(far - 0.2, far + 1.2, (y) => y > -0.15),
     );
-    to(w, C.u - s * 7.9);
+    if (w.flags.ne_wind) {
+      // up on its breath, and over
+      to(w, C.u - s * 7.4);
+      const g = BREATH[s < 0 ? 1 : 0];
+      go(w, 9, {}, () => breathOf(g, w.t).power > 0.4 && breathOf(g, w.t - 0.5).power < 0.1);
+      go(w, 4, { jump: true }, () => h.y > 7.4);
+      go(w, 5, { x: s, jump: true }, () => done() || has(w) !== 'snag' || h.on !== null);
+      continue;
+    }
+    to(w, C.u - s * 9.6);
     if (has(w) !== 'snag') continue;
     // to the shelf over a cushion, then on over the big one
-    bounce(w, C.u - s * 7.9, `ne_shelf${s < 0 ? 'r' : 'l'}`, C.u - s * 6.8, () => has(w) !== 'snag' || h.y > 3);
+    bounce(w, C.u - s * CUSHIONS[0], `ne_shelf${s < 0 ? 'r' : 'l'}`, C.u - s * 6.2, () => has(w) !== 'snag' || h.y > 3);
     if (w.flags.ne_heaves && h.y > 2.5) {
       // down on the edge of the shelf until it is on its way down
-      go(w, 2, { x: -s }, () => Math.abs(h.u - C.u) > 6.6);
+      go(w, 2, { x: -s }, () => Math.abs(h.u - C.u) > 6.4);
       go(w, 2, {}, () => h.on !== null);
       go(
         w,
@@ -66,7 +83,7 @@ export const turn = (w: World) => {
         heaves(1.4, 2.6, (y) => y < 0.2),
       );
     }
-    bounce(w, C.u - s * 5.4, 'none', C.u + s * 9, () => has(w) !== 'snag' || done());
+    bounce(w, C.u - s * CUSHIONS[1], 'none', C.u + s * 9, () => has(w) !== 'snag' || done());
   }
   return done();
 };
@@ -109,8 +126,8 @@ export const toPerch = (w: World) => {
     go(w, 0.05, { throw: true });
     go(w, 0.45);
   }
-  bounce(w, 34.1, 'ne_shelfr', 32.6, () => h.y > 3.3 && h.vy < 0);
-  bounce(w, 31.4, 'ne_perch', 35.4);
+  bounce(w, C.u + CUSHIONS[0], 'ne_shelfr', 32, () => h.y > 3.3 && h.vy < 0);
+  bounce(w, C.u + CUSHIONS[1], 'ne_perch', 35.4);
   to(w, 35.6);
   return go(w, 1.2, { squash: true }, () => w.prints.includes('print-nest2'));
 };

@@ -46,7 +46,7 @@ export const RUNS: Record<'first' | 'shaft' | 'last', Ravel> = {
     speed: 3,
     parts: knit('th_last', [
       [[80, HALL], [88, HALL + 0.8]],
-      [[89.9, HALL + 0.8], [96, HALL + 0.2]],
+      [[89.6, HALL + 0.8], [97.4, HALL + 0.2]],
       [[100.4, HALL + 0.2], [103.8, HALL + 0.2]],
       [[104.4, HALL + 1.1], [109.6, HALL + 1.5]],
       [[110.4, HALL + 3.9], [119, HALL + 4.4]],
@@ -101,7 +101,7 @@ export const shell: Shell = land('threads', {
     ]),
     ...RUNS.last.parts,
     ledge('th_end', [
-      [END.u - 3, END.y],
+      [END.u - 6, END.y],
       [152, END.y],
     ]),
   ],
@@ -115,7 +115,7 @@ export const shell: Shell = land('threads', {
     { ...wall('th_cliff', 58.4, 63, -8, Y2 - 0.06), end: true },
     { ...wall('th_stop', 70, 75, HALL + 1.7, Y2 + 9), end: true },
     { ...wall('th_rock3', 63, 80, -8, HALL - 0.06), end: true },
-    { ...wall('th_rock4', END.u - 3, 150.6, -8, END.y - 0.06), end: true },
+    { ...wall('th_rock4', END.u - 6, 150.6, -8, END.y - 0.06), end: true },
   ],
 });
 const cushion = { id: 'th_felt', u: 107.8, y: HALL + 1.95 };
