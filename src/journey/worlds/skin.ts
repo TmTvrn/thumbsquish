@@ -27,14 +27,16 @@ export function skin(
     /** light that comes up from inside the clay */ lit?: { color: string; power: number };
     /** layered rock: the colours of its bands, one on the other and again from the beginning (Touch.band). Sharp however coarse the net is */ bands?: number[][];
     then?: (c, h, w) => any;
+    /** where in the picture a point lies, if not where it lies in the world: a node, looked at from the front */ at?: any;
+    /** bends the picture: the point it is looked up at, from the point that lies there */ warp?: (p) => any;
   } = {},
 ) {
   const m = o.coat ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial(),
-    p = o.local ? positionGeometry : positionWorld,
-    n = o.local ? normalGeometry : normalWorldGeometry,
+    p = o.at ?? (o.local ? positionGeometry : positionWorld),
+    n = o.at ? vec3(0, 0, 1) : o.local ? normalGeometry : normalWorldGeometry,
     s = varying(attribute('skin', 'vec4')),
     one = (q: Cover) => {
-      const t = tri(p.div(q.size), n, float(slotOf(q.layer))).toVar(),
+      const t = tri((o.warp ? o.warp(p) : p).div(q.size), n, float(slotOf(q.layer))).toVar(),
         mean = MEAN[q.layer].map((v) => Math.max(0.004, v ** 2.2)),
         r = t.rgb.add(0.03).div(vec3(...mean.map((v) => v + 0.03)));
       return { h: t.a, c: mix(vec3(1), mix(vec3(dot(r, vec3(0.333))), r, q.own ?? 0.4), q.contrast ?? 1) };

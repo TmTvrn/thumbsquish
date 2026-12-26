@@ -56,6 +56,8 @@ export interface Country {
   };
   rope: any;
   /** the soft wall that ridges are pulled out of */ soft: { cover: any; paint: Paint };
+  /** its own way to make one (true: it has) */ band?(b: any, put: (g, m) => any): boolean;
+  /** how coarse the net of the ground is (0.24) */ cell?: number;
   water: any;
   /** a fall that drags him down */ fall?: any;
   /** what he bounces on, spikes, plates: (kind, w) => a mesh that stands at 0, 0 */ thing(
@@ -239,7 +241,7 @@ export function dressed(
       /** what is driven in or comes up stands in a hole of its own */
       const sockets = shell.blocks.filter((q) => q.look === 'stone');
       const STEP = 11,
-        CELL = 0.24,
+        CELL = land.cell ?? 0.24,
         yTop = Math.max(...still.map((s) => s.y1)) + 1.2;
       for (let x = lo - 16; x < hi + 16; x += STEP) {
         const some = all.filter((s) => s.u1 > x - 2 && s.u0 < x + STEP + 2);
@@ -305,7 +307,8 @@ export function dressed(
         if (path ? isGround(q) && (q.clay ?? 'firm') === 'firm' : !q.group && lasts(q)) continue;
         seed++;
         const to = into(q.group),
-          sd = seed * 13.7;
+          sd = seed * 13.7,
+          special = land.special?.(q);
         let f: Field, box, paint, cover;
         if (path) {
           const a = path[0],
@@ -351,10 +354,15 @@ export function dressed(
           }
           ({ paint, cover } = land.dish);
         } else {
-          const s = solidOfBlock(q, { front: q.look === 'stone' ? 0.86 : 1.1, back: -1.7 }),
-            own = land.special?.(q)?.press,
-            free = push2(own ?? land.press, sd);
-          f = bodyOf([s], (x, y, z) => (own ? 1 : 0.5) * free(x, y, z), 0.3);
+          const w = special?.grow ?? 0, // (pieces of one body reach into each other a little, and show no seam)
+            isStone = q.look === 'stone',
+            s = solidOfBlock(w ? { ...q, u0: q.u0 - w, u1: q.u1 + w, y0: q.y0 - w, y1: q.y1 + w } : q, {
+              front: isStone ? 0.86 : 1.1,
+              back: -1.7,
+            }),
+            free = isStone && special?.press ? push2(special.press, sd) : (special?.press ?? push2(land.press, sd)),
+            much = isStone && special?.press ? 1 : 0.5;
+          f = special?.field ?? bodyOf([s], (x, y, z) => much * free(x, y, z), special?.round ?? 0.3);
           box = [
             [q.u0 - 0.5, q.y0 - 0.5, -2.2],
             [q.u1 + 0.5, q.y1 + 0.5, 1.7],
@@ -362,7 +370,6 @@ export function dressed(
           paint = land.paint;
           cover = land.moving ?? land.cover;
         }
-        const special = land.special?.(q);
         if (special) ({ paint, cover } = { paint, cover, ...special });
         if (box[1].some((v, i) => v - box[0][i] < 0.05)) continue;
         const small = Math.min(box[1][0] - box[0][0], 12),
@@ -373,6 +380,10 @@ export function dressed(
       for (const [to, all] of ropes) for (const list of all.values()) put(join(list), land.rope, to);
       // ---- the soft wall
       for (const b of shell.bands) {
+        if (land.band?.(b, put)) {
+          await rest();
+          continue;
+        }
         // it has run down from above in folds, thick at the foot, and its upper edge hangs in scallops
         const f: Field = (x, y, z) => {
             const fold = bumps(x * 1.5 + 0.3 * bumps(x, y * 0.5, 2), y * 0.12, b.u0),
@@ -496,7 +507,7 @@ export function dressed(
   } as Place;
 }
 /** A straight rope: three thin strands wound round each other, with no more corners than one sees. */
-function twine(from: number[], to: number[]) {
+export function twine(from: number[], to: number[]) {
   const r = 0.075,
     long = Math.hypot(to[0] - from[0], to[1] - from[1]),
     n = Math.max(3, Math.ceil(long / 0.17)),
