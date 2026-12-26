@@ -56,7 +56,12 @@ export interface Country {
     press?: (x: number, y: number, z: number) => number;
   };
   rope: any;
-  /** the soft wall that ridges are pulled out of */ soft: { cover: any; paint: Paint };
+  /** a ledge that lies on solid ground all along is not drawn as a dish: the ground is what he sees */ sits?: boolean;
+  /** the soft wall that ridges are pulled out of; shape: how it stands there, if not in folds */ soft: {
+    cover: any;
+    paint: Paint;
+    shape?: (b: any) => Field;
+  };
   /** its own way to make one (true: it has) */ band?(b: any, put: (g, m) => any): boolean;
   /** how coarse the net of the ground is (0.24) */ cell?: number;
   water: any;
@@ -88,8 +93,14 @@ interface More {
   /** clay that is only there to be looked at: [u0, u1, y0, y1, front, back] */ extra?: number[][];
   /** round holes through what is behind him (z under -1.9): [x, y, radius] */ holes?: [number, number, number][];
   /** painted over what the country paints */ over?: Paint;
+  /** blocks cut open toward us like a low roof, by name */ open?: string[];
   relight?(w: World, l: Look): void;
-  more?(K: any, root: Group, w: World): ((w: World, f: Frame) => void) | void;
+  /** what only this place has; it may take its time (await rest()) */ more?(
+    K: any,
+    root: Group,
+    w: World,
+    rest?: () => Promise<void>,
+  ): ((w: World, f: Frame) => void) | void | Promise<((w: World, f: Frame) => void) | void>;
 }
 const SPECIAL = ['own', 'net', 'none'];
 /** Clays that do not last, or do something of their own, stay pieces by themselves: they crack, melt, break. */
@@ -99,7 +110,7 @@ const MADE = new Map<string, Country>();
 export function dressed(
   level,
   country: Land,
-  { camera, look, extra = [], holes = [], over, more, relight }: More = {},
+  { camera, look, extra = [], holes = [], open = [], over, more, relight }: More = {},
 ): Place {
   const { shell } = level,
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
@@ -161,7 +172,10 @@ export function dressed(
         const wall = b.id === 'left' || b.id === 'right';
         if (wall) continue;
         still.push(
-          solidOfBlock(b, { deep: b.y0 <= shell.floor + 1 ? deep : undefined, front: crawl(b) ? -0.35 : undefined }),
+          solidOfBlock(b, {
+            deep: b.y0 <= shell.floor + 1 ? deep : undefined,
+            front: open.includes(b.id) || crawl(b) ? -0.35 : undefined,
+          }),
         );
       }
       for (const l of shell.ledges)
@@ -199,6 +213,17 @@ export function dressed(
           for (const s of some) d = Math.min(d, s.at(u, y));
           return d;
         };
+      /** (land.sits:) what looks away from us is never seen, and is left out */
+      const seen = (g) => {
+        if (!land.sits || !g.index) return g;
+        const N = g.attributes.normal,
+          I = g.index.array,
+          keep = [];
+        for (let i = 0; i < I.length; i += 3)
+          if (Math.max(N.getZ(I[i]), N.getZ(I[i + 1]), N.getZ(I[i + 2])) > -0.5) keep.push(I[i], I[i + 1], I[i + 2]);
+        g.setIndex(keep);
+        return g;
+      };
       const press = land.press,
         R = land.round;
       /** the body as a field: near these solids */
@@ -275,15 +300,17 @@ export function dressed(
           n = net(f, [g(x) - CELL, g(y0), g(-4.2)], [g(x + STEP) + CELL, y1, 2.4], CELL, (u, y) => flatAll(u, y, some));
         if (n.I.length)
           put(
-            skinned(
-              n,
-              f,
-              over
-                ? (x, y, z, nx, ny, nz, o) => {
-                    land.paint(x, y, z, nx, ny, nz, o);
-                    over(x, y, z, nx, ny, nz, o);
-                  }
-                : land.paint,
+            seen(
+              skinned(
+                n,
+                f,
+                over
+                  ? (x, y, z, nx, ny, nz, o) => {
+                      land.paint(x, y, z, nx, ny, nz, o);
+                      over(x, y, z, nx, ny, nz, o);
+                    }
+                  : land.paint,
+              ),
             ),
             land.cover,
           );
@@ -291,7 +318,7 @@ export function dressed(
       }
       // ---- pieces by themselves: they move, crack, break or hang
       const ropes = new Map(),
-        hang = (to, us: number[], y, z) => {
+        hang = (to, us: number[], y, z, ends = [y, y]) => {
           const over = still.filter((s) => s.u0 < us[0] && s.u1 > us[0] && s.y0 > y + 0.6).map((s) => s.y0 + 0.5),
             // what goes by together is drawn together, and what is out of the picture is not
             k = to === root ? Math.floor(us[0] / 24) : 0,
@@ -302,7 +329,7 @@ export function dressed(
           // something narrow hangs on one rope that forks
           if (us[1] - us[0] < 1.3 && top > y + 2)
             list.push(twine([mid, y + 1, z], [mid, top, z]), ...us.map((u) => twine([u, y, z], [mid, y + 1.06, z])));
-          else list.push(...us.map((u) => twine([u, y, z], [u, top, z])));
+          else list.push(...us.map((u, i) => twine([u, ends[i], z], [u, top, z])));
         };
       let seed = 1;
       for (const q of [...shell.ledges, ...shell.blocks]) {
@@ -310,6 +337,13 @@ export function dressed(
         if (SPECIAL.includes(q.look) || land.own?.includes(q.look) || q.id === 'left' || q.id === 'right') continue;
         if (path ? isGround(q) && (q.clay ?? 'firm') === 'firm' : !q.group && lasts(q)) continue;
         seed++;
+        if (land.sits && path && !q.group && lasts(q)) {
+          const [a, b] = [path[0], path[path.length - 1]];
+          if ([0.06, 0.3, 0.5, 0.7, 0.94].every((t) => {
+            const u = a[0] + (b[0] - a[0]) * t;
+            return still.some((s) => s.front > 0.9 && s.at(u, heightOn(path, u) - 0.12) < 0);
+          })) continue; // prettier-ignore
+        }
         const to = into(q.group),
           sd = seed * 13.7,
           special = land.special?.(q);
@@ -320,7 +354,8 @@ export function dressed(
             wide = b[0] - a[0],
             mid = (a[0] + b[0]) / 2,
             thick = Math.min(land.dish.thick, 0.24 + wide * 0.16),
-            back = isGround(q);
+            // (what he slides down is a bowl on ropes, however long it is)
+            back = isGround(q) && !(land.sits && q.clay === 'glazed' && Math.abs(a[1] - b[1]) > 0.8);
           // a dish: flat on top, round below, longer than deep
           f = (x, y, z) => {
             const h = heightOn(path, x),
@@ -338,7 +373,7 @@ export function dressed(
             [b[0] + 0.4, up, 1.5],
           ];
           if (back) {
-            const s = solidOfLedge(q, () => a[1] - 1.2);
+            const s = solidOfLedge(q, () => Math.min(...path.map((p) => p[1])) - 1.2);
             f = bodyOf([s]);
             box = [
               [a[0] - 0.6, s.y0 - 0.6, -3.8],
@@ -354,6 +389,8 @@ export function dressed(
                 [a[0] + Math.min(0.4, wide * 0.15), b[0] - Math.min(0.4, wide * 0.15)],
                 Math.min(a[1], b[1]) - 0.05,
                 -0.55,
+                // on what slopes, each rope ends where it holds
+                land.sits ? [0, 1].map((i) => heightOn(path, i ? b[0] - Math.min(0.4, wide * 0.15) : a[0] + Math.min(0.4, wide * 0.15)) - 0.05) : undefined, // prettier-ignore
               );
           }
           ({ paint, cover } = land.dish);
@@ -377,8 +414,13 @@ export function dressed(
         if (special) ({ paint, cover } = { paint, cover, ...special });
         if (box[1].some((v, i) => v - box[0][i] < 0.05)) continue;
         const small = Math.min(box[1][0] - box[0][0], 12),
-          n = net(f, box[0], box[1], small < 5 ? 0.12 : 0.15);
-        if (n.I.length) parts[q.id] = put(skinned(n, f, paint, 0.35), cover, to);
+          n = net(
+            f,
+            box[0],
+            box[1],
+            small < 5 ? 0.12 : land.sits && path && small > 8 ? 0.21 : land.sits ? 0.17 : 0.15,
+          );
+        if (n.I.length) parts[q.id] = put(seen(skinned(n, f, paint, 0.35)), cover, to);
         await rest();
       }
       for (const [to, all] of ropes) for (const list of all.values()) put(join(list), land.rope, to);
@@ -389,7 +431,7 @@ export function dressed(
           continue;
         }
         // it has run down from above in folds, thick at the foot, and its upper edge hangs in scallops
-        const f: Field = (x, y, z) => {
+        const folds: Field = (x, y, z) => {
             const fold = bumps(x * 1.5 + 0.3 * bumps(x, y * 0.5, 2), y * 0.12, b.u0),
               fine = bumps(x * 3.1 + 5, y * 0.2, 4),
               t = Math.min(1, Math.max(0, (y - b.y0) / (b.y1 - b.y0))),
@@ -402,6 +444,7 @@ export function dressed(
                 0.25;
             return d * 0.8;
           },
+          f = land.soft.shape?.(b) ?? folds,
           n = net(f, [b.u0 - 0.7, b.y0 - 0.5, -3], [b.u1 + 0.7, b.y1 + 0.8, -0.6], 0.17);
         if (n.I.length) put(skinned(n, f, land.soft.paint, 0.6), land.soft.cover);
         await rest();
@@ -455,7 +498,7 @@ export function dressed(
           return y;
         },
         around = await land.around({ root, w, stage, level, lo, hi, ground, free: (u, y) => flatAll(u, y), rest });
-      const each = more?.(kit(root), root, w);
+      const each = await more?.(kit(root), root, w, rest);
       const ridges = new Map();
       let beat = -1;
       return {

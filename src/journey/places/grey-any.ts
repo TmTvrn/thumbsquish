@@ -30,7 +30,7 @@ interface Grey {
   hour: 'late' | 'red' | 'dusk' | 'night';
   camera?: Partial<Place['camera']>;
   /** how far down what stands on nothing is drawn */ down?: number;
-  more?(K, root: Group, w: World): ((w: World, f: Frame) => void) | void;
+  more?(K, root: Group, w: World, rest?);
   /** the light changes while he plays */ relight?: PlaceView['relight'];
   /** false: nothing huge stands about far behind */ giants?: boolean;
 }
@@ -133,7 +133,7 @@ function bare(level, { hour, camera, down = 5, more, relight, giants = true }: G
       // the way out is a dark hole one can see, and so is the way in
       for (const [k, at] of [level.from, level.out].entries())
         if (at) K(root).boulder('#0d0a0c', at.u, at.y + 0.95, -0.75, [0.85, 1.15, 0.12], k, 0.05);
-      const each = more?.(K(root), root, w);
+      const each = await more?.(K(root), root, w, rest);
       // the ridges he pulls: made again when they have grown
       const ridges = new Map(),
         wax = kit(root);

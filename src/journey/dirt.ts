@@ -38,7 +38,7 @@ const GROUND: Record<string, [string, number]> = {
   // the salt
   flats: ['#ecd9cc', 0.8],
   shells: ['#dfc4b6', 0.4],
-  crusts: ['#8a3f30', 0.8],
+  crusts: ['#e4c6b4', 0.8],
   hush: ['#e8d8d0', 0.8],
   polish: ['#efe2da', 0.5],
 };

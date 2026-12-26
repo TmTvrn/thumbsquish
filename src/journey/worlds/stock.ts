@@ -116,9 +116,9 @@ export async function drips({ root, level, lo, hi, ground, free, rest }: Around,
 export interface Scene {
   /** materials/textures/sky-<sky>.webp, and its haze (sky.ts) */ sky?: 'wax' | 'felt' | 'salt';
   haze?;
-  /** ...or a sky of its own (places/canyon/sky.ts) */ air?: { root; update(at, t: number): void };
+  /** ...or a sky of its own: a mesh, as sky.ts makes them, or one that moves (places/canyon/sky.ts) */ air?: any;
   gate: { press; paint: Paint; cover; rim: number; rimPaint: Paint; rimCover; size?: number };
-  /** the round plants: colours of their balls and stalks; how thickly they stand (1) */ plants: {
+  /** the round plants: colours of their balls and stalks; how thickly they stand (1; 0: none) */ plants: {
     ball: string[];
     stalk: string;
     often?: number;
@@ -131,9 +131,10 @@ export interface Scene {
 }
 /** Sky, the way out, plants, the enormous one, and the small ones that fly. */
 export async function scene({ root, w, stage, level, lo, hi, ground, free, rest }: Around, o: Scene) {
-  const air = o.sky && (await paintedSky(o.sky, o.haze)),
+  const moving = o.air?.update ? o.air : null,
+    air = moving ? null : (o.air ?? (await paintedSky(o.sky, o.haze))),
     d = dice(level.id.length * 5 + level.id.charCodeAt(1));
-  root.add(...(air ? [air] : o.air.root), foreground(nearPlants(...o.near)));
+  root.add(...(air ? [air] : moving.root), foreground(nearPlants(...o.near)));
   if (level.out) {
     const { cover, rimCover, ...q } = o.gate,
       g = gate({ u: level.out.u, y: level.out.y, size: 5, ...q });
@@ -162,7 +163,7 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
     await rest();
   }
   const at = [];
-  for (let u = lo + 2; u < hi - 1; u += (2.6 + 6 * d()) / (o.plants.often ?? 1)) {
+  for (let u = o.plants.often === 0 ? hi : lo + 2; u < hi - 1; u += (2.6 + 6 * d()) / (o.plants.often ?? 1)) {
     const y = ground(u);
     if (y < -20 || free(u, y + 1.6) < 0.5 || (u > written[0] && u < written[1])) continue;
     const back = d() > 0.25;
@@ -208,7 +209,7 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
   return (w, f) => {
     const c = stage.camera.position;
     if (air) air.position.set(c.x, c.y, c.z - 190);
-    else o.air.update(c, f.t);
+    else moving.update(c, f.t);
     for (const p of plants) if (p.u < c.x + 20 && p.u1 > c.x - 20) p.update(w, f);
     fly.update(w, f);
     if (!big) return;
