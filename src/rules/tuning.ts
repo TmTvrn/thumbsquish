@@ -142,7 +142,8 @@ export const T = {
     glide: 1.4, // faster than this he is gliding
     warm: 1.1, // after it the white has no hold on him for so long
     push: 4.8, // setting while he runs, he goes at least this fast
-    lean: 2.6,
+    shove: 11, // from standing, up to that speed
+    lean: 2.6, // beyond it
     rubs: [0.4, 1.3], // how much speed shell and other ground take off him, a second
     downhill: 19,
     fastest: 13.5,

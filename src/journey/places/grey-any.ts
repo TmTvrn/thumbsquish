@@ -14,7 +14,7 @@ import { greyLight, LAMP } from './grey-place';
 import type { Place } from './place';
 
 /** What a surface is made of is seen, in grey too. */
-const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: '#e9eef2' },
+const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: '#bcd6e2' },
   /** thin shell: only something as hard goes through it */ BRITTLE = '#d98f86',
   SOFT = '#a8743a',
   WATER = '#3b5a66';

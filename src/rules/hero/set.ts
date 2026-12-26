@@ -99,7 +99,7 @@ export function burst(w: World, m: Mind, jumps: boolean) {
   setMode(h, 'air');
   emit(w, 'burst', h, { power: jumps ? 1 : 0.5 });
 }
-/** How fast he goes this step, set: hardly any rubbing, all downhill. He can only lean a little. */
+/** How fast he goes this step, set: hardly any rubbing, all downhill. He can shove himself off, and lean a little. */
 export function slide(w: World, q: Move) {
   const h = w.hero,
     { dt } = q;
@@ -108,7 +108,9 @@ export function slide(w: World, q: Move) {
     h.vx -= clamp(h.vx, -rubs, rubs);
     h.vx -= clamp(h.slope, -1.6, 1.6) * S.downhill * dt;
   }
-  h.vx = clamp(h.vx + q.steer * S.lean * dt, -S.fastest, S.fastest);
+  // from standing he can shove himself off; once he goes, he only leans
+  const shoves = h.on && h.vx * q.steer < S.push && h.vx * q.steer > -1;
+  h.vx = clamp(h.vx + q.steer * (shoves ? S.shove : S.lean) * dt, -S.fastest, S.fastest);
 }
 /** Off the end of what he slid along: on in the direction it pointed. True when he has left it. */
 export function offTheEnd(w: World, m: Mind, half: number): boolean {
