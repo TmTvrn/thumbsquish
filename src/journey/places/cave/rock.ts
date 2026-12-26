@@ -7,7 +7,7 @@ import { BufferAttribute, BufferGeometry, Color, MeshPhysicalNodeMaterial } from
 import * as TSL from 'three/tsl';
 import { dice, fbm, noise, slab } from '../../sculpt';
 import { MEAN, LAYERS } from '../../materials/textures';
-import { tri } from '../../materials/matter';
+import { tri } from '../../materials/three-sides';
 import { softNoise } from '../../materials/noise';
 import { FACE, at, folds, holes, ochre, oxblood } from './draw';
 import { BELOW, out } from './level';

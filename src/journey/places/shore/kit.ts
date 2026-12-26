@@ -17,7 +17,8 @@ import {
 import * as TSL from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LAYERS, MEAN, reliefSpan, stack } from '../../materials/textures';
-import { look, relief, tri } from '../../materials/matter';
+import { look, relief } from '../../materials/matter';
+import { lookAround, sides, tri } from '../../materials/three-sides';
 const {
   Fn,
   Loop,
@@ -151,16 +152,10 @@ const warm = Fn(([P, N, V, alb, gloss, floor]) => {
 
 /** Relief without the blocks that screen derivatives of a picture give: the height is looked up again one pixel to the right and one down. */
 const bumps = Fn(([p, n, layer, depth, N]) => {
-  const w = pow(abs(n), vec3(5)).toVar();
-  w.divAssign(w.x.add(w.y).add(w.z));
-  const X = dFdx(p).toVar(),
+  const w = sides(n).toVar(),
+    X = dFdx(p).toVar(),
     Y = dFdy(p).toVar(),
-    H = (q) =>
-      texture(stack, q.zy)
-        .depth(layer)
-        .a.mul(w.x)
-        .add(texture(stack, q.xz).depth(layer).a.mul(w.y))
-        .add(texture(stack, q.xy).depth(layer).a.mul(w.z));
+    H = (q) => lookAround(q, w, layer, X, Y).a;
   const h = H(p).toVar(),
     hx = H(p.add(X)).sub(h).mul(depth),
     hy = H(p.add(Y)).sub(h).mul(depth),

@@ -18,7 +18,7 @@ import {
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TSL from 'three/tsl';
 import { LAYERS } from '../materials/textures';
-import { tri } from '../materials/matter';
+import { tri } from '../materials/three-sides';
 import { dice, fbm, boulder, noise, spots, v3 } from '../sculpt';
 import { mossMesh, sit } from './moss';
 import { bell, facing, hide, rgb, sight, upward } from '../materials/living';

@@ -2,7 +2,7 @@
 // @ts-nocheck
 import { InstancedMesh } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { tri } from '../../materials/matter';
+import { tri } from '../../materials/three-sides';
 import { bell, facing, ray, rgb, sight, upward } from '../../materials/living';
 import { NOW, at } from './kit';
 const {

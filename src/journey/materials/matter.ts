@@ -8,6 +8,7 @@
 import { Color, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { slotOf, MEAN, stack, type Layer } from './textures';
+import { tri } from './three-sides';
 const {
   Fn,
   abs,
@@ -27,7 +28,6 @@ const {
   positionLocal,
   positionView,
   positionWorld,
-  pow,
   sign,
   smoothstep,
   texture,
@@ -55,16 +55,7 @@ export interface Matter {
 const lin = (c) => new Color(c),
   at = (l) => float(slotOf(l));
 /** One look into the stack: linear colour and height. */
-export const look = (p2, layer) => {
-  const t = texture(stack, p2).depth(layer);
-  return t;
-};
-/** Three looks, weighed by which way the surface faces. p in units / size. */
-export const tri = Fn(([p, n, layer]) => {
-  const w = pow(abs(n), vec3(5)).toVar();
-  w.divAssign(w.x.add(w.y).add(w.z));
-  return look(p.zy, layer).mul(w.x).add(look(p.xz, layer).mul(w.y)).add(look(p.xy, layer).mul(w.z));
-});
+export const look = (p2, layer) => texture(stack, p2).depth(layer);
 /** The view normal, tilted by a height in units. */
 export const relief = Fn(([h, N0]) => {
   const px = dFdx(positionView),

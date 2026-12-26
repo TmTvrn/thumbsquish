@@ -20,7 +20,7 @@ import * as TSL from 'three/tsl';
 import { clamp } from '../../core/math';
 import { fbm } from '../sculpt';
 import { LAYERS, MEAN } from '../materials/textures';
-import { tri } from '../materials/matter';
+import { tri } from '../materials/three-sides';
 import { bumpy } from '../materials/fine-relief';
 const {
   acos,

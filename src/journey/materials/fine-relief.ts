@@ -4,32 +4,31 @@
  */
 // @ts-nocheck
 import * as TSL from 'three/tsl';
-import { stack } from './textures';
-const { Fn, abs, cross, dFdx, dFdy, dot, max, normalView, normalize, positionView, pow, length, texture, vec3 } =
-  TSL as any;
-const high = (p, w, layer) => {
-  const h = (q) => texture(stack, q).depth(layer).bias(0.7).a;
-  return h(p.zy).mul(w.x).add(h(p.xz).mul(w.y)).add(h(p.xy).mul(w.z));
-};
+import { lookAround, sides } from './three-sides';
+const { Fn, abs, cross, dFdx, dFdy, dot, max, normalView, normalize, positionView, length } = TSL as any;
+/** Looked at this much more softly than the screen could show. */
+const SOFT = 2 ** 0.7;
 /** p: place / tile size; deep: relief as a part of a tile. */
 export const bumpy = (p, n, layer, deep) =>
   Fn(() => {
-    const w = pow(abs(n), vec3(5)).toVar();
-    w.divAssign(w.x.add(w.y).add(w.z));
-    const N = normalView,
+    const w = sides(n).toVar(),
+      N = normalView,
       X = dFdx(positionView),
       Y = dFdy(positionView),
-      px = dFdx(p),
-      py = dFdy(p),
+      px = dFdx(p).toVar(),
+      py = dFdy(p).toVar(),
+      wx = px.mul(SOFT).toVar(),
+      wy = py.mul(SOFT).toVar(),
+      high = (q) => lookAround(q, w, layer, wx, wy).a,
       step = max(0.0035, max(length(px), length(py)).mul(0.8)).toVar(),
       a = step.div(length(px).max(1e-7)).toVar(),
       b = step.div(length(py).max(1e-7)).toVar(),
-      h0 = high(p, w, layer).toVar(),
-      hx = high(p.add(px.mul(a)), w, layer)
+      h0 = high(p).toVar(),
+      hx = high(p.add(px.mul(a)))
         .sub(h0)
         .mul(deep)
         .div(step),
-      hy = high(p.add(py.mul(b)), w, layer)
+      hy = high(p.add(py.mul(b)))
         .sub(h0)
         .mul(deep)
         .div(step); // slopes along the two screen directions, on the surface

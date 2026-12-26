@@ -6,7 +6,8 @@
 import { Color, DoubleSide, MeshStandardNodeMaterial, Vector4 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { AT, craters } from './shapes';
-import { slotOf, MEAN, stack, type Layer } from '../../materials/textures';
+import { slotOf, MEAN, type Layer } from '../../materials/textures';
+import { lookAround, sides, tri } from '../../materials/three-sides';
 import { softNoise } from '../../materials/noise';
 const {
   Fn,
@@ -31,10 +32,8 @@ const {
   positionLocal,
   positionView,
   positionWorld,
-  pow,
   sin,
   smoothstep,
-  texture,
   uniform,
   varying,
   vec3,
@@ -73,16 +72,6 @@ export interface Clay {
   bump?: number;
   /** how much of the picture's light and dark */ grain?: number;
 }
-/** As in ../matter.ts, but a touch softer: clay that thumbs went over, no sand. */
-const tri = Fn(([p, n, layer, soft]) => {
-  const w = pow(abs(n), vec3(5)).toVar();
-  w.divAssign(w.x.add(w.y).add(w.z));
-  const l = (q) => {
-    const t = texture(stack, q).depth(layer).bias(soft);
-    return t;
-  };
-  return l(p.zy).mul(w.x).add(l(p.xz).mul(w.y)).add(l(p.xy).mul(w.z));
-});
 const hash3 = (c) =>
   fract(
     sin(
@@ -329,15 +318,16 @@ export function clays(
     ),
   ); // two clays' pictures do not meet at the same height: smooth it at the seam
   const layer = pick((s) => slotOf(s.layer)),
-    w0 = pow(abs(n), vec3(5)).toVar(),
-    w = w0.div(w0.x.add(w0.y).add(w0.z)).toVar();
-  const size = o.far ? 7 : 1.55,
-    look = (q, k) => texture(stack, q).depth(layer).bias(k).a,
-    tex = (q) =>
-      look(q.zy.div(size), 0.5)
-        .mul(w.x)
-        .add(look(q.xz.div(size), 0.5).mul(w.y))
-        .add(look(q.xy.div(size), 0.5).mul(w.z)),
+    w = sides(n).toVar(),
+    size = o.far ? 7 : 1.55,
+    // a little softer than painted: clay that thumbs went over, no sand
+    X = dFdx(p)
+      .mul(Math.SQRT2 / size)
+      .toVar(),
+    Y = dFdy(p)
+      .mul(Math.SQRT2 / size)
+      .toVar(),
+    tex = (q) => lookAround(q.div(size), w, layer, X, Y).a,
     amp = o.far ? 0.1 : 0.03;
   const high = (q) => {
     const h = tex(q).mul(calm).mul(amp);

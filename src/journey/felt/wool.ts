@@ -21,7 +21,8 @@ import {
   Vector3,
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { relief, tri } from '../materials/matter';
+import { relief } from '../materials/matter';
+import { tri } from '../materials/three-sides';
 import { slotOf } from '../materials/textures';
 import { rgb } from '../materials/living';
 import { boulder, dice, join, noise, strand, v3 } from '../sculpt';

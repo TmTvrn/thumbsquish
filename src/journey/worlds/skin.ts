@@ -4,7 +4,8 @@
 // @ts-nocheck
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { relief, tri } from '../materials/matter';
+import { relief } from '../materials/matter';
+import { tri } from '../materials/three-sides';
 import { MEAN, slotOf, type Layer } from '../materials/textures';
 import { rgb } from '../materials/living';
 const { attribute, clamp, dot, float, mix, normalGeometry, normalView, normalWorldGeometry, positionGeometry, positionView, positionWorld, pow, smoothstep, varying, vec3 } = TSL as any; // prettier-ignore

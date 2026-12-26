@@ -5,7 +5,8 @@
 // @ts-nocheck
 import { BufferAttribute, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { relief, tri } from '../materials/matter';
+import { relief } from '../materials/matter';
+import { tri } from '../materials/three-sides';
 import { MEAN, slotOf } from '../materials/textures';
 import { rgb } from '../materials/living';
 import { softNoise } from '../materials/noise';

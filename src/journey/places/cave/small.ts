@@ -16,7 +16,8 @@ import {
 import * as TSL from 'three/tsl';
 import { dice, fbm, join, boulder, noise, rope, strand } from '../../sculpt';
 import { LAYERS, MEAN } from '../../materials/textures';
-import { matter, tri } from '../../materials/matter';
+import { matter } from '../../materials/matter';
+import { tri } from '../../materials/three-sides';
 import { sprouts } from '../../life';
 import { at, roofLine } from './draw';
 import { floors } from './level';

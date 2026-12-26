@@ -7,7 +7,7 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { rgb } from '../materials/living';
-import { tri } from '../materials/matter';
+import { tri } from '../materials/three-sides';
 import { softNoise } from '../materials/noise';
 import { reliefSpan, slotOf } from '../materials/textures';
 import { bumps, step } from '../worlds/field';

@@ -16,7 +16,7 @@ import {
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { LAYERS, MEAN } from '../materials/textures';
-import { tri } from '../materials/matter';
+import { tri } from '../materials/three-sides';
 import { dice, noise, type SpotOn } from '../sculpt';
 import { rgb } from '../materials/living';
 const {

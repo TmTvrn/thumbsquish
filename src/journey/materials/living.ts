@@ -6,7 +6,8 @@
 import { Color, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { slotOf, MEAN, type Layer } from './textures';
-import { relief, tri } from './matter';
+import { relief } from './matter';
+import { tri } from './three-sides';
 const {
   attribute,
   cameraPosition,

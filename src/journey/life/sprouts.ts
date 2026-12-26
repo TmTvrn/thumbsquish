@@ -6,7 +6,7 @@
 import { BufferAttribute, Color, Group, MeshPhysicalNodeMaterial, Mesh, Vector4 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { LAYERS } from '../materials/textures';
-import { tri } from '../materials/matter';
+import { tri } from '../materials/three-sides';
 import { dice, join, boulder, strand, v3 } from '../sculpt';
 import { bell, facing, hide, ray, rgb, sight, upward } from '../materials/living';
 const {

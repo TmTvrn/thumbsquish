@@ -14,7 +14,8 @@ import {
 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { dice, join, noise } from '../../sculpt';
-import { look, tri } from '../../materials/matter';
+import { look } from '../../materials/matter';
+import { tri } from '../../materials/three-sides';
 import { biggestChunk } from '../../level/cup';
 import { LAMPS, NL, NOW, at, balls, hump, hyp, lampAt, lampIs, rgb, sat } from './kit';
 import { SEA } from './rock';
