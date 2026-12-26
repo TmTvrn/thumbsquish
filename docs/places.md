@@ -48,6 +48,7 @@ How he is played is scratched into the clay of the canyon, four drawings where e
 ## Looking
 
 ```bash
+node tools/watch.mjs comb shots/comb.jpg --every 5      # the code player plays the whole place, all its pictures on one sheet (--times 12,13  --size1 4)
 node tools/look.mjs canyon shots/canyon/a.png
 ```
 

@@ -16,35 +16,35 @@ import { mindOf } from '../../../rules/mind';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 import { drop, fall, runWax, setLedge, type Drop, type Fall } from '../../wax/run';
 
-/** The shelves inside the trunk, from below: height, and from where to where. */
+/** The shelves inside the trunk, from below: height, and from where to where. Each reaches a little over the one below it, so that whoever slips loses one of them, never two. */
 export const SHELF = {
-    first: { y: 5, u0: -9.6, u1: -1.8 },
-    second: { y: 10.3, u0: 0.9, u1: 9 },
-    third: { y: 15.4, u0: -9.6, u1: 0.4 },
-    cold1: { y: 17.9, u0: 1.3, u1: 5.9 },
-    cold2: { y: 20.3, u0: 6.4, u1: 9 },
-    fifth: { y: 22.7, u0: -9.6, u1: 5.6 },
+    first: { y: 5, u0: -9.6, u1: 1.4 },
+    second: { y: 9, u0: 0.2, u1: 9 },
+    third: { y: 13, u0: -9.6, u1: 1.4 },
+    cold1: { y: 15.3, u0: 0.9, u1: 9 },
+    cold2: { y: 17.6, u0: 6, u1: 9 },
+    fifth: { y: 19.9, u0: -9.6, u1: 6.2 },
   },
-  /** The rim of the trunk. */ RIM = { u0: 9, u1: 11, y: 30.4 },
+  /** The rim of the trunk. */ RIM = { u0: 9, u1: 11, y: 26.6 },
   /** The big one: where its top is while it hangs, and when it has landed. */ BIG = {
     u: 14.7,
     half: 2.5,
-    y: 29.2,
+    y: 25.4,
     lands: 1.5,
   };
 export const FALLS: Fall[] = [
-  { id: 'dripsfall1', u: -0.6, top: 13.6, low: 0, w: 1.3, on: 2.2, off: 2.8 },
-  { id: 'dripsfall2', u: 1.2, top: 32.5, low: SHELF.fifth.y, w: 1.4, on: 2, off: 3 },
+  { id: 'dripsfall1', u: -0.6, top: 11.4, low: 0, w: 1.3, on: 2.2, off: 2.8 },
+  { id: 'dripsfall2', u: 1.2, top: 28.7, low: SHELF.fifth.y, w: 1.4, on: 2, off: 3 },
 ];
 export const DROPS: Drop[] = [
   { id: 'dripsd1', u: -4.6, y: 4.2, to: 0, period: 4.6 },
-  { id: 'dripsd2', u: 3.4, y: 16.8, to: SHELF.second.y, period: 5.4, at: 0.5 },
-  { id: 'dripsd3', u: 6.8, y: 16.8, to: SHELF.second.y, period: 5.4 },
+  { id: 'dripsd2', u: 3.4, y: 14.35, to: SHELF.second.y, period: 5.4, at: 0.5 },
+  { id: 'dripsd3', u: 6.8, y: 14.35, to: SHELF.second.y, period: 5.4 },
   // they set where they land, one after the other, up the cold side
-  { id: 'dripsc1', u: -1.1, y: 21.6, to: SHELF.third.y, period: 6.2, cold: 'dripsset1' },
-  { id: 'dripsc2', u: 4.2, y: 21.8, to: SHELF.cold1.y, period: 6.2, at: -1.5, cold: 'dripsset2' },
-  { id: 'dripsc3', u: 7.9, y: 23.7, to: SHELF.cold2.y, period: 6.2, at: -3, cold: 'dripsset3' },
-  { id: 'dripsd4', u: 4.8, y: 33.5, to: SHELF.fifth.y, period: 5, at: 1.5 },
+  { id: 'dripsc1', u: -1.1, y: 19, to: SHELF.third.y, period: 5.6, cold: 'dripsset1' },
+  { id: 'dripsc2', u: 4.2, y: 19, to: SHELF.cold1.y, period: 5.6, at: -1.5, cold: 'dripsset2' },
+  { id: 'dripsc3', u: 7.9, y: 21.4, to: SHELF.cold2.y, period: 5.6, at: -3, cold: 'dripsset3' },
+  { id: 'dripsd4', u: 4.8, y: 29.7, to: SHELF.fifth.y, period: 5, at: 1.5 },
 ];
 const shelf = (id: string, k: keyof typeof SHELF) =>
   ledge(id, [
@@ -82,8 +82,8 @@ export const shell: Shell = land('drips', {
   ],
   bands: [
     { id: 'dripsw1', u0: 0.4, u1: 9, y0: 0, y1: 4.7 },
-    { id: 'dripsw2', u0: -9.5, u1: -1.4, y0: SHELF.first.y, y1: 11.6 },
-    { id: 'dripsw3', u0: 0.9, u1: 9, y0: SHELF.second.y, y1: 15.2 },
+    { id: 'dripsw2', u0: -9.5, u1: -1.4, y0: SHELF.first.y, y1: 10.2 },
+    { id: 'dripsw3', u0: 0.9, u1: 9, y0: SHELF.second.y, y1: 12.8 },
     { id: 'dripsw5', u0: -9.4, u1: RIM.u0, y0: SHELF.fifth.y, y1: RIM.y + 0.8 },
   ],
 });
@@ -148,7 +148,7 @@ function bigDrop(w: World, dt: number) {
   }
 }
 /** Up on the last shelf for the first time: how high it still goes. */
-const LOOK = { u: 3.5, y: 27.5, view: 31, secs: 2 };
+const LOOK = { u: 3.5, y: 24, view: 29, secs: 2 };
 function lookUp(w: World, dt: number) {
   const h = w.hero,
     t = w.flags.dripsLook ?? 0;

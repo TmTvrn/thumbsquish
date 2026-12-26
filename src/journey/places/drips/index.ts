@@ -7,7 +7,7 @@ import { BIG, bigNow, level, RIM } from './level';
 
 export const drips = greyAny(level, {
   hour: 'late',
-  camera: { back: 23, up: 1.8, stop: [-10, 28, 2.2, 34] },
+  camera: { back: 23, up: 1.8, stop: [-10, 28, 2.2, 30] },
   more(K, root, w) {
     const drops = drawDrops(kit, root, w, 'drips'),
       falls = drawFalls(kit, root, w, 'drips'),

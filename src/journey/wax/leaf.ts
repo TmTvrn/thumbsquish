@@ -11,7 +11,7 @@ import { heightOf } from '../../rules';
 
 /** How long it rings for the first pinch, how much longer for each one after it, and at most. In seconds.
  * `body`: when he flies into it himself; `small`: how much longer if he is tiny. A pebble makes it sing, a lump damps it. */
-export const RING = { first: 3.4, more: 1.5, most: 11, body: 3, small: 2.4 };
+export const RING = { first: 4, more: 1.8, most: 14, body: 3.2, small: 2.4 };
 /** Half its width and height, for clay and for him. */
 export const LEAF = { w: 0.42, h: 0.72 };
 /** `s`: so many times as big. `note`: what it sounds like, as the number of a key on a piano. */
@@ -74,18 +74,19 @@ export function runLeaves(w: World, shell: string, dt: number) {
     const had = (t.data.had as number) ?? 0,
       n = holdClay(w, t),
       left = (t.data.left as number) ?? 0;
+    const fast = Math.hypot(h.vx, h.vy) > 2.5 && !h.on && h.mode !== 'lost' && h.mode !== 'door',
+      touches = h.shell === shell && isAt(t, { u: h.u, y: h.y + heightOf(w) / 2 }, 0.35),
+      body = RING.body + RING.small * (1 - h.size / 13);
     if (n > had) for (let k = had; k < n; k++) strike(w, t, k === 0 || left <= 0 ? RING.first : RING.more, 0.8);
     else if (n < had && left > 0) {
-      // called back: a hand laid on it
-      t.data.left = Math.min(left, 0.3);
+      // called back: a hand laid on it. (Taken along as he flew through it: that rings it again)
+      t.data.left = Math.min(left, touches && !h.on ? body : 0.3);
       w.events.push({ type: 'ringEnd', id: t.def.id, shell, u: t.u, y: t.y, power: 0.5 });
     }
     t.data.had = n;
-    const fast = Math.hypot(h.vx, h.vy) > 2.5 && !h.on && h.mode !== 'lost' && h.mode !== 'door',
-      touches = h.shell === shell && isAt(t, { u: h.u, y: h.y + heightOf(w) / 2 }, 0.35);
-    if (touches && fast && !t.data.near)
-      strike(w, t, Math.max(0, RING.body + RING.small * (1 - h.size / 13) - ((t.data.left as number) ?? 0)), 1);
-    t.data.near = touches;
+    if (touches && fast && !t.data.near) strike(w, t, Math.max(0, body - ((t.data.left as number) ?? 0)), 1);
+    // (whoever only walks up to it has not rung it yet)
+    t.data.near = touches && (fast || !!t.data.near);
     t.data.left = Math.max(0, ((t.data.left as number) ?? 0) - dt);
     t.on = clamp((t.data.left as number) / 1.2, 0, 1);
   }

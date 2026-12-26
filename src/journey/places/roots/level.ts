@@ -22,8 +22,8 @@ export const BANK = { u: 13.6, y: 2.9 },
   JUMP1: [number, number] = [69.5, 74.3],
   LOW = 8.6,
   JUMP2: [number, number] = [82.5, 87.3],
-  /** The last climb. */ END = { u: 102.2, y: 14.4 },
-  CAP = { u: 99.2, y: 11.6 };
+  /** The last climb. */ END = { u: 105.2, y: 14.4 },
+  CAP = { u: 101.2, y: 11.4 };
 /** Banks have no hold on their sides: nobody hauls himself over what a ridge is for. */
 const bank = (id: string, u0: number, u1: number, y0: number, y1: number) => ({
   ...wall(id, u0, u1, y0, y1),
@@ -51,9 +51,10 @@ export const shell: Shell = land('roots', {
       [SHELF.u0, SHELF.y + 0.05],
       [SHELF.u1, SHELF.y],
     ]),
+    // (just where he comes down if he runs, jumps at the end, and holds on)
     ledge('rootscap', [
-      [CAP.u - 1.3, CAP.y - 0.7],
-      [CAP.u + 1.3, CAP.y - 0.7],
+      [CAP.u - 1.8, CAP.y - 0.7],
+      [CAP.u + 1.8, CAP.y - 0.7],
     ]),
   ],
   blocks: [
@@ -67,8 +68,8 @@ export const shell: Shell = land('roots', {
     bank('rootslid', TUBE[0], TUBE[1], TOP + 0.74, TOP + 3.2),
     bank('rootsroad', JUMP1[1], JUMP2[0], -6, LOW),
     bank('rootslast', JUMP2[1], END.u, -6, LOW),
-    bank('rootsend', END.u, 116, -6, END.y),
-    wall('right', 112.4, 116, -4, 34),
+    bank('rootsend', END.u, 119, -6, END.y),
+    wall('right', 115.4, 119, -4, 34),
   ],
   bands: [
     { id: 'rootsw1', u0: 0.4, u1: BANK.u, y0: 0, y1: BANK.y + 0.7 },
@@ -99,11 +100,11 @@ export const things: ThingDef[] = [
   check('roots', 89.4, LOW, '6'),
   { id: 'print-roots1', kind: 'print', shell: 'roots', u: GAP[1] + 2.4, y: 0 },
   { id: 'print-roots2', kind: 'print', shell: 'roots', u: -7.6, y: 4.75 },
-  { id: 'rootscap1', kind: 'sponge', shell: 'roots', u: CAP.u, y: CAP.y - 0.35, w: 2.4 },
+  { id: 'rootscap1', kind: 'sponge', shell: 'roots', u: CAP.u, y: CAP.y - 0.35, w: 3.4 },
   ...SONG.map(([u, y, note], k) => leaf('roots', `rootsleaf${k}`, u, y, note)),
 ];
 export const from = { u: -7.2, y: 0.05 },
-  out = { u: 109.6, y: END.y };
+  out = { u: 112.6, y: END.y };
 
 /** From the top of the hollow root, once: the whole way down that he is about to fly. */
 const LOOK = { u: 71, y: 10.5, view: 40, secs: 2.6 };

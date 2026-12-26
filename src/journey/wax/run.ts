@@ -51,7 +51,7 @@ export interface Drop {
 /** It trembles for so long before it lets go, and falls with this. A set one stands for so long, and softens at the end of that. */
 export const TREMBLE = 0.8,
   PULLS = 21,
-  SET = { stands: 4.6, softens: 1.1, high: 1.15, half: 0.8 };
+  SET = { stands: 4.6, softens: 1.1, high: 1.15, half: 1 };
 /** Half its width, when it is ripe. */
 export const RIPE = 0.62;
 export const dropFalls = (d: Drop) => Math.sqrt((2 * (d.y - d.to)) / PULLS);
@@ -201,6 +201,12 @@ function breakRidge(w: World, id: string | null) {
   m.slumping[r.id] = { t: 0.2, depth: r.depth };
   const p = r.path[r.path.length >> 1];
   emit(w, 'slump', { shell: m.ridgeShell[r.id] ?? w.hero.shell, u: p[0], y: p[1] }, { id: r.id });
+}
+/** Something heavy or wet comes down at u: whatever ridge stands there is gone, or, if he is on it and past it already, only what is behind him. */
+export function washRidges(w: World, shell: string, u: number) {
+  for (const r of [...w.ridges])
+    if ((mindOf(w).ridgeShell[r.id] ?? shell) === shell && r.path[0][0] < u && r.path[r.path.length - 1][0] > u)
+      if (w.hero.on !== r.id || !cut(r, u, w.hero.u)) breakRidge(w, r.id);
 }
 /** Where it is cold: it stands there, softens, and has run away. */
 function setting(w: World, t: Thing, d: Drop, now: DropNow, was: DropNow) {
