@@ -14,10 +14,11 @@ import { heightOf } from '../../rules';
 export const RING = { first: 3.4, more: 1.5, most: 11, body: 3, small: 2.4 };
 /** Half its width and height, for clay and for him. */
 export const LEAF = { w: 0.42, h: 0.72 };
-/** `note`: what it sounds like, as the number of a key on a piano. */
-export const leaf = (shell: string, id: string, u: number, y: number, note = 60, group?: string): ThingDef => ({
+/** `s`: so many times as big. `note`: what it sounds like, as the number of a key on a piano. */
+export const leaf = (shell: string, id: string, u: number, y: number, note = 60, group?: string, s = 1): ThingDef => ({
   id,
   kind: 'leaf',
+  s,
   shell,
   u,
   y,
@@ -29,7 +30,7 @@ const thing = (w: World, id: string) => w.things.find((t) => t.def.id === id)!;
 export const ringLeft = (w: World, id: string) => (thing(w, id)?.data.left as number) ?? 0;
 export const rings = (w: World, id: string) => ringLeft(w, id) > 0;
 const isAt = (t: Thing, o: { u: number; y: number }, more = 0) =>
-  Math.abs(o.u - t.u) < LEAF.w + more && Math.abs(o.y - t.y) < LEAF.h + more;
+  Math.abs(o.u - t.u) < LEAF.w * (t.def.s ?? 1) + more && Math.abs(o.y - t.y) < LEAF.h * (t.def.s ?? 1) + more;
 
 function strike(w: World, t: Thing, secs: number, power: number) {
   t.data.left = Math.min(RING.most, Math.max((t.data.left as number) ?? 0, 0) + secs);
@@ -54,7 +55,7 @@ function holdClay(w: World, t: Thing): number {
       w.events.push({ type: 'stick', id: t.def.id, shell: t.shell, u: l.u, y: l.y, clay: 'fired', power: 0.6 });
     }
     l.u = clamp(l.u, t.u - 0.25, t.u + 0.25);
-    l.y = clamp(l.y + (t.y - ((t.data.y as number) ?? t.y)), t.y - LEAF.h, t.y + LEAF.h);
+    l.y = clamp(l.y + (t.y - ((t.data.y as number) ?? t.y)), t.y - LEAF.h * (t.def.s ?? 1), t.y + LEAF.h * (t.def.s ?? 1));
     n += l.n ?? 1;
     return true;
   });

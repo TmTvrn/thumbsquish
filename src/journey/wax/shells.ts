@@ -42,14 +42,14 @@ export const yawns = (w: World, id: string) => !!w.flags[`yawn-${id}`];
 export const chewing = (w: World, id: string) => (w.flags[`chew-${id}`] ?? 0) > 0;
 
 /** Up and over, so that he comes down there. His own weight counts, so it works with any number of pinches. */
-function spit(w: World, s: ShellDef) {
+export function throwOver(w: World, to: ShellDef['spits']) {
   const h = w.hero,
     m = mindOf(w),
     g = gravityFor(jumpOf(h.size)),
-    top = Math.max(h.y, s.spits.y) + (s.spits.over ?? 1.4),
+    top = Math.max(h.y, to.y) + (to.over ?? 1.4),
     up = Math.sqrt((2 * (top - h.y)) / g),
-    down = Math.sqrt((2 * (top - s.spits.y)) / (g * T.gravityDown)),
-    vx = ((s.spits.u - h.u) / (up + down)) * 1.1;
+    down = Math.sqrt((2 * (top - to.y)) / (g * T.gravityDown)),
+    vx = ((to.u - h.u) / (up + down)) * 1.1;
   setMode(h, 'air');
   Object.assign(h, { on: null, onClay: null, squash: 0.3, vx, vy: g * up, face: vx < 0 ? -1 : 1, act: null });
   m.borrowedSpeed = vx;
@@ -85,7 +85,7 @@ export function runShells(w: World, shell: string, all: ShellDef[], dt: number) 
       w.flags[key('chew')] = 0;
       w.flags[key('open')] = 0.8;
       say(s, 'spit', 1);
-      spit(w, s);
+      throwOver(w, s.spits);
       continue;
     }
     const wants = s.wakes ? !!w.flags[key('awake')] : left > 0,

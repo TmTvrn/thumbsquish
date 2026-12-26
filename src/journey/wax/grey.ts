@@ -19,7 +19,8 @@ export function drawLeaves(kitOf, root: Group, w: World, shell: string, stalkOf:
     .map((t) => {
       const g = new Group(),
         K = kitOf(g),
-        stalk = stalkOf(t.def.id),
+        size = t.def.s ?? 1,
+        stalk = stalkOf(t.def.id) / size,
         at = [0, stalk, 0];
       root.add(g);
       K.rope([[0, 0, 0], at], 0.045);
@@ -28,6 +29,7 @@ export function drawLeaves(kitOf, root: Group, w: World, shell: string, stalkOf:
       const still = plate(COPPER),
         lit = plate(LIT);
       lit.visible = false;
+      g.scale.setScalar(size);
       return { t, g, still, lit };
     });
   return (_: World, f: Frame) => {
@@ -35,7 +37,7 @@ export function drawLeaves(kitOf, root: Group, w: World, shell: string, stalkOf:
       const left = t.data.left ?? 0,
         since = f.beat / 12,
         a = left > 0 ? 0.24 * Math.min(1, left / 2) * Math.cos(since * 14) : 0.02 * Math.sin(since * 1.3 + t.u);
-      g.position.set(t.u, t.y + LEAF.h, 0);
+      g.position.set(t.u, t.y + LEAF.h * (t.def.s ?? 1), 0);
       g.rotation.z = a;
       // the light on it goes by fits and starts before it is over
       lit.visible = left > 0 && (left > 1 || f.beat % 3 !== 0);

@@ -121,7 +121,8 @@ function runFall(w: World, t: Thing, f: Fall) {
   t.on = now;
   t.y = now === 1 ? t.def.y : t.def.y - 1000; // resting, it is nowhere
   if (now !== was && now > 0 && isHere) wax(w, now === 1 ? 'gush' : 'swell', t, clamp(h.y, f.low, f.top));
-  if (now < 1 || !isHere || !h.on?.startsWith('ridge')) return;
+  // off a ridge, and off the slow one's back
+  if (now < 1 || !isHere || !h.on || !(h.on.startsWith('ridge') || h.on.includes('slow'))) return;
   const y = h.y + 0.3;
   if (Math.abs(h.u - f.u) >= f.w / 2 || y >= f.top || y <= f.low) return;
   // just off the ground there is nowhere to be washed to
