@@ -36,7 +36,15 @@ export function swirl(root: Group, b: Burr) {
           up = Math.sin(a),
           s = (Math.sin(k * Math.PI) + 0.02) * Math.min(1, 0.45 + 0.3 * b.r) * (0.2 + 0.05 * (i % 3));
         // long, and lying along the way they go
-        all.add(b.u + Math.cos(a) * wide, b.y + up * (up < 0 ? wide - 0.4 : wide), -0.3, s * 1.7, s * 0.85, s, a + 1.57);
+        all.add(
+          b.u + Math.cos(a) * wide,
+          b.y + up * (up < 0 ? wide - 0.4 : wide),
+          -0.3,
+          s * 1.7,
+          s * 0.85,
+          s,
+          a + 1.57,
+        );
       }
     }
     all.end();
@@ -59,7 +67,18 @@ export function burrView(root: Group, w: World, shell: string, burrs: Burr[], o:
         hook = put(root, hookShape(), cover),
         got = put(root, tuft('mid'), fleece(WOOL));
       hook.scale.setScalar(0.25 + 0.05 * b.r);
-      return { b, it, hook, got, line: line(root, RED), up: line(root, RED, { z: -0.8 }), q: pose(), i, hx: b.u, hy: b.y };
+      return {
+        b,
+        it,
+        hook,
+        got,
+        line: line(root, RED),
+        up: line(root, RED, { z: -0.8 }),
+        q: pose(),
+        i,
+        hx: b.u,
+        hy: b.y,
+      };
     }),
     beads = [WARN, HOT].map((m) => many(root, once('bead', () => new SphereGeometry(1, 10, 8)), m(), burrs.length * 14, { shade: false })), // prettier-ignore
     claws = [WARN, HOT].map((m) => many(root, claw(), m(), burrs.length * 5, { shade: false })),
@@ -137,7 +156,8 @@ export function burrView(root: Group, w: World, shell: string, burrs: Burr[], o:
       hook.position.set(hx, hy, 0.15);
       hook.rotation.set(m.phase === 'fly' ? w.t * 16 : 0, 0, turn);
       const from = b.r * 0.86;
-      if (hook.visible && l > from) one.line(b.u + (lx / l) * from, b.y + (ly / l) * from, hx - Math.cos(turn) * 0.15, hy - Math.sin(turn) * 0.15, taut ? 0.055 : 0.042, m.phase === 'reel' ? 0.3 : 0, m.phase === 'hold' || m.phase === 'stuck' ? 0.04 * (f.beat % 2 ? 1 : -1) : 0, -0.5, 0.12); // prettier-ignore
+      if (hook.visible && l > from)
+        one.line(b.u + (lx / l) * from, b.y + (ly / l) * from, hx - Math.cos(turn) * 0.15, hy - Math.sin(turn) * 0.15, taut ? 0.055 : 0.042, m.phase === 'reel' ? 0.3 : 0, m.phase === 'hold' || m.phase === 'stuck' ? 0.04 * (f.beat % 2 ? 1 : -1) : 0, -0.5, 0.12); // prettier-ignore
       else one.line();
       // what is on it
       got.visible = m.got === 'puff' || m.got === 'wool';

@@ -44,21 +44,33 @@ export const shell: Shell = land('gusts', {
       [27.8, 4.6],
       [31.6, 4.6],
     ]),
-    ledge('gu_t1', [
-      [39, T1],
-      [46, T1],
-    ], { look: 'ground' }),
+    ledge(
+      'gu_t1',
+      [
+        [39, T1],
+        [46, T1],
+      ],
+      { look: 'ground' },
+    ),
     // two pores in turn, a net between them
     net('gusts', 'gu_net1', [51.4, T1 + 0.5], [54.8, T1 + 0.5]),
-    ledge('gu_t2', [
-      [59.6, T2],
-      [73.2, T2],
-    ], { look: 'ground' }),
-    ledge('gu_t3', [
-      [73.2, T3],
-      [78, T3],
-      [82.2, NOSE.y],
-    ], { look: 'ground' }),
+    ledge(
+      'gu_t2',
+      [
+        [59.6, T2],
+        [73.2, T2],
+      ],
+      { look: 'ground' },
+    ),
+    ledge(
+      'gu_t3',
+      [
+        [73.2, T3],
+        [78, T3],
+        [82.2, NOSE.y],
+      ],
+      { look: 'ground' },
+    ),
     // (it draws its own face: sleepers.ts)
     ledge(
       'gu_nose',

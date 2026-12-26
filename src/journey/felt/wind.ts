@@ -68,18 +68,19 @@ function fibres(root, shell, g: Gust, seed: number) {
     up = p.y.sub(foot.y),
     t = up.div(foot.z).clamp(0, 1),
     // a wave runs through them the way it blows
-    wave = sin(foot.x.mul(1.3).sub(now.mul(Math.sign(g.x) * 7)).add(foot.w.mul(1.5))),
+    wave = sin(
+      foot.x
+        .mul(1.3)
+        .sub(now.mul(Math.sign(g.x) * 7))
+        .add(foot.w.mul(1.5)),
+    ),
     a = lean
       .mul(wave.mul(0.22).add(0.92))
       .add(shiver.mul(sin(now.mul(19).add(foot.w.mul(40)).add(foot.x.mul(2)))))
       .add(sin(now.mul(1.1).add(foot.x.mul(0.8))).mul(0.07))
       .mul(t);
   // bent like a bow: the further up, the more
-  m.positionNode = vec3(
-    p.x.add(up.mul(sin(a))),
-    foot.y.add(up.mul(a.mul(0.9).cos())),
-    p.z,
-  );
+  m.positionNode = vec3(p.x.add(up.mul(sin(a))), foot.y.add(up.mul(a.mul(0.9).cos())), p.z);
   m.normalNode = normalViewGeometry;
   m.side = 2;
   const c = s.rgb.mul(mix(rgb('#cf8f7c'), rgb('#fff0d8'), s.w.mul(0.8).add(foot.w.mul(0.3)).clamp(0, 1)));

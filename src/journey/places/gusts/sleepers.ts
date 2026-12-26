@@ -106,7 +106,11 @@ const loaf = () =>
   once('loaf', () => {
     const f = (x, y, z) =>
         melt(
-          melt(ball(x + 1.9, y - 0.2, z + 0.3, 2.7, 2.35, 1.8), ball(x - 0.55, y + 0.15, z - 0.25, 1.95, 1.75, 1.6), 0.7),
+          melt(
+            ball(x + 1.9, y - 0.2, z + 0.3, 2.7, 2.35, 1.8),
+            ball(x - 0.55, y + 0.15, z - 0.25, 1.95, 1.75, 1.6),
+            0.7,
+          ),
           // a paw under its chin
           ball(x - 1.3, y + 1.45, z - 1.2, 1.25, 0.5, 0.65),
           0.3,
@@ -241,30 +245,34 @@ const upturned = () => {
   const [a, b] = [GUSTS.one, GUSTS.two].map((g) => (g.u0 + g.u1) / 2 - 53),
     f = (x, y, z) => {
       let d = ball(x, y + 5.9, z + 0.9, 7.4, 4.2, 3.4);
-      for (const u of [a, b]) d = melt(d, ball(x - u, y + 1.7, z, 1.75, 1.75, 1.5), 0.8);
+      // one broad snout with two swellings, so that they are nostrils and not two holes
+      d = melt(d, ball(x, y + 2.6, z, 4.6, 2.0, 1.7), 0.8);
+      for (const u of [a, b]) d = melt(d, ball(x - u, y + 2.2, z, 2.15, 2.3, 1.9), 0.9);
       return Math.max(d - 0.9 * comb(x, y, z) * step(-0.25, -0.9, y), y + 0.08);
     };
   return skinned(net(f, [-7.6, -7, -4.4], [7.6, 0.4, 2.7], 0.3), f, (x, y, z, nx, ny, nz, o) => {
     wool(x, y, z, 0, o, 0.8);
-    const bare = step(-1.5, -0.5, y + 0.4 * bumps(x * 1.5, y * 1.5, z * 1.5));
+    const bare = 0.8 * step(-0.75, -0.2, y + 0.4 * bumps(x * 1.5, y * 1.5, z * 1.5));
     over(o, BLUSH, bare);
     o.mix = bare;
   }, 0.7); // prettier-ignore
 };
 
+/** Where its nostrils are. Behind his way, so that one sees whose breath that is, and falls past it. */
+const CHASM = { y: 2.7, z: -4.4 };
 export function sleepers(K, root: Group) {
-  put(root, upturned(), cover()).position.set(53, -3.42, 0);
-  const lowEye = lidded(root, 53, -4.75, 1.85, 0.95),
+  put(root, upturned(), cover()).position.set(53, CHASM.y, CHASM.z);
+  const lowEye = lidded(root, 53, CHASM.y - 2.3, CHASM.z + 2.3, 1.15),
     pores = [
       [GUSTS.up, 0.02],
       [GUSTS.chimney, 6.42],
-      [GUSTS.one, -3.42],
-      [GUSTS.two, -3.42],
-    ].map(([g, y]) => {
+      [GUSTS.one, CHASM.y, CHASM.z],
+      [GUSTS.two, CHASM.y, CHASM.z],
+    ].map(([g, y, z = 0]) => {
       const m = new Group();
       put(m, pore(), cover());
       put(m, fringe(), fleece('#f3dccb', 0.5), false);
-      m.position.set((g.u0 + g.u1) / 2, y, 0);
+      m.position.set((g.u0 + g.u1) / 2, y, z);
       root.add(m);
       return { g, m };
     }),
@@ -324,7 +332,7 @@ export function sleepers(K, root: Group) {
       swell(q.bubble, b, f, 2.7, -0.1, 1.5, 0.55);
       peek(i, q.its, Math.max(-0.8, Math.min(0.8, (s * (h.u - q.x)) / 4)), -0.3);
     });
-    if (Math.abs(h.u - 53) < 24) peek(2, lowEye, Math.max(-0.7, Math.min(0.7, (h.u - 53) / 6)), 0.6);
+    if (Math.abs(h.u - 53) < 24) peek(2, lowEye, Math.max(-0.7, Math.min(0.7, (h.u - 53) / 6)), 0.7);
     if (Math.abs(h.u - NOSE.u1) < 40) face(big, w, f, swell);
   };
 }

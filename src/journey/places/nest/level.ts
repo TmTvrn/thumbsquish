@@ -24,20 +24,32 @@ export const shell: Shell = land('nest', {
       [-10, TOP],
       [-1, TOP],
     ]),
-    ledge('ne_niche', [
-      [-5.4, NICHE.y],
-      [-1, NICHE.y],
-    ], { look: 'ground' }),
-    ledge('ne_left', [
-      [-1, 0],
-      [L, 0],
-    ], { look: 'ground' }),
+    ledge(
+      'ne_niche',
+      [
+        [-5.4, NICHE.y],
+        [-1, NICHE.y],
+      ],
+      { look: 'ground' },
+    ),
+    ledge(
+      'ne_left',
+      [
+        [-1, 0],
+        [L, 0],
+      ],
+      { look: 'ground' },
+    ),
     ...FLOOR,
     net('nest', 'ne_net', [L, 0], [R, 0]),
-    ledge('ne_right', [
-      [R, 0],
-      [51, 0],
-    ], { look: 'ground' }),
+    ledge(
+      'ne_right',
+      [
+        [R, 0],
+        [51, 0],
+      ],
+      { look: 'ground' },
+    ),
     ledge('ne_low', [
       [L, LOW],
       [R, LOW],

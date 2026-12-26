@@ -15,7 +15,7 @@ import { paintedSky } from './sky';
 import type { Around, Paint } from './world';
 const { positionWorld, time, vec3 } = TSL as any;
 
-const solid = (g, m) => {
+export const solid = (g, m) => {
   const q = new Mesh(g, m);
   q.castShadow = q.receiveShadow = true;
   return q;

@@ -96,7 +96,7 @@ const down = (kind: Kind) =>
   once(`down${kind}`, () => {
     const d = dice(31),
       [ey, ez, er] = EYE[kind],
-      n = kind === 'big' ? 520 : 330,
+      n = kind === 'big' ? 420 : 260,
       list = [];
     for (let i = 0; i < n; i++) {
       const y = 1 - (2 * (i + 0.5)) / n,

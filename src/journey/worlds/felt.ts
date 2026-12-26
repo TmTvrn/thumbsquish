@@ -3,13 +3,14 @@
  */
 // @ts-nocheck
 import { hide } from '../materials/living';
-import { bumps, heaps, melt, step } from './field';
+import { bumps, heaps, melt, net, skinned, step } from './field';
 import { colours, lay, over, ridgeOf } from './shapes';
 import { skin } from './skin';
-import { button, cap, pool, pour, running, scene, thorns } from './stock';
+import { button, pool, pour, running, scene, solid, thorns } from './stock';
 import type { Land } from './world';
 
 const [CREAM, SAND, CORAL, ROSE, BLUE, DEEP, STRAW] = colours('#eadbc2', '#cbb08e', '#c85f62', '#a3434f', '#8d9fb0', '#5c4a57', '#d9b27c'); // prettier-ignore
+const [HONEY, AMBER, RUST] = colours('#c98d2c', '#e9b94e', '#a5611f');
 
 /** Broad bands of colour that lie over the hills like a blanket: 0 coral, 1 cream, and how far into the next. */
 const band = (x, y, z) => {
@@ -63,6 +64,29 @@ const far = (x, y, z) => {
     o.mix = 0;
   };
 
+/** What throws him up: a plump mustard pouf, gathered all round in fat folds toward one deep button in its middle. Nothing else here has this colour. */
+function bolster(w: number, seed: number, cover) {
+  const n = Math.max(9, Math.round(w * 4)),
+    // 0 in a seam, 1 on the back of a fold
+    fold = (x, z) => Math.abs(Math.sin((Math.atan2(z * 1.1, (x * 2.2) / w) * n) / 2 + seed)) ** 0.6,
+    out = (x, z) => Math.hypot(x / (w / 2 + 0.04), z),
+    f = (x, y, z) => {
+      const q = out(x, z),
+        t = (y + 0.08) / (y > -0.08 ? 0.44 : 0.36);
+      // fat at its edge, like a ring that is full
+      return (
+        Math.max(((q ** 3 + Math.abs(t) ** 2.4) ** 0.38 - 1) * 0.34, -0.42 - y) +
+        0.1 * (1 - fold(x, z)) * step(0.1, 0.4, q) +
+        (y > 0 ? 0.24 * Math.exp(-((q / 0.2) ** 2)) : 0)
+      );
+    },
+    paint = (x, y, z, nx, ny, nz, o) => {
+      lay(o, HONEY, AMBER, step(-0.2, 0.7, ny + 0.4 * bumps(x * 2, y * 2, z * 2)));
+      over(o, RUST, 0.6 * step(0.45, 0.1, fold(x, z)));
+      o.mix = 0;
+    };
+  return solid(skinned(net(f, [-w / 2 - 0.3, -0.6, -1.3], [w / 2 + 0.3, 0.5, 1.3], 0.085), f, paint, 0.4), cover);
+}
 export const felt: Land = {
   id: 'felt',
   look: {
@@ -106,7 +130,7 @@ export const felt: Land = {
       fall: (wide, y0, y1, i) =>
       pour({ wide, y0, y1, seed: i }, yarn, skin({ layer: 'felt', size: 1, rough: 0.95, bump: 1.2, own: 0.1 }, { layer: 'felt', size: 1, rough: 0.95 }, { then: running(1.2, i) })), // prettier-ignore
       thing(kind, w, seed) {
-        if (kind === 'sponge') return cap(w, seed, (x, y, z, nx, ny, nz, o) => (lay(o, STRAW, CREAM, step(-0.4, 0.5, bumps(x * 2, y * 2, z * 2))), (o.mix = 0)), this.dish.cover, 0.06); // prettier-ignore
+        if (kind === 'sponge') return bolster(w, seed, this.dish.cover);
         if (kind === 'plate') return button(w, cushion, this.dish.cover);
         return thorns(seed, (this.spike ??= hide({ layer: 'wood', tint: '#5c4a57', size: 0.8, rough: 0.6 })));
       },

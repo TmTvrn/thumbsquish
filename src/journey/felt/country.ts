@@ -105,7 +105,11 @@ export const feltMore =
       for (let i = 0; i < 4; i++) put(root, thread([[d.u, d.y + 0.35, 0], [d.u + 0.09 * (i - 1.5), d.y + 0.2, 0.05 * (i % 2)], [d.u + 0.13 * (i - 1.5), d.y + 0.02, 0.08 * (i % 2)]], (t) => 0.026 * (1.1 - t), { step: 0.08, sides: 4 }), yarn('#d8b88c', 3)); // prettier-ignore
     }
     // ---- the ball at his heels, and the end it pulls at
-    const balls = (seen.ravels ?? []).map(() => ({ g: ballOfYarn(root), end: line(root, undefined, { n: 30 }), away: 0 }));
+    const balls = (seen.ravels ?? []).map(() => ({
+      g: ballOfYarn(root),
+      end: line(root, undefined, { n: 30 }),
+      away: 0,
+    }));
     const far = (seen.eye ?? []).map((e) => lonely(root, e)),
       also = seen.also?.(K, root, w);
     let beat = -1;
@@ -170,8 +174,13 @@ export const feltMore =
             a = 1.5708 + open + ((i - from + 0.5) / n) * (6.2832 - 2 * open),
             c = Math.cos(a),
             s = Math.sin(a),
-            k = r * big * (0.86 + 0.28 * rnd(i * 3) + 0.05 * Math.sin(jig * 2.3 + i * 1.9));
-          coat.add(h.u + c * half * wide + lagX * (1 + up), h.y + up * high + lagY * (0.4 + up), s * half * 1.05, k * 1.12, k, k, i * 1.3 + 0.12 * Math.sin(jig + i), i * 2.1); // prettier-ignore
+            // (nor beside his mouth, when he looks that way)
+            k =
+              (row < 2 && c * h.face > 0.5 && s > -0.35 ? 0 : 1) *
+              r *
+              big *
+              (0.86 + 0.28 * rnd(i * 3) + 0.05 * Math.sin(jig * 2.3 + i * 1.9));
+          if (k) coat.add(h.u + c * half * wide + lagX * (1 + up), h.y + up * high + lagY * (0.4 + up), s * half * 1.05, k * 1.12, k, k, i * 1.3 + 0.12 * Math.sin(jig + i), i * 2.1); // prettier-ignore
         }
       }
       coat.end();
@@ -236,7 +245,8 @@ export const feltMore =
         g.rotation.x = -4 * away;
         // the end it pulls out of the road, in the crimps it had there
         if (away) q.end();
-        else q.end(next.path[0][0], next.path[0][1] - 0.12, x + size * 0.3, y - size * 0.9, 0.05, 0.12, 0.07, 0.75, 0.35);
+        else
+          q.end(next.path[0][0], next.path[0][1] - 0.12, x + size * 0.3, y - size * 0.9, 0.05, 0.12, 0.07, 0.75, 0.35);
       });
       if (onBeat) for (const l of far) l(w, f);
       also?.(w, f);

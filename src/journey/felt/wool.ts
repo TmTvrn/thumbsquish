@@ -89,7 +89,10 @@ export function strips(all: { p: Vector3[]; n: Vector3[]; w: (t: number) => numb
         k = dark + (1.06 - dark) * Math.min(1, t * 1.6);
       for (const s of i === last ? [0] : [-1, 1]) {
         P.push(q.x + side.x * wide * s, q.y + side.y * wide * s, q.z + side.z * wide * s);
-        const m = n[i].clone().addScaledVector(side, 0.55 * s).normalize();
+        const m = n[i]
+          .clone()
+          .addScaledVector(side, 0.55 * s)
+          .normalize();
         N.push(m.x, m.y, m.z);
         S.push(k, k * (0.93 + 0.07 * t), k * (0.84 + 0.14 * t), t);
       }
@@ -107,7 +110,12 @@ export function strips(all: { p: Vector3[]; n: Vector3[]; w: (t: number) => numb
   return g;
 }
 /** locks: combed ones that lie round it in curls. hairs: fine ones that stand off, so that it has no edge. */
-export function clump(seed: number, locks: number, hairs: number, o: { flat?: number; detail?: number; heart?: number; long?: number } = {}) {
+export function clump(
+  seed: number,
+  locks: number,
+  hairs: number,
+  o: { flat?: number; detail?: number; heart?: number; long?: number } = {},
+) {
   const d = dice(seed),
     list = [],
     flat = o.flat ?? 1,
@@ -133,10 +141,13 @@ export function clump(seed: number, locks: number, hairs: number, o: { flat?: nu
       out = v3(Math.cos(a) * q, y, Math.sin(a) * q)
         .add(v3(d() - 0.5, d() - 0.5, d() - 0.5).multiplyScalar(0.7))
         .normalize(),
-      way = axis.clone().cross(out).addScaledVector(v3(d() - 0.5, d() - 0.3, d() - 0.5), 1.1),
+      way = axis
+        .clone()
+        .cross(out)
+        .addScaledVector(v3(d() - 0.5, d() - 0.3, d() - 0.5), 1.1),
       p = [],
       nn = [],
-      steps = hair ? 3 : 5,
+      steps = hair ? 3 : 4,
       long = hair ? (0.3 + 0.4 * d()) * (o.long ?? 1) : 0.9 + 0.5 * d(),
       curl = (d() - 0.5) * (hair ? 1.4 : 3.2);
     way.addScaledVector(out, -way.dot(out)).normalize();
@@ -150,8 +161,15 @@ export function clump(seed: number, locks: number, hairs: number, o: { flat?: nu
           .addScaledVector(way, long * t * Math.cos(curl * t * 0.5))
           .addScaledVector(side, long * t * Math.sin(curl * t * 0.5))
           .normalize(),
-        at = u.clone().multiplyScalar(far(u) + (hair ? -0.12 + lift * t ** 1.4 * 1.2 : 0.012 + lift * Math.sin(t * 2.6)));
-      nn.push(u.clone().lerp(v3(0, 1, 0), 0.15).normalize());
+        at = u
+          .clone()
+          .multiplyScalar(far(u) + (hair ? -0.12 + lift * t ** 1.4 * 1.2 : 0.012 + lift * Math.sin(t * 2.6)));
+      nn.push(
+        u
+          .clone()
+          .lerp(v3(0, 1, 0), 0.15)
+          .normalize(),
+      );
       at.y *= flat;
       p.push(at);
     }
@@ -177,7 +195,11 @@ export function clump(seed: number, locks: number, hairs: number, o: { flat?: nu
 /** big: seen close, in heaps. mid: on him. small: on its way through the air. */
 export const tuft = (kind: 'big' | 'mid' | 'small') =>
   once(`tuft${kind}`, () =>
-    kind === 'big' ? clump(3, 74, 120, { flat: 0.88, detail: 18 }) : kind === 'mid' ? clump(8, 60, 130, { detail: 14, heart: 0.88, long: 1.3 }) : clump(5, 22, 70, { detail: 9, heart: 0.72, long: 1.7 }),
+    kind === 'big'
+      ? clump(3, 56, 84, { flat: 0.88, detail: 10 })
+      : kind === 'mid'
+        ? clump(8, 48, 96, { detail: 8, heart: 0.88, long: 1.3 })
+        : clump(5, 22, 70, { detail: 6, heart: 0.72, long: 1.7 }),
   );
 
 const ORDER = new Quaternion(),
@@ -294,7 +316,7 @@ export function line(root, tint = RED, { z = 0.1, r = 0.05, n = 26 } = {}) {
           y = y0 + dy * t - sag * bow + ay * q,
           zz = z0 + (z1 - z0) * t,
           // across it, as it hangs just here
-          slope = dy - (sag * 4 * (1 - 2 * t)),
+          slope = dy - sag * 4 * (1 - 2 * t),
           l = Math.hypot(dx, slope) || 1,
           bx = -slope / l,
           by = dx / l;

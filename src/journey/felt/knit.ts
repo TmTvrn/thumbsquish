@@ -26,7 +26,12 @@ const stitches = () =>
       h = clamp(leg, 0, 1).mul(0.65).add(loop.mul(0.45)).toVar(),
       row = r.floor(),
       // the road is cream with a coral row now and then, its edge is coral
-      band = row.mul(1 / 6).add(0.01).fract().step(0.17).oneMinus(),
+      band = row
+        .mul(1 / 6)
+        .add(0.01)
+        .fract()
+        .step(0.17)
+        .oneMinus(),
       c = mix(mix(rgb('#b8484a'), rgb('#d98c78'), band), mix(rgb('#ead9bd'), rgb('#cf7467'), band), smoothstep(0.35, 0.65, top)), // prettier-ignore
       f = clamp(dot(normalView, positionView.negate().normalize()), 0, 1),
       k = c.mul(mix(float(0.38), float(1.1), smoothstep(0.1, 0.85, h)));

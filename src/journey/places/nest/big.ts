@@ -33,7 +33,7 @@ function walls(root: Group) {
             return [C.u + Math.cos(a) * (14.2 + w), -0.8 + Math.sin(a) * (11 + w), -6.3 - 1.5 * layer + 0.8 * bumps(t * 5 + i * 7, i, 5)]; // prettier-ignore
           }),
           (t) => r * (1 + 0.16 * bumps(t * 16, i, 3)),
-          { sides: 16, step: 0.42, bark: 0.22, seed: i + 2 },
+          { sides: 11, step: 0.6, bark: 0.22, seed: i + 2 },
         ),
         '#8a5a56',
         DYES[i % DYES.length],
@@ -140,8 +140,10 @@ export function big(K, root: Group, w: World) {
           bubble.position.set(b.u + 0.5 + 0.3 * k, b.y - 0.75 - 0.1 * k, 1.35);
           bubble.scale.setScalar(0.52 * k);
           bubble.rotation.z = Math.floor(f.beat / 3) * 0.3;
-        } else if (t < 0.55) [q.lid, q.brow, q.mood, q.sy] = [0.7, 0.5, 'sulk', 0.96]; // hm?
-        else if (t < 1.2) [q.lid, q.brow, q.mood, q.wide, q.sy, q.sx] = [-0.3, -0.7, 'oh', 0.2, 1.1, 0.94]; // somebody!
+        } else if (t < 0.55)
+          [q.lid, q.brow, q.mood, q.sy] = [0.7, 0.5, 'sulk', 0.96]; // hm?
+        else if (t < 1.2)
+          [q.lid, q.brow, q.mood, q.wide, q.sy, q.sx] = [-0.3, -0.7, 'oh', 0.2, 1.1, 0.94]; // somebody!
         else [q.lid, q.brow, q.mood, q.wide] = [0.1, 0.9, 'grin', 0.5]; // somebody in a soft coat
       } else if (w.flags.ne_wind && ['rest', 'look', 'chew'].includes(m.phase)) {
         // full of cushions, and out of breath
