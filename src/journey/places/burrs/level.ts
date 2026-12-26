@@ -94,14 +94,22 @@ export const shell: Shell = land('burrs', {
       ],
       { look: 'thread' },
     ),
-    ledge('bu_high', [
-      [44, HIGH],
-      [55, HIGH],
-    ]),
-    ledge('bu_stone', [
-      [STONE.u - STONE.r, STONE.y],
-      [STONE.u + STONE.r, STONE.y],
-    ]),
+    ledge(
+      'bu_high',
+      [
+        [44, HIGH],
+        [55, HIGH],
+      ],
+      { look: 'ground' },
+    ),
+    ledge(
+      'bu_stone',
+      [
+        [STONE.u - STONE.r, STONE.y],
+        [STONE.u + STONE.r, STONE.y],
+      ],
+      { look: 'ground' },
+    ),
     ledge(
       'bu_tied',
       [
@@ -112,14 +120,22 @@ export const shell: Shell = land('burrs', {
       ],
       { group: TIED, look: 'thread', depth: 0.6 },
     ),
-    ledge('bu_bank', [
-      [63.4, HIGH],
-      [86, HIGH],
-    ]),
-    ledge('bu_far', [
-      [FAR.u, FAR.y],
-      [115, FAR.y],
-    ]),
+    ledge(
+      'bu_bank',
+      [
+        [63.4, HIGH],
+        [86, HIGH],
+      ],
+      { look: 'ground' },
+    ),
+    ledge(
+      'bu_far',
+      [
+        [FAR.u, FAR.y],
+        [115, FAR.y],
+      ],
+      { look: 'ground' },
+    ),
   ],
   blocks: [
     wall('left', -13, -9.6, -9, 24),

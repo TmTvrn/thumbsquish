@@ -36,6 +36,7 @@ export interface Country {
   /** how round its edges are, toward us */ round: number;
   paint: Paint;
   cover: any;
+  /** what is different in one of its places: other dyes, another shape */ of?(level: any): Partial<Country>;
   /** the same clay for what moves */ moving?: any;
   /** far away: its field, its colours, its material */ far?: {
     field: Field;
@@ -59,6 +60,7 @@ export interface Country {
   /** its own way to make one (true: it has) */ band?(b: any, put: (g, m) => any): boolean;
   /** how coarse the net of the ground is (0.24) */ cell?: number;
   water: any;
+  /** ledges and blocks that look like this (`look`) the places of this country draw themselves */ own?: string[];
   /** a fall that drags him down */ fall?: any;
   /** what he bounces on, spikes, plates: (kind, w) => a mesh that stands at 0, 0 */ thing(
     kind: string,
@@ -118,14 +120,16 @@ export function dressed(
         low <= 1.2)
     );
   };
+  const mine = look ? look(structuredClone(country.look)) : structuredClone(country.look);
   return {
     ...level,
-    look: look ? look(structuredClone(country.look)) : structuredClone(country.look),
+    look: mine,
     painting: { file: 'none', pos: [0, 3, 21], to: [0, 2, 0], fov: 27, act: 'run' },
     camera: { back: 19, up: 1.5, high: 1.4, fov: 27, stop: [lo, hi, 1.6, top + 3], ...camera },
     async build({ w, root, rest, stage }) {
       if (!MADE.has(country.id)) MADE.set(country.id, country.make());
-      const land = MADE.get(country.id);
+      const whole = MADE.get(country.id),
+        land: Country = whole.of ? { ...whole, ...whole.of(level) } : whole;
       const groups = {},
         into = (name?: string) => {
           if (!name) return root;
@@ -161,7 +165,7 @@ export function dressed(
         );
       }
       for (const l of shell.ledges)
-        if (isGround(l) && !SPECIAL.includes(l.look) && (l.clay ?? 'firm') === 'firm')
+        if (isGround(l) && !SPECIAL.includes(l.look) && !land.own?.includes(l.look) && (l.clay ?? 'firm') === 'firm')
           still.push(solidOfLedge(l, () => deep));
       // the ground goes on where the place ends
       for (const [side, end] of [
@@ -303,7 +307,7 @@ export function dressed(
       let seed = 1;
       for (const q of [...shell.ledges, ...shell.blocks]) {
         const path = q.path as [number, number][] | undefined;
-        if (SPECIAL.includes(q.look) || q.id === 'left' || q.id === 'right') continue;
+        if (SPECIAL.includes(q.look) || land.own?.includes(q.look) || q.id === 'left' || q.id === 'right') continue;
         if (path ? isGround(q) && (q.clay ?? 'firm') === 'firm' : !q.group && lasts(q)) continue;
         seed++;
         const to = into(q.group),
@@ -458,8 +462,8 @@ export function dressed(
         relight(_, l) {
           // the haze begins behind where he walks, however far back the eye stands
           const back = stage.camera.position.z;
-          l.fog.near = back + (country.look.fog.near - 21);
-          l.fog.far = back + (country.look.fog.far - 21);
+          l.fog.near = back + (mine.fog.near - 21);
+          l.fog.far = back + (mine.fog.far - 21);
           relight?.(w, l);
         },
         update(w: World, f: Frame) {
