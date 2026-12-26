@@ -62,7 +62,9 @@ export function combed(
     a
       .mul(0.0085)
       .add(b.mul(0.0035))
-      .mul((o.deep ?? 1) * size),
+      .mul((o.deep ?? 1) * size)
+      // (where one looks along it, it would only flicker)
+      .mul(smoothstep(0.08, 0.45, clamp(dot(normalView, positionView.negate().normalize()), 0, 1))),
     normalView,
   );
   return m;
@@ -87,7 +89,7 @@ export const lock = (x, y, z) => {
   return 1 - a * a;
 };
 export const lockAt = (x, y, z) =>
-  x * 0.85 + z * 0.5 + 1.9 * bumps(x * 0.27, y * 0.16, z * 0.3) + 0.3 * bumps(x, y * 0.4, z);
+  x * 0.85 + z * 0.5 + 1.4 * bumps(x * 0.27, y * 0.16, z * 0.3) + 0.3 * bumps(x, y * 0.4, z);
 /** Swathes that lie over the hills like a blanket: they come over the edge and run down, bending. */
 export const band = (x, y, z) => {
   const s = x * 0.1 + y * (0.1 + 0.08 * bumps(x * 0.06, 3, 1)) - z * 0.1 + 0.8 * bumps(x * 0.1, y * 0.13, z * 0.15);

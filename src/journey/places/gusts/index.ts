@@ -13,8 +13,8 @@ export const gusts = greyAny(level, {
   more: feltMore(level, {
     gusts: Object.values(GUSTS),
     eye: [
-      { u: 53, y: 7 },
-      { u: 118, y: 8.5 },
+      { u: 46, y: 5 },
+      { u: 122, y: 5.6 },
     ],
     also: sleepers,
   }),

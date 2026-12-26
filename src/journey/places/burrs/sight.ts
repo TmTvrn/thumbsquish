@@ -15,7 +15,7 @@ import { bumps } from '../../worlds/field';
 import { colours } from '../../worlds/shapes';
 const { positionWorld, sin, smoothstep, uv, uniform, vec3 } = TSL as any;
 
-const [DARK, PLUM, ROSE] = colours('#2c1626', '#5e3048', '#8f5468'),
+const [PLUM, ROSE] = colours('#6a3442', '#a0605e'),
   BEAT = uniform(0),
   /** how a shaft leans */ LEAN = 0.42;
 const light = () =>
@@ -36,24 +36,29 @@ export async function sight({ root, lo, hi, way, crest, rest }: Sight) {
   const cover = fleece('#ffffff', 0.55);
   for (let x0 = lo - 8; x0 < hi + 8; x0 += 15) {
     const H = new Hairs(),
-      n = 15 * 34;
+      n = 15 * 62;
     for (let i = 0; i < n; i++) {
       const k = i + Math.round(x0) * 7,
         x = x0 + ((i + rnd(k)) / n) * 15,
         layer = i % 3,
         z = -4.6 - 2.2 * layer - 1.2 * rnd(k + 1),
-        s = x * 0.55 + layer * 0.37 + bumps(x * 0.2, layer, 3),
+        s = x * 0.42 + layer * 0.37 + 0.8 * bumps(x * 0.5, layer, 6) + bumps(x * 0.2, layer, 3),
         in1 = Math.abs(s - Math.floor(s) - 0.5) * 2,
         // it hangs in tassels, long ones and short ones
         tip =
-          7.4 + 0.45 * layer + way(x) * 0.96 + 2.2 * bumps(x * 0.13, layer * 5, 8) + 1.5 * in1 ** 2 + 0.7 * rnd(k + 2),
+          7.4 +
+          0.45 * layer +
+          way(x) * 0.96 +
+          2.2 * bumps(x * 0.13, layer * 5, 8) +
+          0.8 * in1 ** 2 +
+          1.1 * rnd(k + 2) ** 2,
         long = 3.4 + 1.5 * rnd(k + 3),
         to = -(s - Math.floor(s) - 0.5) * 1.1,
         p = [];
       for (const t of [0, 0.35, 0.7, 1]) p.push(x + to * t * t, tip + long * (1 - t), z + 0.25 * Math.sin(t * 3));
       const c = layer === 2 ? ROSE : PLUM,
         d = 0.7 + 0.6 * rnd(k + 4);
-      H.add(p, [0, 0.2, 1], [0, -0.3, 1], 0.035 + 0.05 * rnd(k + 5), DARK, c.map((v) => v * d), 1); // prettier-ignore
+      H.add(p, [0, 0.2, 1], [0, -0.3, 1], 0.012 + 0.03 * rnd(k + 5), c.map((v) => v * 0.5), c.map((v) => v * d * 1.5)); // prettier-ignore
     }
     H.mesh(root, cover);
     await rest();

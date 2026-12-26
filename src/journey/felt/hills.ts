@@ -38,7 +38,9 @@ export function ground({ ground: g, lo, hi }: Around, soft = 9) {
       k = 0;
     for (let d = -soft; d <= soft; d += 1.5) {
       const w = 1 - Math.abs(d) / (soft + 1);
-      s += w * raw[Math.max(0, Math.min(n - 1, Math.round(x + d - lo)))];
+      const at = Math.max(0, Math.min(n - 1.001, x + d - lo)),
+        i = Math.floor(at);
+      s += w * (raw[i] + (raw[i + 1] - raw[i]) * (at - i));
       k += w;
     }
     return s / k;
@@ -49,13 +51,15 @@ export const crestOf = (r: Row, way: (x: number) => number) => (x: number) =>
   r.y + (r.follow ?? 0) * way(x) + r.amp * (0.8 * bumps(x / r.wave + r.seed * 7.3, r.seed, 1) + 0.2 * bumps((x / r.wave) * 2.7, r.seed, 4)); // prettier-ignore
 
 /** A point of a row's sheet: x along it; t 0 on its crest, 1 where its shoulder ends and it hangs straight down, below 0 behind it. */
+/** Folds of a hill, broader than the locks he walks on, so that they can be told apart from far away. */
+const foldAt = (x, y, seed) => 0.62 * x + 1.1 * bumps(x * 0.22, y, seed) + 0.25 * bumps(x * 0.7, y, seed + 4);
 export function surfaceOf(r: Row, way) {
   const top = crestOf(r, way),
     fold = r.fold ?? 1,
     deep = deepOf(r);
   return (x, t, out) => {
     const y0 = top(x),
-      s = lockAt(x / fold, 0.35 * t, r.seed),
+      s = foldAt(x / fold, 0.35 * t, r.seed),
       q = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2,
       l = 1 - q * q;
     let y, z;
@@ -115,8 +119,8 @@ export async function row(o: Around, r: Row, way, paint: Paint, cover, mane?) {
         mz /= l;
         P.set(A, k * 3);
         N.set([mx, my, mz], k * 3);
-        paint(A[0] * 0.8, A[1] * 0.5, r.seed * 9, mx, my * 0.75, mz, O);
-        const s = lockAt(x / fold, 0.35 * t, r.seed),
+        paint(A[0] * 0.42, A[1] * 0.4, r.seed * 9, mx, my * 0.75, mz, O);
+        const s = foldAt(x / fold, 0.35 * t, r.seed),
           q = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2,
           dark = 1 - 0.34 * q ** 3 * step(0, 1, t),
           far = Math.min(1, Math.max(0, (top(x) - A[1]) / drop));
@@ -153,7 +157,7 @@ export async function row(o: Around, r: Row, way, paint: Paint, cover, mane?) {
         at(x + (lean * k) / 5, t0 + (l * k) / 5, A);
         p.push(A[0], A[1] + 0.03 + 0.03 * k * rnd(i + 4), A[2] + 0.05 + 0.035 * k);
       }
-      paint(x * 0.8, p[1] * 0.5, r.seed * 9, 0, t0 < 0.4 ? 0.75 : 0, 0.5, O);
+      paint(x * 0.42, p[1] * 0.4, r.seed * 9, 0, t0 < 0.4 ? 0.75 : 0, 0.5, O);
       const m = r.mist[0] * 0.5;
       H.add(p, [0, 0.9, 0.4], [0, 0.3, 1], (0.011 + 0.016 * rnd(i + 5)) * (1 - r.z / 30), [O.r * 0.85, O.g * 0.85, O.b * 0.85].map((v) => v * (1 - m)), [O.r, O.g, O.b].map((v) => v * 1.15 * (1 - m))); // prettier-ignore
     }

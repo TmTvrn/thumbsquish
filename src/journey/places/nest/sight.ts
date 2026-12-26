@@ -21,7 +21,7 @@ export async function sight({ root, rest }: Sight) {
   // ---- the rolls: a snail's shell seen from within
   const warm = combed({ size: 1.1, long: 0.35, deep: 1.4, power: 0.7, lit: () => rgb('#ff9a4c').mul(varying(attribute('skin', 'vec4').w)).mul(GLOW) }); // prettier-ignore
   const arms = [0, 1, 2].map((q) => {
-    const R = (t) => 13.4 * (1 - t) ** 0.9 + 2.3,
+    const R = (t) => 13.4 * (1 - t) ** 0.9 + 3.1,
       z = (t) => -8.5 - 13 * t;
     return blend(
       strand(
@@ -42,7 +42,7 @@ export async function sight({ root, rest }: Sight) {
         return Math.min(1, Math.max(0, 0.55 + 0.5 * (zz + 8.5 + 13 * Math.max(0, 1 - ((r - 2.3) / 13.4) ** 1.11)) + 0.1 * bumps(x, y, zz))); // prettier-ignore
       },
       // the nearer the middle, the more it is lit from there
-      (x, y) => Math.max(0, 1 - Math.hypot((x - C.u) / 1.16, (y - Y) / 0.94) / 11) ** 1.7 * 1.5,
+      (x, y) => Math.max(0, 1 - Math.hypot((x - C.u) / 1.16, (y - Y) / 0.94) / 13) ** 1.5 * 2.6,
     );
   });
   put(root, join(arms), warm, false);
@@ -50,8 +50,8 @@ export async function sight({ root, rest }: Sight) {
   const glow = new MeshBasicNodeMaterial(),
     r = uv().sub(vec2(0.5, 0.5)).length().mul(2);
   glow.fog = false;
-  glow.colorNode = rgb('#ffcf8a').mul(exp(r.mul(r).mul(-1.6)).mul(1.5)).add(rgb('#b04a28').mul(0.5)).mul(GLOW.mul(0.45).add(0.55)); // prettier-ignore
-  const core = put(root, new CircleGeometry(4.2, 40), glow, false);
+  glow.colorNode = rgb('#ffcf8a').mul(exp(r.mul(r).mul(-1.6)).mul(3)).add(rgb('#c8602c')).mul(GLOW.mul(0.45).add(0.55)); // prettier-ignore
+  const core = put(root, new CircleGeometry(5.4, 40), glow, false);
   core.position.set(C.u, Y, -22.6);
   // ---- hairs that stand into the light from the rolls
   const H = new Hairs();

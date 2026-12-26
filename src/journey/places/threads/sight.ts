@@ -41,10 +41,10 @@ export async function sight({ root, stage, hour, way, lo, hi, rest }: Sight) {
         at(x, t, out);
         p.push([out[0], out[1] + 0.07 * s, out[2] + 0.09 * s + 0.05 * s * Math.cos(2 * a)]);
       }
-      list.push(thread(p, 0.085 * s, { step: 0.2 * s, sides: 5 }));
+      list.push(thread(p, 0.07 * s, { step: 0.2 * s, sides: 5 }));
       if (!k) ends.push(p[p.length - 1]);
     }
-    put(root, join(list), yarn('#b8443e', 2.4 / s), false);
+    put(root, join(list), yarn('#a5524c', 2.4 / s), false);
     if (i % 2) await rest();
   }
   const ball = new Group();

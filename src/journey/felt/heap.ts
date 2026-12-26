@@ -7,7 +7,7 @@ import { combed } from './combed';
 import { Hairs } from './hang';
 import { fleece, once, put, rnd } from './wool';
 
-const [LIGHT, DUSK, HEART] = colours('#f7e8d0', '#cfae90', '#b08a76');
+const [LIGHT, DUSK, HEART] = colours('#f7e8d0', '#dcc2a4', '#c09a82');
 /** Three heaps, by how wide they are; stretched a little to fit. */
 const SIZES = [1.8, 2.6, 3.4];
 const shape = (k: number) =>
@@ -26,7 +26,7 @@ const shape = (k: number) =>
         let d = 9;
         for (const [a, b, c, r] of puffs) d = melt(d, Math.hypot(x - a, (y - b) * 1.05, z - c) - r, 0.28);
         // it is wound: furrows that run round each puff
-        return d - 0.05 * Math.sin(8 * (y + 0.5 * bumps(x * 1.6, y * 1.6, z * 1.6)) + 3 * x) - 0.05 * bumps(x * 3, y * 3, z * 3); // prettier-ignore
+        return d - 0.022 * Math.sin(8 * (y + 0.5 * bumps(x * 1.6, y * 1.6, z * 1.6)) + 3 * x) - 0.04 * bumps(x * 3, y * 3, z * 3); // prettier-ignore
       },
       g = skinned(net(f, [-w / 2 - 0.5, -0.2, -1.5], [w / 2 + 0.5, 1.5, 1.1], 0.105), f, (x, y, z, nx, ny, nz, o) => {
         lay(o, DUSK, LIGHT, step(-0.6, 0.55, ny + 0.3 * bumps(x * 3, y * 3, z * 3)));

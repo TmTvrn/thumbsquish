@@ -13,7 +13,7 @@ export const threads = greyAny(level, {
   more: feltMore(level, {
     ravels: Object.values(RUNS),
     eye: [
-      { u: 28, y: 5 },
+      { u: 9, y: 5 },
       { u: 124, y: 5 },
     ],
     also: spools,
