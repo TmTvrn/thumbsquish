@@ -12,7 +12,7 @@ import { hide, rgb } from '../materials/living';
 import { bumps, heaps, net, skinned, step, type Field } from '../worlds/field';
 import { colours, lay, over } from '../worlds/shapes';
 import { skin } from '../worlds/skin';
-import { amber, bark, press } from '../worlds/wax';
+import { amber, bark, press, speckled } from '../worlds/wax';
 const { float, mix, normalView, normalWorld, normalize, positionGeometry, positionView, pow, smoothstep, vec3 } =
   TSL as any;
 
@@ -102,7 +102,7 @@ export const MINE = {
       skin(
         { layer: 'copper', size: 0.9, rough: 0.33, bump: 1.5, own: 0.3 },
         { layer: 'copper', size: 0.8, rough: 0.72, bump: 1.2, own: 0.25 },
-        { local: true },
+        { local: true, then: speckled },
       ),
       { metalness: 0.15 },
     ),
@@ -227,7 +227,8 @@ export const lid = once('lid', (kind: string, isUpper = 0, fine = 26) => {
   const g = new LatheGeometry(p.reverse(), fine);
   return tinted(g, (x, y, z, ...q) => LIDS[kind](x, y + 0.12 * (1 - isUpper), z, ...q));
 });
-const [FLESH, FLESHDARK, LIDGREEN, LINE] = colours('#b57a63', '#7d4c40', '#6f8f7c', '#34140f');
+const [FLESH, FLESHDARK, LINE] = colours('#b57a63', '#7d4c40', '#2c100c'),
+  [LIDROSE, LIDSHADE] = colours('#d79a80', '#94543f');
 const LIDS = {
   slow: (x, y, z, nx, ny, nz, o) => {
     lay(o, FLESHDARK, FLESH, step(0, 0.35, y + 0.15 * bumps(x * 3, y * 3, z * 3)));
@@ -235,8 +236,10 @@ const LIDS = {
     o.mix = 0;
   },
   shell: (x, y, z, nx, ny, nz, o) => {
-    lay(o, FLESHDARK, LIDGREEN, step(0, 0.35, y));
-    over(o, LINE, step(0.075, 0.035, y));
+    // a crease over the edge, and a dark line where the two meet
+    lay(o, LIDSHADE, LIDROSE, step(0.1, 0.4, y + 0.1 * bumps(x * 3, y * 3, z * 3)));
+    over(o, LIDSHADE, 0.8 * Math.exp(-(((y - 0.52) / 0.06) ** 2)));
+    over(o, LINE, step(0.13, 0.05, y));
     o.mix = 0;
   },
 };

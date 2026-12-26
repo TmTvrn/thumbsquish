@@ -238,7 +238,7 @@ export function rooted(
       r = LIP.r * small,
       k = d() * 9,
       drop = deep - 0.4,
-      sway = (y) => 0.35 * bumps(y * 0.4, k, 3),
+      sway = (y) => 0.75 * bumps(y * 0.42, k, 3),
       // where the edge is
       at = (u) => [u, t.y(u) - LIP.down * small - 0.05 - 0.05 * bumps(u * 0.4, k, 1), LIP.z + LIP.r - r + 0.05 * bumps(u * 0.5, k, 4), r * (1 + 0.13 * bumps(u * 0.35, k, 7))], // prettier-ignore
       // and over its end, down
@@ -271,7 +271,7 @@ export function rooted(
     for (let u = t.u0 + 1.2 + 2.4 * d(); u < t.u1 - 1.2; u += 3 + 4 * d()) {
       const room = (dir > 0 ? t.u1 - u : u - t.u0) - 0.6,
         steep = room < 3.5 || d() < (deep > 5 ? 0.45 : 0.15),
-        far = steep ? Math.min(room, 0.5 + 1.2 * d()) : Math.min(5 + 6 * d(), room),
+        far = steep ? Math.min(room, 1.1 + 1.6 * d()) : Math.min(5 + 6 * d(), room),
         R = r * (0.6 + 0.55 * d()),
         here = Math.min(drop, t.at(Math.max(t.u0 + 0.1, Math.min(t.u1 - 0.1, u + dir * far))) - 0.5, t.at(u) - 0.5),
         low = steep ? here + (here > 6 ? 0.8 : 0) : Math.min(here, 1.8 + 3.4 * d()),
@@ -280,11 +280,11 @@ export function rooted(
         P = [[u - dir * 1.5, y + 0.02, 0.98, R * 0.8], [u - dir * 0.7, y - 0.03, 1.12, R]]; // prettier-ignore
       for (const q of steep ? [0.06, 0.2, 0.45, 0.7, 1] : [0.12, 0.3, 0.5, 0.72, 0.88, 1]) {
         const s = steep ? q : q ** 1.9 * (1.5 - 0.5 * q);
-        P.push([u + dir * far * (steep ? q ** 0.4 : q) + (steep ? sway(q * 6) * q : 0), y - low * s, 1.26 + 0.1 * Math.sin(q * Math.PI) - (steep ? 0 : 1.15 * step(0.68, 1, q)), R * (1.12 + (steep ? 0.35 * q : -0.2 * q))]); // prettier-ignore
+        P.push([u + dir * far * (steep ? q ** 0.6 : q) + (steep ? sway(q * 6) * q : 0), y - low * s + (steep ? 0 : 0.35 * Math.sin(q * 5 + k) * q), 1.26 + 0.1 * Math.sin(q * Math.PI) - 1.25 * step(steep ? 0.8 : 0.6, 1, q), R * (1.12 - 0.5 * q * q)]); // prettier-ignore
       }
       if (low < 1.2) continue;
       lie(P);
-      out.push([cord(P, { grooves: 4, every: 0.27, blunt: steep && here > 6 }), u + (dir * far) / 2]);
+      out.push([cord(P, { grooves: 4, every: 0.27 }), u + (dir * far) / 2]);
     }
   }
   return out;
@@ -304,17 +304,24 @@ const tongueAt = (all: Tongue[], x: number, s: number, soft: number) => {
   for (const t of all) {
     const v = Math.min(1, Math.max(0, s / t.long)),
       // wide where it begins, thin, and a drop at its end
-      r = t.r * (1.25 - 0.65 * step(0, 0.7, v) + 0.42 * step(0.72, 0.97, v)),
+      r = t.r * (1.25 - 0.65 * step(0, 0.7, v) + 0.32 * step(0.72, 0.97, v)),
       end = Math.min(t.long - r, Math.max(0, s));
     q = melt(q, Math.hypot(x - t.x - t.drift * v, s - end) - r, soft);
   }
   return q;
 };
+const [BODY, THIN, SETTLED, PALEWAX] = colours('#a5661f', '#dc9b42', '#b57c36', '#e6b766');
 const waxPaint = (o, x, y, thick: number, dark: number) => {
-  lay(o, AMBER, HONEY, step(0.02, 0.16, thick));
-  over(o, CREAM, 0.75 * step(0.12, 0.34, thick + 0.05 * bumps(x * 1.7, y * 0.8, 2)));
+  // the light comes through where it is thin
+  const thin = step(0.3, 0.08, thick + 0.05 * bumps(x * 1.7, y * 0.8, 2));
+  lay(o, BODY, THIN, thin);
   over(o, BURNT, dark);
-  o.mix = 0;
+  o.mix = thin * (1 - dark);
+};
+const oldWax = (o, x, y, thick: number) => {
+  const thin = step(0.2, 0.05, thick);
+  lay(o, SETTLED, PALEWAX, step(-0.6, 0.5, bumps(x * 1.1, y * 0.7, 4) + 1.4 * (thick - 0.12) * 4));
+  o.mix = thin;
 };
 /** How far roots stand out over the face of the ground at a point of it: wax that comes to one runs over it. */
 export const riding = (ways: number[][][], u0: number, u1: number) => {
@@ -402,12 +409,12 @@ export function spill(
         k = Math.min(1, Math.max(0, -q / 0.24)),
         [dy, z, ny, nz] = faceOf(s),
         X = u + x,
-        thick = q < 0 ? (0.09 + 0.17 * step(0.2, 1.6, s)) * Math.sqrt(1 - (1 - k) ** 2) + 0.03 * k * bumps(x * 2.2, s * 0.7, seed) : 0, // prettier-ignore
+        thick = q < 0 ? (0.15 + 0.12 * step(0.2, 1.6, s)) * Math.sqrt(1 - (1 - k) ** 2) + 0.03 * k * bumps(x * 2.2, s * 0.7, seed) : 0, // prettier-ignore
         under = s < 0.05 ? 0 : Math.max(0, push(X, y + dy, z) * 0.95, over_(X, y + dy)) * step(0.05, 0.5, s),
         h = thick + under - 0.02;
       P.push(X, y + dy + ny * h, z + nz * h);
-      waxPaint(o, X, y + dy, thick, 0.35 * step(0.09, 0, thick));
-      C.push(o.r, o.g, o.b, 0);
+      oldWax(o, X, y + dy, thick);
+      C.push(o.r, o.g, o.b, o.mix);
     }
   return sheet(
     P,
@@ -436,7 +443,7 @@ export function pourOver(b, y0: number, top: (u: number) => number, face: (u: nu
     o = { r: 0, g: 0, b: 0, mix: 0 };
   const At = [0, 0, 0],
     out = (x, s) =>
-      melt(tongueAt(all, x, s, 0.14), Math.max(-x + 0.25 * bumps(s * 0.7, 1, W) - 0.05, x - W + 0.25 * bumps(s * 0.7, 5, W) - 0.05, s - H * 0.4 - 0.22 * H * bumps(x * 0.45, 2, W), -0.75 - s), 0.5); // prettier-ignore
+      melt(tongueAt(all, x, s, 0.14), Math.max(-x + 0.25 * bumps(s * 0.7, 1, W) - 0.05, x - W + 0.25 * bumps(s * 0.7, 5, W) - 0.05, s - H * 0.46 - 0.14 * H * bumps(x * 0.45, 2, W), -0.75 - s), 0.5); // prettier-ignore
   for (let i = 0; i < rows; i++)
     for (let j = 0; j < cols; j++) {
       const near = snap(out, -0.6 + j * CELL, -0.8 + i * CELL, CELL, At);
@@ -454,8 +461,8 @@ export function pourOver(b, y0: number, top: (u: number) => number, face: (u: nu
       const Yf = Math.max(y0 - 0.05, Y);
       P.push(u, Yf + thick * (1 - down), z + thick * (0.35 + 0.65 * down) + (Y < y0 + 0.35 ? 0.12 : 0));
       const low = step(y0 + 3.1, y0 + 0.5, Yf);
-      waxPaint(o, u, Y, thick - 0.05 * low, 0.35 * step(0.13, 0, thick) + 0.42 * low);
-      C.push(o.r, o.g, o.b, 0);
+      waxPaint(o, u, Y, thick - 0.05 * low, 0.45 * low);
+      C.push(o.r, o.g, o.b, o.mix);
       In.push(Y > y0 - 0.3 && near);
     }
   return sheet(
@@ -578,7 +585,7 @@ export function windows(all: Hole[]) {
     lights = [];
   for (const q of all) {
     const { x, y, z, w, h, lean = 0, light = ['#e87a30', '#ffc47a', 1.1] } = q,
-      lip = q.lip ?? Math.min(w, h) * 0.3,
+      lip = q.lip ?? Math.min(w, h) * (q.far ? 0.24 : 0.3),
       c = Math.cos(lean),
       s = Math.sin(lean),
       N = 18,
@@ -595,7 +602,7 @@ export function windows(all: Hole[]) {
       });
     lips.push(cord(loop, { sides: 9, every: Math.max(0.12, lip * 0.7), grooves: 3, deep: 0.12, blunt: true, paint: q.far ? farRoot : rootPaint })); // prettier-ignore
     // thin roots across it
-    for (let k = 0; k < (q.bars ?? 2); k++) {
+    for (let k = 0; k < (q.bars ?? (q.far ? 1 : 2)); k++) {
       const a = 1.2 + k * 1.1 + 0.6 * bumps(x, k * 3.3, 1),
         [X0, Y0] = ring(a, 1.1),
         [X1, Y1] = ring(a + Math.PI - 0.5 + 0.9 * bumps(x, k * 2.1, 8), 1.1),

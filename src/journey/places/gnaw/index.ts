@@ -7,6 +7,7 @@ import { drawFalls } from '../../wax/drops';
 import { cord } from '../../wax/land';
 import { gather } from '../../wax/scenery';
 import { drawSlow } from '../../wax/slow-one';
+import { known } from '../../wax/wood';
 import { step } from '../../worlds/field';
 import { greyAny } from '../grey-any';
 import { ID, level, PIT, WOOD, Y } from './level';
@@ -26,6 +27,7 @@ const ROOMS = Object.values(
     return all;
   }, {}),
 );
+known(WOOD);
 /** Below, in the wood, and at the top, where the evening is. */
 const C = (a, b) => [new Color(a), new Color(b), new Color()],
   KEY = C('#ffc48c', '#ffd0a0'),

@@ -2,39 +2,58 @@
  * The second level, after art/thumbsquish/look-1/L2.png: giant roots, silvery on top and plum-brown at the sides, hammered copper gone green, honey-coloured wax running over it all, a low warm haze.
  */
 // @ts-nocheck
+import * as TSL from 'three/tsl';
 import { hide } from '../materials/living';
+import { softNoise } from '../materials/noise';
 import { bumps, heaps, melt, step } from './field';
 import { colours, lay, over, ridgeOf } from './shapes';
 import { skin } from './skin';
 import { button, cap, pool, pour, running, thorns } from './stock';
 import { HERE } from '../wax/hours';
 import { dress, wall } from '../wax/scenery';
+import { inWood } from '../wax/wood';
 import type { Land } from './world';
+const { mix, positionGeometry, sin, smoothstep, varying, attribute, vec3 } = TSL as any;
 
 const [SILVER, DRIFT, PLUM, NIGHT, MOSS, COPPER, DARKCOPPER, GREEN, HONEY, AMBER] = colours(
   '#b09a86', '#8a7062', '#5d3840', '#38212a', '#6d6a33', '#a65a34', '#5f2f22', '#4f9484', '#cf9244', '#a9642a'); // prettier-ignore
 
+/** The grain of the old roots runs in long waves: this is how high a point lies in it. The clay (strands) and its picture (grain) bend the same way. */
+const flow = (x: number, y: number) =>
+  y + 0.95 * Math.sin(x * 0.21 + 0.7) + 0.5 * Math.sin(x * 0.47 + 2.1) + 0.24 * Math.sin(x * 0.93 + y * 0.35);
+const grain = (p) =>
+  vec3(
+    p.x.mul(0.55),
+    p.y
+      .add(sin(p.x.mul(0.21).add(0.7)).mul(0.95))
+      .add(sin(p.x.mul(0.47).add(2.1)).mul(0.5))
+      .add(sin(p.x.mul(0.93).add(p.y.mul(0.35))).mul(0.24)),
+    p.z,
+  );
 /** The strands a root is wound from: they run along it, part round knots and cross each other. */
 function strands(x: number, y: number, far: number) {
   // (on the face toward us they do not change with the depth, or the clay would fold over itself)
   const z = far > 0.9 ? 0.9 + (far - 0.9) * 0.1 : far;
-  const w = 1.9 * bumps(x * 0.13, y * 0.22, z * 0.2) + 0.5 * bumps(x * 0.4 + 5, y * 0.4, z * 0.4),
-    s = y * 0.78 + z * 0.6 + w * 1.35,
+  const w = 0.8 * bumps(x * 0.1, y * 0.2, z * 0.2) + 0.12 * bumps(x * 0.4 + 5, y * 0.4, z * 0.4),
+    s = flow(x, y) * 0.62 + z * 0.5 + w,
     a = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2, // 0 in the middle of a strand, 1 in the cleft
-    t = s * 2.7 + 1.3 * bumps(x * 0.5, y * 0.7, 9),
+    t = s * 2 + 0.7 * bumps(x * 0.22, y * 0.5, 9),
     b = Math.abs((((t % 1) + 1) % 1) - 0.5) * 2;
-  return [1 - a * a * (1.5 - 0.5 * a), 1 - b * b]; // round on top, a soft cleft between
+  return [0.5 + 0.5 * Math.cos(a * Math.PI * a ** 0.4), 1 - b * b * (3 - 2 * b)]; // round on top, a soft cleft between
 }
 export const press = (x, y, z) => {
   const [a, b] = strands(x, y, z);
-  return 0.24 * (a - 0.6) + 0.07 * (b - 0.6) + 0.34 * bumps(x * 0.22, y * 0.25, z * 0.3);
+  return 0.3 * (a - 0.6) + 0.06 * (b - 0.6) + 0.34 * bumps(x * 0.22, y * 0.25, z * 0.3);
 };
 export const bark = (x, y, z, nx, ny, nz, o) => {
   const [a, b] = strands(x, y, z),
-    top = step(0.45, 0.85, ny + 0.25 * bumps(x * 0.8, y, z * 1.3)),
+    top = step(0.6, 0.9, ny + 0.2 * bumps(x * 0.8, y, z * 1.3)),
     worn = step(0.72, 1, a * (0.8 + 0.2 * b)) * step(-0.2, 0.5, bumps(x * 0.3, y * 0.4, z * 0.3 + 4));
   lay(o, NIGHT, PLUM, 0.5 + 0.5 * step(0.05, 0.6, a));
-  over(o, DRIFT, 0.35 * worn);
+  over(o, WINEDARK, 0.35 * step(-0.1, 0.6, bumps(x * 0.17, flow(x, y) * 0.5, 7)));
+  over(o, DRIFT, 0.12 * worn);
+  // here and there the green of the copper has washed down over it
+  over(o, GREEN, 0.34 * step(0.3, 0.62, heaps(x * 0.16 + 3, flow(x, y) * 0.42, z * 0.2)) * step(0.2, 0.9, a));
   over(o, DRIFT, top);
   over(o, SILVER, top * step(-0.2, 0.5, bumps(x * 0.7, y, z * 2.4)));
   over(o, MOSS, 0.5 * top * step(0.3, 0.6, heaps(x * 0.6 + 9, y, z * 0.8)));
@@ -42,7 +61,6 @@ export const bark = (x, y, z, nx, ny, nz, o) => {
 };
 /** Copper beaten by hand, green where the wet gets at it. */
 export const copper = (x, y, z, nx, ny, nz, o) => {
-  // big patches, eaten at their edges, and specks all over
   const g = step(-0.02, 0.32, heaps(x * 1.3, y * 1.6, z * 1.3) + 0.25 * bumps(x * 3.5, y * 3.5, z * 3.5) + 0.05 * ny);
   lay(o, DARKCOPPER, COPPER, step(-0.5, 0.5, bumps(x * 3.6, y * 3.6, z * 3.6)));
   over(o, GREEN, 0.8 * g);
@@ -52,16 +70,18 @@ export const honey = (x, y, z, nx, ny, nz, o) => {
   lay(o, AMBER, HONEY, step(-0.5, 0.45, bumps(x * 0.8, y * 0.5, z) + 0.35 * ny));
   o.mix = 0;
 };
+const [WINEDARK] = colours('#4a2430');
 const [STRAW, BROWN, WINE, RED, CREAM] = colours('#b98e60', '#8a6040', '#38221f', '#74493a', '#e8cf98');
 /** Old wood, gone soft: pale and dry, brown in its cracks. */
-const crumbly = (x, y, z) =>
-    step(0.72, 1.05, z) *
-    (0.55 * heaps(x * 0.9, y * 1.5, z * 1.1) - 0.5 * step(0.35, 0.6, bumps(x * 1.7 + 4, y * 1.7, z * 1.7))),
+const crumbly = (x, y, z) => {
+    const e = step(0, 0.95, inWood(x, y) + 0.22 * bumps(x * 0.9, y * 0.9, 3));
+    return 0.75 * heaps(x * 0.55, y * 0.6, z * 0.8) - 1.9 * (1 - e) ** 2 - 0.5 * step(0.3, 0.6, bumps(x * 1.5 + 4, y * 1.5, z * 1.5)) + 0.15; // prettier-ignore
+  },
   punk = (x, y, z, nx, ny, nz, o) => {
-    const grain = bumps(x * 0.7, y * 4.5, z * 3) + 0.5 * bumps(x * 1.3, y * 9, z * 5);
-    lay(o, BROWN, STRAW, step(-0.7, 0.5, grain));
-    over(o, RED, 0.7 * step(0.25, 0.6, bumps(x * 1.7 + 4, y * 1.7, z * 1.7)));
-    over(o, SILVER, 0.5 * step(0.6, 0.95, ny));
+    const e = inWood(x, y);
+    lay(o, BROWN, STRAW, step(-0.6, 0.35, heaps(x * 0.8, y * 0.8, z)));
+    over(o, RED, 0.75 * step(0.2, 0.6, bumps(x * 1.5 + 4, y * 1.5, z * 1.5)));
+    over(o, RED, 0.7 * step(0.35, 0, e));
     o.mix = 0;
   };
 /** Rings round its middle. */
@@ -87,12 +107,32 @@ export const amber = (x, y, z, nx, ny, nz, o) => {
   lay(o, BURNT, TOFFEE, step(-0.5, 0.7, bumps(x * 1.3, y * 0.8, z) + 0.5 * ny));
   o.mix = 0;
 };
+/** For skin({ then }): copper that the wet has got at. Specks and pits of the one in the other, finer than any corner of the clay. w: how green it is there. */
+export const speckled = (c, h, w) => {
+  const p = positionGeometry,
+    fine = softNoise(p.mul(11)).mul(0.6).add(softNoise(p.mul(27)).mul(0.45)).toVar(),
+    wide = softNoise(p.mul(2.7).add(5)).mul(0.5).toVar(),
+    bare = smoothstep(0.12, 0.3, fine.add(wide)),
+    green = smoothstep(0.2, 0.36, wide.sub(fine)),
+    pit = smoothstep(0.42, 0.2, h);
+  return mix(
+    mix(c, vec3(0.3, 0.1, 0.045), green.oneMinus().mul(bare).mul(w).mul(0.75)),
+    vec3(0.12, 0.33, 0.26),
+    green.mul(w.oneMinus()).mul(0.62),
+  ).mul(pit.mul(-0.45).add(1));
+};
+/** Light that has gone into the wax and comes out where it is thin: the fourth number of its skin says how much. */
+const through = (m, power) => {
+  const s = varying(attribute('skin', 'vec4'));
+  m.emissiveNode = (m.emissiveNode ?? vec3(0)).add(s.rgb.mul(s.w).mul(power));
+  return m;
+};
 const hammered = (local) =>
   Object.assign(
     skin(
       { layer: 'copper', size: 1.7, rough: 0.34, bump: 1.6, own: 0.3 },
       { layer: 'copper', size: 1.3, rough: 0.75, bump: 1, own: 0.2 },
-      { local },
+      { local, then: speckled },
     ),
     { metalness: 0.12 },
   );
@@ -130,6 +170,7 @@ export const wax: Land = {
       cover: skin(
         { layer: 'bark', size: 4.4, rough: 0.8, bump: 0.32, own: 0.12, contrast: 0.42 },
         { layer: 'moss', size: 1.6, rough: 0.95, bump: 1.4 },
+        { warp: grain },
       ),
       moving: skin(
         { layer: 'bark', size: 4.4, rough: 0.8, bump: 0.32, own: 0.12, contrast: 0.42 },
@@ -144,19 +185,31 @@ export const wax: Land = {
       },
       rope: hide({ layer: 'rope', tint: '#6b4a33', size: 0.9, rough: 0.95 }),
       soft: {
-        cover: skin(
-          { layer: 'jelly', size: 3.4, rough: 0.34, bump: 0.35, own: 0.1, contrast: 0.2 },
-          { layer: 'jelly', size: 3.4, rough: 0.34 },
-          { coat: 0.6, lit: { color: '#c56a18', power: 0.3 } },
+        cover: through(
+          skin(
+            { layer: 'jelly', size: 3.4, rough: 0.24, bump: 0.35, own: 0.1, contrast: 0.3 },
+            { layer: 'jelly', size: 3.4, rough: 0.24, bump: 0.35, own: 0.1, contrast: 0.3 },
+            { coat: 0.8, lit: { color: '#a04a0c', power: 0.2 } },
+          ),
+          0.75,
         ),
         paint: honey,
       },
       /** What it can bite is dry and pale, all fibres; a knot is dark, hard and polished, with rings in it; what shuts the comb is wax. */
       special(q) {
-        if (q.look === 'wood') return { paint: punk, press: crumbly, round: 0.05, grow: 0.06, cover: (this.punk ??= skin({ layer: 'wood', size: 2.4, rough: 0.95, bump: 1.5, own: 0.25 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
+        if (q.look === 'wood') return { paint: punk, press: crumbly, round: 0.05, grow: 0.06, cover: (this.punk ??= skin({ layer: 'skin', size: 2.6, rough: 0.95, bump: 1.1, own: 0.05, contrast: 1.3 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
         if (q.look === 'knot') return { paint: ringsOf(q), cover: (this.knot ??= skin({ layer: 'bark', size: 3, rough: 0.32, bump: 0.5, own: 0.1, contrast: 0.5 }, { layer: 'bark', size: 3, rough: 0.4 }, { local: true, coat: 0.6 })) }; // prettier-ignore
         if (q.id === 'comblid') return { paint: lidWax, cover: (this.lid ??= skin({ layer: 'jelly', size: 2.4, rough: 0.4, bump: 0.8, own: 0.15, contrast: 0.5 }, { layer: 'jelly', size: 2.4, rough: 0.4 }, { local: true, coat: 0.4, lit: { color: '#d98a2c', power: 0.22 } })) }; // prettier-ignore
       },
+      /** wax that ran and set long ago: pale and dull. It is only there to be looked at. */
+      set: through(
+        skin(
+          { layer: 'jelly', size: 2.4, rough: 0.42, bump: 0.5, own: 0.1, contrast: 0.3 },
+          { layer: 'jelly', size: 2.4, rough: 0.42, bump: 0.5, own: 0.1, contrast: 0.3 },
+          { coat: 0.35 },
+        ),
+        0.4,
+      ),
       ridge: (path, depth) => ridgeOf(path, depth, honey),
       water: (x0, x1) =>
         pool(x0, x1, { layer: 'water', tint: '#8a4f1c', size: 5, rough: 0.12, bump: 2.2, coat: 1, contrast: 0.4 }),

@@ -10,7 +10,7 @@ import { skin } from '../worlds/skin';
 import { sheet } from './land';
 const { attribute, varying } = TSL as any;
 
-const [EMBER, FIRE, STRAW, CHAR] = colours('#a8451a', '#ffa040', '#d9a566', '#3a1a12');
+const [EMBER, FIRE, STRAW, CHAR] = colours('#7a3416', '#d9853a', '#b98450', '#3a1a12');
 const BITE = 0.95;
 /** How deep the nearest bite is here, 0 on the ridges between bites .. 1 */
 const bites = (x: number, y: number) => {
@@ -38,7 +38,7 @@ export const ember = () => {
     { layer: 'jelly', size: 2, rough: 0.5, bump: 0.5, own: 0.1, contrast: 0.4 },
   );
   const s = varying(attribute('skin', 'vec4'));
-  M.emissiveNode = s.rgb.mul(s.w).mul(0.62);
+  M.emissiveNode = s.rgb.mul(s.w).mul(0.42);
   return M;
 };
 export function bitten(q: (x: number, y: number) => number, [x0, y0, x1, y1]: number[], z: number, bright = 1) {

@@ -107,7 +107,7 @@ export async function dress(o, land, here) {
       runs.push([spill(u, y, wide, Math.min(t.deep - 0.4, (here.long ?? 2.2) * (0.75 + 0.5 * d())), Math.round(u * 7), press, riding(ways, u - wide, u + wide)), u]); // prettier-ignore
     }
   }
-  gather(root, runs, land.soft.cover, 18);
+  gather(root, runs, land.set, 18);
   await rest();
   // ---- far away
   const N = Math.ceil((hi - lo) / 2) + 40,

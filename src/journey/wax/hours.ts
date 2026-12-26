@@ -24,8 +24,8 @@ export interface Here {
   /** where wax has run over the edge: how often (1); its length */ wax?: number;
   long?: number;
 }
-const AMBER: [string, string, number] = ['#d96a2a', '#ffbf74', 1.05],
-  SKY: [string, string, number] = ['#e0a273', '#ffdcae', 1];
+const AMBER: [string, string, number] = ['#c4531c', '#ffa552', 1.15],
+  SKY: [string, string, number] = ['#cf6a30', '#ffbf7c', 1.1];
 const pods = (often: number) => ({ ball: ['#e0a184', '#d29478', '#e8bb9a'], stalk: '#5d4037', often });
 
 export const HERE: Record<string, Here> = {
