@@ -143,7 +143,7 @@ export const shell: Shell = land('tufts', {
   ],
   blocks: [
     wall('left', -13, -9.6, -8, 20),
-    wall('right', 121, 124.6, -14, 26),
+    wall('right', 120.3, 124.6, -14, 26),
     { ...wall('tu_rock0', -9.6, 6.5, -14, -0.7), end: true },
     { ...wall('tu_rock1', 6.5, 18, -14, VALLEY - 0.15), end: true },
     { ...wall('tu_rock2', 22.5, 27, -14, VALLEY - 0.06), end: true },

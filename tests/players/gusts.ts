@@ -122,10 +122,12 @@ export const solve = (w: World) => {
   upFirst(w);
   acrossTwo(w);
   chimney(w);
-  tickle(w);
-  go(w, 1);
+  const id = w.hero.shell,
+    isOut = () => w.hero.shell !== id;
+  tickle(w, 1, isOut);
+  // (one long flight may end in the very way out)
+  if (isOut() || go(w, 1, {}, isOut)) return true;
   if (w.hero.y < BED.y - 0.1) return false;
   callAll(w);
-  if (w.hero.u > 136) to(w, 134);
   return walkOut(w);
 };

@@ -74,7 +74,7 @@ export const shell: Shell = land('gusts', {
   ],
   blocks: [
     wall('left', -13, -9.6, -8, 24),
-    wall('right', 138.6, 142, -8, 40),
+    wall('right', 137.9, 142, -8, 40),
     { ...wall('gu_rock0', -9.6, 3.3, -8, -0.06), end: true },
     { ...wall('gu_rock1', 11.3, 39, -8, -0.06), end: true },
     { ...wall('gu_cliff1', 39, 46, -8, T1 - 0.06), end: true },

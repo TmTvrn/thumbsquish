@@ -1,5 +1,6 @@
 /** Getting about: running, crawling, jumping, falling, slamming, clinging, pulling a wall up, being knocked. */
 import type { World } from '../../core/world';
+import { isRound } from '../../rules/hero/fluff';
 import { clamp, sstep, v3 } from '../body/skeleton.js';
 import { L, M, R } from './performance.js';
 import { createCarried } from './carried';
@@ -299,15 +300,45 @@ export function createMoving(a: Actor, look: Looking['look']) {
       G.yaw += k * TAU * f;
       G.sy = mix(G.sy, 1.14, k);
       G.chest = 0.18 * k;
-      put(ax, handAt(ax, ax ? 1.7 : -1.7, 4.45, 0.9, [ax ? 0.25 : -0.25, 0.96, 0.1], [0, 0, 1], { raise: 0.55, out: 0.5 }));
+      put(
+        ax,
+        handAt(ax, ax ? 1.7 : -1.7, 4.45, 0.9, [ax ? 0.25 : -0.25, 0.96, 0.1], [0, 0, 1], { raise: 0.55, out: 0.5 }),
+      );
       fingers(ax, FIST, 0.1);
-      put(1 - ax, handAt(1 - ax, ax ? -2.3 : 2.3, 2.9, 0.9, [ax ? -0.9 : 0.9, 0.45, 0.1], [0, 0, 1], { raise: 0.3, out: 0.6 }));
+      put(
+        1 - ax,
+        handAt(1 - ax, ax ? -2.3 : 2.3, 2.9, 0.9, [ax ? -0.9 : 0.9, 0.45, 0.1], [0, 0, 1], { raise: 0.3, out: 0.6 }),
+      );
       fingers(1 - ax, OPEN, 0.55);
       eyes({ ball: 1.18, pupil: 0.48 });
       lids(90, 74, 0.4);
       mouth(M.smile);
       G.tailUp = 0.55;
       G.curl = 0.75;
+    }
+    if (isRound(w) && h.vy < 1.5 && S.airFor > 0.25) {
+      // round with wool, and floating: he lies on the air, arms wide, and could do this for ever
+      const sway = Math.sin(t * 2.1);
+      G.sy = 0.97 + 0.03 * sway;
+      G.taper = 0;
+      G.belly = 0.1;
+      G.side = 0.12 * vx + 0.1 * sway;
+      for (const q of [0, 1]) {
+        const s = q ? 1 : -1;
+        put(
+          q,
+          handAt(q, s * 2.3, 2.1 + 0.3 * s * sway, 0.8, [s * 0.95, 0.25, 0.2], [0, -0.6, 0.6], {
+            raise: 0.3,
+            out: 0.7,
+          }),
+        );
+        fingers(q, OPEN, 0.5);
+      }
+      stalks({ len: 1.12, fz: [-0.3 + 0.12 * sway, 0.1 * sway, 0.3 + 0.12 * sway], fx: -0.1 });
+      G.tailUp = 0.3 + 0.2 * sway;
+      eyes({ pupil: 0.3, ball: 1.05 });
+      lids(66, 74, 0.3);
+      mouth(M.smile);
     }
     if (long > 0) {
       // this is taking a while

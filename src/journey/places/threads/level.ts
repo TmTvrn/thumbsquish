@@ -105,7 +105,7 @@ export const shell: Shell = land('threads', {
   ],
   blocks: [
     wall('left', -14, -10.4, -8, 24),
-    wall('right', 150.6, 154, -8, 34),
+    wall('right', 149.7, 154, -8, 34),
     { ...wall('th_rock0', -10.4, -3, -8, -0.06), end: true },
     { ...wall('th_rib', 8.4, 9.4, -8, -1.4), end: true },
     { ...wall('th_rock1', 24, 38, -8, Y1 - 0.06), end: true },

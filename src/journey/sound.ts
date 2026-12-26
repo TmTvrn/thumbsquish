@@ -10,6 +10,7 @@ import type { Ev, World } from '../core/world';
 import { EVENTS } from '../audio/events';
 import { Band, type Say } from '../audio/band';
 import { Kiln } from '../audio/kiln';
+import { feltSound } from './felt/sound';
 import air from './music/air.mp3?url';
 /** So near a foot has to be that the tune steps back for its warning. */
 const CLOSE = 5;
@@ -319,7 +320,8 @@ export function createSound() {
             b.play('squash', { ...big, gain: 0.4 * near, rate: 0.38 });
             if (Math.abs(e.u - h.u) < CLOSE) b.dip(0.5, 1.6); // the tune makes room until it is down, but not for every foot: there is always one falling somewhere
           }
-        } else if (e.type === 'gear') gear(b, e, o, t);
+        } else if (feltSound(b, e, o, t)) continue;
+        else if (e.type === 'gear') gear(b, e, o, t);
         else if (e.type === 'beast') {
           if (e.shell === h.shell) beast(b, e, o, t);
         } else if (e.type === 'eye') {
