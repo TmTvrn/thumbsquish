@@ -1,0 +1,440 @@
+/**
+ * A place of a later level, dressed: the same rules as in grey (places/grey-any.ts), but made of its country. Everything solid is sculpted from the level's own ledges and blocks (field.ts),
+ * so whoever changes a level changes its scenery with it. What a country is made of, its light, its sky and what stands far away: wax.ts, felt.ts, salt.ts.
+ *   export const roots = dressed(level, wax, { camera: {...}, more });
+ *   a ledge or block with look 'own' | 'net' | 'none' is drawn by the place itself, in more().
+ */
+// @ts-nocheck
+import { Group, Mesh } from 'three/webgpu';
+import type { Frame } from '../../core/frame';
+import type { World } from '../../core/world';
+import { isGone } from '../../rules/level/space';
+import { kit } from '../places/grey-blocks';
+import { longRope } from '../places/canyon/bridge';
+import { join } from '../sculpt';
+import type { Look, Place } from '../places/place';
+import { bumps, heightOn, joints, melt, net, skinned, solidOfBlock, solidOfLedge, step, type Field, type Solid, type Touch } from './field'; // prettier-ignore
+
+/** What the sculptor asks of a country at a point of the clay. */
+export interface Spot {
+  /** 1 on what one can stand on, 0 elsewhere */ top: number;
+  /** how far below the open air it lies, straight up (at most 6) */ under: number;
+}
+export type Paint = (x: number, y: number, z: number, nx: number, ny: number, nz: number, o: Touch) => void;
+/** The light, which is needed at once, and the rest, which is made when the first place is built: the pictures are loaded by then. */
+export interface Land {
+  id: string;
+  look: Look;
+  make(): Country;
+}
+export interface Country {
+  /** pressed into what is solid: how far the clay stands out (+) or is cut away (-) here */ press(
+    x: number,
+    y: number,
+    z: number,
+  ): number;
+  /** how round its edges are, toward us */ round: number;
+  paint: Paint;
+  cover: any;
+  /** the same clay for what moves */ moving?: any;
+  /** far away: its field, its colours, its material */ far?: {
+    field: Field;
+    box: [number[], number[]];
+    cell: number;
+    paint: Paint;
+  };
+  farCover?: any;
+  /** shelves and dishes that hang: how they are painted, and of what */ dish: {
+    cover: any;
+    paint: Paint;
+    thick: number;
+    press?: (x: number, y: number, z: number) => number;
+  };
+  rope: any;
+  /** the soft wall that ridges are pulled out of */ soft: { cover: any; paint: Paint };
+  water: any;
+  /** a fall that drags him down */ fall?: any;
+  /** what he bounces on, spikes, plates: (kind, w) => a mesh that stands at 0, 0 */ thing(
+    kind: string,
+    w: number,
+    seed: number,
+  ): any;
+  /** the sky, plants, and whoever lives far off. Returns what to do once a picture */ around(
+    o: Around,
+  ): Promise<((w: World, f: Frame) => void) | void>;
+}
+export interface Around {
+  root: Group;
+  w: World;
+  stage: any;
+  level: any;
+  lo: number;
+  hi: number;
+  /** the height of the ground at u: the highest one that has open sky */ ground(u: number): number;
+  /** is this point free, seen from the side */ free(u: number, y: number): number;
+  rest(): Promise<void>;
+}
+interface More {
+  camera?: Partial<Place['camera']>;
+  look?: (l: Look) => Look;
+  /** clay that is only there to be looked at: [u0, u1, y0, y1, front, back] */ extra?: number[][];
+  relight?(w: World, l: Look): void;
+  more?(K: any, root: Group, w: World): ((w: World, f: Frame) => void) | void;
+}
+const SPECIAL = ['own', 'net', 'none'];
+/** Clays that do not last, or do something of their own, stay pieces by themselves: they crack, melt, break. */
+const lasts = (q) => (q.clay ?? 'firm') === 'firm' && !q.brittle && !q.look;
+
+const MADE = new Map<string, Country>();
+export function dressed(level, country: Land, { camera, look, extra = [], more, relight }: More = {}): Place {
+  const { shell } = level,
+    us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
+    lo = Math.min(...us),
+    hi = Math.max(...us),
+    top = Math.max(...shell.ledges.flatMap((l) => l.path.map((p) => p[1])));
+  const isGround = (l) => {
+    const low = Math.min(...l.path.map((p) => p[1]));
+    return (
+      l.look === 'ground' ||
+      (!l.group && l.path[l.path.length - 1][0] - l.path[0][0] > 3.5 && low < shell.floor + 9 && low <= 1.2)
+    );
+  };
+  return {
+    ...level,
+    look: look ? look(structuredClone(country.look)) : structuredClone(country.look),
+    painting: { file: 'none', pos: [0, 3, 21], to: [0, 2, 0], fov: 27, act: 'run' },
+    camera: { back: 19, up: 1.5, high: 1.4, fov: 27, stop: [lo, hi, 1.6, top + 3], ...camera },
+    async build({ w, root, rest, stage }) {
+      if (!MADE.has(country.id)) MADE.set(country.id, country.make());
+      const land = MADE.get(country.id);
+      const groups = {},
+        into = (name?: string) => {
+          if (!name) return root;
+          if (!groups[name]) root.add((groups[name] = new Group()));
+          return groups[name];
+        },
+        put = (g, m, to = root, shade = true) => {
+          const q = new Mesh(g, m);
+          q.castShadow = q.receiveShadow = shade;
+          to.add(q);
+          return q;
+        },
+        parts = {},
+        deep = Math.min(shell.floor, 0) - 7,
+        still: Solid[] = [];
+      /** where he can only crawl, the roof is cut open toward us, or nobody would see him */
+      const crawl = (b) =>
+        [
+          ...shell.blocks.map((q) => [q.u0, q.u1, q.y1]),
+          ...shell.ledges.map((l) => [
+            l.path[0][0],
+            l.path[l.path.length - 1][0],
+            Math.max(...l.path.map((p) => p[1])),
+          ]),
+        ].some(([u0, u1, y]) => y < b.y0 - 0.2 && y > b.y0 - 1.35 && Math.min(u1, b.u1) - Math.max(u0, b.u0) > 1.5);
+      // ---- what stands still is one body
+      for (const b of shell.blocks) {
+        if (b.group || b.look === 'none' || SPECIAL.includes(b.look) || !lasts(b)) continue;
+        const wall = b.id === 'left' || b.id === 'right';
+        if (wall) continue;
+        still.push(
+          solidOfBlock(b, { deep: b.y0 <= shell.floor + 1 ? deep : undefined, front: crawl(b) ? -0.35 : undefined }),
+        );
+      }
+      for (const l of shell.ledges)
+        if (isGround(l) && !SPECIAL.includes(l.look) && (l.clay ?? 'firm') === 'firm')
+          still.push(solidOfLedge(l, () => deep));
+      // the ground goes on where the place ends
+      for (const [side, end] of [
+        [-1, lo],
+        [1, hi],
+      ]) {
+        const near = still.filter((s) => (side < 0 ? s.u0 < end + 4 : s.u1 > end - 4)),
+          y1 = near.length ? Math.max(...near.map((s) => (side < 0 ? topOf(s, s.u0 + 0.3) : topOf(s, s.u1 - 0.3)))) : 0,
+          from = near.length
+            ? side < 0
+              ? Math.min(...near.map((s) => s.u0))
+              : Math.max(...near.map((s) => s.u1))
+            : end;
+        still.push(
+          solidOfBlock({
+            id: '',
+            u0: side < 0 ? from - 16 : from,
+            u1: side < 0 ? from : from + 16,
+            y0: deep,
+            y1,
+            depth: 1,
+            clay: 'firm',
+          }),
+        );
+      }
+      for (const [u0, u1, y0, y1, front, back] of extra)
+        still.push(solidOfBlock({ id: '', u0, u1, y0, y1, depth: 1, clay: 'firm' }, { front, back }));
+      const all = [...still, ...joints(still)],
+        flatAll = (u, y, some = all) => {
+          let d = 99;
+          for (const s of some) d = Math.min(d, s.at(u, y));
+          return d;
+        };
+      const press = land.press,
+        R = land.round;
+      /** the body as a field: near these solids */
+      const bodyOf = (some: Solid[], push = press, round = R): Field => {
+        return (x, y, z) => {
+          let d = 99,
+            flat = 99;
+          for (const s of some) {
+            const q = s.at(x, y);
+            if (q > 2.5) continue;
+            flat = Math.min(flat, q);
+            const mid = (s.front + s.back) / 2,
+              half = (s.front - s.back) / 2,
+              a = q + round,
+              b = Math.abs(z - mid) - half + round,
+              // exact from the side; rounded over toward us and away from us
+              e = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - round;
+            d = Math.min(d, e);
+          }
+          if (d > 1.4) return d;
+          // where he goes, the clay is exactly where the rules have it
+          const aside = Math.max(step(0.75, 1.25, z), step(-0.8, -1.6, z)),
+            stands = step(-0.7, -0.12, flat) * step(-0.12, 0.3, flatAllNear(some, x, y + 0.45)),
+            p = push(x, y, z),
+            // (in front of him nothing may stand higher than what he stands on: he would sink into it)
+            free =
+              aside * (1 - (p > 0 && z > -0.8 ? 1 : 0.7) * stands) + (1 - aside) * (1 - stands) * (p < 0 ? 0.6 : 0);
+          return d - p * free;
+        };
+      };
+      const flatAllNear = (some, u, y) => flatAll(u, y, some);
+      const STEP = 11,
+        CELL = 0.24,
+        yTop = Math.max(...still.map((s) => s.y1)) + 1.2;
+      for (let x = lo - 16; x < hi + 16; x += STEP) {
+        const some = all.filter((s) => s.u1 > x - 2 && s.u0 < x + STEP + 2);
+        if (!some.length) continue;
+        const f = bodyOf(some),
+          y0 = Math.max(deep, Math.min(...some.map((s) => s.y0)) - 0.8),
+          y1 = Math.min(yTop, Math.max(...some.map((s) => s.y1)) + 1.2),
+          // nets that meet share their seam: the same grid everywhere
+          g = (v) => Math.floor(v / CELL) * CELL,
+          n = net(
+            f,
+            [g(x) - CELL, g(y0), g(-4.2)],
+            [g(x + STEP) + CELL, y1, 2.4],
+            CELL,
+            (u, y) => Math.abs(flatAll(u, y, some)) - (flatAll(u, y, some) < 0 ? 99 : 0),
+          );
+        if (n.I.length) put(skinned(n, f, land.paint), land.cover);
+        await rest();
+      }
+      // ---- pieces by themselves: they move, crack, break or hang
+      const ropes = new Map(),
+        hang = (to, u, y, z) => {
+          const over = still.filter((s) => s.u0 < u && s.u1 > u && s.y0 > y + 0.6).map((s) => s.y0 + 0.5);
+          (ropes.get(to) ?? ropes.set(to, []).get(to)).push(
+            longRope(
+              [
+                [u, y, z],
+                [u + 0.01, y + 1, z],
+                [u, Math.min(y + 24, ...over), z],
+              ],
+              0.075,
+            ),
+          );
+        };
+      let seed = 1;
+      for (const q of [...shell.ledges, ...shell.blocks]) {
+        const path = q.path as [number, number][] | undefined;
+        if (SPECIAL.includes(q.look) || q.id === 'left' || q.id === 'right') continue;
+        if (path ? isGround(q) && (q.clay ?? 'firm') === 'firm' : !q.group && lasts(q)) continue;
+        seed++;
+        const to = into(q.group),
+          sd = seed * 13.7;
+        let f: Field, box, paint, cover;
+        if (path) {
+          const a = path[0],
+            b = path[path.length - 1],
+            wide = b[0] - a[0],
+            mid = (a[0] + b[0]) / 2,
+            thick = Math.min(land.dish.thick, 0.24 + wide * 0.16),
+            back = isGround(q);
+          // a dish: flat on top, round below, longer than deep
+          f = (x, y, z) => {
+            const h = heightOn(path, x),
+              e = Math.min(1, Math.hypot((x - mid) / (wide / 2 + 0.06), z / 1.15)),
+              under = thick * Math.sqrt(Math.max(0, 1 - e ** 2.6)) + 0.07,
+              d = Math.max((Math.hypot((x - mid) / (wide / 2 + 0.06), z / 1.15) - 1) * 0.9, h - under - y, y - h);
+            const lip = step(0.75, 1, e) * (Math.abs(z) > 0.7 ? 0.05 : 0);
+            return d * 0.8 - (land.dish.press?.(x + sd, y, z) ?? 0) * step(h - 0.06, h - 0.25, y) - lip;
+          };
+          const low = Math.min(...path.map((p) => p[1])) - thick - 0.5,
+            up = Math.max(...path.map((p) => p[1])) + 0.3;
+          box = [
+            [a[0] - 0.4, low, -1.5],
+            [b[0] + 0.4, up, 1.5],
+          ];
+          if (back) {
+            const s = solidOfLedge(q, () => a[1] - 1.2);
+            f = bodyOf([s]);
+            box = [
+              [a[0] - 0.6, s.y0 - 0.6, -3.8],
+              [b[0] + 0.6, up, 2.2],
+            ];
+          } else {
+            const held =
+              still.some((s) => s.at(a[0] - 0.15, a[1] - 0.1) < 0) ||
+              still.some((s) => s.at(b[0] + 0.15, b[1] - 0.1) < 0);
+            if (!held)
+              for (const x of [a[0] + Math.min(0.4, wide * 0.15), b[0] - Math.min(0.4, wide * 0.15)])
+                hang(to, x, heightOn(path, x) - 0.05, -0.55);
+          }
+          ({ paint, cover } = land.dish);
+        } else {
+          const s = solidOfBlock(q, { front: 1.1, back: -1.7 }),
+            free = push2(land.press, sd);
+          f = bodyOf([s], (x, y, z) => 0.5 * free(x, y, z), 0.3);
+          box = [
+            [q.u0 - 0.5, q.y0 - 0.5, -2.2],
+            [q.u1 + 0.5, q.y1 + 0.5, 1.7],
+          ];
+          paint = land.paint;
+          cover = land.moving ?? land.cover;
+        }
+        const special = land.special?.(q);
+        if (special) ({ paint, cover } = { paint, cover, ...special });
+        if (box[1].some((v, i) => v - box[0][i] < 0.05)) continue;
+        const small = Math.min(box[1][0] - box[0][0], 12),
+          n = net(f, box[0], box[1], small < 4 ? 0.12 : 0.17);
+        if (n.I.length) parts[q.id] = put(skinned(n, f, paint), cover, to);
+        await rest();
+      }
+      for (const [to, list] of ropes) put(join(list), land.rope, to);
+      // ---- the soft wall
+      for (const b of shell.bands) {
+        // it has run down from above in folds, thick at the foot, and its upper edge hangs in scallops
+        const f: Field = (x, y, z) => {
+            const fold = bumps(x * 1.5 + 0.3 * bumps(x, y * 0.5, 2), y * 0.12, b.u0),
+              fine = bumps(x * 3.1 + 5, y * 0.2, 4),
+              t = Math.min(1, Math.max(0, (y - b.y0) / (b.y1 - b.y0))),
+              high = b.y1 - 0.1 + 0.34 * bumps(x * 0.8, 9, b.u0) + 0.12 * fine,
+              q = Math.max(b.u0 - 0.1 - x + 0.3 * fine, x - b.u1 - 0.1 + 0.3 * fine, b.y0 - 0.3 - y, y - high),
+              thick = 0.3 + 0.24 * fold + 0.1 * fine + 0.35 * (1 - t) ** 2 + 0.16 * step(0.5, 0, high - y),
+              d =
+                Math.hypot(Math.max(q + 0.25, 0), Math.max(Math.abs(z + 1.8) - thick + 0.25, 0)) +
+                Math.min(0, Math.max(q, Math.abs(z + 1.8) - thick) + 0.25) -
+                0.25;
+            return d * 0.8;
+          },
+          n = net(f, [b.u0 - 0.7, b.y0 - 0.5, -3], [b.u1 + 0.7, b.y1 + 0.8, -0.6], 0.17);
+        if (n.I.length) put(skinned(n, f, land.soft.paint, 0.6), land.soft.cover);
+        await rest();
+      }
+      // ---- things
+      const things = [],
+        falls = [],
+        pools = [];
+      for (const [i, t] of level.things.entries()) {
+        const at = w.things[w.level.things.indexOf(t)] ?? { u: t.u, y: t.y, on: 0 };
+        if (t.kind === 'water') {
+          const g = land.water(lo - 20, hi + 20);
+          g.position.y = t.y;
+          root.add(g);
+          pools.push([g, at]);
+        } else if (t.kind === 'slip' && land.fall) {
+          const m = land.fall(t.w ?? 1, t.y, t.y1 ?? t.y + 2, i);
+          m.position.x = t.u;
+          root.add(m);
+          falls.push([m, at]);
+        } else if (['sponge', 'plate', 'needle'].includes(t.kind)) {
+          const m = land.thing(t.kind, t.w ?? (t.kind === 'plate' ? 1.4 : 1.2), i);
+          m.position.set(t.u, t.y, 0);
+          root.add(m);
+          if (t.kind !== 'needle') things.push([m, at]);
+        }
+      }
+      await rest();
+      // ---- far away
+      if (land.far) {
+        const { field, box, cell, paint } = land.far;
+        for (let x = lo - 60; x < hi + 60; x += 32) {
+          const n = net(field, [x - 0.01, ...box[0]], [x + 32 + cell, ...box[1]], cell);
+          if (n.I.length) put(skinned(n, field, paint, 0.7), land.farCover ?? land.cover, root, false);
+          await rest();
+        }
+      }
+      const ground = (u) => {
+          let y = -99;
+          for (const s of still) if (s.u0 <= u && s.u1 >= u) y = Math.max(y, topOf(s, u));
+          return y;
+        },
+        around = await land.around({ root, w, stage, level, lo, hi, ground, free: (u, y) => flatAll(u, y), rest });
+      const each = more?.(kit(root), root, w);
+      const ridges = new Map();
+      let beat = -1;
+      return {
+        relight(_, l) {
+          // the haze begins behind where he walks, however far back the eye stands
+          const back = stage.camera.position.z;
+          l.fog.near = back + (country.look.fog.near - 21);
+          l.fog.far = back + (country.look.fog.far - 21);
+          relight?.(w, l);
+        },
+        update(w: World, f: Frame) {
+          for (const g in groups) {
+            const G = w.groups[g];
+            if (G) groups[g].position.set(G.du, G.dy, 0);
+          }
+          for (const id in parts) parts[id].visible = !isGone(w, id);
+          for (const [m, t] of things) {
+            m.position.set(t.u, t.y, 0);
+            if (t.def?.kind === 'sponge') m.scale.y = 1 - 0.45 * t.on;
+            else if (t.def?.kind === 'plate') m.scale.y = 1 - 0.5 * t.on;
+          }
+          for (const [g, t] of pools) g.position.y = t.y;
+          for (const [m, t] of falls) {
+            const run = t.data?.run ?? 1;
+            m.visible = run > 0;
+            m.scale.x = m.scale.z = Math.max(0.05, run);
+          }
+          around?.(w, f);
+          each?.(w, f);
+          if (f.beat === beat) return;
+          beat = f.beat;
+          for (const [r, q] of ridges)
+            if (!w.ridges.includes(r)) {
+              root.remove(q.m);
+              q.m.geometry.dispose();
+              ridges.delete(r);
+            }
+          for (const r of w.ridges) {
+            if (r.shell !== undefined && r.shell !== shell.id) continue;
+            const at = r.path.length + r.path[0][0] + r.path[r.path.length - 1][0] + r.depth;
+            if (ridges.get(r)?.at === at || r.path.length < 2) continue;
+            const old = ridges.get(r);
+            if (old) {
+              root.remove(old.m);
+              old.m.geometry.dispose();
+            }
+            const m = put(land.ridge(r.path, r.depth), land.soft.cover);
+            ridges.set(r, { m, at });
+          }
+        },
+      };
+    },
+  } as Place;
+}
+const push2 = (p, sd) => (x, y, z) => p(x + sd, y + sd * 0.3, z);
+/** How high a solid is at u. */
+function topOf(s: Solid, u: number) {
+  let a = s.y0,
+    b = s.y1 + 0.02;
+  if (s.at(u, b - 0.05) < 0) return s.y1;
+  for (let i = 0; i < 12; i++) {
+    const m = (a + b) / 2;
+    if (s.at(u, m) < 0) a = m;
+    else b = m;
+  }
+  return a;
+}
+export { melt };

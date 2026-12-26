@@ -11,6 +11,11 @@ import type { World } from '../../core/world';
 import { isGone } from '../../rules/level/space';
 import { BOUNCE, DARK, FAR, giant, kit, MID, WALK } from './grey-blocks';
 import { greyLight, LAMP } from './grey-place';
+import { levelOf } from '../level/levels';
+import { dressed } from '../worlds/world';
+import { wax } from '../worlds/wax';
+import { felt } from '../worlds/felt';
+import { salt } from '../worlds/salt';
 import type { Place, PlaceView } from './place';
 
 /** What a surface is made of is seen, in grey too. */
@@ -27,7 +32,14 @@ interface Grey {
   more?(K, root: Group, w: World): ((w: World, f: Frame) => void) | void;
   /** the light changes while he plays */ relight?: PlaceView['relight'];
 }
-export function greyAny(level, { hour, camera, down = 5, more, relight }: Grey): Place {
+/** The countries that have their own clay by now (worlds/): their places are sculpted from the same rules. `?bare` in the address shows the rules alone, in grey. */
+const LANDS = { wax, felt, salt },
+  BARE = typeof location !== 'undefined' && /[?&]bare\b/.test(location.search);
+export function greyAny(level, o: Grey): Place {
+  const land = LANDS[levelOf(level.id).id];
+  return land && !BARE ? dressed(level, land, o) : bare(level, o);
+}
+function bare(level, { hour, camera, down = 5, more, relight }: Grey): Place {
   const { shell } = level,
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
     lo = Math.min(...us),
