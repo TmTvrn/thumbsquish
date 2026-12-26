@@ -2,6 +2,7 @@
 // @ts-nocheck
 import { InstancedMesh, Matrix4 } from 'three/webgpu';
 import { bumps, melt, net, skinned, step } from '../worlds/field';
+import { rgb } from '../materials/living';
 import { porcelain } from './clays';
 
 const ball = (x, y, z, r, ry = r, rz = r) => (Math.hypot(x / r, y / ry, z / rz) - 1) * Math.min(r, ry, rz),
@@ -14,15 +15,18 @@ const FORMS = {
   /** the enormous one with the little hill on its head, stopped in the middle of a step */
   walker: [
     (x, y, z) => {
-      let d = ball(x + 0.6, y - 6.1, z, 4.9, 3.1, 3.1);
-      d = melt(d, ball(x - 4.6, y - 7.1, z - 0.3, 2.1, 1.9, 1.9), 1.3);
-      for (const [a, c, up] of [[-3.4, 1.4, 0], [-2.4, -1.5, 0], [1.9, 1.5, 0], [3.4, -1.3, 0.9]]) d = melt(d, post(x - a, y, z - c, 0.9 + up, 5, (t) => 1.35 - 0.3 * Math.sin(t * 3.1)), 0.5); // prettier-ignore
-      d = melt(d, ball(x - 4.7, y - 9.1, z - 0.3, 0.85, 0.5, 0.85), 0.35);
-      d = melt(d, ball(x - 4.75, y - 9.85, z - 0.3, 0.55), 0.25);
+      // under a back of folded shell, six feet; the head a ball by itself, and three stones on it
+      const fold = 0.16 * Math.cos((x * 0.75 + y * 0.5) * 2.3 + 0.5 * bumps(x * 0.4, y * 0.4, 2)) * step(4.6, 6.4, y);
+      let d = ball(x + 0.9, y - 6, z, 4.7, 3.3, 3.1) - fold;
+      d = melt(d, ball(x - 4.7, y - 7.6, z - 0.3, 2.05, 2.05, 1.95), 0.55);
+      for (const [a, c, up] of [[-3.9, 1.3, 0], [-2.6, -1.5, 0.7], [-0.9, 1.6, 0.6], [0.4, -1.5, 0], [2.1, 1.4, 0], [3, -1.3, 0.8]]) d = melt(d, post(x - a, y, z - c, 0.8 + up, 5, (t) => 1.02 - 0.3 * Math.sin(t * 3.1)), 0.4); // prettier-ignore
+      d = melt(d, ball(x - 4.8, y - 10, z - 0.3, 1.05, 0.62, 1.05), 0.16);
+      d = melt(d, ball(x - 4.7, y - 10.95, z - 0.3, 0.72, 0.5, 0.72), 0.12);
+      d = melt(d, ball(x - 4.85, y - 11.75, z - 0.3, 0.46), 0.1);
       return Math.max(d, -y);
     },
     [-6.5, -0.2, -4],
-    [7.6, 11, 4.2],
+    [7.6, 12.7, 4.2],
   ],
   /** a plant with its three balls, every one at the same height now */
   plant: [
@@ -67,7 +71,11 @@ let CLAY = null;
 export function rank(kind: keyof typeof FORMS, at: number[][], cell = 0.34) {
   const [f, from, to] = FORMS[kind],
     g = skinned(net(f, from, to, cell), f, (x, y, z, nx, ny, nz, o) => ((o.r = o.g = o.b = 1), (o.mix = 0)), 0.8);
-  CLAY ??= porcelain({ veins: 0.35, mirror: 0, lit: 0.12, shade: true });
+  if (!CLAY) {
+    CLAY = porcelain({ veins: 0.35, mirror: 0, lit: 0.12, shade: true });
+    // they stand in the shade of the evening: the one that glides is whiter than any of them
+    CLAY.colorNode = CLAY.colorNode.mul(rgb('#9dbfc6'));
+  }
   const m = new InstancedMesh(g, CLAY, at.length),
     M = new Matrix4();
   at.forEach(([x, y, z, s, turn = 0], i) => {

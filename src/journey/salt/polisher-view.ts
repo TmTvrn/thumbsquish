@@ -209,9 +209,9 @@ function light() {
   p.polygonOffsetFactor = p.polygonOffsetUnits = -4;
   return { c, much, curtain: m, pool: p };
 }
-/** `halfAt`: how wide its light is now. `cracks`: how many it has, 0..1. `behind`: how far behind the way it glides. */
+/** `halfAt`: how wide its light is now. `cracks`: how many it has, 0..1. `behind`: how far behind the way it glides. `tint`, `strong`: its light, where everything else is as pale as that. */
 export function polisherView(root: Group, shell: string, halfAt: (w: World) => number, o = {}) {
-  const { behind = -2.5, cracks = () => 0, ground = () => null, still = () => false } = o,
+  const { behind = -2.5, cracks = () => 0, ground = () => null, still = () => false, tint = COLD, strong = 1 } = o,
     S = shapes(),
     all = new Group(),
     lean = new Group(),
@@ -282,10 +282,10 @@ export function polisherView(root: Group, shell: string, halfAt: (w: World) => n
       curtain.visible = pool.visible = dust.visible = isOn;
       if (!isOn) return;
       pale += (Math.min(1, p.notice * 1.3) - pale) * Math.min(1, f.dt * 20);
-      L.c.value.copy(COLD).lerp(HOT, pale);
+      L.c.value.copy(tint).lerp(HOT, pale);
       // only its edges first, coming apart; then it is on
       const wide = half * (full ? 1 : 0.25 + 0.75 * p.lit);
-      L.much.value.setRGB(full ? 0.34 + 0.24 * pale : 0.08 * p.lit, full ? 0.95 : 0.35 + 0.3 * p.lit, wide);
+      L.much.value.setRGB((full ? 0.34 + 0.24 * pale : 0.08 * p.lit) * strong, full ? 0.95 : 0.35 + 0.3 * p.lit, wide);
       curtain.scale.set(wide * 2, high, 1);
       curtain.position.set(p.u, y - 0.15 + high / 2, -1.05);
       pool.scale.set(wide * 2, 1, 4.4);

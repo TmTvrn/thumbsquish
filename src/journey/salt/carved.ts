@@ -32,7 +32,7 @@ export const flowOf = (k: Cut) => (x, y, z) =>
 /** 0 in the middle of a scoop, 1 on the crest between two. */
 export const scoop = (s) => {
   const c = 1 - Math.abs(Math.pow(s - Math.floor(s), 0.72) * 2 - 1),
-    a = 1 - (Math.sqrt(c * c + 0.04) - 0.2) * 1.22; // the crest is as round as a thumb leaves it
+    a = 1 - (Math.sqrt(c * c + 0.12) - 0.346) * 1.4; // the crest is as round as a thumb leaves it
   return a * a;
 };
 export const cut = (k: Cut) => {
@@ -76,9 +76,10 @@ export function dressCut(g, paint) {
 const LUMA = vec3(0.333);
 /**
  * pages: layers in one scoop; line: how dark they are; frost: what lies on top, and how much; dust: grains of it blown into the scoops (old crust); gloss: smooth as if somebody had rubbed it;
+ * leaf: how far the pages stand out; pit: how deep its own grain is;
  * layer: the painted picture its grain is from; far: for what stands far off (no grains, no glints).
  */
-export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0, gloss = 0, layer = 'salt', grain = 0.3, size = 0.8, far = false, local = false, cold = '#a9c9cb', rim = 0.07, bump = 1 } = {}) {
+export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0, gloss = 0, layer = 'salt', grain = 0.3, size = 0.8, far = false, local = false, cold = '#a9c9cb', rim = 0.07, bump = 1, leaf = 0.6, pit = 1 } = {}) {
   const m = gloss ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial(),
     p = local ? positionGeometry : positionWorld,
     n = local ? normalGeometry : normalWorld,
@@ -94,7 +95,7 @@ export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0
     soft = softNoise(p.mul(vec3(0.5, 0.8, 0.5))),
     side = smoothstep(0.75, 0.35, normalWorld.y).toVar(); // on top there are no layers to be seen
   let c = q.rgb.mul(a.mul(line).add(b.mul(line * 0.7)).mul(side).add(soft.mul(0.06)).add(1)),
-    h = a.mul(0.05).add(b.mul(0.018)).mul(side),
+    h = a.mul(0.05).add(b.mul(0.018)).mul(side).mul(leaf),
     rough = float(gloss ? 0.42 : 0.7);
   if (!far) {
     const t = tri(p.div(size), n, float(slotOf(layer))).toVar(),
@@ -104,11 +105,11 @@ export function carvedClay({ pages = 9, line = 0.16, frost = '#fbf6f0', dust = 0
     c = c.mul(mix(float(1), r, grain));
     if (dust) {
       // blown into what lies low, and along the pages
-      const d = smoothstep(0.66, 0.92, t.a.mul(0.95).add(a.mul(0.1)).add(soft.mul(0.22)).add(normalWorld.y.mul(0.35)).add(0.12)).mul(dust);
+      const d = smoothstep(0.66, 0.92, t.a.mul(0.7).add(soft.mul(0.34)).add(softNoise(p.mul(2.7)).mul(0.14)).add(normalWorld.y.mul(0.35)).add(0.12)).mul(dust);
       c = mix(c, rgb(frost).mul(0.8), d);
     }
     c = mix(c, rgb(frost).mul(mix(float(1), r, 0.16)), top.mul(0.9));
-    h = h.add(t.a.mul(mix(float(0.004), float(0.014), top)).mul(size));
+    h = h.add(t.a.mul(mix(float(0.004 * pit), float(0.014), top)).mul(size));
     rough = rough.add(top.mul(0.12));
     // here and there, for one drawing, a grain of it looks into the light
     const at = floor(p.mul(26)),

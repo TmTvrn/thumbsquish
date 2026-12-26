@@ -1,6 +1,6 @@
 /** Hush: the hall of perfect things, the one that made them so, and the one with the eye, which it is not done with yet. */
 // @ts-nocheck
-import { Group } from 'three/webgpu';
+import { Color, Group } from 'three/webgpu';
 import { saltPlace } from '../../salt/country';
 import { polisherView } from '../../salt/polisher-view';
 import { polisherOf } from '../../salt/polisher';
@@ -12,6 +12,8 @@ import { twice } from '../../salt/still';
 import { cased, chips, small } from '../../salt/small';
 import { GALLERY, HOPPER, level, POSTS, STUCK } from './level';
 
+/** Its light has to be told from an evening that is as pale as it is: more yellow than anything here. */
+const LAMP = new Color('#ffd98a').multiplyScalar(1.25);
 /** How deep the floor of the hall lies behind the way. */
 const FLOOR = -2.6;
 /** The perfect ones: small ones that hopped once, in a row. */
@@ -43,10 +45,10 @@ export const hush = saltPlace(
     hall.add(rank('walker', row(-24, 19.5, -32, 1.12), 0.56));
     await rest?.();
     hall.add(rank('plant', row(-34, 13, -50, 1.5), 0.42));
-    root.add(hall, twice(hall, FLOOR), rubbed(-10, 114, FLOOR, '#f7ece2', 0.8, 0.5));
+    root.add(hall, twice(hall, FLOOR), rubbed(-10, 114, FLOOR, '#c3d2d2', 0.8, 0.5));
     await rest?.();
     const hop = small(root, HOPPER.u, HOPPER.y, -0.7, 5, 1.2),
-      it = polisherView(root, 'hush', (w) => POSTS[polisherOf(w, 'hush').post].half),
+      it = polisherView(root, 'hush', (w) => POSTS[polisherOf(w, 'hush').post].half, { tint: LAMP, strong: 1.35 }),
       held = new Group(),
       beast = beastView(held),
       // what holds it: white, up to its neck
