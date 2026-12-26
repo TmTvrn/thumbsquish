@@ -22,7 +22,7 @@ export const HALL = { y: 2, u0: 34, u1: 72, at: 53 };
 export const GREAT = { y: 8.2, up: [0, 0.5, 1.8, 0.2], s: 2.2, id: 'combgreat' };
 export const ROUNDS = 3;
 /** It has to be so near the middle to be hit; the wax trembles for so long, falls with this, and needs so long to gather again. */
-export const CATCH = 3,
+export const CATCH = 3.4,
   TREMBLES = 0.8,
   PULLS = 24,
   GATHERS = 2.6;
@@ -37,10 +37,10 @@ export const FALLS: Fall[] = [
   { id: 'combfr', u: 61.6, top: 15, low: HALL.y, w: 1.2, on: 1.7, off: 4.1, at: 2.9 },
 ];
 export const SHELLS: ShellDef[] = [
-  { id: 'combsl1', u: 48.4, y: 5.75, half: 1.25, leaves: ['combleafl'], spits: { u: 45.4, y: HALL.y, over: 0.6 } },
-  { id: 'combsl2', u: 50.8, y: 6.7, half: 1.2, leaves: ['combleafl'], spits: { u: 45.4, y: HALL.y, over: 0.6 } },
-  { id: 'combsr1', u: 57.6, y: 5.75, half: 1.25, leaves: ['combleafr'], spits: { u: 60.6, y: HALL.y, over: 0.6 } },
-  { id: 'combsr2', u: 55.2, y: 6.7, half: 1.2, leaves: ['combleafr'], spits: { u: 60.6, y: HALL.y, over: 0.6 } },
+  { id: 'combsl1', u: 48.4, y: 5.75, half: 1.45, leaves: ['combleafl'], spits: { u: 45.4, y: HALL.y, over: 0.6 } },
+  { id: 'combsl2', u: 50.8, y: 6.7, half: 1.4, leaves: ['combleafl'], spits: { u: 45.4, y: HALL.y, over: 0.6 } },
+  { id: 'combsr1', u: 57.6, y: 5.75, half: 1.45, leaves: ['combleafr'], spits: { u: 60.6, y: HALL.y, over: 0.6 } },
+  { id: 'combsr2', u: 55.2, y: 6.7, half: 1.4, leaves: ['combleafr'], spits: { u: 60.6, y: HALL.y, over: 0.6 } },
 ];
 export const bossThings = [
   slowDef(DEN, STANDS.right, HALL.y),

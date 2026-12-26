@@ -23,8 +23,8 @@ export const RUNWAY = 9.4,
   LID = { u0: 72, u1: 73.2, up: 12 };
 const back = { u: 6.6, y: 0 };
 export const SHELLS: ShellDef[] = [
-  { id: 'combs1', u: 13, y: 1.5, half: 1.5, leaves: ['combleaf'], spits: back },
-  { id: 'combs2', u: 17, y: 2.4, half: 1.4, leaves: ['combleaf'], spits: back },
+  { id: 'combs1', u: 13, y: 1.5, half: 1.75, leaves: ['combleaf'], spits: back },
+  { id: 'combs2', u: 17.1, y: 2.4, half: 1.7, leaves: ['combleaf'], spits: back },
 ];
 export const DROPS: Drop[] = [{ id: 'combdrop', u: 26.9, y: 11.5, to: BANK.y, period: 5, cold: 'combstep' }];
 export const FALLS: Fall[] = [{ id: 'combf', u: 28.4, top: 14, low: BANK.y, w: 0.8, on: 1.5, off: 3.6 }];
