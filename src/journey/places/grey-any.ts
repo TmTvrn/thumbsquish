@@ -30,7 +30,7 @@ interface Grey {
   hour: 'late' | 'red' | 'dusk' | 'night';
   camera?: Partial<Place['camera']>;
   /** how far down what stands on nothing is drawn */ down?: number;
-  more?(K, root: Group, w: World): ((w: World, f: Frame) => void) | void;
+  more?(K, root: Group, w: World, rest?);
   /** the light changes while he plays */ relight?: PlaceView['relight'];
   /** false: nothing huge stands about far behind */ giants?: boolean;
 }
@@ -127,7 +127,7 @@ function bare(level, { hour, camera, down = 5, more, relight, giants = true }: G
       await rest();
       if (giants)
         for (let x = lo; x < hi; x += 26) giant(K(root), x + 9, -3, -46 - ((x * 7) % 9), 1.25 + 0.15 * Math.sin(x));
-      const each = more?.(K(root), root, w);
+      const each = await more?.(K(root), root, w, rest);
       // the ridges he pulls: made again when they have grown
       const ridges = new Map(),
         wax = kit(root);

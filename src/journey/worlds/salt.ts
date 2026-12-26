@@ -5,6 +5,7 @@
 import { hide } from '../materials/living';
 import { bumps, heaps, melt, step } from './field';
 import { colours, lay, over, ridgeOf } from './shapes';
+import { pearl } from '../salt/clays';
 import { skin } from './skin';
 import { button, cap, pool, pour, running, scene, thorns } from './stock';
 import type { Land } from './world';
@@ -43,6 +44,13 @@ const shell = (x, y, z, nx, ny, nz, o) => {
   over(o, SEA, 0.7 * step(0.1, 0.9, -s));
   o.mix = 0;
 };
+/** The bowls that hang: salt has settled on them, and mother-of-pearl shows below. */
+const settled = (x, y, z, nx, ny, nz, o) => {
+  shell(x, y, z, nx, ny, nz, o);
+  const s = step(0.3, 0.8, ny + 0.25 * bumps(x * 2.2, 4, z * 2.2));
+  over(o, WHITE, s);
+  o.mix = s;
+};
 const damp = (x, y, z, nx, ny, nz, o) => {
   lay(o, PEACH, WHITE, step(-0.4, 0.5, bumps(x * 0.9, y * 0.4, z)));
   o.mix = 0;
@@ -70,7 +78,12 @@ const far = (x, y, z) => {
     o.mix = 0;
   };
 
+let shining = null,
+  ropes = null;
+const rope = () => (ropes ??= hide({ layer: 'rope', tint: '#8a6a50', size: 0.9, rough: 0.95 }));
+
 export const salt: Land = {
+  rope,
   id: 'salt',
   look: {
     key: { dir: [-0.82, 0.42, 0.4], color: '#ffd2b4', power: 4.1 },
@@ -91,16 +104,16 @@ export const salt: Land = {
       paint: salted,
       cover: skin({ layer: 'salt', size: 2.4, rough: 0.72, bump: 0.5, own: 0.1, contrast: 0.42 }, { layer: 'brick', size: 2, rough: 0.8 }, { fuzz: { color: '#ffffff', power: 0.12 } }), // prettier-ignore
       moving: skin({ layer: 'brick', size: 1.8, rough: 0.8, bump: 1.2 }, { layer: 'salt', size: 1.2, rough: 0.75, bump: 1.2 }, { local: true }), // prettier-ignore
-      special: (q) => (q.path && q.brittle ? { paint: shell } : !q.path ? { paint: crust } : null),
+      special: (q) => (q.clay === 'glazed' ? { paint: shell, cover: (shining ??= pearl({ much: 0.9 })) } : !q.path ? { paint: crust } : null),
       far: { field: far, box: [[-15, -64], [24, -5]], cell: 1.15, peak: true, paint: farPaint }, // prettier-ignore
       farCover: skin({ layer: 'salt', size: 5, rough: 0.9, bump: 0.35, own: 0.1, contrast: 0.35 }, { layer: 'salt', size: 8, rough: 0.9 }), // prettier-ignore
       dish: {
         cover: skin({ layer: 'pearl', size: 1.8, rough: 0.2, bump: 0.6, own: 0.8 }, { layer: 'salt', size: 1, rough: 0.7 }, { local: true, coat: 1 }), // prettier-ignore
-        paint: shell,
+        paint: settled,
         thick: 0.7,
         press: (x, y, z) => 0.03 * Math.sin(14 * Math.hypot(x * 0.4, z)),
       },
-      rope: hide({ layer: 'rope', tint: '#8a6a50', size: 0.9, rough: 0.95 }),
+      rope: rope(),
       soft: {
         cover: skin({ layer: 'salt', size: 1.6, rough: 0.35, bump: 0.6, own: 0.1, contrast: 0.6 }, { layer: 'salt', size: 1.6, rough: 0.35 }, { coat: 0.6 }), // prettier-ignore
         paint: damp,

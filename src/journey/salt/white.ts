@@ -17,10 +17,10 @@ export const flat = (id: string, a: number, b: number, y: number, more: Partial<
     more,
   );
 /** Salt crust: it bears him for a moment. */
-export const crust = (id: string, a: number, b: number, y: number) => flat(id, a, b, y, { clay: 'dry' });
+export const crust = (id: string, a: number, b: number, y: number) => flat(id, a, b, y, { clay: 'dry', look: 'own' });
 /** A skin of shell: it rings under him, and breaks only when he is as hard as it is. */
 export const skin = (id: string, a: number, b: number, y: number) =>
-  flat(id, a, b, y, { clay: 'fired', brittle: true });
+  flat(id, a, b, y, { clay: 'fired', brittle: true, look: 'own' });
 /** Something solid under a ledge, with its top a hair lower so that the ledge is what he stands on. */
 export const body = (
   id: string,

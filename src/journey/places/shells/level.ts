@@ -121,13 +121,13 @@ export const shell: Shell = land('shells', {
     { ...wall('sh_cellar', 25, 28, -5, -1.1), end: true },
     // a low roof, and the pearl under it fills the way
     { ...wall('sh_roof', 39.5, 45.5, LOW + 1.95, 5.5), end: true },
-    { id: 'sh_pearl', group: 'sh_pearl', u0: PEARL.u0, u1: PEARL.u0 + PEARL.size, y0: LOW, y1: LOW + PEARL.size, depth: 2, clay: 'fired' }, // prettier-ignore
+    { id: 'sh_pearl', group: 'sh_pearl', u0: PEARL.u0, u1: PEARL.u0 + PEARL.size, y0: LOW, y1: LOW + PEARL.size, depth: 2, clay: 'fired', look: 'own' }, // prettier-ignore
     { ...wall('sh_shaft', 58.4, 59.6, LOW - 2, TOP - 0.7), end: true },
     // the ends of the curl send him back
     pearl({ ...wall('sh_bump1', 79.2, 80.4, -0.6, 5), end: true }),
     pearl({ ...wall('sh_bump2', 65.8, 67.1, -5.6, -1.4), end: true }),
-    { ...wall('sh_screen', 112.4, 113, END - 1, END + 6), clay: 'fired', brittle: true },
-    pearl({ ...body('sh_exitin', 116.4, 124.6, -13, END - 1 + RUNG), end: true }),
+    { ...wall('sh_screen', 112.4, 113, END - 1, END + 6), clay: 'fired', brittle: true, look: 'own' },
+    pearl({ look: 'none', ...body('sh_exitin', 116.4, 124.6, -13, END - 1 + RUNG), end: true }),
   ],
 });
 export const things: ThingDef[] = [

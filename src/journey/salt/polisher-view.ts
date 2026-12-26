@@ -1,45 +1,62 @@
-/** The Polisher in grey: a tall white tongue of a thing, leaning over what it works on, blank where a face would be; and its light on the ground. It moves evenly, never on twos: that is what is wrong with it. Once it is cracked all over (`cracks` 1) even that is gone, and it jerks like everybody else. */
+/** The Polisher, as seen (after art/thumbsquish/level/b4/idea1-after.jpg): one tall poured thing of white glaze that leans over what it works on, and where a face would be a smooth hollow in which one sees oneself. A hem of white runs along the ground with it.
+ *  It moves evenly, on every picture, never on twos: that is what is wrong with it. In its light even the dust stands still.
+ *  Where it is hit it cracks, and something warm shows in there. Once it is cracked all over (`cracks` 1) the evenness is gone too, and it jerks like everybody else. */
 // @ts-nocheck
-import { BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu'; // prettier-ignore
+import { BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, OctahedronGeometry, PlaneGeometry, MeshStandardNodeMaterial } from 'three/webgpu'; // prettier-ignore
+import * as TSL from 'three/tsl';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
-import { DARK, kit } from '../places/grey-blocks';
+import { rgb } from '../materials/living';
+import { softNoise } from '../materials/noise';
+import { dice, join, strand } from '../sculpt';
+import { bumps } from '../worlds/field';
+import { porcelain } from './clays';
 import { isOut, polisherOf } from './polisher';
+const { abs, attribute, exp, float, mix, positionGeometry, positionLocal, positionWorld, pow, sin, smoothstep, uniform, uv, vec3 } = TSL as any; // prettier-ignore
 
 /** Its spine, foot to head: x, y, and how thick. */
 const SPINE = [
-  [-0.35, 0, 1.55],
-  [-0.4, 0.5, 1.5],
-  [-0.3, 1.2, 1.22],
-  [-0.05, 2, 0.9],
-  [0.25, 2.9, 0.68],
-  [0.32, 3.8, 0.6],
-  [0.15, 4.6, 0.66],
-  [0.1, 5.2, 0.72],
-  [0.25, 5.7, 0.62],
-  [0.42, 6.05, 0.38],
-  [0.5, 6.18, 0.02],
-];
-function skin() {
-  const n = 40,
-    m = 28,
-    pos = [],
+    [-0.3, 0, 1.72],
+    [-0.42, 0.32, 1.78],
+    [-0.52, 0.85, 1.62],
+    [-0.42, 1.55, 1.24],
+    [-0.08, 2.3, 0.88],
+    [0.26, 3.05, 0.65],
+    [0.34, 3.85, 0.57],
+    [0.14, 4.6, 0.65],
+    [-0.02, 5.2, 0.79],
+    [0.04, 5.75, 0.76],
+    [0.22, 6.15, 0.5],
+    [0.3, 6.34, 0.02],
+  ],
+  bell = (x) => Math.exp(-x * x);
+const along = (t: number, c: number) => {
+  const s = Math.min(0.99999, Math.max(0, t)) * (SPINE.length - 1),
+    k = Math.min(SPINE.length - 2, Math.floor(s)),
+    f = s - k,
+    [a, b, d, e] = [SPINE[Math.max(0, k - 1)][c], SPINE[k][c], SPINE[k + 1][c], SPINE[Math.min(SPINE.length - 1, k + 2)][c]]; // prettier-ignore
+  return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a)));
+};
+/** A point of its skin: t from foot to head, a round it (0: the way it faces). */
+export function at(t: number, a: number): [number, number, number] {
+  const y = along(t, 1),
+    r = Math.max(0.015, along(t, 2)),
+    c = Math.cos(a),
+    s = Math.sin(a),
+    // a toe before it, a long back behind, a fold that winds once up round it
+    toe = 0.62 * bell((y - 0.12) / 0.42) * Math.max(0, c) ** 3,
+    back = 0.2 * bell((y - 0.9) / 0.8) * Math.max(0, -c) ** 2,
+    fold = 0.055 * Math.sin(a - y * 1.25 + 0.6) * bell((y - 2.4) / 2),
+    // where a face would be
+    ang = Math.atan2(s, c),
+    face = -0.3 * bell(ang / 0.72) * bell((y - 5.33) / 0.5) + 0.05 * bell((Math.hypot(ang / 0.95, (y - 5.33) / 0.7) - 1.05) / 0.22); // prettier-ignore
+  const q = r * (1 + toe + back + fold + face);
+  return [along(t, 0) + c * q, Math.max(0, y), s * q * 0.84];
+}
+function skin(n = 90, m = 64) {
+  const pos = [],
     idx = [];
-  for (let i = 0; i <= n; i++) {
-    const t = (i / n) * (SPINE.length - 1),
-      k = Math.min(SPINE.length - 2, Math.floor(t)),
-      f = t - k,
-      at = (c) => {
-        const [a, b, d, e] = [SPINE[Math.max(0, k - 1)][c], SPINE[k][c], SPINE[k + 1][c], SPINE[Math.min(SPINE.length - 1, k + 2)][c]]; // prettier-ignore
-        return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a)));
-      },
-      r = Math.max(0.01, at(2));
-    for (let j = 0; j <= m; j++) {
-      const a = (j / m) * Math.PI * 2,
-        toe = i < n * 0.16 ? 1 + 0.5 * Math.max(0, Math.cos(a)) ** 3 * (1 - i / (n * 0.16)) : 1;
-      pos.push(at(0) + Math.cos(a) * r * toe, at(1), Math.sin(a) * r * 0.8);
-    }
-  }
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) pos.push(...at(i / n, (j / m) * Math.PI * 2));
   for (let i = 0; i < n; i++)
     for (let j = 0; j < m; j++) {
       const a = i * (m + 1) + j,
@@ -47,103 +64,213 @@ function skin() {
       idx.push(a, b, a + 1, b, b + 1, a + 1);
     }
   const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // where it closes behind, both edges have one slope
+  const N = g.attributes.normal;
+  for (let i = 0; i <= n; i++) {
+    const a = i * (m + 1),
+      b = a + m,
+      q = [0, 1, 2].map((k) => N.getComponent(a, k) + N.getComponent(b, k)),
+      l = Math.hypot(...q) || 1;
+    for (const e of [a, b]) N.setXYZ(e, q[0] / l, q[1] / l, q[2] / l);
+  }
+  return g;
+}
+/** The hem: thin glaze that has run out all round it, in lobes. */
+function hem() {
+  const m = 96,
+    pos = [],
+    idx = [],
+    rings = [
+      [0.6, 0.16],
+      [0.8, 0.13],
+      [0.93, 0.1],
+      [1, 0.055],
+      [1.015, 0],
+    ];
+  for (const [k, y] of rings)
+    for (let j = 0; j <= m; j++) {
+      const a = (j / m) * Math.PI * 2,
+        c = Math.cos(a),
+        s = Math.sin(a),
+        r = k * (2.35 + 0.24 * bumps(c * 1.9 + 4, s * 1.9, 2) + 0.12 * bumps(c * 5, s * 5, 7) + 0.35 * Math.max(0, c) ** 2);
+      pos.push(-0.25 + c * r, y, s * r * 0.8);
+    }
+  for (let i = 0; i < rings.length - 1; i++)
+    for (let j = 0; j < m; j++) {
+      const a = i * (m + 1) + j,
+        b = a + m + 1;
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
 }
-const COLD = new Color('#e4f4ff'),
-  HOT = new Color('#ffb066');
+/** Cracks over its skin, in four lots: each starts at a blow and runs out in branches, thick where it was hit. */
+function broken() {
+  const BLOWS = [
+    [0.4, 0.75],
+    [0.17, 1.2],
+    [0.64, 0.9],
+    [0.86, 1.1],
+  ];
+  return BLOWS.map(([t0, a0], k) => {
+    const d = dice(k + 21),
+      parts = [],
+      line = (t, a, dir, long, thick, depth) => {
+        const pts = [];
+        let q = dir;
+        for (let i = 0; i <= long; i++) {
+          const p = at(t, a);
+          pts.push(p);
+          // a branch goes off where the line bends
+          if (depth < 2 && i > 1 && i < long && d() < 0.42) line(t, a, q + (d() < 0.5 ? 1 : -1) * (0.6 + 0.5 * d()), Math.ceil((long - i) * 0.8), thick * (1 - i / long) * 0.8, depth + 1); // prettier-ignore
+          q += (d() - 0.5) * 1.5;
+          const r = Math.max(0.3, along(t, 2));
+          t = Math.min(0.96, Math.max(0.02, t + (Math.sin(q) * 0.27) / 6.4));
+          a += (Math.cos(q) * 0.27) / r;
+          q += (dir - q) * 0.35;
+        }
+        if (pts.length > 2) parts.push(strand(pts, (u) => thick * (1 - 0.9 * u) + 0.006, { sides: 5, step: 0.09, bark: 0.6, seed: k + depth })); // prettier-ignore
+      };
+    // seen from both sides, whichever way it faces
+    for (const side of [1, -1]) for (let i = 0; i < 5; i++) line(t0, a0 * side, (i / 5) * 6.283 + d(), 5 + Math.floor(3 * d()), 0.05, 0); // prettier-ignore
+    return join(parts);
+  });
+}
+let SHAPES = null;
+/** Its shape and clay, for whoever shows it far off. */
+export const shapes = () => (SHAPES ??= { body: skin(), hem: hem(), cracks: broken(), clay: porcelain({ veins: 0.7, mirror: 1, lit: 0.24 }) }); // prettier-ignore
+const COLD = new Color('#dff2f6'),
+  HOT = new Color('#ff9a4a'),
+  FLOW = uniform(0);
+let HEM = null;
+/** The hem's clay: slow lobes go round it, evenly. */
+const flowing = () => {
+  if (HEM) return HEM;
+  HEM = porcelain({ veins: 0.2, mirror: 0.6, lit: 0.26 });
+  const p = positionLocal,
+    r = p.xz.length();
+  HEM.positionNode = p.add(
+    vec3(p.x, 0, p.z).mul(sin(p.x.mul(2.1).add(p.z.mul(2.7)).add(FLOW.mul(1.1))).mul(0.035).mul(smoothstep(1.2, 2.2, r))),
+  );
+  return HEM;
+};
+/** Where he is not to stir: a curtain of light from edge to edge of it, thickest on the ground, with clear hems; nothing of it above his jump. Its ground is a pool. */
+function light() {
+  const c = uniform(COLD.clone()),
+    much = uniform(new Color(0, 0, 0)), // how much of the middle, how much of the edges, how wide it is
+    m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }),
+    x = uv().x.sub(0.5).mul(2).abs(),
+    y = uv().y,
+    away = float(1).sub(x).mul(much.b),
+    fades = pow(float(1).sub(y), 1.7).mul(smoothstep(0, 0.02, y)),
+    rays = softNoise(vec3(positionWorld.x.mul(1.3), positionWorld.y.mul(0.05), 4)).mul(0.35).add(0.8);
+  m.colorNode = c;
+  m.opacityNode = exp(away.mul(-9)).mul(much.g).add(exp(away.mul(-1.6)).mul(0.5).add(0.5).mul(much.r).mul(rays)).mul(fades).clamp(0, 0.9); // prettier-ignore
+  const p = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }),
+    z = uv().y.sub(0.5).mul(2).abs();
+  p.colorNode = c;
+  p.opacityNode = exp(away.mul(-7)).mul(much.g).add(much.r.mul(1.5)).mul(smoothstep(1, 0.55, z)).clamp(0, 0.8);
+  p.polygonOffset = true;
+  p.polygonOffsetFactor = p.polygonOffsetUnits = -4;
+  return { c, much, curtain: m, pool: p };
+}
 /** `halfAt`: how wide its light is now. `cracks`: how many it has, 0..1. `behind`: how far behind the way it glides. */
 export function polisherView(root: Group, shell: string, halfAt: (w: World) => number, o = {}) {
   const { behind = -2.5, cracks = () => 0, ground = () => null, still = () => false } = o,
+    S = shapes(),
     all = new Group(),
     lean = new Group(),
-    body = new Mesh(skin(), new MeshStandardNodeMaterial({ color: '#f6f5f1', roughness: 0.16, metalness: 0, emissive: '#9fb4c4', emissiveIntensity: 0.22, side: DoubleSide })), // prettier-ignore
-    mat = (opacity) => new MeshBasicNodeMaterial({ color: '#ffffff', transparent: true, opacity, depthWrite: false, fog: false }), // prettier-ignore
-    beam = new Mesh(new BoxGeometry(1, 1, 0.1), mat(0.2)),
-    floor = new Mesh(new BoxGeometry(1, 0.07, 1.7), mat(0.6)),
-    edges = [-1, 1].map(() => new Mesh(new BoxGeometry(0.07, 1, 0.12), mat(0.7)));
-  body.castShadow = body.receiveShadow = true;
+    body = new Mesh(S.body, S.clay),
+    skirt = new Mesh(S.hem, flowing()),
+    glow = uniform(1),
+    hot = new MeshStandardNodeMaterial({ color: '#3a1712', roughness: 0.9 }),
+    L = light(),
+    curtain = new Mesh(new PlaneGeometry(1, 1), L.curtain),
+    pool = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), L.pool),
+    // the dust that stands still in it
+    N = 46,
+    dust = new InstancedMesh(new OctahedronGeometry(0.028, 0), new MeshBasicNodeMaterial({ color: '#ffffff', fog: false }), N), // prettier-ignore
+    d = dice(9),
+    luck = Array.from({ length: N }, () => [d(), d(), d(), d()]),
+    M = new Matrix4();
+  hot.emissiveNode = mix(rgb('#ff5a1e'), rgb('#ffc37a'), softNoise(positionGeometry.mul(3)).mul(0.5).add(0.5)).mul(glow);
+  body.castShadow = body.receiveShadow = skirt.receiveShadow = true;
+  dust.frustumCulled = false;
+  curtain.renderOrder = 58;
+  pool.renderOrder = 57;
   lean.add(body);
-  // where it is hit it cracks, and something warm shows
-  const lines = [
-    [
-      [0.6, 3.4],
-      [0.2, 3],
-      [0.45, 2.5],
-      [0.1, 2.1],
-    ],
-    [
-      [-0.9, 1.7],
-      [-0.4, 1.5],
-      [-0.5, 1],
-      [0.1, 0.7],
-      [0, 0.2],
-    ],
-    [
-      [0.7, 4.9],
-      [0.3, 4.6],
-      [0.5, 4.2],
-      [0, 3.9],
-    ],
-    [
-      [0.9, 1.3],
-      [0.5, 1.6],
-      [0.7, 2],
-      [0.2, 2.6],
-    ],
-  ].map((q) => {
-    const g = new Group(),
-      zAt = (y) => {
-        const i = SPINE.findIndex((s) => s[1] >= y),
-          [a, b] = [SPINE[Math.max(0, i - 1)], SPINE[Math.max(1, i)]];
-        return 0.8 * (a[2] + ((b[2] - a[2]) * (y - a[1])) / (b[1] - a[1]));
-      };
-    for (const side of [1, -1])
-      kit(g).tube(DARK, q.map(([x, y]) => [x, y, side * zAt(y) * Math.sqrt(Math.max(0.1, 1 - (x / 1.6) ** 2)) + 0.02 * side]), 0.075, { n: 24, mat: { emissive: '#ff8a3a', emissiveIntensity: 1.1 } }); // prettier-ignore
-    lean.add(g);
-    return g;
+  const lines = S.cracks.map((g) => {
+    const q = new Mesh(g, hot);
+    lean.add(q);
+    return q;
   });
   all.add(lean);
-  root.add(all, beam, floor, ...edges);
-  let turn = Math.PI,
-    held = null;
+  root.add(all, skirt, curtain, pool, dust);
+  let turn = null,
+    held = null,
+    bent = 0,
+    was = 0,
+    pale = 0;
   return {
     all,
     lean,
     update(w: World, f: Frame) {
       const p = polisherOf(w, shell),
         jerks = cracks(w) >= 1;
-      all.visible = isOut(w, shell) && !p.gone;
+      all.visible = skirt.visible = isOut(w, shell) && !p.gone;
       // broken, it is no smoother than anybody
       if (jerks && held && held.beat >> 1 === f.beat >> 1) p.u = held.u;
       else held = { u: p.u, beat: f.beat };
-      turn += ((p.dir > 0 ? 0 : Math.PI) - turn) * Math.min(1, f.dt * 3);
+      // it faces the way it goes and a little toward us, so that one sees what is not there
+      const to = p.dir > 0 ? -0.62 : Math.PI + 0.62;
+      turn ??= to;
+      turn += (to - turn) * Math.min(1, f.dt * 2.2);
+      const speed = f.dt > 0 ? Math.max(-9, Math.min(9, (p.u - was) / f.dt)) : 0;
+      was = p.u;
+      bent += (speed - bent) * Math.min(1, f.dt * 2);
       all.position.set(p.u, p.y, behind);
       lean.rotation.set(0, turn, 0);
-      all.rotation.z = 0.38 * p.tilt * (p.dir > 0 ? 1 : -1);
-      lines.forEach((g, i) => (g.visible = cracks(w) * lines.length > i + 0.01));
+      all.rotation.z = 0.38 * p.tilt * (p.dir > 0 ? 1 : -1) - 0.011 * bent;
+      skirt.position.set(p.u, p.y + 0.02, behind);
+      skirt.rotation.y = turn;
+      FLOW.value = f.t;
+      const n = cracks(w) * lines.length;
+      lines.forEach((g, i) => (g.visible = n > i + 0.01));
+      glow.value = 0.9 + 0.12 * n + (f.beat % 5 === 0 ? 0.35 : 0) + 0.6 * p.notice;
       const half = halfAt(w),
-        isOn = all.visible && p.lit > 0.02,
+        isOn = all.visible && p.lit > 0.02 && !still(w),
         full = p.lit >= 1,
-        y = (ground(w, p.u) ?? p.y) - 0.02,
-        low = y - 3,
-        high = 13;
-      for (const m of [beam, floor, ...edges]) {
-        m.visible = isOn && !still(w);
-        m.material.color.copy(COLD).lerp(HOT, Math.min(1, p.notice * 1.3));
+        y = ground(w, p.u) ?? p.y,
+        high = 8.5;
+      curtain.visible = pool.visible = dust.visible = isOn;
+      if (!isOn) return;
+      pale += (Math.min(1, p.notice * 1.3) - pale) * Math.min(1, f.dt * 20);
+      L.c.value.copy(COLD).lerp(HOT, pale);
+      // only its edges first, coming apart; then it is on
+      const wide = half * (full ? 1 : 0.25 + 0.75 * p.lit);
+      L.much.value.setRGB(full ? 0.2 + 0.26 * pale : 0.06 * p.lit, full ? 0.75 : 0.35 + 0.3 * p.lit, wide);
+      curtain.scale.set(wide * 2, high, 1);
+      curtain.position.set(p.u, y - 0.15 + high / 2, -1.05);
+      pool.scale.set(wide * 2, 1, 4.4);
+      pool.position.set(p.u, y + 0.045, -1.15);
+      // each speck has its place in the world; the light only passes over it
+      for (let i = 0; i < N; i++) {
+        const [a, b, z, s] = luck[i],
+          span = 8,
+          u0 = a * span,
+          x = u0 + span * Math.round((p.u - u0) / span),
+          k = Math.abs(x - p.u) < wide - 0.05 ? 0.5 + s : 0;
+        M.makeScale(k, k, k).setPosition(x, y + 0.3 + b * b * 5.5, -1 + z * 1.6);
+        dust.setMatrixAt(i, M);
       }
-      // only its edges first; then it is on
-      beam.material.opacity = (full ? 0.2 : 0.05 * p.lit) + 0.25 * p.notice;
-      beam.scale.set(half * 2, high, 1);
-      beam.position.set(p.u, low + high / 2, -1.05);
-      floor.visible = false;
-      edges.forEach((m, i) => {
-        m.scale.set(1, high, 1);
-        m.position.set(p.u + (i ? 1 : -1) * half * (full ? 1 : p.lit), low + high / 2, -0.9);
-        m.material.opacity = full ? 0.75 : f.beat % 2 ? 0.7 : 0.3;
-      });
+      dust.instanceMatrix.needsUpdate = true;
     },
   };
 }
+void [abs, attribute];

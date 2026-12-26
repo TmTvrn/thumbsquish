@@ -80,7 +80,12 @@ interface More {
   look?: (l: Look) => Look;
   /** clay that is only there to be looked at: [u0, u1, y0, y1, front, back] */ extra?: number[][];
   relight?(w: World, l: Look): void;
-  more?(K: any, root: Group, w: World): ((w: World, f: Frame) => void) | void;
+  /** what only this place has; it may take its time (await rest()) */ more?(
+    K: any,
+    root: Group,
+    w: World,
+    rest?: () => Promise<void>,
+  ): ((w: World, f: Frame) => void) | void | Promise<((w: World, f: Frame) => void) | void>;
 }
 const SPECIAL = ['own', 'net', 'none'];
 /** Clays that do not last, or do something of their own, stay pieces by themselves: they crack, melt, break. */
@@ -395,7 +400,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
           return y;
         },
         around = await land.around({ root, w, stage, level, lo, hi, ground, free: (u, y) => flatAll(u, y), rest });
-      const each = more?.(kit(root), root, w);
+      const each = await more?.(kit(root), root, w, rest);
       const ridges = new Map();
       let beat = -1;
       return {
@@ -451,7 +456,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
   } as Place;
 }
 /** A straight rope: three thin strands wound round each other, with no more corners than one sees. */
-function twine(from: number[], to: number[]) {
+export function twine(from: number[], to: number[]) {
   const r = 0.075,
     long = Math.hypot(to[0] - from[0], to[1] - from[1]),
     n = Math.max(3, Math.ceil(long / 0.17)),
