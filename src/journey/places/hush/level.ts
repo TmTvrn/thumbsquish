@@ -33,7 +33,15 @@ export const PLINTHS: [id: string, u0: number, u1: number, top: number][] = [
 ];
 export const POSTS: Post[] = [
   { from: -99, lo: 2.6, hi: 17, half: 2.2, speed: 3, y: 0, shelf: { u: -1.7, y: 0.8 } },
-  { from: 21.8, lo: 25, hi: 44, half: 2.3, /* a little faster than he is with all his clay: he can run after it */ speed: 4.4, y: LOW, shelf: { u: 20.4, y: LOW + 0.8 } },
+  {
+    from: 21.8,
+    lo: 25,
+    hi: 44,
+    half: 2.3,
+    /* a little faster than he is with all his clay: he can run after it */ speed: 4.4,
+    y: LOW,
+    shelf: { u: 20.4, y: LOW + 0.8 },
+  },
   {
     from: 46.2,
     lo: 42,

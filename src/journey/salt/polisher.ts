@@ -84,12 +84,7 @@ export function sees(w: World, shell: string, p: Polisher, half: number, dt: num
 /** What flies draws it, and what has just come down. */
 export function drawnBy(w: World, shell: string, p: Polisher, lo: number, hi: number, dwell = DWELL) {
   for (const l of w.chunks)
-    if (
-      l.shell === shell &&
-      (l.state === 'fly' || (l.state === 'home' && l.t > 0.1)) &&
-      l.u > lo - 4 &&
-      l.u < hi + 4
-    ) {
+    if (l.shell === shell && (l.state === 'fly' || (l.state === 'home' && l.t > 0.1)) && l.u > lo - 4 && l.u < hi + 4) {
       p.fu = clamp(l.u, lo, hi);
       p.dwell = l.state === 'home' ? 0.7 : dwell;
     }

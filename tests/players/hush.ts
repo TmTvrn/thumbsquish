@@ -33,7 +33,12 @@ export const sneak = (w: World, u: number, secs = 40) => {
 const behindIt = (w: World, far: number) =>
   go(w, 30, {}, () => {
     const p = HUSH(w);
-    return p.lit >= 1 && p.dir > 0 && p.u - w.hero.u > 2.8 + 2 * Math.max(0, speedOf(w.hero.size) - 4.4) && p.u - w.hero.u < far;
+    return (
+      p.lit >= 1 &&
+      p.dir > 0 &&
+      p.u - w.hero.u > 2.8 + 2 * Math.max(0, speedOf(w.hero.size) - 4.4) &&
+      p.u - w.hero.u < far
+    );
   });
 /** Over the crusts, from stone to stone. */
 export const overCrust = (w: World) => {

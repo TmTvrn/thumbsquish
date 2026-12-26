@@ -121,7 +121,14 @@ function polisher(b: Band, e: Ev, o: Say, t: number) {
   } else if (e.id === 'warm') {
     // every pinch a little higher
     b.play('gulp', { ...o, gain: 0.7 * g, rate: 0.7 });
-    b.note('cup', 60 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28][Math.min(12, e.n ?? 0)], t + 0.05, 0.4, 0, o.pan);
+    b.note(
+      'cup',
+      60 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28][Math.min(12, e.n ?? 0)],
+      t + 0.05,
+      0.4,
+      0,
+      o.pan,
+    );
   } else if (e.id === 'shatter') {
     b.play('slam', { ...o, gain: 1.2 * g, rate: 0.6 });
     b.play('crack', { ...o, gain: 1.2 * g, rate: 0.6 });

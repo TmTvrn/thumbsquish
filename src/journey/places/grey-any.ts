@@ -52,7 +52,7 @@ export function greyAny(level, { hour, camera, down = 5, more, relight }: Grey):
         const a = l.path[0],
           b = l.path[l.path.length - 1],
           low = Math.min(...l.path.map((p) => p[1])),
-          isGround = !l.group && low < shell.floor + 9 && b[0] - a[0] > 3.5 && low <= 1.2,
+          isGround = !l.group && !l.brittle && low < shell.floor + 9 && b[0] - a[0] > 3.5 && low <= 1.2,
           deep = isGround ? low - down : null;
         parts[l.id] = K(into(l.group)).slab(
           l.brittle ? BRITTLE : (CLAY[l.clay] ?? WALK),
@@ -90,7 +90,8 @@ export function greyAny(level, { hour, camera, down = 5, more, relight }: Grey):
           at = w.things[w.level.things.indexOf(t)] ?? { u: t.u, y: t.y, on: 0 };
         let m = null;
         if (t.kind === 'sponge') m = k.boulder(BOUNCE, t.u, t.y + 0.05, 0, [(t.w ?? 1.2) / 2, 0.36, 0.8], i, 0.05);
-        else if (t.kind === 'plate' && t.model !== 'none') m = k.boulder(0.5, t.u, t.y - 0.04, 0, [(t.w ?? 1.4) / 2, 0.08, 0.7], i, 0.05);
+        else if (t.kind === 'plate' && t.model !== 'none')
+          m = k.boulder(0.5, t.u, t.y - 0.04, 0, [(t.w ?? 1.4) / 2, 0.08, 0.7], i, 0.05);
         else if (t.kind === 'print') m = k.boulder('#d8c9a8', t.u, t.y + 0.01, 0.55, [0.45, 0.05, 0.3], i, 0.05);
         else if (t.kind === 'needle') m = k.spikes(t.u - 0.2, t.u + 0.2, t.y, 0, 2, 0.6);
         else if (t.kind === 'water')

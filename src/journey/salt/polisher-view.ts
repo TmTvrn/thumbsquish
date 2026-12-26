@@ -68,10 +68,31 @@ export function polisherView(root: Group, shell: string, halfAt: (w: World) => n
   lean.add(body);
   // where it is hit it cracks, and something warm shows
   const lines = [
-    [[0.6, 3.4], [0.2, 3], [0.45, 2.5], [0.1, 2.1]],
-    [[-0.9, 1.7], [-0.4, 1.5], [-0.5, 1], [0.1, 0.7], [0, 0.2]],
-    [[0.7, 4.9], [0.3, 4.6], [0.5, 4.2], [0, 3.9]],
-    [[0.9, 1.3], [0.5, 1.6], [0.7, 2], [0.2, 2.6]],
+    [
+      [0.6, 3.4],
+      [0.2, 3],
+      [0.45, 2.5],
+      [0.1, 2.1],
+    ],
+    [
+      [-0.9, 1.7],
+      [-0.4, 1.5],
+      [-0.5, 1],
+      [0.1, 0.7],
+      [0, 0.2],
+    ],
+    [
+      [0.7, 4.9],
+      [0.3, 4.6],
+      [0.5, 4.2],
+      [0, 3.9],
+    ],
+    [
+      [0.9, 1.3],
+      [0.5, 1.6],
+      [0.7, 2],
+      [0.2, 2.6],
+    ],
   ].map((q) => {
     const g = new Group(),
       zAt = (y) => {
@@ -79,7 +100,8 @@ export function polisherView(root: Group, shell: string, halfAt: (w: World) => n
           [a, b] = [SPINE[Math.max(0, i - 1)], SPINE[Math.max(1, i)]];
         return 0.8 * (a[2] + ((b[2] - a[2]) * (y - a[1])) / (b[1] - a[1]));
       };
-    kit(g).tube(DARK, q.map(([x, y]) => [x, y, zAt(y) * Math.sqrt(Math.max(0.1, 1 - (x / 1.6) ** 2)) + 0.02]), 0.055, { n: 24, mat: { emissive: '#ff8a3a', emissiveIntensity: 0.5 } }); // prettier-ignore
+    for (const side of [1, -1])
+      kit(g).tube(DARK, q.map(([x, y]) => [x, y, side * zAt(y) * Math.sqrt(Math.max(0.1, 1 - (x / 1.6) ** 2)) + 0.02 * side]), 0.075, { n: 24, mat: { emissive: '#ff8a3a', emissiveIntensity: 1.1 } }); // prettier-ignore
     lean.add(g);
     return g;
   });
@@ -100,7 +122,7 @@ export function polisherView(root: Group, shell: string, halfAt: (w: World) => n
       turn += ((p.dir > 0 ? 0 : Math.PI) - turn) * Math.min(1, f.dt * 3);
       all.position.set(p.u, p.y, behind);
       lean.rotation.set(0, turn, 0);
-      all.rotation.z = -0.38 * p.tilt * (p.dir > 0 ? 1 : -1);
+      all.rotation.z = 0.38 * p.tilt * (p.dir > 0 ? 1 : -1);
       lines.forEach((g, i) => (g.visible = cracks(w) * lines.length > i + 0.01));
       const half = halfAt(w),
         isOn = all.visible && p.lit > 0.02,
