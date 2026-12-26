@@ -48,7 +48,7 @@ const cells = () => {
   M.roughness = 0.72;
   M.metalness = 0;
   // (a shut one is a cushion, an open one a hollow)
-  M.normalNode = relief(mix(wall, max(wall, float(1).sub(e.mul(2)).mul(0.6)), shut).mul(0.2), normalView);
+  M.normalNode = relief(mix(wall, max(wall, float(1).sub(e.mul(2)).mul(0.6)), shut).mul(0.07), normalView);
   return M;
 };
 const SHAPES = [];

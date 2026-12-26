@@ -95,7 +95,7 @@ export async function dress(o, land, here) {
     all = tops(o),
     d = dice(level.id.length * 11 + level.id.charCodeAt(1));
   const ways = [];
-  gather(root, rooted(all, level.id.charCodeAt(2), ways), MINE.root());
+  gather(root, rooted(all, level.id.charCodeAt(2), ways, press), MINE.root());
   await rest();
   // ---- wax over the edges
   const runs = [];

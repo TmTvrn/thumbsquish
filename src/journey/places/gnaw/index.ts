@@ -1,11 +1,13 @@
 /** Through the Old Root: the slow one, the wood it eats, and the inside of the root round them. */
 // @ts-nocheck
+import { Color } from 'three/webgpu';
 import { bend, hollow, limb, MINE, put } from '../../wax/clay';
 import { bitten, ember, gallery, room } from '../../wax/bitten';
 import { drawFalls } from '../../wax/drops';
 import { cord } from '../../wax/land';
 import { gather } from '../../wax/scenery';
 import { drawSlow } from '../../wax/slow-one';
+import { step } from '../../worlds/field';
 import { greyAny } from '../grey-any';
 import { ID, level, PIT, WOOD, Y } from './level';
 
@@ -24,6 +26,13 @@ const ROOMS = Object.values(
     return all;
   }, {}),
 );
+/** Below, in the wood, and at the top, where the evening is. */
+const C = (a, b) => [new Color(a), new Color(b), new Color()],
+  KEY = C('#ffc48c', '#ffd0a0'),
+  UP = C('#80604f', '#cdb09c'),
+  DOWN = C('#4a2016', '#70443c'),
+  FOG = C('#7a4a34', '#c39680');
+let out = 0;
 export const gnaw = greyAny(level, {
   hour: 'red',
   camera: { back: 20, up: 1.7, stop: [-10, 58, -1.4, 25] },
@@ -38,6 +47,19 @@ export const gnaw = greyAny(level, {
     back: '#7a4a34',
     vignette: 0.6,
   }),
+  relight(w, l) {
+    const t = step(17.4, 19, w.hero.y);
+    out += (t - out) * (Math.abs(t - out) > 0.9 ? 1 : 0.04);
+    for (const q of [KEY, UP, DOWN, FOG]) q[2].lerpColors(q[0], q[1], out);
+    l.key.color = KEY[2];
+    l.key.power = 3.1 + 1.2 * out;
+    l.sky.up = UP[2];
+    l.sky.down = DOWN[2];
+    l.sky.power = 1.05 + 0.15 * out;
+    l.env.power = 0.42 + 0.2 * out;
+    l.fog.color = FOG[2];
+    l.vignette = 0.6 - 0.18 * out;
+  },
   more(_, root, w) {
     const slow = drawSlow(root, ID),
       falls = drawFalls(root, w, 'gnaw');

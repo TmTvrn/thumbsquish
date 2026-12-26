@@ -9,8 +9,8 @@ import { skin } from '../worlds/skin';
 import { made, MINE, put, rod } from './clay';
 const { attribute, varying } = TSL as any;
 
-const [CREAM, PALE, HONEY, AMBER, GLOW, BROWN, DARK, SHUT] = colours(
-  '#f6dda4', '#e2b86c', '#cf8a35', '#94491a', '#ffb052', '#4a2413', '#1e0f0c', '#e6a654'); // prettier-ignore
+const [CREAM, PALE, HONEY, AMBER, GLOW, BROWN, DARK, SHUT, EVENING] = colours(
+  '#f6dda4', '#e2b86c', '#cf8a35', '#94491a', '#ffb052', '#4a2413', '#1e0f0c', '#e6a654', '#ff8a2e'); // prettier-ignore
 /** From one cell to the next. */
 const P = 2.3,
   HIGH = P * 0.866;
@@ -161,8 +161,8 @@ export function hole(root, at) {
       over(o, DARK, inside * deep);
       // at its end the evening comes in
       const far = inside * step(-1.35, -1.85, z);
-      over(o, GLOW, far);
-      o.mix = Math.max(0.1 * (1 - inside), 0.95 * far, 0.45 * inside * step(-0.9, -1.7, z));
+      over(o, EVENING, far);
+      o.mix = Math.max(0.1 * (1 - inside), 0.8 * far, 0.35 * inside * step(-0.9, -1.7, z));
     };
   put(made(f, [[-2, -1.95, -2.4], [2.1, 1.95, 0.5]], 0.12, paint), LIT, root, at); // prettier-ignore
 }

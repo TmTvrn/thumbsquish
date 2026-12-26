@@ -169,7 +169,7 @@ export function tops({ level, free, lo, hi }, least = 1.6): Top[] {
         free(u, y(u) + 0.35) > 0.2 &&
         !out.some((t) => t.u0 < u && t.u1 > u && Math.abs(t.y(u) - y(u)) < 0.2);
     let from = null;
-    for (let u = a + 0.2; u <= b + 0.2; u += 0.4) {
+    for (let u = a + 0.2; u < b + 0.4; u += 0.4) {
       const is = u < b && ok(u);
       if (is && from === null) from = u;
       if (is || from === null) continue;
@@ -216,9 +216,20 @@ const LIP = { down: 0.4, z: 1.14, r: 0.4 };
 /**
  * Pale roots along the edges of the ground, as in the painting: a thick one IS the edge, a thinner one winds round it, others leave it in long bends and sink into the dark wood, and where the ground ends they all go down. Returns [geometry, u].
  */
-export function rooted(all: Top[], seed = 1, ways: number[][][] = []): [BufferGeometry, number][] {
+export function rooted(
+  all: Top[],
+  seed: number,
+  ways: number[][][],
+  push: (x: number, y: number, z: number) => number,
+): [BufferGeometry, number][] {
   const d = dice(seed + 7),
-    out: [BufferGeometry, number][] = [];
+    out: [BufferGeometry, number][] = [],
+    // where the clay under it swells it lies further out
+    lie = (P) => {
+      for (const p of P) p[2] += 0.9 * Math.max(0, push(p[0], p[1], EDGE));
+      ways.push(P);
+      return P;
+    };
   for (const t of all) {
     const W = t.u1 - t.u0,
       deep = Math.min(t.deep, 7.5);
@@ -229,7 +240,7 @@ export function rooted(all: Top[], seed = 1, ways: number[][][] = []): [BufferGe
       drop = deep - 0.4,
       sway = (y) => 0.35 * bumps(y * 0.4, k, 3),
       // where the edge is
-      at = (u) => [u, t.y(u) - LIP.down * small - 0.05 - 0.05 * bumps(u * 0.4, k, 1), LIP.z + 0.05 * bumps(u * 0.5, k, 4), r * (1 + 0.13 * bumps(u * 0.35, k, 7))], // prettier-ignore
+      at = (u) => [u, t.y(u) - LIP.down * small - 0.05 - 0.05 * bumps(u * 0.4, k, 1), LIP.z + LIP.r - r + 0.05 * bumps(u * 0.5, k, 4), r * (1 + 0.13 * bumps(u * 0.35, k, 7))], // prettier-ignore
       // and over its end, down
       over_ = (side, z, R, o = 0) => {
         const u = side < 0 ? t.u0 + 0.36 + o : t.u1 - 0.36 - o,
@@ -245,8 +256,7 @@ export function rooted(all: Top[], seed = 1, ways: number[][][] = []): [BufferGe
         for (let u = t.u0 + 0.95 + o; u < t.u1 - 0.9 - o; u += 1.15) P.push(shift ? wound(u) : at(u));
         if (t.dropR && drop > 1.4 && !shift) P.push(...over_(1, LIP.z - 0.02 + shift, R, o));
         else P.push([t.u1 - (t.dropR ? 0.7 : -0.5), t.y(t.u1) - 0.6, 0.6, R]);
-        ways.push(P);
-        return P;
+        return lie(P);
       },
       wound = (u) => {
         const [x, y, z] = at(u),
@@ -273,7 +283,7 @@ export function rooted(all: Top[], seed = 1, ways: number[][][] = []): [BufferGe
         P.push([u + dir * far * (steep ? q ** 0.4 : q) + (steep ? sway(q * 6) * q : 0), y - low * s, 1.26 + 0.1 * Math.sin(q * Math.PI) - (steep ? 0 : 1.15 * step(0.68, 1, q)), R * (1.12 + (steep ? 0.35 * q : -0.2 * q))]); // prettier-ignore
       }
       if (low < 1.2) continue;
-      ways.push(P);
+      lie(P);
       out.push([cord(P, { grooves: 4, every: 0.27, blunt: steep && here > 6 }), u + (dir * far) / 2]);
     }
   }

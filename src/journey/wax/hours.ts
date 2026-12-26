@@ -107,7 +107,15 @@ export const HERE: Record<string, Here> = {
   /** Inside the wood. No sky but at its end. */
   gnaw: {
     haze: { haze: '#a86f4c', high: 0.3, sun: [0.2, 0.12], glow: '#ffb060', power: 0.6 },
-    rows: [{ z: -24, base: 6, high: 6, wide: 30, seed: 4 }],
+    rows: [
+      { z: -22, base: -5, high: 5, wide: 26, seed: 4 },
+      { z: -36, base: -2, high: 8, wide: 38, seed: 6 },
+    ],
+    arches: [
+      [6, 34, 29, -22, 1.7, 8],
+      [26, 60, 34, -30, 2.4, 8],
+    ],
+    peaks: [[25, 15.5, -50, 1.5]],
     plants: { ball: ['#c98f6c', '#b77c5a'], stalk: '#40271f', often: 0.25 },
     near: ['#24130f', '#5a331c'],
     eyes: [
@@ -118,7 +126,7 @@ export const HERE: Record<string, Here> = {
   },
   /** The great comb: honey gold, the sun going down behind it. */
   comb: {
-    haze: { haze: '#c47a34', high: 0.55, sun: [0.17, 0.06], glow: '#ff9a3c', power: 0.8 },
+    haze: { haze: '#c47a34', high: 1.1, sun: [0.17, 0.06], glow: '#ff9a3c', power: 0.8 },
     sun: { at: [0.17, 0.055], colour: '#ffca70', power: 1 },
     rows: [{ z: -30, base: -4, high: 5, wide: 34, seed: 8 }],
     plants: { ball: ['#e0a064', '#d08c50'], stalk: '#4d2d1e', often: 0.35 },
