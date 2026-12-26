@@ -7,6 +7,9 @@ import type { World } from '../../../core/world';
 import { clamp, damp } from '../../../core/math';
 import { DWELL, carries, drawnBy, glide, isOut, keepPolisher, light, polisherOf, says, sees, stirs, take, watchIt, type Polisher } from '../../salt/polisher'; // prettier-ignore
 import { GULP, IDLE, SLEEP, beastOf, inBelly, isSet, keep, set } from '../../beast/rules';
+import { mindOf } from '../../../rules/mind';
+import { T } from '../../../rules/tuning';
+import { lookOnce } from '../../salt/white';
 import { PIT, PLATES, SHELF, STUCK } from './land';
 
 export const ID = 'polish';
@@ -102,6 +105,18 @@ function stand(w: World, p: Polisher, t: number, dt: number) {
     next(w, GATHER);
   }
 }
+/** The last blow knocks a pinch off him. It flies over to the one with the eye, and look: that does it good. */
+function spark(w: World) {
+  const h = w.hero;
+  if (h.size < 2) return;
+  h.size--;
+  const secs = 1,
+    l = { id: mindOf(w).nextId++, shell: ID, u: h.u, y: h.y + 0.8, r: h.r, vx: (STUCK - 1.6 - h.u) / secs, vy: T.chunkG / 2 + 0.6, state: 'fly' as const, t: 0, on: null }; // prettier-ignore
+  w.chunks.push(l);
+  says(w, ID, h, 'spark', 0.7);
+}
+/** What is to be seen then. */
+const SPARK = { u: 23, y: 4.4, view: 27, secs: 2.6 };
 function stroke(w: World, p: Polisher, dt: number) {
   const h = w.hero,
     done = glide(p, p.dir > 0 ? HI : LO, strokeOf(w).speed, dt);
@@ -114,6 +129,7 @@ function stroke(w: World, p: Polisher, dt: number) {
       h.set = Math.max(h.set, 0.9);
       says(w, ID, p, 'clang');
       crack(w, p);
+      if (roundOf(w) === FEED) spark(w);
       return next(w, REEL);
     }
     take(w, ID, p, AWAY);
@@ -240,7 +256,10 @@ export function fight(w: World, dt: number) {
   }
   p.y += clamp(ground - p.y, -9 * dt, 1.6 * dt);
   p.tilt = damp(p.tilt, leans, ph === FALL || ph === REEL ? 5 : 4, dt);
-  if (roundOf(w) === FEED) feed(w);
+  if (roundOf(w) === FEED) {
+    feed(w);
+    lookOnce(w, dt, 'po_spark', ID, w.t - (f.po_hit ?? -9) < 0.2, SPARK);
+  }
   if ((ph === HUNT || roundOf(w) >= FEED) && !p.take && p.lit >= 1 && isDown(w))
     if (sees(w, ID, p, halfOf(w), dt)) take(w, ID, p, AWAY);
   watchIt(w, ID, p);

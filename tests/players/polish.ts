@@ -1,6 +1,6 @@
 /** Lets it come, sets under it and brings the floor down, twice. Stands in the white when it draws itself up, and is as hard as it is when it comes, twice. Then all his clay into the one with the eye; and up on its back, home. */
 import type { World } from '../../src/core/world';
-import { FEED, FREE, GATHER, HUNT, OVER, STAND, givenOf, phaseOf, roundOf } from '../../src/journey/places/polish/boss';
+import { FEED, FREE, GATHER, HUNT, OVER, STAND, phaseOf, roundOf } from '../../src/journey/places/polish/boss';
 import { CUP, PLATES, STUCK } from '../../src/journey/places/polish/land';
 import { homeOf } from '../../src/journey/level/cup';
 import { polisherOf } from '../../src/journey/salt/polisher';
@@ -56,7 +56,7 @@ export const beStruck = (w: World) => {
 /** Everything he has, throw by throw. */
 export const giveAll = (w: World) => {
   const h = w.hero;
-  for (let k = 0; k < 400 && roundOf(w) === FEED; k++) {
+  for (let k = 0; k < 700 && roundOf(w) === FEED; k++) {
     if (h.mode === 'held' || h.set || !h.on) {
       go(w, 0.1);
       continue;
@@ -78,7 +78,7 @@ export const fightOn = (w: World) => {
   while (roundOf(w) < 2) if (!breakFloor(w)) return false;
   while (roundOf(w) < FEED) if (!beStruck(w)) return false;
   standing(w);
-  if (!givenOf(w)) callAll(w);
+  callAll(w);
   return giveAll(w);
 };
 export const goHome = (w: World) => {

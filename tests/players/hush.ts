@@ -47,7 +47,9 @@ export const overCrust = (w: World) => {
     const [at, to] = h.u < 29.6 ? [22.4, 31.4] : h.u < 39 ? [31.8, 40.4] : [41, 46];
     if (h.u < at - 0.4) sneak(w, at);
     else far(w, at);
-    behindIt(w, 11);
+    // the last piece is where it turns round: there he goes once it has passed him on its way back
+    if (h.u < 40) behindIt(w, 11);
+    else go(w, 30, {}, () => HUSH(w).lit >= 1 && HUSH(w).dir < 0 && HUSH(w).u < h.u - 2.4);
     // as it goes on ahead he keeps behind it
     go(w, 6, { x: 1 }, () => (h.u > to && h.on !== null) || h.mode === 'lost' || h.mode === 'held');
     go(w, 3, {}, () => h.on !== null && !h.set);

@@ -121,8 +121,11 @@ describe('Hush', () => {
   });
   it('the small one that hops is what the light finds first', () => {
     const w = enter(level);
+    go(w, 3);
+    expect(w.flags.hu_hopper).toBeFalsy();
+    to(w, -4);
     go(w, 12, {}, () => !!w.flags.hu_hopper);
     expect(w.flags.hu_hopper).toBeGreaterThan(0);
-    expect(w.hero.u).toBeLessThan(HOPPER.u - 5);
+    expect(w.hero.u).toBeLessThan(HOPPER.u - 9);
   });
 });
