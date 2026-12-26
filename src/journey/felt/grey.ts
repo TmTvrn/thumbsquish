@@ -19,7 +19,7 @@ import { DARK } from '../places/grey-blocks';
 import { breathOf, dewOf, DEW_WIDE, endOf, frontOf, startOf, type Dew, type Gust, type Ravel } from './rules';
 
 const WOOL = '#f3e6d2',
-  AIR = '#fff6e6',
+  AIR = '#ffffff',
   DEW = '#7fb4c4',
   ORDER = new Quaternion(),
   at = new Matrix4(),
@@ -97,7 +97,14 @@ export const feltMore =
       loose = many(root, ball(), WOOL, 60),
       bits = [];
     // ---- the wind: threads of light that lean before it comes, and run when it blows
-    const streaks = seen.gusts?.length ? many(root, stick(), AIR, 260, { transparent: true, opacity: 0.75 }) : null,
+    const streaks = seen.gusts?.length
+        ? many(root, stick(), AIR, 260, {
+            transparent: true,
+            opacity: 0.9,
+            emissive: '#ffffff',
+            emissiveIntensity: 0.35,
+          })
+        : null,
       flags = seen.gusts?.length ? many(root, stick(), '#e6a99a', 400) : null;
     const drops = seen.dews?.length ? many(root, ball(), DEW, seen.dews.length * 2, { roughness: 0.2 }) : null;
     for (const d of seen.dews ?? []) K.tube(DARK, [[d.u - 0.5, d.y + 3, -0.4], [d.u, d.y + 0.6, 0], [d.u, d.y + 0.25, 0]], 0.06, { n: 16 }); // prettier-ignore
@@ -177,7 +184,7 @@ export const feltMore =
               const along = (rnd(i) + (now.power > 0 ? w.t * run * 0.16 : 0)) % 1,
                 x = g.u0 + (g.x > 0 ? along : g.x < 0 ? 1 - along : rnd(i * 3)) * wide,
                 y = g.y0 + (g.y > 0 ? along : rnd(i * 3)) * high;
-              lines.push([x, y, -0.9 + 2 * rnd(i * 9), (0.3 + 1.3 * now.power) * (0.6 + 0.6 * rnd(i)), 0.035 + 0.02 * k, 0.035, turn]); // prettier-ignore
+              lines.push([x, y, -0.9 + 2 * rnd(i * 9), (0.3 + 1.3 * now.power) * (0.6 + 0.6 * rnd(i)), 0.045 + 0.02 * k, 0.045, turn]); // prettier-ignore
             }
           // fibres that stand in it: up when it is still, trembling before it, flat while it blows
           for (let i = 0; i < Math.min(60, wide * 3); i++) {

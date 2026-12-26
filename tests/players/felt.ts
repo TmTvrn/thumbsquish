@@ -39,8 +39,7 @@ export const bounce = (w: World, u: number, on: string, at: number) => {
 /** Jumps off at u and comes down at `to`, short or far: he lets go of jump when he is over it. */
 export const hopTo = (w: World, u: number, at: number) => {
   const x = Math.sign(at - u);
-  to(w, u - x * 0.4);
-  go(w, 1, { x }, () => (w.hero.u - u) * x > -0.12);
+  go(w, 9, { x }, () => (w.hero.u - u) * x > -0.2);
   go(w, 0.1, { x, jump: true });
   go(w, 8, { x, jump: true }, () => (at - w.hero.u) * x < 0.3);
   return go(w, 4, {}, () => w.hero.on !== null);
