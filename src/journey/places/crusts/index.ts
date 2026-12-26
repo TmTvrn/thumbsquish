@@ -8,7 +8,7 @@ import { CAUGHT, level, NEED, ROOF, WINDS } from './level';
 const BRICK = '#b5644e';
 export const crusts = greySalt(
   level,
-  { hour: 'late', camera: { back: 20.5, stop: [-10, 120, -3.4, 14] } },
+  { hour: 'late', sky: 'low', camera: { back: 20.5, stop: [-10, 120, -3.4, 14] } },
   WINDS,
   (K, root) => {
     for (const [x, r] of [

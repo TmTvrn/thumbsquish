@@ -1,8 +1,8 @@
 /** Sets on the mound and slides through the wind, off the step and through the floor, into the pearl, bursts up three rungs, down the long curl, and the last lap in one go. */
 import type { World } from '../../src/core/world';
-import { TOP } from '../../src/journey/places/shells/level';
-import { go, to, walkOut } from './hands';
-import { far, hop } from './flats';
+import { LOW, TOP } from '../../src/journey/places/shells/level';
+import { go, walkOut } from './hands';
+import { far, hop, leap } from './flats';
 
 /** Stands still here until he has set. */
 export const setAt = (w: World, u: number, secs = 3) => {
@@ -11,6 +11,31 @@ export const setAt = (w: World, u: number, secs = 3) => {
 };
 /** Runs on until he has set. */
 export const setRunning = (w: World, x: number, secs = 4) => go(w, secs, { x }, () => w.hero.set > 0);
+/** Straight up; then off the end of that at full slide, and burst; then two hops. */
+export const upTheRungs = (w: World) => {
+  const h = w.hero;
+  for (let n = 0; n < 6 && h.y < TOP - 0.1; n++) {
+    if (h.y < LOW + 0.5) {
+      setAt(w, 54);
+      go(w, 2, { jump: true }, () => h.on === 'sh_rung1');
+      go(w, 1.2);
+    }
+    if (h.on?.startsWith('sh_rung1')) {
+      setAt(w, 57.6);
+      go(w, 2, { x: -1 }, () => h.u < 52.5);
+      go(w, 0.2, { x: -1, jump: true });
+      go(w, 2, { x: -1, jump: true }, () => h.on !== null);
+      go(w, 0.3);
+    } else if (!h.on) {
+      go(w, 1, {}, () => h.on !== null);
+    }
+    if (h.on === 'sh_rung2') {
+      leap(w, 50.6, 'sh_rung3');
+      leap(w, 54, 'sh_top');
+    }
+  }
+  return h.y > TOP - 0.1;
+};
 export const solve = (w: World) => {
   const h = w.hero;
   far(w, 4.1);
@@ -19,30 +44,20 @@ export const solve = (w: World) => {
   setRunning(w, 1);
   go(w, 6, { x: 1 }, () => h.u > 20.5);
   // two steps, and off the second
-  far(w, 22.7);
-  hop(w, 1, 'sh_step1');
+  go(w, 3, {}, () => !h.set && h.on !== null);
+  for (let n = 0; n < 4 && h.on !== 'sh_step1'; n++) {
+    far(w, 22.6);
+    hop(w, 1, 'sh_step1');
+  }
   far(w, 25.6);
   hop(w, 1, 'sh_step2');
-  to(w, 28.2);
-  go(w, 0.6);
-  setRunning(w, 1);
   go(w, 4, { x: 1 }, () => h.on === 'sh_low');
   go(w, 3, {}, () => !h.set);
   // the pearl: he leans on it until he sets, and off it goes
   setRunning(w, 1, 6);
   go(w, 5, {}, () => (w.flags.sh_drop ?? 0) > 0 && !h.set);
   go(w, 0.6);
-  // the rungs
-  for (const [u, x, on] of [
-    [55.6, 0, 'sh_rung1'],
-    [53.9, 0, 'sh_rung2'],
-    [54, 0, 'sh_top'],
-  ] as const) {
-    setAt(w, u);
-    go(w, 2, { jump: true, x }, () => h.on === on);
-    go(w, 1.2);
-  }
-  if (h.y < TOP - 0.1) return false;
+  if (!upTheRungs(w)) return false;
   // the curl, all the way
   setRunning(w, 1, 5);
   go(w, 12, { x: 0 }, () => h.on === 'sh_bank');

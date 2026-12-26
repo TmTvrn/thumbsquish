@@ -7,7 +7,7 @@ import { level } from './level';
 
 export const flats = greySalt(
   level,
-  { hour: 'late', camera: { back: 20, stop: [-10, 113.6, 0.6, 10] } },
+  { hour: 'late', sky: 'noon', camera: { back: 20, stop: [-10, 113.6, 0.6, 10] } },
   [],
   (K, root) => {
     // salt towers, and between them the one that moves as nothing moves

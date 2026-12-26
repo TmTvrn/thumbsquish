@@ -8,6 +8,7 @@
 import { Group, MeshStandardNodeMaterial } from 'three/webgpu';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
+import { strain } from '../../rules';
 import { isGone } from '../../rules/level/space';
 import { BOUNCE, DARK, FAR, giant, kit, MID, WALK } from './grey-blocks';
 import { greyLight, LAMP } from './grey-place';
@@ -24,8 +25,9 @@ interface Grey {
   /** how far down what stands on nothing is drawn */ down?: number;
   more?(K, root: Group, w: World): ((w: World, f: Frame) => void) | void;
   /** the light changes while he plays */ relight?: PlaceView['relight'];
+  /** false: nothing huge stands about far behind */ giants?: boolean;
 }
-export function greyAny(level, { hour, camera, down = 5, more, relight }: Grey): Place {
+export function greyAny(level, { hour, camera, down = 5, more, relight, giants = true }: Grey): Place {
   const { shell } = level,
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
     lo = Math.min(...us),
@@ -46,6 +48,7 @@ export function greyAny(level, { hour, camera, down = 5, more, relight }: Grey):
         glow = hour === 'dusk' || hour === 'night' ? LAMP : 0,
         kits = new Map(),
         K = (g) => (kits.has(g) ? kits.get(g) : (kits.set(g, kit(g, glow)), kits.get(g))),
+        dry = new Set(shell.ledges.filter((l) => l.clay === 'dry' && !l.brittle).map((l) => l.id)),
         parts = {}; // by name: what is hidden once it has crumbled
       for (const l of shell.ledges) {
         if (l.look === 'none') continue;
@@ -105,7 +108,8 @@ export function greyAny(level, { hour, camera, down = 5, more, relight }: Grey):
           things.push([m, at, m.position.x - at.u, m.position.y - at.y]);
       }
       await rest();
-      for (let x = lo; x < hi; x += 26) giant(K(root), x + 9, -3, -46 - ((x * 7) % 9), 1.25 + 0.15 * Math.sin(x));
+      if (giants)
+        for (let x = lo; x < hi; x += 26) giant(K(root), x + 9, -3, -46 - ((x * 7) % 9), 1.25 + 0.15 * Math.sin(x));
       const each = more?.(K(root), root, w);
       // the ridges he pulls: made again when they have grown
       const ridges = new Map(),
@@ -118,7 +122,14 @@ export function greyAny(level, { hour, camera, down = 5, more, relight }: Grey):
             const G = w.groups[g];
             if (G) groups[g].position.set(G.du, G.dy, 0);
           }
-          for (const id in parts) parts[id].visible = !isGone(w, id);
+          for (const id in parts) {
+            const m = parts[id];
+            m.visible = !isGone(w, id);
+            // crust that is about to go gives a little under him, and trembles
+            if (!dry.has(id)) continue;
+            const worn = strain(w, id);
+            m.position.y = -0.14 * worn + (worn > 0.3 ? 0.025 * (f.beat % 2 ? 1 : -1) : 0);
+          }
           for (const [m, t, du, dy] of things) {
             m.position.set(t.u + du, t.y + dy, 0);
             if (t.def?.kind === 'sponge') m.scale.y = 0.36 * (1 - 0.5 * t.on);

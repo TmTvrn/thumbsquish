@@ -1,12 +1,18 @@
 /** Runs over the crust, cracks off the white before the step, waits for the tide, up the stack, and lets himself set for the long slide. */
 import type { World } from '../../src/core/world';
 import { tideAt } from '../../src/journey/salt/white';
-import { HIGH, TIDE } from '../../src/journey/places/flats/level';
+import { DEEP, HIGH, TIDE } from '../../src/journey/places/flats/level';
 import { go, to, walkOut } from './hands';
 
-/** Runs to u, however far that is. */
-export const far = (w: World, u: number, secs = 30) =>
-  go(w, secs, { x: Math.sign(u - w.hero.u) }, () => Math.abs(w.hero.u - u) < 0.06 || w.hero.mode === 'lost');
+/** Runs to u, however far that is; back again if he has slid past it. */
+export const far = (w: World, u: number, secs = 30) => {
+  const h = w.hero;
+  for (let k = 0; k < secs * 120; k++) {
+    if (Math.abs(h.u - u) < 0.06 || h.mode === 'lost') return true;
+    go(w, 1 / 120, { x: Math.sign(u - h.u) });
+  }
+  return false;
+};
 /** A jump towards x, held, until he stands on this. */
 export const hop = (w: World, x: number, on: string, secs = 1.6) => {
   go(w, 0.02, { x }); // the button has to be let go before it counts again
@@ -23,8 +29,23 @@ export const leap = (w: World, u: number, on: string, secs = 1.6) => {
   }
   return false;
 };
+/** Up over the first crusts, and down the shaft. */
+export const upAndDown = (w: World) => {
+  const h = w.hero;
+  for (let n = 0; n < 6 && h.y < DEEP - 0.1; n++) {
+    go(w, 3, {}, () => h.on !== null);
+    if (h.u > 27) break;
+    go(w, 6, { x: 1 }, () => h.u > 10.2);
+    if (h.u < 14.2) leap(w, 12.4, 'fl_a1');
+    far(w, 16.2);
+    if (leap(w, 18, 'fl_b0') && leap(w, 20.7, 'fl_b1') && leap(w, 23.4, 'fl_b2')) leap(w, 26, 'fl_tower');
+  }
+  go(w, 9, { x: 1 }, () => h.u > 32);
+  return h.u > 32;
+};
 export const solve = (w: World) => {
   const h = w.hero;
+  if (!upAndDown(w)) return false;
   far(w, 38);
   go(w, 0.25, { squash: true });
   go(w, 0.15);

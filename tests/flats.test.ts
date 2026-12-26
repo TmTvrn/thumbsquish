@@ -1,6 +1,6 @@
 /** The Salt Flats: that they can be done with any amount of him, that what is hidden can be had, and that nobody is stuck there. */
 import { describe, expect, it } from 'vitest';
-import { level, STEP } from '../src/journey/places/flats/level';
+import { DEEP, level, STEP } from '../src/journey/places/flats/level';
 import { go } from './players/hands';
 import { far, hop, leap, solve } from './players/flats';
 import { enter, listen, put, take } from './players/salt';
@@ -23,19 +23,14 @@ describe('the Salt Flats', () => {
     for (let k = 0; k < 6 * 120 && w.hero.on !== 'fl_bank'; k++) go(w, 1 / 120, { x: 1, jump: k % 90 < 30 });
     expect(w.hero.on).toBe('fl_bank');
   });
-  it('under the long run lies one print, and from there he gets back up', () => {
-    const w = put(enter(level), 15.5, 0);
-    far(w, 20.6);
-    go(w, 3);
-    expect(w.hero.on).toBe('fl_under');
-    far(w, 21.5);
-    far(w, 20.6);
+  it('while the crust in the shaft breaks under him he may step into the hole in its wall', () => {
+    const w = put(enter(level), 26, DEEP);
+    go(w, 6, { x: 1 }, () => w.hero.on === 'fl_s1');
+    far(w, 25.9);
+    expect(w.hero.on).toBe('fl_nook');
     expect(take(w, 'print-flats1')).toBe(true);
-    far(w, 23.2);
-    leap(w, 25, 'fl_underup');
-    go(w, 0.05);
-    go(w, 1.5, { x: 1, jump: true }, () => w.hero.on === 'fl_stone3');
-    expect(w.hero.on).toBe('fl_stone3');
+    go(w, 9, { x: 1 }, () => w.hero.u > 32);
+    expect(w.hero.u).toBeGreaterThan(32);
   });
   it('the other lies higher than he jumps: he has to let himself set, and burst', () => {
     const w = put(enter(level), 33.7, 0);
@@ -48,16 +43,15 @@ describe('the Salt Flats', () => {
   });
   it.each([
     [5.2, -0.8],
-    [22, -2.3],
+    [29, 0],
     [39.6, 0],
     [69.8, 1],
     [104, 0],
   ])('is no trap at %f, %f', (u, y) => {
     for (const n of [13, 2]) {
       const w = put(enter(level, n), u, y),
-        goal = u < 26 ? 'fl_stone3' : u < 40 ? 'fl_step' : u < 70 ? 'fl_look' : '';
+        goal = 'fl_stone1';
       if (u < 26) {
-        if (y < -2) (far(w, 23.2), leap(w, 25, 'fl_underup'));
         for (let k = 0; k < 9 && w.hero.on !== goal; k++)
           go(w, 1.5, { x: 1, jump: k % 2 === 0 }, () => w.hero.on === goal);
         expect(w.hero.on).toBe(goal);

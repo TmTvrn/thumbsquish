@@ -1,9 +1,9 @@
 /** Mother-of-Pearl: that it can be done with any amount of him, that what is hidden can be had, and that nobody is stuck there. */
 import { describe, expect, it } from 'vitest';
-import { END, level, LOW, RUNG, TOP } from '../src/journey/places/shells/level';
+import { END, level, LOW, PERCH, RUNG, TOP } from '../src/journey/places/shells/level';
 import { go, walkOut } from './players/hands';
 import { far } from './players/flats';
-import { setAt, setRunning, solve } from './players/shells';
+import { setAt, setRunning, solve, upTheRungs } from './players/shells';
 import { enter, put, take } from './players/salt';
 
 type W = ReturnType<typeof enter>;
@@ -93,18 +93,8 @@ describe('Mother-of-Pearl', () => {
   it.each([
     ['at the foot of the rungs', 58, LOW],
     ['on the first', 57.4, LOW + RUNG],
+    ['over the roof', 46, PERCH],
   ])('is no trap: %s', (_s, u, y) => {
-    const w = put(enter(level, 2), u, y);
-    for (const [at, on] of [
-      [55.6, 'sh_rung1'],
-      [53.9, 'sh_rung2'],
-      [54, 'sh_top'],
-    ] as const) {
-      if (y > LOW && on === 'sh_rung1') continue;
-      setAt(w, at);
-      go(w, 2, { jump: true }, () => w.hero.on === on);
-      go(w, 1.2);
-    }
-    expect(w.hero.on).toBe('sh_top');
+    for (const n of [13, 6, 2]) expect(upTheRungs(put(enter(level, n), u, y))).toBe(true);
   });
 });

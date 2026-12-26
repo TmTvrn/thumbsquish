@@ -39,7 +39,10 @@ export const shell: Shell = land('crusts', {
     crust('cr_a0', 8, 10.4, 1.25),
     flat('cr_a1', 11.2, 13.4, 2.45),
     crust('cr_a2', 7.6, 10.6, 3.6),
-    flat('cr_a3', 10.8, 15.4, SOFT),
+    // under the soft wall, so that a slip costs a breath and not the whole way up: first firm, then only crust
+    flat('cr_a3', 10.8, 18, SOFT),
+    crust('cr_net0', 18, 21.2, SOFT),
+    crust('cr_net1', 21.2, 24.4, SOFT),
     flat('cr_nook', 24.4, 27.1, 9.3),
     flat('cr_terrace', 8, 14.6, TERRACE),
     flat('cr_roof1', 9.6, 33.1, ROOF),
