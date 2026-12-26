@@ -49,7 +49,7 @@ export const shell: Shell = land('gusts', {
       [46, T1],
     ]),
     // two pores in turn, a net between them
-    net('gusts', 'gu_net1', [51.4, T1 + 0.5], [54.2, T1 + 0.5]),
+    net('gusts', 'gu_net1', [51.4, T1 + 0.5], [54.8, T1 + 0.5]),
     ledge('gu_t2', [
       [59.6, T2],
       [73.2, T2],
@@ -87,12 +87,12 @@ export const shell: Shell = land('gusts', {
 /** The breaths, in the order he meets them. */
 export const GUSTS: Record<'behind' | 'front' | 'up' | 'one' | 'two' | 'chimney' | 'across', Gust> = {
   behind: { id: 'behind', u0: 0.6, u1: 11.5, y0: -0.4, y1: 6, x: 6, y: 0, period: 5, at: 1, blow: 2.7 },
-  front: { id: 'front', u0: 15.6, u1: 28.5, y0: -0.4, y1: 4.2, x: -11, y: 0, period: 5, at: 0, blow: 3.7 },
+  front: { id: 'front', u0: 15.6, u1: 27, y0: -0.4, y1: 4.2, x: -11, y: 0, period: 5, at: 0, blow: 3.7 },
   up: { id: 'up', u0: 34, u1: 37.6, y0: -0.3, y1: 7.6, x: 0, y: 6, period: 4.8, at: 0.5, blow: 3.2 },
   one: { id: 'one', u0: 47, u1: 51.4, y0: -4, y1: 8.4, x: 0, y: 6.4, period: 5.2, at: 0, blow: 2.9 },
-  two: { id: 'two', u0: 54.6, u1: 59, y0: -4, y1: 9, x: 0, y: 6.4, period: 5.2, at: 2.6, blow: 2.9 },
+  two: { id: 'two', u0: 54.6, u1: 59, y0: -4, y1: 9, x: 0, y: 6.4, period: 5.2, at: 2.5, blow: 3.2 },
   chimney: { id: 'chimney', u0: 68.4, u1: 72.4, y0: T2 - 0.3, y1: 15.4, x: 0, y: 6.4, period: 5.4, at: 0, blow: 3.9 },
-  across: { id: 'across', u0: 64, u1: 73.3, y0: 11.6, y1: 16.5, x: -7, y: 0, period: 4, at: 1, blow: 1.7 },
+  across: { id: 'across', u0: 64, u1: 73.3, y0: 11.6, y1: 16.5, x: -5.2, y: 0, period: 4.4, at: 1, blow: 1.6 },
 };
 export const things: ThingDef[] = [
   check('gusts', -6, 0.04),

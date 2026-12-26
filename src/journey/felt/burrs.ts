@@ -76,6 +76,7 @@ export const BURR = {
   /** So long before it throws its aim no longer moves. */ locks: 0.32,
   flies: 15,
   /** How fast it draws him in, at first and then. */ pulls: [1.2, 3] as const,
+  /** The same, of one that is his way up. */ lifts: [1.6, 5] as const,
   chews: 2.4,
   hugs: 0.75,
   /** Standing still this long, he is not there. */ still: 0.2,
@@ -278,6 +279,8 @@ function one(w: World, dt: number, shell: string, b: Burr, m: BurrMind, burrs: B
         it = l && l.state !== 'home' ? l : q,
         was = { ...m.hook };
       if (it) m.to = { u: it.u, y: it.y };
+      // (one that is his way up does not miss him)
+      else if (b.isKind && m.sees === 'him' && canBeHad(w)) m.to = middle(w);
       // past where it aimed it flies on, a little
       const d = gapOf(m.to, b) || 1,
         far = it ? d : Math.min(b.reach + 1, d + 1.1),
@@ -444,10 +447,12 @@ function hold(w: World, dt: number, b: Burr, m: BurrMind, say: Tell, towards: (a
   const h = w.hero,
     now = mindOf(w).prev,
     was = m.was ?? now,
-    [slow, fast] = BURR.pulls;
+    [slow, fast] = b.isKind ? BURR.lifts : BURR.pulls,
+    // one that is his way up holds him better, and first of all: he wriggles before he knows
+    more = b.isKind ? 2 : 1;
   m.was = { ...now };
   if (h.mode !== 'held') return go(m, 'reel');
-  if (now.squash && !was.squash) {
+  if (now.squash && !was.squash && (!b.isKind || m.t > 0.8)) {
     // flat, he is thinner than any hook
     h.squash = 1;
     free(w);
@@ -462,8 +467,8 @@ function hold(w: World, dt: number, b: Burr, m: BurrMind, say: Tell, towards: (a
   if (wriggles) {
     m.presses++;
     say('burrwriggle', 0.6);
-    if (m.presses % 2 === 0) squeeze(w, b);
-    if (m.presses >= 6) {
+    if (m.presses % (2 * more) === 0) squeeze(w, b);
+    if (m.presses >= 6 * more) {
       free(w, [0, 2]);
       say('burrslip', 0.8);
       return go(m, 'reel');
