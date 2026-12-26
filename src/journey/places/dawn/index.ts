@@ -14,7 +14,7 @@ import { homeOf } from '../../level/cup';
 import { morning } from '../../worlds/rock';
 import { dice } from '../../sculpt';
 import { dressed } from '../../worlds/world';
-import { BIG, CUP, endOf, footAt, footOf, GONE, groundOf, ID, level, sunOf } from './level';
+import { BIG, CUP, endOf, footAt, footOf, GONE, groundOf, ID, letterAt, level, sunOf } from './level';
 const { float, normalView, smoothstep, uniform, vec3 } = TSL as any;
 
 const mix = (o, a, b, k) => o.set(a).lerp(new Color(b), k);
@@ -70,7 +70,7 @@ export const dawn = dressed(level, morning, {
       }
       g.visible = false;
       root.add(g);
-      letters.push({ g, flier, x: x + wide / 2, i });
+      letters.push({ g, flier, x: x + wide / 2, i: letters.length });
       x += wide + 0.42;
     });
     const half = x / 2;
@@ -129,7 +129,7 @@ export const dawn = dressed(level, morning, {
       });
       // they come in from the right one after the other, each with its own way of holding still
       for (const q of letters) {
-        const e = Math.min(1, Math.max(0, (endOf(w) - 7.5 - 0.45 * q.i) / 3.2)),
+        const e = Math.min(1, Math.max(0, (endOf(w) - letterAt(q.i)) / 3.2)),
           left = (1 - e) ** 2;
         q.g.visible = e > 0;
         if (!e) continue;

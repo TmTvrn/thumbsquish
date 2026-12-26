@@ -222,7 +222,9 @@ function polisher(b: Band, e: Ev, o: Say, t: number) {
 function longing(b: Band, e: Ev, o: Say, t: number) {
   const g = o.gain ?? 1,
     it: Say = { pan: o.pan, tag: 'eye' };
-  if (e.id === 'poke') {
+  if (e.id === 'letter')
+    b.play('friendChirp', { pan: o.pan, gain: 0.35, rate: [1, 1.125, 1.25, 1.5, 1.667, 2][e.n ?? 0] });
+  else if (e.id === 'poke') {
     // a pinch right in it: wet, and then it feels it
     b.play('stick', { ...it, gain: 0.9 * g, rate: 0.8 });
     b.play('oof', { ...it, gain: 1 * g, rate: 0.45, at: t + 0.08 });

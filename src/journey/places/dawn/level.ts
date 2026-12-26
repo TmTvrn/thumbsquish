@@ -146,6 +146,9 @@ function company(w: World, dt: number) {
 /** Seconds since he sat down; and how far the sun is up, 0 to 1. */
 export const endOf = (w: World) => w.flags.da_end ?? 0;
 export const sunOf = (w: World) => clamp((endOf(w) - 2) / 8, 0, 1);
+/** Letter n of the last words comes into the picture, and is where it belongs 3.2 s after that. */
+export const letterAt = (n: number) => 7.5 + 0.45 * n;
+const lettered = (n: number) => letterAt(n) + 2.2;
 /** So long they sit there, before the title comes of itself. */
 export const LONG = 26;
 export function rules(w: World, dt: number) {
@@ -156,7 +159,12 @@ export function rules(w: World, dt: number) {
   company(w, dt);
   settle(w, dt, CUP);
   if (homeOf(w) > 0) {
-    w.flags.da_end = endOf(w) + dt;
+    const was = endOf(w),
+      t = (w.flags.da_end = was + dt);
+    // each letter says so when it has got there
+    for (let n = 0; n < 6; n++)
+      if (was < lettered(n) && t >= lettered(n))
+        w.events.push({ type: 'eye', id: 'letter', n, shell: ID, u: CUP.u - 4 + 1.7 * n, y: 9 });
     if (h.act === 'home') {
       h.look = endOf(w) < 4 ? { shell: ID, u: BIG - 2, y: 4.6 } : { shell: ID, u: 60, y: 9 };
       const k = clamp((endOf(w) - 1.5) / 8, 0, 1);
