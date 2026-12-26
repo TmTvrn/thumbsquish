@@ -10,7 +10,9 @@ import { LEVELS, levelOf, nextAfter } from './level';
 import { cards, news, timed } from './progress';
 import { homeOf } from './level/cup';
 import { createMenu } from './menu';
-import { stampedOff, readSave, writeSave, type Save } from './save';
+import { stampedOff, readSave, storage, writeSave, type Save } from './save';
+import { createRace } from './race';
+import { createGhost } from './ghost';
 import { createStage, type JourneyStage } from './stage';
 import { forgetPixels, loadStack } from './materials/textures';
 import { LOAD } from './places';
@@ -47,6 +49,8 @@ function createMeter(stage: JourneyStage) {
 function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createInput>, sound: Sound) {
   const { w } = game,
     meter = options.fps ? createMeter(stage) : null,
+    race = options.save ? createRace(storage()) : null,
+    ghost = race && createGhost(stage, race),
     keep = (more: Partial<Save>) => options.save && writeSave(more);
   let then = performance.now(),
     place = w.hero.shell,
@@ -74,7 +78,7 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
       comeBack(w, mindOf(w));
       goOn();
     },
-    levels: () => cards(readSave(), place),
+    levels: () => cards(readSave(), place, race?.times() ?? {}),
     choose(id) {
       // the very first place from its very beginning, with the title
       keep({ place: id === LEVELS[0].places[0] ? null : id, stamped: 0 });
@@ -164,6 +168,8 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     if (input.menu()) return pause();
     const pass = dt * settings.speed;
     game.advance(pass, read);
+    race?.watch(w);
+    ghost?.update(w, { beat: Math.floor(w.t * 12) }, settings.race);
     game.show(pass);
     stage.draw();
     meter?.(dt);

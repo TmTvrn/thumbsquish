@@ -98,3 +98,7 @@ npm run build && node tools/load.mjs
 says when each place was ready, and the longest stall while playing.
 
 One place, all in: under 600,000 triangles and 110 draws. Nothing allocated per picture that could be kept. Never swap a scene's fog, background or environment object: change what is inside it, or every shader is made again.
+
+## His best round
+
+`src/journey/race.ts` keeps, for every place he goes through from its way in to its way out, where he was twelve times a second, if it was quicker than before (in the browser's storage, one entry a place). `ghost.ts` shows it the next time in pale clay. When a place changes so much that old rounds would run through walls, put `ROUND` in `race.ts` up by one.

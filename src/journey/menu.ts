@@ -15,7 +15,14 @@ export interface LevelCard {
   title: string;
   /** What he brought to its end, and how quickly; empty while he has not been there. */ note: string;
   /** Each place he has been to: its number in the level, and how many of its hollows he has lain in, of how many. */
-  places: { id: string; n: number; found: number; of: number; here: boolean }[];
+  places: {
+    id: string;
+    n: number;
+    found: number;
+    of: number;
+    here: boolean;
+    /** minutes and seconds */ best: string;
+  }[];
 }
 export interface PauseActions {
   device(): Device;
@@ -187,7 +194,7 @@ export function createMenu(actions: PauseActions) {
             'div',
             { class: 'row' },
             ...c.places.map((p) => {
-              const b = button(String(p.n), () => sure(p.id, c.title, p.n));
+              const b = button(String(p.n), () => sure(p.id, c.title, p.n, p.best));
               b.setAttribute(
                 'aria-label',
                 say('{0}, place {1}, {2} of {3} hollows found', c.title, p.n, p.found, p.of),
@@ -205,13 +212,19 @@ export function createMenu(actions: PauseActions) {
     );
     (first as HTMLElement | null)?.focus();
   }
-  function sure(place: string, title: string, n: number) {
+  function sure(place: string, title: string, n: number, best: string) {
     page(
       n === 1 ? title : `${title}, ${n}`,
       levels,
       false,
       null,
       el('p', {}, say('He begins there whole. What he has found is kept.')),
+      ...(best
+        ? [
+            el('p', { class: 'note' }, say('His best round here: {0}', best)),
+            check('It runs along, in pale clay', settings.race, (on) => (settings.race = on)),
+          ]
+        : []),
       el(
         'div',
         { class: 'col' },

@@ -21,7 +21,7 @@ export interface Save {
   /** the hollows he has lain in, by id */ prints?: string[];
 }
 
-const storage = (): Store | null => {
+export const storage = (): Store | null => {
   try {
     return globalThis.localStorage ?? null;
   } catch {
@@ -57,7 +57,7 @@ export function readSave(store: Store | null = storage()): Save {
     for (const k of ['music', 'noises'] as const) if (s[k] >= 0 && s[k] <= 1) out.settings[k] = Number(s[k]);
     if (typeof s.lang === 'string' && /^[a-z]{2}$/.test(s.lang)) out.settings.lang = s.lang;
     if (s.speed >= 0.6 && s.speed <= 1) out.settings.speed = Number(s.speed);
-    for (const k of ['muted', 'rumble', 'gentle', 'latch'] as const)
+    for (const k of ['muted', 'rumble', 'gentle', 'latch', 'race'] as const)
       if (typeof s[k] === 'boolean') out.settings[k] = s[k];
     if (s.keys && typeof s.keys === 'object') {
       const jobs = new Set<string>(Object.values(KEYS)),

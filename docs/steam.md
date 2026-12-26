@@ -34,6 +34,7 @@ By these ids (`src/journey/progress.ts`). Three for each level (`canyon`, `wax`,
 - Four lands of clay, wax, wool and salt, each with something new that his body can do.
 - Very big creatures who have not noticed him yet, and one who has.
 - No numbers on the screen. What you need to know is in the clay.
+- Race yourself: your best round through every place runs along in pale clay.
 - Kind when you want it: slower time, clay that always comes back, your own keys.
 
 **Tags:** 3D Platformer, 2.5D, Puzzle Platformer, Cute, Funny, Atmospheric, Singleplayer, Controller, Family Friendly.
@@ -44,7 +45,7 @@ By these ids (`src/journey/progress.ts`). Three for each level (`canyon`, `wax`,
 |---|---|
 | Small, main and vertical capsules, library pictures, page background | Not made. The painter's job; nothing of a level that is still grey |
 | Five or more screenshots, 1920 × 1080 | `npm run look` makes them; take them when the levels have their scenery |
-| A trailer, the first ten seconds only play | Not made |
+| A trailer, the first ten seconds only play | `tools/film.mjs` films a place as it is played, with its sound. Not cut yet |
 | Whole game with a pad | Yes, menus too. Not tried with a real pad by anybody |
 | Steam Deck: 1280 × 800, text to read, 40 pictures a second | The panel fits. Speed not measured on any real graphics card |
 | Languages | English and ten more (German, French, Spanish, Portuguese, Italian, Polish, Russian, Japanese, Chinese, Korean), all in `src/journey/words.ts`. Written by a machine: somebody who speaks each should read its 70 lines once. The names in clay stay English |

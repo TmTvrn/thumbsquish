@@ -13,7 +13,7 @@ const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(se
 const foundIn = (prints: string[], place: string) =>
   prints.filter((p) => p.replace(/^print-|\d$/g, '') === place).length;
 
-export function cards(save: Save, here: string): LevelCard[] {
+export function cards(save: Save, here: string, runs: Record<string, number> = {}): LevelCard[] {
   const been = new Set<string>([...(save.reached ?? []), here]);
   // who has a save from before places were counted has been to all the ones before the one it stands in
   for (const { places } of LEVELS) {
@@ -37,6 +37,7 @@ export function cards(save: Save, here: string): LevelCard[] {
           found: foundIn(save.prints ?? [], id),
           of: HOLLOWS,
           here: id === here,
+          best: runs[id] ? clock(runs[id]) : '',
         }))
         .filter((p) => been.has(p.id)),
     };
