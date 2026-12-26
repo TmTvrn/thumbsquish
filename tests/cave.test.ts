@@ -141,7 +141,15 @@ describe('the cave below', () => {
     ...extra,
   });
   /** Hop onto a target ledge (or past it to `also`): walk to launchU, then jump until clearing targetY. */
-  const hopTo = (w: World, id: string, launchU: number, aimU: number, targetY: number, also: string[] = [], secs = 5) => {
+  const hopTo = (
+    w: World,
+    id: string,
+    launchU: number,
+    aimU: number,
+    targetY: number,
+    also: string[] = [],
+    secs = 5,
+  ) => {
     const ok = () => w.hero.on === id || also.includes(w.hero.on ?? '');
     run(
       w,

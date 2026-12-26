@@ -82,6 +82,8 @@ interface More {
   camera?: Partial<Place['camera']>;
   look?: (l: Look) => Look;
   /** clay that is only there to be looked at: [u0, u1, y0, y1, front, back] */ extra?: number[][];
+  /** round holes through what is behind him (z under -1.9): [x, y, radius] */ holes?: [number, number, number][];
+  /** painted over what the country paints */ over?: Paint;
   relight?(w: World, l: Look): void;
   more?(K: any, root: Group, w: World): ((w: World, f: Frame) => void) | void;
 }
@@ -90,7 +92,11 @@ const SPECIAL = ['own', 'net', 'none'];
 const lasts = (q) => (q.clay ?? 'firm') === 'firm' && !q.brittle && !q.look;
 
 const MADE = new Map<string, Country>();
-export function dressed(level, country: Land, { camera, look, extra = [], more, relight }: More = {}): Place {
+export function dressed(
+  level,
+  country: Land,
+  { camera, look, extra = [], holes = [], over, more, relight }: More = {},
+): Place {
   const { shell } = level,
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
     lo = Math.min(...us),
@@ -240,20 +246,41 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         if (!some.length) continue;
         const whole = bodyOf(some),
           here = sockets.filter((q) => q.u1 > x - 1 && q.u0 < x + STEP + 1),
-          f = here.length
-            ? (u, y, z) => {
-                let d = whole(u, y, z);
-                for (const q of here)
-                  d = Math.max(d, Math.min(u - q.u0 + 0.12, q.u1 + 0.12 - u, y - q.y0, z + 1.9));
-                return d;
-              }
-            : whole,
+          through = holes.filter((q) => Math.abs(q[0] - x - STEP / 2) < STEP / 2 + q[2] + 1.5),
+          f =
+            here.length || through.length
+              ? (u, y, z) => {
+                  let d = whole(u, y, z);
+                  if (z < -1.2)
+                    for (const [a, b, r] of through) {
+                      // pressed through with a thumb: a round lip toward us, wider again behind
+                      const e = Math.hypot(u - a, (y - b) * 1.04) + 0.09 * bumps(u * 1.3, y * 1.3, a),
+                        lip = r + 0.42 * step(-2.75, -1.9, z) ** 2 + 0.25 * step(-3.3, -4.6, z);
+                      d = Math.max(d, lip - e);
+                    }
+                  for (const q of here) d = Math.max(d, Math.min(u - q.u0 + 0.12, q.u1 + 0.12 - u, y - q.y0, z + 1.9));
+                  return d;
+                }
+              : whole,
           y0 = Math.max(deep, Math.min(...some.map((s) => s.y0)) - 0.8),
           y1 = Math.min(yTop, Math.max(...some.map((s) => s.y1)) + 1.2),
           // nets that meet share their seam: the same grid everywhere
           g = (v) => Math.floor(v / CELL) * CELL,
           n = net(f, [g(x) - CELL, g(y0), g(-4.2)], [g(x + STEP) + CELL, y1, 2.4], CELL, (u, y) => flatAll(u, y, some));
-        if (n.I.length) put(skinned(n, f, land.paint), land.cover);
+        if (n.I.length)
+          put(
+            skinned(
+              n,
+              f,
+              over
+                ? (x, y, z, nx, ny, nz, o) => {
+                    land.paint(x, y, z, nx, ny, nz, o);
+                    over(x, y, z, nx, ny, nz, o);
+                  }
+                : land.paint,
+            ),
+            land.cover,
+          );
         await rest();
       }
       // ---- pieces by themselves: they move, crack, break or hang

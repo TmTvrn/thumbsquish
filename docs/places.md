@@ -1,6 +1,6 @@
-# The places: canyon → the stamp steps → rope lift → the feet → the chase → inside the rock → the sleeper → its top → shore
+# The places: canyon → the stamp steps → rope lift → the feet → the chase → inside the rock → the peepholes → the sleeper → its top → shore
 
-One level in nine places. Eight are built after paintings, the Stamp Steps in the canyon's own rock (`worlds/rock.ts`). The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber, and each grey place has the light of its hour (`HOURS` in `grey-place.ts`): the way goes from noon to night, and after the cave it is dark.
+One level in ten places. Eight are built after paintings, the Stamp Steps and the Peepholes in the canyon's own rock (`worlds/rock.ts`). The one with the eye, after its sheet `creature/E1.png`, is the same creature in the chase, in the cave and on top of the sleeper. In grey, whatever throws him up is amber, and each grey place has the light of its hour (`HOURS` in `grey-place.ts`): the way goes from noon to night, and after the cave it is dark.
 
 It begins beside his name in clay: something big squishes him, he pops back into shape, and off he goes (`level/opening.ts`, `title.ts`). Only at the very start of a new game.
 
@@ -14,6 +14,7 @@ It begins beside his name in clay: something big squishes him, he pops back into
 | Under the feet | `L9b.png`, built (the feet are no animal's) | `feet/` |
 | The chase | `../creature/E2a.png`, built (working pick) | `chase/` |
 | Inside the rock | `L5.png` | `cave/` |
+| The Peepholes | no painting: the light and the plum of `L5.png`, sculpted from the rules | `peep/` |
 | Up the sleeper | `L10.png`, built | `climb/` |
 | On top of the sleeper | `../level/a4/crown-2.jpg` in the stone and night of `L10.png`, built | `crown/` |
 | Shore at night | `L7.png` | `shore/` |
@@ -30,6 +31,7 @@ What lives there (creatures, plants, moss) is in `src/journey/life/`. The layout
 | Under the feet | Watch the shadow, then go. A stamp presses two pinches into the print, and there they stick: go back, wait for that foot to stamp once more and shake them loose, and fetch them before it falls again. Then three out of step, and one that helps: it stamps on one end of an amber bladder, and the other end throws him up onto a shelf | new |
 | The chase | `../creature/E2a.png`, built (working pick) | feet: watch, then go; throw, call |
 | Inside the rock | Keep still while the big one looks in: its lid droops, and it loses interest. Seen moving, he is bumped back towards the crack; nothing is taken. Once it has lost him he may go, and it finds out: the eye comes in after him on its stalk and searches, strains, snaps, rages, begs, despairs and sulks, over and over while he is about. That is there to be watched; only he who stands right before its lids is shoved on | feet: watch, then go |
+| The Peepholes | The eye again, from outside, at one round hole after another. Keep still while it looks, go while it is away. One hole it will not leave: a pinch in the eye, and it is screwed up for a while. Then a climb under it, a lift past its very lids for whoever is light and can stand stock still, and a passage where it is quicker. At the last hole it comes in after him and is stuck, and its stalk is his bridge. Being seen costs a few steps back and nothing else | cave: keep still; rope: be lighter; canyon: throw |
 | Up the sleeper | Three big bounces. Then the sleeper breathes: a terrace on its chest is a lift, a pore blows him up when he is light, and the cap on its brow reaches only at the top of a breath | canyon: the cap; rope: be lighter |
 | On top of the sleeper | The one that gets tired once more. A stone hangs on the same rope as a dish: load the dish, lure the thing under the stone (stand on the hump, or throw a pinch there), and call. Three times: one pinch, three, five, and the last time the dish hangs high | chase, and every rope before it |
 | Shore | A stone lid shuts the cup and hangs on the same rope as the half moon. Come down on the half moon out of a big bounce off the jelly: its knot flies off. Leave a piece of him lying in it, and the lid stays up. (As one last pinch he holds it himself.) Then the cup: the stalks light and the chimes ring by how much of him he brought: up to 8 pinches one, 9 to 12 two, all of him all three. After that the hole in the end rock leads back to the canyon, for a new round | canyon: the cap, and clay in the dish lifts the stone |

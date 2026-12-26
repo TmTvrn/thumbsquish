@@ -60,7 +60,14 @@ describe('A-35 begin-1 (canyon/start.ts — The Squish Wake-Up)', () => {
   });
 
   it('is cut short immediately by any key', () => {
-    const keys: Partial<Input>[] = [{ x: 1 }, { x: -1 }, { jump: true }, { squash: true }, { throw: true }, { call: true }];
+    const keys: Partial<Input>[] = [
+      { x: 1 },
+      { x: -1 },
+      { jump: true },
+      { squash: true },
+      { throw: true },
+      { call: true },
+    ];
     for (const key of keys) {
       const w = freshCanyon();
       beginStart(w);
@@ -112,7 +119,14 @@ describe('A-35 end-3 (shore/ending.ts — Home in the Warm Cup)', () => {
   });
 
   it('is cut short immediately by any fresh key press', () => {
-    const keys: Partial<Input>[] = [{ x: 1 }, { x: -1 }, { jump: true }, { squash: true }, { throw: true }, { call: true }];
+    const keys: Partial<Input>[] = [
+      { x: 1 },
+      { x: -1 },
+      { jump: true },
+      { squash: true },
+      { throw: true },
+      { call: true },
+    ];
     for (const key of keys) {
       const w = solvedShore();
       tickShore(w, 0.8);

@@ -204,15 +204,13 @@ describe('the bouncy stretch, behind its ear, and nearly waking', () => {
       const w = at(4.4, 23, size),
         h = w.hero;
       // hop from right edge of brow onto ear, then walk behind the right eyestalk to the lit nook
-      for (let k = 0; k < 4 * 120 && h.on !== 'ear'; k++)
-        go(w, 1 / 120, { x: 1, jump: h.u > 4.9 });
+      for (let k = 0; k < 4 * 120 && h.on !== 'ear'; k++) go(w, 1 / 120, { x: 1, jump: h.u > 4.9 });
       expect(h.on).toBe('ear');
       for (let k = 0; k < 3 * 120 && h.u < 9.8; k++) go(w, 1 / 120, { x: 1 });
       expect(h.on).toBe('ear');
       expect(h.u).toBeGreaterThan(9.5);
       // walk and hop back left to the brow
-      for (let k = 0; k < 5 * 120 && h.on !== 'brow'; k++)
-        go(w, 1 / 120, { x: -1, jump: h.u < 6.4 });
+      for (let k = 0; k < 5 * 120 && h.on !== 'brow'; k++) go(w, 1 / 120, { x: -1, jump: h.u < 6.4 });
       expect(h.on).toBe('brow');
       expect(h.size).toBe(size);
       expect(h.mode).not.toBe('lost');
@@ -238,7 +236,6 @@ describe('the bouncy stretch, behind its ear, and nearly waking', () => {
     expect(Math.abs(climb.wakeBreath(w) - climb.breath(w.t))).toBeLessThan(0.01);
   });
 });
-
 
 describe('the edge of a cap', () => {
   it('walking at the first one flips him up onto it, and it throws him on', async () => {

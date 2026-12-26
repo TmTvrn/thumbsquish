@@ -1,7 +1,8 @@
-/** Clumsy players for all eight places: spoiled versions of tests/players/*.ts with exploration and retries. */
+/** Clumsy players for all the places: spoiled versions of tests/players/*.ts with exploration and retries. */
 import type { World } from '../../src/core/world';
 import { PANT, beastOf } from '../../src/journey/beast/rules';
 import * as rope from '../../src/journey/places/rope/level';
+import * as peep from '../../src/journey/places/peep/level';
 import * as steps from '../../src/journey/places/steps/level';
 import * as feet from '../../src/journey/places/feet/level';
 import { ROCKS } from '../../src/journey/places/chase/level';
@@ -264,6 +265,97 @@ export function playCave(w: World, h: ClumsyHands): boolean {
   return h.walkOut(w, isWatched, 90);
 }
 
+/** He is found out a few times before he knows what it is about; then he mostly keeps still when it looks, and is mostly late. */
+export function playPeep(w: World, h: ClumsyHands): boolean {
+  const hero = w.hero,
+    bumps = () => w.flags.pe_bumps ?? 0,
+    knows = () => bumps() > 1 + h.profile.patience * 0.3,
+    /** he thinks he may go */ dares = () =>
+      !knows() || !(peep.isWatched(w) || (peep.doing(w) === peep.COMING && hero.u < 66)),
+    sneak = (u: number, secs: number, jumps: [number, number][] = []) => {
+      const was = bumps(),
+        dir = Math.sign(u - hero.u) as 1 | -1;
+      let air = 0;
+      for (let k = 0; k < secs * 120 && !h.timedOut(w); k++) {
+        if ((u - hero.u) * dir < 0.25 || bumps() > was || hero.shell !== 'peep') return;
+        if (hero.on && jumps.some(([a, b]) => hero.u > a && hero.u < b) && dares()) air = 40;
+        air--;
+        h.tick(w, dares() || !hero.on ? { x: dir, jump: air > 0 } : {});
+      }
+    };
+  while (hero.shell === 'peep' && !h.timedOut(w)) {
+    const u = hero.u,
+      y = hero.y;
+    if (y > peep.HIGH - 4.2 && u > 46) {
+      if (u > 78.9 && y > peep.HIGH - 0.2) return h.walkOut(w);
+      if (y < peep.HIGH - 0.2 && u > 69) h.steer(w, Math.min(u, 74) - 4, 1.4, () => hero.y > peep.HIGH - 0.1);
+      else if (u < 66)
+        sneak(u < 52.4 ? 52.7 : u < 59 ? 59.4 : 66.3, 6, [[52.2, 53], [57.3, 58], [59.1, 59.9]]); // prettier-ignore
+      else if (peep.doing(w) !== peep.STUCK) {
+        h.to(w, 67.4);
+        h.go(w, 1.5);
+      } else {
+        h.go(w, 0.6);
+        if (hero.on !== 'pe_stalk') h.leap(w, 68.6, 1, 1.4, () => hero.on === 'pe_stalk');
+        if (hero.on === 'pe_stalk') h.go(w, 4, { x: 1 }, () => hero.u > 77.2 || hero.on !== 'pe_stalk');
+        if (hero.u > 76.5) h.leap(w, 77.2, 1, 1.4, () => hero.on === 'pe_far');
+      }
+    } else if (u > 42.8 && y < peep.HIGH - 0.1 && y > 7) {
+      // on the lift
+      const at = peep.MID + w.groups.pe_lift.dy;
+      if (hero.size > peep.BEARS && at < 7.6) {
+        h.go(w, 1.5);
+        h.to(w, 39);
+      } else h.go(w, 6, {}, () => hero.y > peep.HIGH - 0.06);
+      if (hero.y > peep.HIGH - 0.1) h.to(w, 46.8);
+    } else if (y > peep.MID - 0.2) {
+      if (hero.size > peep.BEARS) {
+        if (!h.skills.throw) h.explore(w, Math.min(h.profile.patience, 4), 'throw');
+        // what lies before the lift he only picks up again: sooner or later he throws it behind him
+        if (h.rng() < 0.5) h.face(w, -1);
+        h.go(w, 0.06, { throw: true });
+        h.go(w, 0.7);
+      } else h.to(w, y > peep.HIGH - 0.2 ? 47 : 44.2);
+    } else if (u < 14.4)
+      sneak(u < 6 ? 6.7 : 14.9, 6, [[7.3, 8.2], [10.3, 11], [12.1, 12.8]]); // prettier-ignore
+    else if (u < 24 && y < 5) {
+      if (peep.doing(w) === peep.SHUT) sneak(24.6, 4.5, [[17.1, 18]]);
+      else if (!knows() && bumps() < 3) sneak(24.6, 4, [[17.1, 18]]);
+      else {
+        // standing still does not help here: so what does?
+        if (!h.skills.throw) h.explore(w, Math.min(h.profile.patience, 4), 'throw');
+        h.face(w, 1);
+        h.go(w, 0.06, { throw: true });
+        h.go(w, 0.7);
+      }
+    } else {
+      // up the shaft
+      const [goal, id, by] = (
+        y < 1.4
+          ? [29.3, 'pe_l1', 27.2]
+          : y < 2.9
+            ? [32.4, 'pe_l2', 30]
+            : y < 4.4
+              ? [29.2, 'pe_l3', 31.7]
+              : y < 5.9
+                ? [32.2, 'pe_l4', 29.9]
+                : [35, 'pe_mid', 33.2]
+      ) as [
+        // prettier-ignore
+        number,
+        string,
+        number,
+      ];
+      h.go(w, 6, {}, dares);
+      h.to(w, by, 2);
+      h.go(w, 6, {}, dares);
+      h.leap(w, by, goal > by ? 1 : -1, 1.4, () => hero.on === id);
+      h.go(w, 0.2);
+    }
+  }
+  return hero.shell !== 'peep';
+}
+
 export function playClimb(w: World, h: ClumsyHands): boolean {
   const hero = w.hero;
   // onto a cap, straight up on it, then for the ledge above: `over` is where on that ledge
@@ -459,6 +551,7 @@ export const PLAYERS: Record<string, (w: World, h: ClumsyHands) => boolean> = {
   feet: playFeet,
   chase: playChase,
   cave: playCave,
+  peep: playPeep,
   climb: playClimb,
   crown: playCrown,
   shore: playShore,

@@ -177,7 +177,17 @@ function polisher(b: Band, e: Ev, o: Say, t: number) {
 function longing(b: Band, e: Ev, o: Say, t: number) {
   const g = o.gain ?? 1,
     it: Say = { pan: o.pan, tag: 'eye' };
-  if (e.id === 'seek') b.play('hmm', { ...it, gain: 0.7 * g, rate: 0.5 });
+  if (e.id === 'poke') {
+    // a pinch right in it: wet, and then it feels it
+    b.play('stick', { ...it, gain: 0.9 * g, rate: 0.8 });
+    b.play('oof', { ...it, gain: 1 * g, rate: 0.45, at: t + 0.08 });
+    b.play('oh', { ...it, gain: 0.6 * g, rate: 0.5, k: 1, at: t + 0.95 });
+  } else if (e.id === 'stuck') {
+    b.play('zip', { ...it, gain: 0.8 * g, rate: 0.5 });
+    b.play('slam', { ...it, gain: 0.7 * g, rate: 0.6, at: t + 0.16 });
+    b.play('squash', { ...it, gain: 0.9 * g, rate: 0.45, at: t + 0.18 });
+    b.play('oh', { ...it, gain: 0.8 * g, rate: 0.6, at: t + 1.1 });
+  } else if (e.id === 'seek') b.play('hmm', { ...it, gain: 0.7 * g, rate: 0.5 });
   else if (e.id === 'spot') {
     b.play('hmm', { ...it, gain: 0.45 * g, rate: 0.7 }); // no, nothing there ... or is there?
     b.play('oh', { ...it, gain: 1 * g, rate: 0.6, at: t + 0.42 });
@@ -413,7 +423,7 @@ export function createSound() {
       }
       if (h.shell !== seen) {
         seen = h.shell;
-        const cave = seen === 'cave';
+        const cave = seen === 'cave' || seen === 'peep';
         b.scene = cave ? 'deep' : 'hush';
         b.place(cave, 0.8);
         out.gain.setTargetAtTime(
@@ -553,7 +563,7 @@ export function createSound() {
       b.players.clear();
       for (const who of w.friends ?? []) b.players.add(who);
       const atShore = seen === 'shore',
-        hasBand = seen !== 'cave' && (atShore || b.players.size > 0);
+        hasBand = seen !== 'cave' && seen !== 'peep' && (atShore || b.players.size > 0);
       friendsGain = damp(friendsGain, hasBand ? (away ? 0.15 : 1) : 0, 1.5, f.dt);
       tins = damp(tins, TINS[seen] ?? 0, 0.8, f.dt);
       const origin = began || (friendsGain > 0.02 ? (bandStart ||= t) : 0);
@@ -574,7 +584,7 @@ export function createSound() {
       // Each place keeps its own quiet background when he stands still (slow piece and cave echo untouched).
       b.hum('canyonWind', seen === 'canyon' ? 0.06 : seen === 'rope' ? 0.08 : 0, seen === 'rope' ? 1.12 : 0.92, b.amb);
       b.hum('dustHaze', seen === 'feet' ? 0.07 : seen === 'chase' ? 0.08 : 0, seen === 'chase' ? 1.15 : 0.95, b.amb);
-      b.hum('caveAir', seen === 'cave' ? 0.045 : 0, 1.0, b.amb);
+      b.hum('caveAir', seen === 'cave' || seen === 'peep' ? 0.045 : 0, 1.0, b.amb);
       b.hum('giantSleep', seen === 'climb' ? 0.08 : seen === 'crown' ? 0.07 : 0, seen === 'crown' ? 0.84 : 1.0, b.amb);
       b.hum('slip', seen === 'shore' ? 0.09 : 0, 0.55, b.amb); // the sea
       if (seen === 'cave') {

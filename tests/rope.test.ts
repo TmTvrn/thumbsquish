@@ -206,4 +206,3 @@ describe('the high road over the second machine', () => {
     expect(w.hero.u).toBeGreaterThan(12.2);
   });
 });
-

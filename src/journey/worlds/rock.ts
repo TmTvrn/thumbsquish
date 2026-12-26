@@ -16,11 +16,12 @@ import type { Land } from './world';
 const [OCHRE, GOLD, BRICK, ROSE, OX, DARK, MOSS, REDSTONE, REDDARK, HAZE] = colours('#b06f34', '#d08a45', '#96463a', '#a9584a', '#5f333a', '#44262e', '#5f7d72', '#8f3a30', '#5a2628', '#8a5c56'); // prettier-ignore
 
 /** Bands that lie in the rock one on the other, all of them bent the same way: which one this is, and how far into it. */
+const bandAt = (x, y, z) =>
+  500 + (y + 0.55 * Math.sin(x * 0.31) + 0.3 * Math.sin(x * 0.83 + z) + 0.5 * bumps(x * 0.2, y * 0.2, z * 0.4)) / 1.05;
 const band = (x, y, z) => {
-  const s =
-      (y + 0.55 * Math.sin(x * 0.31) + 0.3 * Math.sin(x * 0.83 + z) + 0.5 * bumps(x * 0.2, y * 0.2, z * 0.4)) / 1.05,
+  const s = bandAt(x, y, z),
     k = Math.floor(s);
-  return [((k % 5) + 5) % 5, s - k];
+  return [k % 5, s - k];
 };
 const COLOURS = [OCHRE, BRICK, OX, ROSE, DARK];
 const STANDS = [0.1, 0.02, -0.1, 0.04, -0.06],
@@ -34,15 +35,27 @@ const press = (x, y, z) => {
   // each band is a soft roll of its own, and the ochre ones stand out furthest
   return STANDS[k] * (1 - s / 2) + (STANDS[k2] * s) / 2 - 0.07 * s ** 2 + 0.34 * bumps(x * 0.22, y * 0.26, z * 0.3) + 0.06 * bumps(x * 1.7, y * 1.7, z * 1.7); // prettier-ignore
 };
-const strata = (x, y, z, nx, ny, nz, o) => {
-  const [k, t] = band(x, y + crumble(x, y, z), z),
-    [s, k2] = seam(k, t),
-    top = step(0.72, 0.95, ny + 0.15 * bumps(x * 1.1, y, z * 1.1));
-  lay(o, COLOURS[k], COLOURS[k2], step(0.45, 1, s) / 2);
-  over(o, DARK, 0.35 * step(0.6, 1, s) * (1 - top));
-  over(o, GOLD, 0.9 * top);
-  const green = step(0.32, 0.6, heaps(x * 0.5 + 4, y * 0.5, z * 0.8)) * step(0.3, 0.75, ny);
-  over(o, MOSS, green * 0.9);
+/** A colour that lies over the bands. */
+export const veil = (o, c, k) => {
+  k = Math.min(1, Math.max(0, k));
+  const all = k + o.cover * (1 - k);
+  if (all < 1e-4) return;
+  const part = k / all;
+  o.r += (c[0] - o.r) * part;
+  o.g += (c[1] - o.g) * part;
+  o.b += (c[2] - o.b) * part;
+  o.cover = all;
+};
+const plain = (o) => {
+  o.band = 0;
+  o.cover = 1;
+};
+const strata = (x, y, z, nx, ny, nz, o, wild = 1) => {
+  o.band = bandAt(x, y + crumble(x, y, z), z);
+  o.cover = 0;
+  veil(o, GOLD, 0.9 * step(0.62, 0.92, ny + 0.15 * bumps(x * 1.1, y, z * 1.1)));
+  const green = wild * step(0.32, 0.6, heaps(x * 0.5 + 4, y * 0.5, z * 0.8)) * step(0.3, 0.75, ny);
+  veil(o, MOSS, green * 0.9);
   o.mix = green;
 };
 /** The old stones that can be driven in: two and two have the same sign cut into them. How deep it is cut here, 0 to 1; x and y from its middle. */
@@ -66,6 +79,7 @@ const oldStone = (q) => {
     press: (x, y, z) =>
       0.05 * bumps(x * 1.6 + u, y * 1.6, z * 1.6) + 0.02 * bumps(x * 4, y * 4, z * 4) - 0.1 * at(x, y, z) - 0.05 * step(0.7, 1, Math.abs(bumps(x * 0.9 + u, y * 0.5, z)) * 1.6), // prettier-ignore
     paint(x, y, z, nx, ny, nz, o) {
+      plain(o);
       lay(o, REDDARK, REDSTONE, step(-0.6, 0.3, heaps(x * 0.8, y * 0.8, z * 0.8)));
       // worn pale on top by everybody who ever came down on it
       over(o, ROSE, 0.8 * step(0.5, 0.9, ny));
@@ -76,6 +90,7 @@ const oldStone = (q) => {
   };
 };
 const plate = (x, y, z, nx, ny, nz, o) => {
+  plain(o);
   lay(o, BRICK, GOLD, step(-0.1, 0.15, ny + 0.25 * Math.sin(x * 2.1)));
   o.mix = 0;
 };
@@ -123,8 +138,8 @@ export const rock: Land = {
       press,
       round: 0.6,
       paint: strata,
-      cover: skin({ layer: 'brick', size: 2.3, rough: 0.6, bump: 1.1, own: 0.25 }, { layer: 'moss', size: 1.2, rough: 0.95, bump: 1.6 }), // prettier-ignore
-      moving: skin({ layer: 'oxblood', size: 1.8, rough: 0.55, bump: 1.2, own: 0.2 }, { layer: 'moss', size: 1.2, rough: 0.95 }, { local: true }), // prettier-ignore
+      cover: skin({ layer: 'brick', size: 2.3, rough: 0.6, bump: 1.1, own: 0.25 }, { layer: 'moss', size: 1.2, rough: 0.95, bump: 1.6 }, { bands: COLOURS }), // prettier-ignore
+      moving: skin({ layer: 'oxblood', size: 1.8, rough: 0.55, bump: 1.2, own: 0.2 }, { layer: 'moss', size: 1.2, rough: 0.95 }, { local: true, bands: COLOURS }), // prettier-ignore
       special: (q) => (q.look === 'stone' ? oldStone(q) : null),
       far: { field: far, box: [[-15, -64], [16, -6]], cell: 1.15, peak: true, paint: farPaint }, // prettier-ignore
       farCover: skin({ layer: 'brick', size: 5, rough: 0.9, bump: 0.5, own: 0.15, contrast: 0.7 }, { layer: 'moss', size: 3, rough: 1 }), // prettier-ignore
@@ -175,4 +190,43 @@ export const rock: Land = {
         };
       },
     }) as any,
+};
+
+/** The same rock from inside, where the evening only comes in through holes (art/thumbsquish/look-1/L5.png): deeper colours, warm light from the side, no plants but what likes the dark. */
+export const inside: Land = {
+  id: 'inside',
+  look: {
+    key: { dir: [-0.6, 0.55, 0.62], color: '#ffcf9c', power: 3 },
+    rim: { dir: [0.5, 0.5, -0.6], color: '#ff9a48', power: 1.3 },
+    sky: { up: '#a07a80', down: '#a0562c', power: 1.25, hero: 1.1 },
+    env: { up: '#4a2a2a', mid: '#3a1c1c', down: '#200c0c', power: 0.5, cards: [{ dir: [-0.9, 0.4, 0.4], size: [0.4, 0.7], color: '#ffc070', power: 12 }, { dir: [0.15, 0.55, 0.8], size: [0.5, 0.25], color: '#b8c4ff', power: 6 }] }, // prettier-ignore
+    fog: { color: '#5a2e24', near: 22, far: 60 },
+    back: '#2a1012',
+    focus: { near: [8, 12], far: [21, 40], size: 0.013 },
+    bloom: { power: 0.4, from: 1.05 },
+    exposure: 0.95,
+    vignette: 0.62,
+  },
+  make() {
+    const m = rock.make() as any;
+    return {
+      ...m,
+      far: undefined,
+      paint(x, y, z, nx, ny, nz, o) {
+        // nothing green grows in here, and the wall at the back lies in its own shade
+        strata(x, y, z, nx, ny, nz, o, 0);
+        veil(o, DARK, 0.5 * step(-1.7, -2.3, z));
+      },
+      async around(o) {
+        return scene(o, {
+          air: sky(o.stage.renderer),
+          gate: { press, paint: strata, cover: m.cover, rim: 0.4, rimPaint: plate, rimCover: m.cover },
+          plants: { ball: ['#c0602c', '#b0483a', '#a83a34'], stalk: '#6d3a28', often: 0.45 },
+          near: ['#2a1216', '#7a3424'],
+          big: 0,
+          fly: ['#c87a4c', '#c07a5c'],
+        });
+      },
+    };
+  },
 };

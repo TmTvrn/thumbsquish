@@ -25,6 +25,7 @@ export function skin(
     /** a thin wet or waxy coat, 0..1 */ coat?: number;
     /** soft light round the edge, as on wool or frost */ fuzz?: { color: string; power: number };
     /** light that comes up from inside the clay */ lit?: { color: string; power: number };
+    /** layered rock: the colours of its bands, one on the other and again from the beginning (Touch.band). Sharp however coarse the net is */ bands?: number[][];
     then?: (c, h, w) => any;
   } = {},
 ) {
@@ -42,7 +43,20 @@ export function skin(
     B = one(b),
     w = smoothstep(0.36, 0.64, s.w.add(B.h.sub(A.h).mul(0.55))).toVar(),
     h = mix(A.h, B.h, w).toVar();
-  let c = s.rgb.mul(mix(A.c, B.c, w)).mul(mix(float(0.62), float(1.06), smoothstep(0.15, 0.7, h)));
+  let own = s.rgb;
+  if (o.bands) {
+    const q = varying(attribute('band', 'vec3')),
+      n = o.bands.length,
+      // the seams crumble a little, as the clay does
+      at = q.x.add(h.sub(0.5).mul(0.16)).mod(n).toVar(),
+      soft = float(0.035);
+    let r = vec3(...o.bands[0]);
+    for (let i = 1; i <= n; i++) r = mix(r, vec3(...o.bands[i % n]), smoothstep(soft.negate(), soft, at.sub(i)));
+    const d = at.sub(at.add(0.5).floor()).abs();
+    r = r.mul(smoothstep(0, 0.07, d).mul(0.4).add(0.6));
+    own = mix(r.mul(q.z), s.rgb, q.y);
+  }
+  let c = own.mul(mix(A.c, B.c, w)).mul(mix(float(0.62), float(1.06), smoothstep(0.15, 0.7, h)));
   if (o.then) c = o.then(c, h, w);
   m.metalness = 0;
   m.colorNode = c;

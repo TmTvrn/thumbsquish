@@ -17,10 +17,11 @@ import * as crown from '../src/journey/places/crown/level';
 import * as cave from '../src/journey/places/cave/level';
 import * as climb from '../src/journey/places/climb/level';
 import * as steps from '../src/journey/places/steps/level';
+import * as peep from '../src/journey/places/peep/level';
 import * as shore from '../src/journey/places/shore/level';
 import { lidOff } from './shoreplayer';
 
-const L = { canyon, steps, rope, feet, chase, cave, climb, crown, shore };
+const L = { canyon, steps, rope, feet, chase, cave, peep, climb, crown, shore };
 type Id = keyof typeof L;
 
 const go = (w: World, secs: number, i: Partial<Input> = {}, see?: () => void) => {
@@ -91,6 +92,10 @@ const ENDS: Record<Id, [number, number][]> = {
     [-4.9, 0.1],
     [5.5, -0.9],
     [7, 3],
+  ],
+  peep: [
+    [-8, 0.2],
+    [80.5, 14.7],
   ],
   climb: [
     [-6, 0.2],

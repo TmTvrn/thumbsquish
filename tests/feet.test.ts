@@ -253,13 +253,23 @@ describe('riding a foot and hiding in a print', () => {
     for (const size of [JOURNEY_PINCHES, 1]) {
       const w = start({ u: F.u, y: 0.02 }, size);
       // settle into the deep print before foot #3 falls
-      go(w, 6, { squash: true }, (q) => q.t > 0.3 && feet.step(q, feet.HIDE_FOOT) > 1.2 && feet.step(q, feet.HIDE_FOOT) < 1.4);
+      go(
+        w,
+        6,
+        { squash: true },
+        (q) => q.t > 0.3 && feet.step(q, feet.HIDE_FOOT) > 1.2 && feet.step(q, feet.HIDE_FOOT) < 1.4,
+      );
       const said = go(w, 2.5, { squash: true }, (q) => feet.step(q, feet.HIDE_FOOT) > 2.6);
-      expect(said.map((e) => e.type), `size ${size} thumped`).toContain('thump');
-      expect(said.map((e) => e.type), `size ${size} no splat`).not.toContain('splat');
+      expect(
+        said.map((e) => e.type),
+        `size ${size} thumped`,
+      ).toContain('thump');
+      expect(
+        said.map((e) => e.type),
+        `size ${size} no splat`,
+      ).not.toContain('splat');
       expect(w.hero.mode, `size ${size}`).not.toBe('held');
       expect(w.hero.size, `size ${size}`).toBe(size);
     }
   });
 });
-

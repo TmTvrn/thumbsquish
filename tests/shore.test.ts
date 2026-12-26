@@ -217,4 +217,3 @@ describe('the shore at the end: gathered friends and wet mirror-stone', () => {
     expect(mirrorStrength(w)).toBe(0);
   });
 });
-

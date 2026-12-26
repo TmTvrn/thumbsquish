@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CLEAR_LANE_HALF,
-  createLitterState,
-  stepLitterBeat,
-  type LitterHeap,
-} from '../src/journey/life/litter';
+import { CLEAR_LANE_HALF, createLitterState, stepLitterBeat, type LitterHeap } from '../src/journey/life/litter';
 
 const HEAPS: LitterHeap[] = [
   { x: 0, y: 0, z: 0.1, kind: 'crumb', count: 8, spread: 0.8, seed: 1 },

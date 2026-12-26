@@ -8,6 +8,7 @@ import { CAPS, PORE, phase, breath } from '../../../src/journey/places/climb/lev
 import { CAP, DISH, inDish, isDone, needOf, roundOf } from '../../../src/journey/places/crown/level';
 import { solve as solveCanyon } from '../canyon';
 import { solve as solveRope } from '../rope';
+import { solve as solvePeep } from '../peep';
 import { solve as solveSteps } from '../steps';
 import { solve as solveFeet } from '../feet';
 import { solve as solveChase } from '../chase';
@@ -217,6 +218,7 @@ export function crownAtSize(w: World): boolean {
 export const SIZE_PLAYERS: Record<string, (w: World) => boolean> = {
   canyon: canyonAtSize,
   steps: solveSteps,
+  peep: solvePeep,
   rope: ropeAtSize,
   feet: solveFeet,
   chase: solveChase,

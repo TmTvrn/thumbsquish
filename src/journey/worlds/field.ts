@@ -218,6 +218,8 @@ export interface Touch {
   g: number;
   b: number;
   /** 0: the first material, 1: the second */ mix: number;
+  /** which band of layered rock this is, going on from one to the next (skin.ts, `bands`), and how much the colour above lies over it. Both or neither, for everything of that material */ band?: number;
+  cover?: number;
 }
 /** The net as a mesh: its slopes from the field itself (finer than the net), worked-in shadow, and the country's colours. */
 export function skinned(
@@ -231,6 +233,7 @@ export function skinned(
     C = new Float32Array(count * 4),
     o: Touch = { r: 1, g: 1, b: 1, mix: 0 },
     e = 0.035;
+  let S: Float32Array | null = null;
   for (let i = 0; i < count; i++) {
     let x = n.P[3 * i],
       y = n.P[3 * i + 1],
@@ -260,12 +263,14 @@ export function skinned(
         dark *= 1 - much * shadow * (1 - Math.min(1, Math.max(0, f(x + nx * far, y + ny * far, z + nz * far) / far)));
     paint(x, y, z, nx, ny, nz, o);
     C.set([o.r * dark, o.g * dark, o.b * dark, o.mix], 4 * i);
+    if (o.band !== undefined) (S ??= new Float32Array(count * 3)).set([o.band, o.cover ?? 0, dark], 3 * i);
   }
   if (n.P.some((v) => !Number.isFinite(v))) console.error('NaN in a net', new Error().stack);
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(n.P), 3));
   g.setAttribute('normal', new BufferAttribute(N, 3));
   g.setAttribute('skin', new BufferAttribute(C, 4));
+  if (S) g.setAttribute('band', new BufferAttribute(S, 3));
   g.setIndex(
     count > 65535 ? new BufferAttribute(new Uint32Array(n.I), 1) : new BufferAttribute(new Uint16Array(n.I), 1),
   );
