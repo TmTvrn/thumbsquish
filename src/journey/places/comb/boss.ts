@@ -19,7 +19,7 @@ import { runSlow, sayOf, sit, slowDef, slowOf, type Den, type Want } from '../..
 /** The hollow: its floor, its ends, and where the leaf hangs. */
 export const HALL = { y: 2, u0: 34, u1: 72, at: 53 };
 /** How high the leaf hangs in each round, how much bigger it is, and how high its tip is over the floor then. */
-export const GREAT = { y: 8.2, up: [0, 0.5, 2.2, 0.2], s: 2.2, id: 'combgreat' };
+export const GREAT = { y: 8.2, up: [0, 0.5, 1.8, 0.2], s: 2.2, id: 'combgreat' };
 export const ROUNDS = 3;
 /** It has to be so near the middle to be hit; the wax trembles for so long, falls with this, and needs so long to gather again. */
 export const CATCH = 2.8,
@@ -37,16 +37,16 @@ export const FALLS: Fall[] = [
   { id: 'combfr', u: 61.6, top: 15, low: HALL.y, w: 1.2, on: 1.7, off: 4.1, at: 2.9 },
 ];
 export const SHELLS: ShellDef[] = [
-  { id: 'combsl1', u: 48.6, y: 5.9, half: 1, leaves: ['combleafl'], spits: { u: 45.4, y: HALL.y, over: 0.6 } },
-  { id: 'combsl2', u: 50.9, y: 7.2, half: 0.95, leaves: ['combleafl'], spits: { u: 45.4, y: HALL.y, over: 0.6 } },
-  { id: 'combsr1', u: 57.4, y: 5.9, half: 1, leaves: ['combleafr'], spits: { u: 60.6, y: HALL.y, over: 0.6 } },
-  { id: 'combsr2', u: 55.1, y: 7.2, half: 0.95, leaves: ['combleafr'], spits: { u: 60.6, y: HALL.y, over: 0.6 } },
+  { id: 'combsl1', u: 48.4, y: 5.75, half: 1.25, leaves: ['combleafl'], spits: { u: 45.4, y: HALL.y, over: 0.6 } },
+  { id: 'combsl2', u: 50.8, y: 6.7, half: 1.2, leaves: ['combleafl'], spits: { u: 45.4, y: HALL.y, over: 0.6 } },
+  { id: 'combsr1', u: 57.6, y: 5.75, half: 1.25, leaves: ['combleafr'], spits: { u: 60.6, y: HALL.y, over: 0.6 } },
+  { id: 'combsr2', u: 55.2, y: 6.7, half: 1.2, leaves: ['combleafr'], spits: { u: 60.6, y: HALL.y, over: 0.6 } },
 ];
 export const bossThings = [
   slowDef(DEN, STANDS.right, HALL.y),
   leaf('comb', GREAT.id, HALL.at, GREAT.y, 43, GREAT.id, GREAT.s),
-  leaf('comb', 'combleafl', 41, HALL.y + 2.1, 62),
-  leaf('comb', 'combleafr', 65, HALL.y + 2.1, 65),
+  leaf('comb', 'combleafl', 35.1, HALL.y + 2.1, 62, undefined, 1.4),
+  leaf('comb', 'combleafr', 70.9, HALL.y + 2, 65, undefined, 1.2),
   ...FALLS.map((f) => fall('comb', f)),
 ];
 export const slow = (w: World) => slowOf(w, DEN.id);
@@ -70,15 +70,17 @@ function wants(w: World, dt: number): Want {
   let near = Infinity,
     at = 0;
   for (const l of w.chunks) {
-    if (l.shell !== 'comb' || l.state !== 'stuck' || l.on === 'wall' || l.y > HALL.y + 1.2) continue;
+    if (l.shell !== 'comb' || l.state !== 'stuck' || l.on === 'wall' || l.on?.startsWith(DEN.id) || l.y > HALL.y + 1.2)
+      continue;
     if (l.u < HALL.u0 || l.u > HALL.u1 || Math.abs(l.u - b.u) >= near) continue;
     near = Math.abs(l.u - b.u);
     at = l.u;
   }
-  if (near < Infinity) {
+  // (what it cannot get at in a good while it forgets about, for a good while)
+  const tries = (w.flags.combTries = near < Infinity && b.s !== 'chew' ? (w.flags.combTries ?? 0) + dt : 0);
+  if (near < Infinity && tries % 24 < 15) {
     w.flags.combRest = 0;
-    // (what lies under its belly it has to back away from first)
-    const side = near < 1.1 ? b.dir : Math.sign(at - b.u),
+    const side = Math.sign(at - b.u) || b.dir,
       u = clamp(at - side * 1.7, STANDS.left - 2, STANDS.right + 1.4);
     return { u, dir: (Math.sign(at - b.u) || 1) as 1 | -1 };
   }
@@ -117,13 +119,14 @@ function great(w: World, dt: number) {
   const wax = waxAt(w),
     b = slow(w),
     h = w.hero;
+  // every blow shakes loose one drop, however long it rings on; and none while the last one falls or the next one gathers
+  const struck = (w.things.find((t) => t.def.id === GREAT.id)!.data.struck as number) ?? 0,
+    isNew = struck !== (w.flags.combStruck ?? 0) && rings(w, GREAT.id);
+  w.flags.combStruck = struck;
   if (wax.now === 0) {
     w.flags.combWaxY = tipOf(w);
     w.flags.combRipe = Math.min(GATHERS, (w.flags.combRipe ?? GATHERS) + dt);
-    // (every blow shakes loose one drop, however long it rings on)
-    const struck = (w.things.find((t) => t.def.id === GREAT.id)!.data.struck as number) ?? 0;
-    if (wax.size < 1 || !rings(w, GREAT.id) || struck === w.flags.combStruck || isTucked(w)) return;
-    w.flags.combStruck = struck;
+    if (wax.size < 1 || !isNew || isTucked(w)) return;
     w.flags.combWax = 1;
     w.flags.combWaxT = 0;
     say(w, 'swell', wax.y);
@@ -175,6 +178,12 @@ function falls(w: World) {
   if (isOn) runWax(w, 'comb', FALLS, []);
 }
 export function runBoss(w: World, dt: number) {
+  // the two small ones hang by the walls, out of the way of any ridge: running into one takes his clay off it again. They ring on for half as long again as elsewhere: there is a good way to go while they do
+  for (const t of w.things)
+    if (t.def.id === 'combleafl' || t.def.id === 'combleafr') {
+      const left = (t.data.left as number) ?? 0;
+      if (left > 0.1) t.data.left = left + dt / 3;
+    }
   const b = slow(w);
   if (b.s === 'sleep' && !isTucked(w)) b.s = 'stay';
   if (b.s === 'wax' && b.t > b.long) {
@@ -183,7 +192,7 @@ export function runBoss(w: World, dt: number) {
     sayOf(w, DEN, b)('burp', 0.7);
   }
   // the more wax it has on, the sleepier it is, and the longer it chews
-  DEN.savours = [5 + 2 * roundOf(w), 1];
+  DEN.savours = [[5, 8, 12][roundOf(w)] ?? 5, 1];
   runSlow(w, DEN, wants(w, dt), dt);
   great(w, dt);
   falls(w);

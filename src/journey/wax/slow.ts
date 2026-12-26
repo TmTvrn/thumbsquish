@@ -55,6 +55,7 @@ export interface Den {
   /** it goes up and down with the ground, ridges too, not just where it is told */ walks?: boolean;
   speed?: number;
   /** the warm spot: chewing near it, it shuffles over and settles there */ warm?: number;
+  /** what lies beside it or under its belly it takes as well, not only what is before its nose: with several pinches about it never dithers */ sweeps?: boolean;
   /** how long it savours clay, here: at least, and for each pinch */ savours?: readonly [number, number];
 }
 export type Want = { u: number; y?: number; dir?: 1 | -1 } | null;
@@ -140,9 +141,17 @@ const isBefore = (b: Slow, o: { u: number; y: number }, reach: number) => {
   const d = (o.u - b.u) * b.dir;
   return d > SLOW.nose - 0.9 && d < SLOW.nose + reach && o.y > b.y - 0.5 && o.y < b.y + 1.25;
 };
+const isUnder = (b: Slow, o: { u: number; y: number }) =>
+  Math.abs(o.u - b.u) < SLOW.nose + 0.1 && o.y > b.y - 0.5 && o.y < b.y + 1.25;
 function takeClay(w: World, d: Den, b: Slow) {
   const m = mindOf(w),
-    got = w.chunks.filter((l) => l.shell === d.shell && l.state === 'stuck' && l.t > 0.15 && isBefore(b, l, 0.5));
+    got = w.chunks.filter(
+      (l) =>
+        l.shell === d.shell &&
+        l.state === 'stuck' &&
+        l.t > 0.15 &&
+        (isBefore(b, l, 0.5) || (d.sweeps && isUnder(b, l))),
+    );
   if (!got.length) return;
   const n = got.reduce((s, l) => s + (l.n ?? 1), 0);
   const [first, each] = d.savours ?? SAVOUR;

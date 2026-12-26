@@ -2,6 +2,7 @@ import type { World } from '../../src/core/world';
 import { homeOf } from '../../src/journey/level/cup';
 import { CATCH, FALLS, HALL, isTucked, roundOf, slow, waxAt } from '../../src/journey/places/comb/boss';
 import { BANK, CUP, FALLS as WAY, RIM, RUNWAY } from '../../src/journey/places/comb/level';
+import { ridesIt } from '../../src/journey/wax/slow';
 import { ringLeft } from '../../src/journey/wax/leaf';
 import { runs } from '../../src/journey/wax/run';
 import { toss } from './gongs';
@@ -47,6 +48,8 @@ export const coat = (w: World) => {
     wet = (secs: number) => r > 0 && [0, 0.4, 0.8, 1.2, 1.6].some((s) => s <= secs && runs(FALLS[0], w.t + s) > 0),
     few = h.size < 2,
     pinches = h.size;
+  // off its back, if he has got onto it
+  if (ridesIt(w, 'combslow')) hopTo(w, h.u + (h.u > HALL.at ? -4 : 4));
   // whoever has nothing to spare leads it there himself, or waits until it comes by
   if (!few) {
     to(w, 49);
@@ -57,15 +60,18 @@ export const coat = (w: World) => {
   const lead = r === 2 ? 5 : 4.4,
     comes = () => b().s === 'go' && b().dir < 0 && Math.abs((b().u - HALL.at) / 2.1 - lead) < 0.25,
     sits = () => Math.abs(b().u - HALL.at) < CATCH && b().s === 'chew';
-  to(w, r === 2 ? 38 : 36.8);
-  go(w, 60, {}, () => (few ? comes() : sits()));
+  to(w, r === 2 ? 37.2 : 36.8);
+  if (!go(w, few ? 60 : 12, {}, () => (few ? comes() : sits()))) return;
   if (r === 2) {
     if (pinches < 5) {
       // through the small leaf himself
-      go(w, 1, { x: 1 }, () => h.u > 39.6);
-      go(w, 1, { x: 1, jump: true }, () => ringLeft(w, 'combleafl') > 0);
+      to(w, 36.9);
+      go(w, 1, { x: -1, jump: true }, () => ringLeft(w, 'combleafl') > 0);
       go(w, 1, {}, () => !!h.on);
-    } else toss(w, 1, (q) => ringLeft(q, 'combleafl') > 7, h.size - 1);
+    } else {
+      go(w, 0.05, { x: -1 });
+      toss(w, -1, (q) => ringLeft(q, 'combleafl') > 7, h.size - 1);
+    }
   }
   to(w, 36.6);
   go(w, 6, {}, () => !wet(1.6));
@@ -75,7 +81,7 @@ export const coat = (w: World) => {
     go(w, 0.7, { x: 1, jump: true }, () => waxAt(w).now > 0);
   } else {
     pull(w, 47.2);
-    hopTo(w, 48.8);
+    hopTo(w, 48.7);
     hopTo(w, 50.9);
     go(w, 0.03);
     go(w, 0.8, { x: 0.6, jump: true }, () => waxAt(w).now > 0);
