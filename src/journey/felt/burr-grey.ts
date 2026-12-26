@@ -15,7 +15,7 @@ import {
 } from 'three/webgpu';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
-import { BURR, burrOf, puffsOf, type Burr, type Puffs } from './burrs';
+import { aimsOf, BURR, burrOf, puffsOf, type Burr, type Puffs } from './burrs';
 import { littleOf } from './little';
 
 const HIDE = '#3a2430',
@@ -159,7 +159,7 @@ export function burrGrey(
           sy = 1,
           dx = 0,
           lid = 0.42;
-        const aims = b.aims ?? BURR.aims;
+        const aims = aimsOf(w, b);
         if (off || tied) {
           lid = tied && m.t < 2.5 ? -0.5 : 1.1;
           turn = tied ? (m.t < 1.6 ? -m.t * 11 : 0.3 * Math.sin(w.t * 3) * Math.exp(-m.t * 0.3)) : 0;
@@ -191,7 +191,7 @@ export function burrGrey(
       it.ball.rotation.z = q.turn;
       it.eye.rotation.z = q.turn * 0.5;
       it.g.scale.set(q.sx, q.sy, q.sx);
-      it.g.position.x = b.u + q.dx;
+      it.g.position.set(b.u + q.dx, b.y, -0.75);
       up(b.u, b.y + b.r, b.u, b.y + (o.hangs?.(b) === false ? b.r : 12), 0.08, -0.8);
       // the hook: swung back while it aims, then out on its thread
       let hx = m.hook.u,
@@ -199,7 +199,7 @@ export function burrGrey(
       const isIn = off || ['rest', 'look', 'chew', 'hug'].includes(m.phase) || (tied && !b.mate);
       if (m.phase === 'aim' || isIn) {
         const d = Math.hypot(m.to.u - b.u, m.to.y - b.y) || 1,
-          k = m.phase === 'aim' ? Math.min(1, m.t / (b.aims ?? BURR.aims)) : 0,
+          k = m.phase === 'aim' ? Math.min(1, m.t / aimsOf(w, b)) : 0,
           round = m.phase === 'aim' ? 0 : Math.sin(w.t * 1.7 + b.u) * 0.25;
         hx = m.phase === 'aim' ? b.u - ((m.to.u - b.u) / d) * (b.r + 0.35 * k) : b.u + round;
         hy = m.phase === 'aim' ? b.y - ((m.to.y - b.y) / d) * (b.r + 0.35 * k) : b.y - b.r - 0.45;
@@ -219,7 +219,7 @@ export function burrGrey(
       if (m.phase === 'chew') fluff.position.set(b.u, b.y - b.r * 0.55, 0.1);
       else fluff.position.set(hx, hy, 0.2);
       fluff.scale.setScalar(m.phase === 'chew' ? 0.9 - 0.1 * (f.beat % 2) : 1);
-      o.more?.(b, { m, it, hook }, w, f);
+      o.more?.(b, { m, it, hook, line }, w, f);
     }
     dots.instanceMatrix.needsUpdate = hot.instanceMatrix.needsUpdate = true;
     if (little) {

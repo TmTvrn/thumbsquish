@@ -1,5 +1,13 @@
 /** Drawn in grey from its rules, until its scenery is made. */
+import { feltMore } from '../../felt/grey';
 import { greyAny } from '../grey-any';
-import { level } from './level';
+import { big } from './big';
+import { BREATH } from './boss';
+import { level, LOW, TOP } from './level';
 
-export const nest = greyAny(level, { hour: 'night' });
+export const nest = greyAny(level, {
+  hour: 'night',
+  down: 6,
+  camera: { stop: [-10, 50, LOW + 3, TOP + 3] },
+  more: feltMore(level, { gusts: BREATH, also: big }),
+});
