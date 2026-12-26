@@ -240,6 +240,11 @@ describe('the sound of the journey', () => {
     checkPlace('climb', 'giantSleep');
     checkPlace('crown', 'giantSleep');
     checkPlace('shore', 'slip');
+    checkPlace('drips', 'waxAir');
+    checkPlace('gongs', 'copperAir');
+    checkPlace('gusts', 'woolAir');
+    checkPlace('flats', 'saltAir');
+    checkPlace('hush', 'hushAir');
   });
 
   it('adds one clay instrument per helped friend, plays all together at shore, and stays quiet in cave', () => {

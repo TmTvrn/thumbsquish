@@ -36,8 +36,51 @@ const bytes = (url: string): Promise<ArrayBuffer | null> =>
     : fetch(url)
         .then((r) => r.arrayBuffer())
         .catch(() => null);
+/** What each place sounds like when he stands still: a loop (audio/loops.ts), how loud, how fast. */
+const AIR: Record<string, [string, number, number]> = {
+  canyon: ['canyonWind', 0.06, 0.92],
+  steps: ['canyonWind', 0.07, 0.82],
+  rope: ['canyonWind', 0.08, 1.12],
+  feet: ['dustHaze', 0.07, 0.95],
+  chase: ['dustHaze', 0.08, 1.15],
+  cave: ['caveAir', 0.045, 1],
+  peep: ['caveAir', 0.06, 1.18],
+  climb: ['giantSleep', 0.08, 1],
+  crown: ['giantSleep', 0.07, 0.84],
+  shore: ['slip', 0.09, 0.55], // the sea
+  roots: ['waxAir', 0.07, 1.1],
+  drips: ['waxAir', 0.1, 0.92],
+  gongs: ['copperAir', 0.09, 1],
+  gnaw: ['waxAir', 0.08, 0.74],
+  comb: ['copperAir', 0.07, 0.78],
+  tufts: ['woolAir', 0.07, 1.1],
+  gusts: ['woolAir', 0.11, 1],
+  threads: ['woolAir', 0.09, 1.3],
+  burrs: ['woolAir', 0.06, 0.68],
+  nest: ['woolAir', 0.08, 0.82],
+  flats: ['saltAir', 0.08, 1],
+  shells: ['saltAir', 0.08, 0.84],
+  crusts: ['saltAir', 0.05, 0.66],
+  hush: ['hushAir', 0.06, 1],
+  polish: ['hushAir', 0.05, 1.12],
+};
+const AIRS = [...new Set(Object.values(AIR).map(([name]) => name))];
+/** And what one hears there now and then, from somewhere: a noise (audio/noises.ts), seconds between, how loud, how fast. */
+const FAR_OFF: Record<string, [string, number, number, number]> = {
+  cave: ['caveDrip', 3.4, 0.24, 1],
+  peep: ['caveDrip', 5.2, 0.16, 0.8],
+  climb: ['giantBreath', 5.2, 0.24, 0.95],
+  roots: ['creak', 13, 0.13, 0.45],
+  drips: ['caveDrip', 2.6, 0.17, 0.5],
+  gnaw: ['creak', 8, 0.2, 0.4],
+  gusts: ['giantBreath', 6.5, 0.16, 1.2],
+  burrs: ['hmm', 11, 0.12, 1.3],
+  flats: ['clink', 9, 0.1, 0.8],
+  shells: ['clink', 6, 0.1, 1.4],
+  crusts: ['rattle', 10, 0.07, 0.7],
+};
 /** Pans and tins under the tune where it gets serious, by place: 0 none, 1 all of them. They keep the tune's own time. */
-const TINS: Record<string, number> = { feet: 0.35, chase: 0.8, crown: 1, hush: 0.2, polish: 0.9 },
+const TINS: Record<string, number> = { steps: 0.2, feet: 0.35, chase: 0.8, crown: 1, gongs: 0.3, gnaw: 0.55, comb: 0.95, threads: 0.6, burrs: 0.2, nest: 0.95, crusts: 0.4, hush: 0.2, polish: 0.9 }, // prettier-ignore
   /** 16 to the bar: how hard */ KICK = [9, 0, 0, 0, 0, 0, 4, 0, 8, 0, 0, 3, 0, 0, 0, 0],
   TIN = [0, 0, 5, 0, 7, 0, 3, 2, 0, 0, 5, 0, 8, 0, 3, 4],
   /** the pan's notes, G and D, which sit with every chord of the tune; 0: rest */ PAN = [
@@ -308,8 +351,8 @@ export function createSound() {
     /** Chimes rung so far; -1 when there is no phrase going. */
     rung = -1,
     away = false,
-    nextDrip = 0,
-    lastBreath = -1,
+    /** when the next noise comes from far off, and for which place */ nextFar = 0,
+    heardAt = '',
     friendsGain = 0,
     bandStart = 0;
   /** whose tune is loaded or on its way, and how long its sixteenths and its rounds are */
@@ -582,25 +625,19 @@ export function createSound() {
         }
       }
       // Each place keeps its own quiet background when he stands still (slow piece and cave echo untouched).
-      b.hum('canyonWind', seen === 'canyon' ? 0.06 : seen === 'rope' ? 0.08 : 0, seen === 'rope' ? 1.12 : 0.92, b.amb);
-      b.hum('dustHaze', seen === 'feet' ? 0.07 : seen === 'chase' ? 0.08 : 0, seen === 'chase' ? 1.15 : 0.95, b.amb);
-      b.hum('caveAir', seen === 'cave' || seen === 'peep' ? 0.045 : 0, 1.0, b.amb);
-      b.hum('giantSleep', seen === 'climb' ? 0.08 : seen === 'crown' ? 0.07 : 0, seen === 'crown' ? 0.84 : 1.0, b.amb);
-      b.hum('slip', seen === 'shore' ? 0.09 : 0, 0.55, b.amb); // the sea
-      if (seen === 'cave') {
-        if (!nextDrip) nextDrip = t + 2.4;
-        else if (t >= nextDrip) {
-          b.play('caveDrip', { gain: 0.24, pan: ((Math.floor(t * 7) % 5) - 2) * 0.28, tag: 'drip' });
-          nextDrip = t + 3.4 + (Math.floor(t * 13) % 5) * 0.55;
-        }
-      } else nextDrip = 0;
-      if (seen === 'climb') {
-        const cyc = Math.floor((w.t ?? t) / 5.2);
-        if (cyc !== lastBreath) {
-          lastBreath = cyc;
-          b.play('giantBreath', { gain: 0.24, rate: 0.95, tag: 'breath' });
-        }
-      } else lastBreath = -1;
+      const air = AIR[seen];
+      for (const name of AIRS) b.hum(name, air?.[0] === name ? air[1] : 0, air?.[0] === name ? air[2] : 1, b.amb);
+      if (seen !== heardAt) {
+        heardAt = seen;
+        nextFar = t + 2.4;
+      }
+      const far1 = FAR_OFF[seen];
+      if (far1 && t >= nextFar) {
+        const [name, every, gain, rate] = far1,
+          k = Math.floor(t * 13) % 5;
+        b.play(name, { gain, rate: rate * (0.94 + 0.03 * k), pan: ((Math.floor(t * 7) % 5) - 2) * 0.28, tag: 'far' });
+        nextFar = t + every * (1 + 0.16 * k);
+      }
       if (h.on && h.mode === 'ground' && Math.abs(h.vx) > 1) {
         stride += Math.abs(h.vx) * f.dt;
         if (stride > 1.15) {

@@ -361,4 +361,74 @@ export const LOOPS: Record<string, () => Snd> = {
       ),
       0.4,
     ),
+  /** Warm wax that never quite stands still: thick slow bubbles under a low draught. */
+  waxAir: () => {
+    const r = dice(611),
+      p: Part[] = [
+        [hiss(6.2, (t) => 190 + 50 * Math.sin((t / 6.2) * Math.PI * 2), () => 1, 1.1, 0, 611), 0.8], // prettier-ignore
+        [hiss(6.2, (t) => 640 + 90 * Math.sin((t / 6.2) * Math.PI * 4), (t) => 0.5 + 0.5 * Math.sin((t / 6.2) * Math.PI * 2), 2.4, 1, 612), 0.18], // prettier-ignore
+      ];
+    for (let n = 0; n < 11; n++) p.push([bubble(150 + 190 * r(), 1.5 + 0.5 * r(), 0.07 + 0.05 * r()), 0.24 + 0.2 * r(), 0.3 + 5.2 * r()]); // prettier-ignore
+    return loop(done(mix(...p), 0.3), 0.5);
+  },
+  /** Copper leaves hanging close together, that the air only just makes touch. */
+  copperAir: () => {
+    const r = dice(621),
+      p: Part[] = [
+        [
+          hiss(
+            6.6,
+            (t) => 300 + 60 * Math.sin((t / 6.6) * Math.PI * 2),
+            () => 1,
+            1.4,
+            0,
+            621,
+          ),
+          0.7,
+        ],
+      ];
+    for (let n = 0; n < 9; n++) {
+      const f = [392, 440, 587, 659, 784][n % 5] * (n % 2 ? 2 : 1);
+      p.push([ring(1.5, [[f, 0.5, 0.5], [f * 2.76, 0.2, 0.22], [f * 5.4, 0.08, 0.09]]), 0.05 + 0.07 * r(), 0.2 + 4.6 * r()]); // prettier-ignore
+    }
+    return loop(done(mix(...p), 0.26), 0.5);
+  },
+  /** Wind that has to go through wool: no edge to it anywhere, and it comes and goes as somebody asleep does. */
+  woolAir: () =>
+    loop(
+      done(
+        mix(
+          [hiss(7, (t) => 260 + 120 * Math.sin((t / 7) * Math.PI * 2), (t) => 0.5 + 0.5 * Math.sin((t / 7) * Math.PI * 2), 0.9, 0, 631), 1], // prettier-ignore
+          [hiss(7, (t) => 820 + 160 * Math.sin((t / 7) * Math.PI * 2), (t) => 0.4 + 0.6 * Math.max(0, Math.sin((t / 7) * Math.PI * 2)), 0.8, 1, 632), 0.2], // prettier-ignore
+        ),
+        0.32,
+      ),
+      0.5,
+    ),
+  /** A wide white plain: thin wind over edges of salt, and grains that run along the ground. */
+  saltAir: () =>
+    loop(
+      done(
+        mix(
+          [hiss(6.4, (t) => 1500 + 380 * Math.sin((t / 6.4) * Math.PI * 2), (t) => 0.45 + 0.55 * Math.sin((t / 6.4) * Math.PI * 2 + 1) ** 2, 9, 1, 641), 0.42], // prettier-ignore
+          [hiss(6.4, (t) => 5200 + 700 * Math.sin((t / 6.4) * Math.PI * 4), (t) => 0.3 + 0.7 * Math.max(0, Math.sin((t / 6.4) * Math.PI * 6)) ** 2, 1.6, 1, 642), 0.12], // prettier-ignore
+          [hiss(6.4, () => 210, () => 1, 0.8, 0, 643), 0.4], // prettier-ignore
+        ),
+        0.26,
+      ),
+      0.5,
+    ),
+  /** Where nothing stirs: hardly more than the pressure of it on the ears, and one glassy tone that will not end. */
+  hushAir: () =>
+    loop(
+      done(
+        mix(
+          [tone(6, () => 61.7, (t) => 0.8 + 0.2 * Math.sin((t / 6) * Math.PI * 2), [1, 0.3]), 0.5], // prettier-ignore
+          [tone(6, () => 1174.7, (t) => 0.5 + 0.5 * Math.sin((t / 6) * Math.PI * 2) ** 2, [1, 0.12]), 0.035], // prettier-ignore
+          [hiss(6, () => 150, () => 1, 0.7, 0, 651), 0.4], // prettier-ignore
+        ),
+        0.24,
+      ),
+      0.5,
+    ),
 };
