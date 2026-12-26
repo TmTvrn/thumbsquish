@@ -39,6 +39,7 @@ The two games never use each other. `npm run check` fails when a file reaches th
 | `beast/` | The one with the eye, wherever it is: `rules` what it does, `acts` its poses, `rig` the bones, `body` and `fins` the sculpt, `parts` eye, lids and stalk, `hide` and `maps` its skin ([painting it](creature-textures.md)) |
 | `dirt.ts` | The ground he has rolled over, on him |
 | `sculpt.ts` | Shapes with thumbs in them |
+| `worlds/`, `wax/`, `felt/`, `salt/` | The later levels: what each country is made of, and who lives there |
 
 **Loading.** He can play as soon as his first place stands. The others are built while he plays, in slices of a few milliseconds: a place's `build()` awaits `rest()` between two pieces of work. Shaders are made in the background too. If he is at a door too early, the picture holds until there is something behind it.
 
@@ -49,6 +50,8 @@ The two games never use each other. `npm run check` fails when a file reaches th
 ## Four levels
 
 `level/levels.ts` lists them and their places. **One level is one world and one life of the page:** he begins it whole, only its places are built, and at its end the page is loaded anew with the next (`main.ts`, `curtain.ts`), so nothing of the last one stays in memory. `journey(places, goesOn)`: with `goesOn` the last hole ends the level (`flags.gone`), without it a new round of the same begins. Names of ledges and things must differ within a level only.
+
+**Worlds.** `worlds/world.ts` sculpts everything solid straight from a place's ledges and blocks, so whoever changes a `level.ts` changes its scenery with it. What a country is made of, its light, its sky and what stands far away: `worlds/wax.ts`, `felt.ts`, `salt.ts`, `rock.ts` (the canyon's clay: the steps, the peepholes and the ending). A place writes `dressed(level, <country>, { look, camera, more })` and draws in `more` only what it alone has. The creatures and their rules are in `journey/wax`, `felt` and `salt`. A country's own pictures are only loaded in its level (`ONLY` in `materials/textures.ts`).
 
 A new place is played in grey from its rules alone: `places/grey-any.ts` draws every ledge, block, cap, dish, soft wall, stream and pool of its `level.ts`. Its scenery comes after it is fun.
 

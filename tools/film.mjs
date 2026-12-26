@@ -1,5 +1,6 @@
 // A film of a place, as it is played: picture and sound. The player made of code (tests/players/<place>.ts) plays it once unseen, its buttons are noted, and played again frame by frame.
 //   node tools/film.mjs gusts shots/gusts.mp4 --from 60 --till 72        seconds of that run
+//   --opening (canyon only: the foot that comes down on him, and his name)
 //   --size 1280x720   --fps 30   --music 0 (only the noises)   --mute (no sound)   --stills 65,70.5 (pictures instead: shots/gusts-65.png ...)
 // It takes about a second for each frame on a machine without a graphics card. Needs ffmpeg.
 import { spawn, spawnSync } from 'node:child_process';
@@ -32,7 +33,9 @@ await p.goto(page);
 let err = await ready(p);
 if (err) await stop(1, err);
 const held = await p.evaluate(
-  async ([area, till]) => {
+  async ([area, till, opening]) => {
+    const { noInput } = await import('/src/core/input.ts');
+    if (opening) return Array.from({ length: till * 120 }, noInput);
     const { w } = window.__g,
       { solve } = await import(`/tests/players/${area}.ts`),
       { mindOf } = await import('/src/rules/mind.ts'),
@@ -54,7 +57,7 @@ const held = await p.evaluate(
     }
     return all;
   },
-  [area, till],
+  [area, till, !!opt.opening],
 );
 const end = Math.min(till, held.length / 120);
 console.log(`${area}: ${from} to ${end.toFixed(1)} s`);
@@ -69,7 +72,7 @@ if (hasSound) {
   await q.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '<canvas></canvas>' }));
   await q.goto(`${s.url}/blank`);
   const data = await q.evaluate(
-    async ([area, held, end, music, size]) => {
+    async ([area, held, end, music, size, opening]) => {
       const SR = 44100,
         ctx = new OfflineAudioContext(2, Math.ceil(end * SR), SR),
         goOn = ctx.resume.bind(ctx);
@@ -90,6 +93,7 @@ if (hasSound) {
       // (the page lets him stand for a moment before the run begins: still.ts)
       for (let i = 0; i < 48; i++) step(w, noInput());
       w.events = [];
+      if (opening) (await import('/src/journey/level/opening.ts')).beginOpening(w);
       sound.unlock();
       const idle = { events: [], dt: 0, t: 0, beat: 0 };
       for (let i = 0; i < 4000; i++) sound.update(w, idle); // every noise is made before the first is wanted
@@ -120,7 +124,7 @@ if (hasSound) {
       for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
       return btoa(text);
     },
-    [area, held, end, Number(opt.music ?? 1), Number(opt.size1 ?? 0)],
+    [area, held, end, Number(opt.music ?? 1), Number(opt.size1 ?? 0), !!opt.opening],
   );
   writeFileSync(`${wav}.raw`, Buffer.from(data, 'base64'));
   spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 's16le', '-ar', '44100', '-ac', '2', '-ss', String(from), '-i', `${wav}.raw`, wav], { stdio: 'inherit' }); // prettier-ignore
@@ -132,20 +136,29 @@ await seat('look', 2);
 await p.goto(page);
 err = await ready(p);
 if (err) await stop(1, err);
-await p.evaluate((held) => {
-  const g = window.__g,
-    c = document.getElementById('c');
-  let k = 0;
-  /** To this second of the run; and its picture. */
-  window.__to = (t, dt, type) => {
-    for (; k < Math.round(t * 120) && k < held.length; k++) g.game.advance(1 / 120, () => held[k]);
-    g.game.show(dt);
-    if (!type) return;
-    g.stage?.fresh?.();
-    g.draw();
-    return c.toDataURL(type, 0.95).split(',')[1];
-  };
-}, held);
+await p.evaluate(
+  async ([held, opening]) => {
+    const g = window.__g,
+      c = document.getElementById('c');
+    let title = null;
+    if (opening) {
+      title = (await import('/src/journey/title.ts')).createTitle(g.stage);
+      (await import('/src/journey/level/opening.ts')).beginOpening(g.w);
+    }
+    let k = 0;
+    /** To this second of the run; and its picture. */
+    window.__to = (t, dt, type) => {
+      for (; k < Math.round(t * 120) && k < held.length; k++) g.game.advance(1 / 120, () => held[k]);
+      g.game.show(dt);
+      title?.update(g.w, { beat: Math.floor(t * 12), t, dt });
+      if (!type) return;
+      g.stage?.fresh?.();
+      g.draw();
+      return c.toDataURL(type, 0.95).split(',')[1];
+    };
+  },
+  [held, !!opt.opening],
+);
 const at = (t, type) => p.evaluate(([t, dt, type]) => window.__to(t, dt, type), [t, 1 / fps, type]);
 if (stills) {
   let n = 0;
