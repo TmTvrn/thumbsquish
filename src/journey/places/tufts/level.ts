@@ -32,7 +32,7 @@ export const shell: Shell = land('tufts', {
       [6.5, VALLEY],
       [13, VALLEY - 0.1],
       [18, VALLEY],
-    ]),
+    ], { look: 'ground' }),
     // the first gap: soft ground below, and steps back up to the wool
     ledge(
       'tu_pit1',
@@ -49,7 +49,7 @@ export const shell: Shell = land('tufts', {
     ledge('tu_bank2', [
       [22.5, VALLEY],
       [27, VALLEY],
-    ]),
+    ], { look: 'ground' }),
     // the first net, over a pit like that one
     net('tufts', 'tu_net1', [27, VALLEY], [33, VALLEY]),
     ledge(
@@ -103,7 +103,7 @@ export const shell: Shell = land('tufts', {
     ledge('tu_bank4', [
       [69.4, -1.7],
       [79, -1.7],
-    ]),
+    ], { look: 'ground' }),
     ledge('tu_up1', [
       [77.2, 1],
       [83.6, 1],
@@ -142,7 +142,7 @@ export const shell: Shell = land('tufts', {
     ledge('tu_far', [
       [FAR.u, FAR.y],
       [122, FAR.y],
-    ]),
+    ], { look: 'ground' }),
   ],
   blocks: [
     wall('left', -13, -9.6, -8, 20),

@@ -97,11 +97,11 @@ export const shell: Shell = land('burrs', {
     ledge('bu_high', [
       [44, HIGH],
       [55, HIGH],
-    ]),
+    ], { look: 'ground' }),
     ledge('bu_stone', [
       [STONE.u - STONE.r, STONE.y],
       [STONE.u + STONE.r, STONE.y],
-    ]),
+    ], { look: 'ground' }),
     ledge(
       'bu_tied',
       [
@@ -115,7 +115,7 @@ export const shell: Shell = land('burrs', {
     ledge('bu_bank', [
       [63.4, HIGH],
       [86, HIGH],
-    ]),
+    ], { look: 'ground' }),
     ledge('bu_far', [
       [FAR.u, FAR.y],
       [115, FAR.y],

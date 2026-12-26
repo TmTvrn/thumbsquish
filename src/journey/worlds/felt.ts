@@ -17,7 +17,7 @@ const band = (x, y, z) => {
   return Math.sin(s * 6.28);
 };
 /** Locks of wool: they hang down the sides, each a soft round fold. */
-const lock = (x, y, z) => {
+export const lock = (x, y, z) => {
   const s = x * 1.25 + z * 0.5 + 0.9 * bumps(x * 0.3, y * 0.28, z * 0.3) + 0.25 * bumps(x, y * 0.6, z),
     a = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2;
   return 1 - a * a;

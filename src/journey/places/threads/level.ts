@@ -93,12 +93,12 @@ export const shell: Shell = land('threads', {
     ledge('th_bank3', [
       [58.4, Y2],
       [63, Y2],
-    ]),
+    ], { look: 'ground' }),
     ...RUNS.shaft.parts,
     ledge('th_hall', [
       [63, HALL],
       [80, HALL],
-    ]),
+    ], { look: 'ground' }),
     ...RUNS.last.parts,
     ledge('th_end', [
       [END.u - 6, END.y],
