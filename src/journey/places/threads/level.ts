@@ -11,9 +11,11 @@ import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 /** The banks: after the first run, beyond the second machine, and the hall under the road that ends at a wall. */
 export const Y1 = 1.2,
   Y2 = Y1 + 6,
+  /** The loops hang over the road: he walks through under them, and jumps in if he wants. (On the ground he only took back what he had put there.) */ LOOP =
+    Y1 + 1.5,
   HALL = 2.4,
   /** The far side of the last leap. */ END = { u: 131, y: -1 };
-/** A loop on the ground, and what hangs on the other end of its thread: how high above where it is wanted, and how much clay pulls it all the way down. */
+/** A loop, and what hangs on the other end of its thread: how high above where it is wanted, and how much clay pulls it all the way down. */
 export interface Pull {
   id: string;
   loop: [number, number];
@@ -52,7 +54,7 @@ export const RUNS: Record<'first' | 'shaft' | 'last', Ravel> = {
   },
 };
 const loops = PULLS.flatMap((p) => [
-  ledge(`${p.id}loop`, [[p.loop[0], Y1 + 0.3], [p.loop[1], Y1 + 0.3]], { group: `${p.id}loop` }), // prettier-ignore
+  ledge(`${p.id}loop`, [[p.loop[0], LOOP], [p.loop[1], LOOP]], { group: `${p.id}loop`, look: 'thread' }), // prettier-ignore
   ledge(`${p.id}leaf`, [[p.leaf[0], p.y], [p.leaf[1], p.y]], { group: `${p.id}leaf`, look: 'knit' }), // prettier-ignore
 ]);
 const steps = (id: string, all: [number, number, number][]) => all.map(([a, b, y], i) => ledge(`${id}${i}`, [[a, y], [b, y]])); // prettier-ignore
@@ -136,7 +138,7 @@ export const things: ThingDef[] = [
     kind: 'plate',
     shell: 'threads',
     u: (p.loop[0] + p.loop[1]) / 2,
-    y: Y1 + 0.5,
+    y: LOOP + 0.05,
     w: p.loop[1] - p.loop[0],
     need: p.need,
     group: `${p.id}loop`,
@@ -147,7 +149,7 @@ export const from = { u: -8.4, y: 0.05 },
 
 /** How much clay pulls on this thread. */
 export const loadOf = (w: World, p: Pull) =>
-  weightAt(w, { shell: 'threads', u: (p.loop[0] + p.loop[1]) / 2, y: Y1 + 0.3 }, p.loop[1] - p.loop[0]);
+  weightAt(w, { shell: 'threads', u: (p.loop[0] + p.loop[1]) / 2, y: LOOP }, p.loop[1] - p.loop[0]);
 /** So long nothing goes up yet when clay is taken out of a loop. */
 const SLACK = 0.5;
 function pull(w: World, p: Pull, dt: number) {

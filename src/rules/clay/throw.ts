@@ -65,6 +65,13 @@ function bend(w: World, h: Hero, l: Chunk, at: Spot): boolean {
         l.vy = vy;
         return true;
       }
+      // on top of what already lies there: just as good
+      const isOnMore = trial.on?.startsWith('chunk') && Math.abs(delta(s, trial.u, at.u) * R) < 1;
+      if (isOnMore && Math.abs(trial.y - at.y) < 0.8) {
+        l.vx = vx;
+        l.vy = vy;
+        return true;
+      }
       if (fate !== 'fly') break;
     }
   }

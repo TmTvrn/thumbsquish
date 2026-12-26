@@ -24,11 +24,11 @@ export const upTheNets = (w: World) => {
       go(w, 1, { x: -1, jump: true });
     }
     roll(w, 50.8);
-    to(w, 54);
+    to(w, 53);
     afterDew(w, 'tu_dew1');
     to(w, 56.6);
     afterDew(w, 'tu_dew2');
-    hopTo(w, 57, 60);
+    hopTo(w, 57, 59.6);
     afterDew(w, 'tu_dew2');
     to(w, 63);
     hopTo(w, 63.4, 65.6);

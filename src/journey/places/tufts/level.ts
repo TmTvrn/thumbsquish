@@ -81,8 +81,11 @@ export const shell: Shell = land('tufts', {
     ]),
     // nets one above the other under the dew, and the low road
     net('tufts', 'tu_net3', [52.5, UNDER + 0.1], [57, UNDER + 0.4]),
-    net('tufts', 'tu_net4', [58.6, UNDER + 1.2], [63.4, UNDER + 1.4]),
-    net('tufts', 'tu_net5', [64.8, UNDER + 2.2], [69.4, UNDER + 2.4]),
+    net('tufts', 'tu_net4', [58.4, UNDER + 1], [63.4, UNDER + 1.4]),
+    net('tufts', 'tu_net5', [64.8, UNDER + 2.1], [69.4, UNDER + 2.4]),
+    // whoever falls need not go back: wool, a cushion, and nets on up at this end too
+    net('tufts', 'tu_net6', [66.8, LOW + 3.1], [69.4, LOW + 3.1]),
+    net('tufts', 'tu_net7', [63.4, LOW + 4.4], [66, LOW + 4.4]),
     ledge('tu_low', [
       [52.5, LOW],
       [60, LOW],
@@ -106,7 +109,7 @@ export const shell: Shell = land('tufts', {
       [83.6, 1],
     ]),
     ledge('tu_up2', [
-      [71, 3.8],
+      [69.8, 3.8],
       [76.6, 3.8],
     ]),
     ledge('tu_up2b', [
@@ -151,13 +154,15 @@ export const shell: Shell = land('tufts', {
     { ...wall('tu_knoll', 44, 48, UNDER + 1.75, 7.4), end: true },
     { ...wall('tu_rock5', 47, 52.5, -14, UNDER - 0.06), end: true },
     { ...wall('tu_rock6', 69.4, 84, -14, -1.76), end: true },
+    // (whoever steers too far left up there does not go all the way down again)
+    { ...wall('tu_rim', 69.2, 69.8, 3.3, 5.24), end: true },
     { ...wall('tu_face', 83.5, 84, -1.7, TOP.y - 0.06), end: true },
     { ...wall('tu_rock7', 105, 122, -14, FAR.y - 0.06), end: true },
   ],
 });
 export const DEWS: Dew[] = [
-  { id: 'tu_dew1', u: 55.2, y: 0.8, to: UNDER + 0.3, period: 3.4, at: 0 },
-  { id: 'tu_dew2', u: 61.6, y: 1.6, to: UNDER + 1.3, period: 3.4, at: 1.1 },
+  { id: 'tu_dew1', u: 54.3, y: 0.8, to: UNDER + 0.3, period: 3.4, at: 0 },
+  { id: 'tu_dew2', u: 60.9, y: 1.6, to: UNDER + 1.3, period: 3.4, at: 1.1 },
   { id: 'tu_dew3', u: 67.2, y: 2.6, to: UNDER + 2.2, period: 3, at: 0.4 },
 ];
 export const things: ThingDef[] = [
@@ -171,6 +176,8 @@ export const things: ThingDef[] = [
   print('tufts', 1, 34.9, UNDER),
   check('tufts', 49, UNDER, '4'),
   wool('tu_wool4', 'tufts', 50.8, UNDER, 2.4),
+  wool('tu_wool4b', 'tufts', 61.4, LOW, 2.6),
+  felt('tu_felt0', 'tufts', 65.4, LOW + 0.45, 2),
   check('tufts', 70.6, -1.7, '5'),
   felt('tu_felt1', 'tufts', 76, -1.2),
   felt('tu_felt2', 'tufts', 81.7, 1.5),

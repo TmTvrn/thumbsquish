@@ -5,7 +5,7 @@ import type { World } from '../../../core/world';
 import { threadBall } from '../../felt/grey';
 import { endOf } from '../../felt/rules';
 import { MID } from '../grey-blocks';
-import { BALL, END, flownFor, PULLS, RUNS, Y1 } from './level';
+import { BALL, END, flownFor, PULLS, LOOP, RUNS } from './level';
 
 const THREAD = '#c4574a',
   /** Where it comes to rest, how big it is by then. */ RESTS = 137.4,
@@ -40,7 +40,7 @@ export function spools(K, root: Group) {
     [one, two] = BALL.lands;
   return (w: World) => {
     for (const { p, a, b, top, l } of machines) {
-      const loop = Y1 + 0.3 + (w.groups[`${p.id}loop`]?.dy ?? 0),
+      const loop = LOOP + (w.groups[`${p.id}loop`]?.dy ?? 0),
         leaf = p.y + (w.groups[`${p.id}leaf`]?.dy ?? 0),
         tight = (w.flags[`${p.id}had`] ?? 0) > 0 ? 0.09 : 0.06,
         half = (p.loop[1] - p.loop[0]) / 2 - 0.05,

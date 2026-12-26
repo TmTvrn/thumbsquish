@@ -1,5 +1,5 @@
-// Simulate clumsy newcomers across all eight places, headless at 120 Hz.
-//   node tools/clumsy.mjs [--players 80] [--seed 42] [--max 150] [--json shots/clumsy.json]
+// Simulate clumsy newcomers across all places of a level, headless at 120 Hz.
+//   node tools/clumsy.mjs [--level canyon] [--place rope] [--players 80] [--seed 42] [--max 150] [--json shots/clumsy.json]
 import { createServer } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -13,17 +13,19 @@ const arg = (name, def) => {
 const players = Number(arg('players', '25'));
 const seed = Number(arg('seed', '42'));
 const maxSecs = Number(arg('max', '120'));
+const level = arg('level', 'canyon');
+const place = arg('place', '');
 const jsonOut = arg('json', '');
 
 const s = await createServer({
-  server: { middlewareMode: true, hmr: false, watch: null },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   appType: 'custom',
   logLevel: 'error',
 });
 
 try {
   const { runClumsy } = await s.ssrLoadModule('/tools/clumsy/run.ts');
-  const report = await runClumsy(players, seed, maxSecs);
+  const report = await runClumsy(players, seed, maxSecs, level, place);
 
   const pad = (v, n) => String(v).padEnd(n);
   const rpad = (v, n) => String(v).padStart(n);

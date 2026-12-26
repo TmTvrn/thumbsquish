@@ -32,11 +32,9 @@ export const bridge = (w: World) => {
   go(w, 9, { x: 1 }, () => w.hero.u > 46.6);
   callAll(w);
 };
-/** Past the loop without treading in it. */
+/** Past the loop under it. */
 const over = (w: World, p: Pull) => {
-  to(w, p.loop[0] - 0.9);
-  go(w, 0.9, { x: 1, jump: true }, () => w.hero.u > p.loop[1] + 0.3);
-  go(w, 1.5, { x: 1 }, () => w.hero.u > p.loop[1] + 0.7);
+  go(w, 3, { x: 1 }, () => w.hero.u > p.loop[1] + 0.7);
 };
 export const lift = (w: World) => {
   const p = PULLS[1];
@@ -52,8 +50,9 @@ export const lift = (w: World) => {
 export const dash = (w: World) => {
   const p = PULLS[1],
     h = w.hero;
-  to(w, p.loop[0] + 0.3);
-  go(w, 2.2);
+  to(w, p.loop[0] - 1.6);
+  go(w, 0.7, { x: 1, jump: true }, () => h.u > p.loop[0] + 0.6);
+  go(w, 2.4);
   go(w, 3, { x: 1 }, () => h.u > p.leaf[0] - 0.9);
   go(w, 0.5, { x: 1, jump: true });
   go(w, 1, { x: 1 }, () => h.on === `${p.id}leaf`);
