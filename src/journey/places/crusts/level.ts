@@ -12,7 +12,7 @@ export const ROOF = 12.4,
   /** the way out of the second dome */ GATE = 4.2,
   NEED = 7;
 /** It rises from the floor of the first dome, and sinks again. */
-export const FLOOD: Tide = { id: 'cr_flood', away: 4.6, comes: 2.6, stays: 1.4, goes: 1.8 },
+export const FLOOD: Tide = { id: 'cr_flood', away: 5.4, comes: 2.6, stays: 1.4, goes: 1.8 },
   FLOOD_HIGH = 4.4;
 export const WINDS: Sharp[] = [
   { id: 'cr_wind1', shell: 'crusts', u0: 64.3, u1: 65.7, y0: GATE - 0.3, y1: GATE + 3.4, blows: 1.5, rests: 2.6, dir: [0.1, 1] }, // prettier-ignore
@@ -38,11 +38,12 @@ export const shell: Shell = land('crusts', {
     // up between the breaths of the white
     crust('cr_a0', 8, 10.4, 1.25),
     flat('cr_a1', 11.2, 13.4, 2.45),
-    crust('cr_a2', 7.6, 10.6, 3.6),
+    flat('cr_a2', 7.6, 10.6, 3.6),
     // under the soft wall, so that a slip costs a breath and not the whole way up: first firm, then only crust
     flat('cr_a3', 10.8, 18, SOFT),
     crust('cr_net0', 18, 21.2, SOFT),
     crust('cr_net1', 21.2, 24.4, SOFT),
+    flat('cr_side', 24.4, 27.1, SOFT),
     flat('cr_nook', 24.4, 27.1, 9.3),
     flat('cr_terrace', 8, 14.6, TERRACE),
     flat('cr_roof1', 9.6, 33.1, ROOF),

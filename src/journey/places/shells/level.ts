@@ -10,7 +10,7 @@ import { body, flat, runSharp, skin, white, type Sharp } from '../../salt/white'
 export const LOW = -3.2,
   /** every step of the way up: too high for him, not for him bursting */ RUNG = 2.7,
   TOP = LOW + 3 * RUNG,
-  /** over the roof under which the pearl lay */ PERCH = 2.4,
+  /** over the roof under which the pearl lay */ PERCH = 1.9,
   /** the last lap: where he lands after the long curl */ END = -6.7;
 export const WINDS: Sharp[] = [
   { id: 'sh_wind1', shell: 'shells', u0: 15.4, u1: 17.4, y0: 0, y1: 3.2, dir: [0.25, 1] },
@@ -79,9 +79,12 @@ export const shell: Shell = land('shells', {
     flat('sh_rung1', 52, 56.05, LOW + RUNG, { clay: 'glazed' }),
     flat('sh_rung1b', 56, 58.4, LOW + RUNG),
     // over there: only for one who slides off the end of the last one and bursts in the air
-    flat('sh_rung2', 45.4, 48.8, PERCH),
-    flat('sh_rung3', 49.6, 51.8, PERCH + 1.3),
-    flat('sh_top', 53, 64.05, TOP),
+    flat('sh_rung2', 45.4, 49.3, PERCH),
+    flat('sh_rung3', 50, 52, PERCH + 1.2),
+    flat('sh_rung4', 52.8, 54.6, PERCH + 2.2),
+    // whoever misses it is not down again
+    flat('sh_catch', 48, 51, LOW + 1.9),
+    flat('sh_top', 55.2, 64.05, TOP),
     ledge('sh_curl1', CURL[0], { clay: 'glazed' }),
     ledge('sh_curl2', CURL[1], { clay: 'glazed' }),
     ledge('sh_curl3', CURL[2], { clay: 'glazed' }),

@@ -5,7 +5,7 @@
  * Whoever stirs in its light meanwhile is put back on the shelf, polished. That costs seconds and nothing else; what he has done to it stays. */
 import type { World } from '../../../core/world';
 import { clamp, damp } from '../../../core/math';
-import { DWELL, carries, drawnBy, glide, isOut, keepPolisher, light, polisherOf, says, sees, stirs, take, watchIt, type Polisher } from '../../salt/polisher'; // prettier-ignore
+import { carries, drawnBy, glide, isOut, keepPolisher, light, polisherOf, says, sees, stirs, take, watchIt, type Polisher } from '../../salt/polisher'; // prettier-ignore
 import { GULP, IDLE, SLEEP, beastOf, inBelly, isSet, keep, set } from '../../beast/rules';
 import { mindOf } from '../../../rules/mind';
 import { T } from '../../../rules/tuning';
@@ -68,7 +68,7 @@ function hunt(w: World, p: Polisher, dt: number) {
   const h = w.hero,
     q = HUNTS[Math.min(1, roundOf(w))];
   light(w, ID, p, true, dt);
-  drawnBy(w, ID, p, LO, HI, DWELL * 0.7);
+  drawnBy(w, ID, p, LO, HI, 3.6);
   if (isDown(w) && stirs(w)) {
     p.fu = clamp(h.u, LO, HI);
     p.dwell = q.dwell;

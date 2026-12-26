@@ -11,7 +11,7 @@ export const setAt = (w: World, u: number, secs = 3) => {
 };
 /** Runs on until he has set. */
 export const setRunning = (w: World, x: number, secs = 4) => go(w, secs, { x }, () => w.hero.set > 0);
-/** Straight up; then off the end of that at full slide, and burst; then two hops. */
+/** Straight up; then off the end of that at full slide, and burst; then hops. */
 export const upTheRungs = (w: World) => {
   const h = w.hero;
   for (let n = 0; n < 6 && h.y < TOP - 0.1; n++) {
@@ -30,8 +30,8 @@ export const upTheRungs = (w: World) => {
       go(w, 1, {}, () => h.on !== null);
     }
     if (h.on === 'sh_rung2') {
-      leap(w, 50.6, 'sh_rung3');
-      leap(w, 54, 'sh_top');
+      far(w, 48.8);
+      if (leap(w, 51, 'sh_rung3') && leap(w, 53.7, 'sh_rung4')) leap(w, 56, 'sh_top');
     }
   }
   return h.y > TOP - 0.1;
