@@ -15,6 +15,8 @@ import type { Place } from './place';
 
 /** What a surface is made of is seen, in grey too. */
 const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: '#e9eef2' },
+  /** wood that can be bitten away, and what cannot */
+  LOOKS = { wood: '#8a5f3a', knot: '#2a211f' },
   SOFT = '#a8743a',
   WATER = '#3b5a66';
 interface Grey {
@@ -65,9 +67,9 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
         await rest();
       }
       for (const q of shell.blocks) {
-        if (q.id === 'left' || q.id === 'right') continue;
+        if (q.id === 'left' || q.id === 'right' || q.look === 'own') continue;
         parts[q.id] = K(into(q.group)).slab(
-          CLAY[q.clay] === WALK ? 0.4 : CLAY[q.clay],
+          LOOKS[q.look] ?? (CLAY[q.clay] === WALK ? 0.4 : CLAY[q.clay]),
           [
             [q.u0, q.y1],
             [q.u1, q.y1],

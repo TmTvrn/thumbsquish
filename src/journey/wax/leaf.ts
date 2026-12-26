@@ -55,7 +55,11 @@ function holdClay(w: World, t: Thing): number {
       w.events.push({ type: 'stick', id: t.def.id, shell: t.shell, u: l.u, y: l.y, clay: 'fired', power: 0.6 });
     }
     l.u = clamp(l.u, t.u - 0.25, t.u + 0.25);
-    l.y = clamp(l.y + (t.y - ((t.data.y as number) ?? t.y)), t.y - LEAF.h * (t.def.s ?? 1), t.y + LEAF.h * (t.def.s ?? 1));
+    l.y = clamp(
+      l.y + (t.y - ((t.data.y as number) ?? t.y)),
+      t.y - LEAF.h * (t.def.s ?? 1),
+      t.y + LEAF.h * (t.def.s ?? 1),
+    );
     n += l.n ?? 1;
     return true;
   });

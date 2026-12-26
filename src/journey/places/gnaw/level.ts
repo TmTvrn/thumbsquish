@@ -13,7 +13,19 @@ import { groundAt } from '../../../rules';
 import { mindOf } from '../../../rules/mind';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
 import { fall, runWax, type Fall } from '../../wax/run';
-import { backs, putSlow, ridesIt, runSlow, sayOf, slowDef, slowOf, wood, type Den, type Want } from '../../wax/slow';
+import {
+  backs,
+  putSlow,
+  ridesIt,
+  runSlow,
+  sayOf,
+  slowDef,
+  slowOf,
+  wake,
+  wood,
+  type Den,
+  type Want,
+} from '../../wax/slow';
 
 /** The floors, from the lowest up: under the knot, the way in, the way back over, the bank, half way up the last shaft, and out. */
 export const Y = { cleft: -3.6, in: 0, over: 7, bank: 10.1, half: 14.4, top: 19 };
@@ -49,7 +61,7 @@ export const WOOD: Block[] = [
 ];
 export const DEN: Den = { shell: 'gnaw', id: ID, wood: WOOD };
 export const FALLS: Fall[] = [
-  { id: 'gnawf1', u: 27.6, top: 5.4, low: -6, w: 1.2, on: 1.4, off: 3.4 },
+  { id: 'gnawf1', u: 28.2, top: 5.4, low: -6, w: 1, on: 1.2, off: 3.6 },
   { id: 'gnawf2', u: 1.7, top: 17.2, low: Y.bank, w: 1.2, on: 2.2, off: 3, at: 1 },
 ];
 
@@ -83,7 +95,8 @@ export const shell: Shell = land('gnaw', {
     root('gnawhang1', 23.2, 24.2, 1.95, 5.5),
     root('gnawhang2', 31, 33.4, 1.95, 5.5),
     root('gnawbank', PIT[1], SHAFT.u0, -7, 0),
-    knot('gnawknot1', SHAFT.u1, 61, -0.9, 3),
+    // (too hard and smooth for clay: what hits it drops into the cleft)
+    { ...knot('gnawknot1', SHAFT.u1, 61, -0.9, 3), clay: 'glazed' },
     root('gnawside', SHAFT.u1, 61, 3, 13),
     root('gnawend', 57.6, 61, -7, -0.9),
     root('gnawlid3', 40, 44.5, 9.7, 13),
@@ -155,9 +168,12 @@ function wants(w: World, dt: number): Want {
     isNear = Math.abs(h.u - b.u) < 9 && Math.abs(h.y - b.y) < 6,
     t = (w.flags.gnawT = (w.flags.gnawT ?? 0) + dt),
     at = (u: number, y: number) => Math.abs(b.u - u) < 0.05 && Math.abs(b.y - y) < 0.05;
-  DEN.speed = leg === LEG.over ? 1.5 : undefined; // (slower with nothing under it)
+  DEN.speed = leg === LEG.over ? 1.5 : leg === LEG.wax ? 3 : undefined; // (slower with nothing under it; and up there is somebody who tastes good)
   DEN.walks = leg === LEG.wax && !!w.flags.gnawClimbs;
   if (leg === LEG.asleep) {
+    // whatever lies about before its nose is smelt sooner or later
+    if (smells(w, 5, 8, -1, 2) || (h.u > 5.2 && h.y < 1)) w.flags.gnawSmelt = (w.flags.gnawSmelt ?? 0) + dt;
+    if ((w.flags.gnawSmelt ?? 0) > 1) wake(w, DEN);
     if (b.s !== 'sleep') go(w, LEG.first);
     return null;
   }
@@ -219,8 +235,10 @@ function shaft(w: World, t: number, rides: boolean, at: At): Want {
   const [cleft, floor, over] = [-1, 0, 1];
   if (at(SHAFT.at, Y.in) && was === floor) {
     const up =
-      smells(w, 47, 57, 1.5, 4) || (h.size === 1 && h.y > 2.2 && h.u > 47) || (!!w.flags.gnawBeenUp && rides && t > 0.8);
-    if (isDeep || smells(w, 47, 57, -5, -1)) to = cleft;
+      smells(w, 47, 57, 1.5, 4) ||
+      (h.size === 1 && h.y > 2.2 && h.u > 47) ||
+      (!!w.flags.gnawBeenUp && rides && t > 0.8);
+    if (isDeep || smells(w, 47, 57, -5, -0.3)) to = cleft;
     else if (up) to = over;
   } else if (was === over && b.y > Y.over - 0.05) {
     w.flags.gnawBeenUp = 1;
@@ -257,7 +275,8 @@ function lastShaft(w: World, dt: number, rides: boolean, at: At): Want {
     const side = !!h.on && !rides;
     if (k === 0 && (smells(w, 0, LAST.mid + 0.4, Y.bank - 1, 13) || (side && h.u < LAST.mid + 0.4))) to = 1;
     else if (k === 1 && rides) to = 2;
-    else if (k === 2 && (smells(w, LAST.mid, LAST.u1, Y.half - 0.5, 18) || (side && h.u > LAST.mid && h.y > 14))) to = 3;
+    else if (k === 2 && (smells(w, LAST.mid, LAST.u1, Y.half - 0.5, 18) || (side && h.u > LAST.mid && h.y > 14)))
+      to = 3;
     else if (k === 3 && rides) to = 4;
     else if (k === 4 && h.on === 'gnawtop') go(w, LEG.out);
   }

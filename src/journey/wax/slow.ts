@@ -308,7 +308,9 @@ export function runSlow(w: World, d: Den, want: Want, dt: number) {
       be(b, 'go');
     }
   } else if (b.s !== 'sleep' && b.s !== 'wax') {
-    if (want) move(w, d, b, want, dt);
+    // (he lies before its nose: it does not walk over him, it waits until it can taste him)
+    if (isNear) be(b, 'stay');
+    else if (want) move(w, d, b, want, dt);
     else if (b.s === 'go') be(b, 'stay');
   }
   if (d.walks && b.s !== 'taste') settle(w, d, b, dt);

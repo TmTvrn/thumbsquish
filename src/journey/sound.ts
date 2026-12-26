@@ -10,7 +10,7 @@ import type { Ev, World } from '../core/world';
 import { EVENTS } from '../audio/events';
 import { Band, type Say } from '../audio/band';
 import { Kiln } from '../audio/kiln';
-import { wax } from './wax/noise';
+import { slow, wax } from './wax/noise';
 import air from './music/air.mp3?url';
 /** So near a foot has to be that the tune steps back for its warning. */
 const CLOSE = 5;
@@ -348,6 +348,7 @@ export function createSound() {
           b.play('pop', { ...o, gain: 0.25, rate: 0.7, k: 0 });
           if ((e.power ?? 0) > 0.85) b.play('wow', { ...o, gain: 0.25, at: t + 0.1 });
         } else if (e.type === 'ring' || e.type === 'ringEnd' || e.type === 'wax') wax(b, e, o, t);
+        else if (e.type === 'slow') slow(b, e, o, t);
         else if (e.type === 'pull') {
           b.play('squash', { ...o, gain: 0.45, rate: 0.65 }); // wet wall giving way under him
           b.play('creak', { ...o, gain: 0.2, rate: 1.4 });

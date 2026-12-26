@@ -30,8 +30,8 @@ export const cross = (w: World) => {
       low = [23.2, 31].some((u) => h.u > u - 1.3 && h.u < u + 3.2 && h.u < (u < 30 ? 25 : 34.2)),
       // it stays at the back until the fall has just stopped
       runs = (fall.data.run as number) > 0,
-      before = h.u < 27.6 && h.u > 24.6,
-      aim = before && runs ? Math.min(26.2, b.u + 0.6) : b.u + (before ? 0.8 : -0.5),
+      before = h.u < 27.3 && h.u > 24.8,
+      aim = before && runs ? Math.min(27, b.u + 0.8) : b.u + (before ? 0.8 : -0.5),
       d = aim - h.u;
     go(w, 1 / 120, { x: Math.abs(d) > 0.15 ? Math.sign(d) : 0, squash: low });
   }
