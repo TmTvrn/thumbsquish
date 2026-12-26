@@ -11,7 +11,7 @@ const bin = (): Plugin => ({
       return `const s=atob("${readFileSync(id).toString('base64')}"),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);export default a;`;
   },
 });
-/** PAGE: which game to build (tools/build.mjs). Everything goes into one script, because the pages have to work from a single file. */
+/** Everything goes into one script, because the page has to work from a single file. */
 export default defineConfig({
   base: './',
   resolve: {
@@ -24,7 +24,7 @@ export default defineConfig({
   plugins: [bin()],
   cacheDir: '.vite',
   build: {
-    rolldownOptions: { input: process.env.PAGE ?? 'index.html', output: { codeSplitting: false } },
+    rolldownOptions: { input: 'index.html', output: { codeSplitting: false } },
     target: 'es2022',
     assetsInlineLimit: 1e8,
     cssCodeSplit: false,

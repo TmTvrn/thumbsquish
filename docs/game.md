@@ -1,6 +1,6 @@
 # Where the game is going
 
-The owner's direction, from 22 December on. The notes it comes from, card by card: [owner-notes.md](owner-notes.md). The first build, before this direction: [pot.md](pot.md).
+The owner's direction, from 22 December on. The notes it comes from, card by card: [owner-notes.md](owner-notes.md). The first build, before this direction: [pot.md](../archive/pot/README.md).
 
 - **What it is for:** a game that could win a jam and then sell on Steam. First 10 to 15 minutes that are incredible, then an hour or more.
 - **A twist of its own** was asked for from the start. What we have so far: he is his own ammunition, steps and weights. Throwing pieces and calling them back is what the owner loved most in the first build.
@@ -25,4 +25,4 @@ The owner's direction, from 22 December on. The notes it comes from, card by car
 - **Every stage is its own biome**: near photoreal materials, its own colours, and he always stands out. The colours of the cutaway picture (W2) are the ones to aim for underground.
 - **Music:** the inside piece stays. **Chosen for the climb: "The long view"** (`air` in `tools/sound/tunes.ts`), the new tune slowed down, instead of the waltz. Big moments go folktronica, with pans and tins.
 - **Nothing from Earth:** creatures and plants belong to this world.
-- **The look comes first.** Before a level is built, its look is settled with pictures: grey block scenes (`tools/pot/grey-scenes.ts`) painted over by ChatGPT. The brief is `art/thumbsquish/START-HERE.md`.
+- **The look comes first.** Before a level is built, its look is settled with pictures: grey block scenes (`archive/pot/tools/grey-scenes.ts`) painted over by ChatGPT. The brief is `art/thumbsquish/START-HERE.md`.

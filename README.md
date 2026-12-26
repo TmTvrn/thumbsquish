@@ -33,7 +33,7 @@ npm run dev
 | [`src/`](src) | The game. Start with [docs/architecture.md](docs/architecture.md) |
 | [`tools/`](tools) | Look at it, measure it, film it, listen to it, without playing |
 | [`tests/`](tests) | The rules, and somebody who walks through every place |
-| [`docs/`](docs) | [Where the game is going](docs/game.md), [what is next](docs/next.md), [misc considerations](docs/misc-considerations.md), [the owner's notes](docs/owner-notes.md), [the places](docs/places.md), [the first build](docs/pot.md), and how things [move](docs/animation.md), [look](docs/clay.md) and [charm](docs/charm.md) |
+| [`docs/`](docs) | [Where the game is going](docs/game.md), [what is next](docs/next.md), [misc considerations](docs/misc-considerations.md), [the owner's notes](docs/owner-notes.md), [the places](docs/places.md), [the first build](archive/pot/README.md), and how things [move](docs/animation.md), [look](docs/clay.md) and [charm](docs/charm.md) |
 | [`art/thumbsquish/`](art/thumbsquish) | Paintings and references. ChatGPT paints here: [START-HERE](art/thumbsquish/START-HERE.md) |
 | [`archive/`](archive) | The old Bubble Trouble game, whole and playable, and the first test of the character |
 
@@ -49,7 +49,6 @@ Each starts its own page in a headless browser. The first lines of each file say
 | `node tools/play.mjs shots/a.png "" "1 down:ArrowRight 2 !"` | the page in real time, with real keys |
 | `node tools/life.mjs` | creatures and plants in a small yard of their own |
 | `node tools/sound/listen.mjs noises` | the sounds, as files and pictures |
-| `node tools/pot/…` | the same for the first build: pictures, films, its map, a bot that plays it |
 | `node tools/bake/…` | sculpts him and grows his thumbprints |
 
 `npm run check` checks types, names and who uses whom. `npm test` plays by the rules.

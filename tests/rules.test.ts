@@ -14,7 +14,7 @@ import {
   strain,
   swimming,
 } from '../src/rules';
-import { block, gym, ledge } from '../src/pot/level/gym';
+import { block, gym, ledge } from './gym';
 import { T, jumpOf, scaleOf, speedOf } from '../src/rules/tuning';
 import { noInput, type Input } from '../src/core/input';
 import { TAU } from '../src/core/math';

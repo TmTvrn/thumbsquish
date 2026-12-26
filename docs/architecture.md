@@ -18,15 +18,14 @@ keys, pad, touch ──► input ──► rules ──► world + events ──
 | `render/` | What clay looks like: materials, thumbprints, the `Stage` everybody is given | core, rules |
 | `hero/` | Him, as seen. `acting/` decides the pose, `body/` is the mesh, `chunks/` the clay he has thrown | core, rules, render |
 | **`journey/`** | **The game**: from the canyon to the shore. `index.html` | all of these |
-| `pot/` | The first build. `pot.html` | all of these |
 
-The two games never use each other. `npm run check` fails when a file reaches the wrong way.
+`npm run check` fails when a file reaches the wrong way.
 
 ## The journey
 
 | `src/journey/` | |
 |---|---|
-| `main.ts` | The page: load, build, loop |
+| `main.ts| The page: load, build, loop |
 | `options.ts` | What the page's address can ask for (`?area=cave&at=3,0`) |
 | `game.ts` | The running game: world, places, who is drawn when |
 | `menu.ts` | The pause screen, and the few words when something has gone wrong. The only thing over the picture, and only while the game stands still |

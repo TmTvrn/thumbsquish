@@ -1,0 +1,26 @@
+{
+  "name": "thumbsquish-pot",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The first build: a worried lump of clay on a potter's wheel.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node tools/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

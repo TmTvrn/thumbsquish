@@ -18,7 +18,6 @@ const root = fileURLToPath(new URL('..', import.meta.url)),
     render: ['core', 'rules'],
     hero: ['core', 'rules', 'render'],
     journey: ['core', 'rules', 'audio', 'input', 'render', 'hero'],
-    pot: ['core', 'rules', 'audio', 'input', 'render', 'hero'],
   },
   code = (dir) =>
     readdirSync(join(root, dir), { recursive: true, withFileTypes: true })

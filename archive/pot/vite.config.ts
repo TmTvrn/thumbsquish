@@ -1,0 +1,35 @@
+import { defineConfig, type Plugin } from 'vite';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const three = fileURLToPath(new URL('..', import.meta.resolve('three/webgpu')));
+/** `import bytes from './x.bin'` gives a Uint8Array, packed into the script. */
+const bin = (): Plugin => ({
+  name: 'bin',
+  enforce: 'pre',
+  load(id) {
+    if (id.endsWith('.bin'))
+      return `const s=atob("${readFileSync(id).toString('base64')}"),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);export default a;`;
+  },
+});
+/** Everything goes into one script, because the page has to work from a single file. */
+export default defineConfig({
+  base: './',
+  resolve: {
+    alias: [
+      { find: /^three$/, replacement: three + '/build/three.webgpu.js' },
+      { find: 'three/webgpu', replacement: three + '/build/three.webgpu.js' },
+      { find: 'three/tsl', replacement: three + '/build/three.tsl.js' },
+    ],
+  },
+  plugins: [bin()],
+  cacheDir: '.vite',
+  build: {
+    rolldownOptions: { input: 'index.html', output: { codeSplitting: false } },
+    target: 'es2022',
+    assetsInlineLimit: 1e8,
+    cssCodeSplit: false,
+    chunkSizeWarningLimit: 9000,
+    modulePreload: false,
+  },
+  server: { host: '127.0.0.1' },
+});

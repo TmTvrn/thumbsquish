@@ -16,7 +16,7 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 - Anything from Bubble Trouble, Claude or Clawd: no names, no characters, no crab, no grid seen from above.
 - Known characters or lookalikes. No copied textures or code from add-ons.
 - Spaceships, cyberpunk, neon.
-- Humans, their rooms, their tools, pottery. No walking people to animate either. (The first build, `src/pot`, still has a potter's world. It is kept, not continued.)
+- Humans, their rooms, their tools, pottery. No walking people to animate either. (The first build, `archive/pot`, still has a potter's world. It is kept, not continued.)
 - Animals or plants from Earth.
 - Lime or strong purple on anything but him. He is always the first thing you see.
 - Interface laid over the world. What the player must read is made of the world's own stuff.
@@ -39,7 +39,7 @@ For every agent who works here, whoever makes you. It is short on purpose; each 
 
 This repository is public. Nothing private goes in: no email addresses, no other projects of the owner, no accounts or plans.
 
-The owner also has three private pages on claude.ai, by these titles: "Thumbsquish: Canyon to Shore" (the playable build; update it when the game changes), the Thumbsquish gallery (made by `tools/gallery`) and "Old game leftovers" (what could be carried over; its ideas are in [docs/next.md](docs/next.md)).
+The owner also has three private pages on claude.ai, by these titles: "Thumbsquish: Canyon to Shore" (the playable build; update it when the game changes), the Thumbsquish gallery (made by `archive/pot/tools/gallery`) and "Old game leftovers" (what could be carried over; its ideas are in [docs/next.md](docs/next.md)).
 
 ## The two kits
 

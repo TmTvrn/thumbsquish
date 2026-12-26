@@ -19,7 +19,7 @@ It begins beside his name in clay: something big squishes him, he pops back into
 | On top of the sleeper | `../level/a4/crown-2.jpg` in the stone and night of `L10.png`, built | `crown/` |
 | Shore at night | `L7.png` | `shore/` |
 
-What lives there (creatures, plants, moss) is in `src/journey/life/`. The layouts the paintings were made over are drawn by `tools/pot/grey-scenes.ts`; its numbers are the layout. How a place is put together: [architecture.md](architecture.md).
+What lives there (creatures, plants, moss) is in `src/journey/life/`. The layouts the paintings were made over are drawn by `archive/pot/tools/grey-scenes.ts`; its numbers are the layout. How a place is put together: [architecture.md](architecture.md).
 
 ## What each place asks
 
