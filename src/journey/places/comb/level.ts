@@ -16,14 +16,15 @@ import { backs, slowOf } from '../../wax/slow';
 import { bossThings, DEN, GREAT, HALL, isTucked, roundOf, runBoss, SHELLS as HIGH } from './boss';
 
 export const RUNWAY = 9.4,
+  SOFT = -1.1,
   BANK = { u0: 20, u1: 29, y: 3.4 },
   RIM = { u0: 29, u1: HALL.u0, y: 5.7 },
   CUP = { u: 83, y: 5.6 },
   LID = { u0: 72, u1: 73.2, up: 12 };
 const back = { u: 6.6, y: 0 };
 export const SHELLS: ShellDef[] = [
-  { id: 'combs1', u: 13.3, y: 1.5, half: 1.15, leaves: ['combleaf'], spits: back },
-  { id: 'combs2', u: 17, y: 2.4, half: 1.1, leaves: ['combleaf'], spits: back },
+  { id: 'combs1', u: 13, y: 1.5, half: 1.5, leaves: ['combleaf'], spits: back },
+  { id: 'combs2', u: 17, y: 2.4, half: 1.4, leaves: ['combleaf'], spits: back },
 ];
 export const DROPS: Drop[] = [{ id: 'combdrop', u: 26.9, y: 11.5, to: BANK.y, period: 6.6, cold: 'combstep' }];
 export const FALLS: Fall[] = [{ id: 'combf', u: 28.4, top: 14, low: BANK.y, w: 0.8, on: 1.5, off: 3.6 }];
@@ -40,6 +41,7 @@ export const shell: Shell = land('comb', {
       [-10, 0],
       [RUNWAY, 0],
     ]),
+    flat('combsoft', RUNWAY, BANK.u0, SOFT),
     flat('combshelf', 22.3, 25.2, 5.75),
     flat('combnook', 69.2, LID.u0, 5.3),
     flat('combcell1', 74, 76, 3.2),
@@ -50,6 +52,9 @@ export const shell: Shell = land('comb', {
   ],
   blocks: [
     wall('left', -13, -9.6, -4, 24),
+    // soft wax lies in the first gap: whoever falls short climbs out and has another go
+    bank('combedge', -9.6, RUNWAY, -6, -0.01),
+    bank('combsoftb', RUNWAY, BANK.u0, -6, SOFT),
     bank('combbank', BANK.u0, BANK.u1, -6, BANK.y),
     bank('combrim', RIM.u0, RIM.u1, -6, RIM.y),
     bank('combhall', HALL.u0, 78.8, -6, HALL.y),
@@ -63,7 +68,7 @@ export const shell: Shell = land('comb', {
   ],
 });
 export const things: ThingDef[] = [
-  check('comb', -6),
+  check('comb', -3.4),
   check('comb', 21.4, BANK.y, '2'),
   check('comb', 32, RIM.y, '3'),
   check('comb', 36.4, HALL.y, '4'),

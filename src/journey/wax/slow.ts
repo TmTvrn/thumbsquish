@@ -25,12 +25,12 @@ const BACK: [number, number][] = [
 /** How long: it gapes at him before it shuts, chews him, needs for one mouthful of wood, and to turn round; and for clay, at least and for each pinch. */
 export const GAPE = 0.65,
   CHEWS = 1,
-  BITE = 0.42,
+  BITE = 0.32,
   TURNS = 0.45,
   SAVOUR = [2.2, 0.8] as const;
 /** How fast it goes, and climbs. */
-export const PLODS = 2.1,
-  CLIMBS = 2;
+export const PLODS = 2.7,
+  CLIMBS = 2.5;
 const GONE = 1e9,
   PARKED = -80;
 
@@ -46,6 +46,7 @@ export interface Slow {
   n: number;
   /** Not him again before this. */ full: number;
   fall: number;
+  /** It has just spat him up: it stands still until he has come down on it. */ rest: number;
   /** How long it has been turning round. */ turning: number;
 }
 export interface Den {
@@ -110,6 +111,7 @@ export const slowOf = (w: World, id: string): Slow => {
     n: 0,
     full: 0,
     fall: 0,
+    rest: 0,
     turning: 0,
   } satisfies Slow) as Slow;
 };
@@ -127,7 +129,7 @@ export const sayOf =
 
 /** Put somewhere else at once: he has been set back, and so has it. */
 export function putSlow(w: World, d: Den, at: Partial<Slow>) {
-  Object.assign(slowOf(w, d.id), { mouth: [], n: 0, fall: 0, turning: 0, t: 0, long: 0, ...at });
+  Object.assign(slowOf(w, d.id), { mouth: [], n: 0, fall: 0, rest: 0, turning: 0, t: 0, long: 0, ...at });
 }
 export function wake(w: World, d: Den) {
   const b = slowOf(w, d.id);
@@ -262,6 +264,7 @@ export function runSlow(w: World, d: Den, want: Want, dt: number) {
     isHere = !isGoneToSleep && h.shell === d.shell && !['held', 'lost', 'door'].includes(h.mode);
   b.t += dt;
   b.full = Math.max(0, b.full - dt);
+  b.rest = Math.max(0, b.rest - dt);
   if (!isGoneToSleep && !['taste', 'wax'].includes(b.s)) takeClay(w, d, b);
   // him: not from behind, not while he rides, and not with its mouth full
   const isNear = isHere && !ridesIt(w, d.id) && isBefore(b, { u: h.u, y: h.y + 0.1 }, 0.55);
@@ -310,6 +313,7 @@ export function runSlow(w: World, d: Den, want: Want, dt: number) {
         say('spit', 1);
         throwOver(w, { u: b.u - b.dir * 0.4, y: b.y + SLOW.hump, over: 1 });
         b.full = 2.2;
+        b.rest = 1;
         be(b, 'stay');
       }
     }
@@ -325,7 +329,7 @@ export function runSlow(w: World, d: Den, want: Want, dt: number) {
   } else if (b.s !== 'sleep' && b.s !== 'wax') {
     // (he lies before its nose: it does not walk over him, it waits until it can taste him)
     if (isNear) be(b, 'stay');
-    else if (want) move(w, d, b, want, dt);
+    else if (want && b.rest === 0) move(w, d, b, want, dt);
     else if (b.s === 'go') be(b, 'stay');
   }
   if (d.walks && b.s !== 'taste') settle(w, d, b, dt);

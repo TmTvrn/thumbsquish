@@ -88,7 +88,7 @@ export const shell: Shell = land('drips', {
   ],
 });
 export const things: ThingDef[] = [
-  check('drips', -6.4),
+  check('drips', -3.4),
   check('drips', -4, SHELF.first.y, '2'),
   check('drips', 8.2, SHELF.second.y, '3'),
   check('drips', -4.6, SHELF.third.y, '4'),

@@ -24,9 +24,9 @@ export const wayIn = (w: World) => {
     if (h.size > 4) toss(w, 1, (q) => ringLeft(q, 'combleaf') > 5);
     to(w, 0.4);
     pull(w, RUNWAY - 0.4, (q) => !q.hero.on);
-    if (h.on) hopTo(w, 13.3);
-    else drift(w, 13.3);
-    for (const u of [13.3, 17, 21.2]) if (h.y > 1 && h.u < u - 1 && h.mode !== 'lost') hopTo(w, u);
+    if (h.on) hopTo(w, 13);
+    else drift(w, 13);
+    for (const u of [13, 17, 21.2]) if (h.y > 1 && h.u < u - 1 && h.mode !== 'lost') hopTo(w, u);
     go(w, 4, {}, () => !!h.on && !['held', 'lost'].includes(h.mode));
   }
   callAll(w);

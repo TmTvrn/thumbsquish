@@ -115,7 +115,7 @@ export const shell: Shell = land('gnaw', {
 });
 export const things: ThingDef[] = [
   slowDef(DEN, 3.2, 0),
-  check('gnaw', -6),
+  check('gnaw', -3.4),
   check('gnaw', 13.2, 0, '2'),
   check('gnaw', 36.4, 0, '3'),
   check('gnaw', 45.7, 0, '4'),
@@ -168,11 +168,13 @@ function wants(w: World, dt: number): Want {
     isNear = Math.abs(h.u - b.u) < 9 && Math.abs(h.y - b.y) < 6,
     t = (w.flags.gnawT = (w.flags.gnawT ?? 0) + dt),
     at = (u: number, y: number) => Math.abs(b.u - u) < 0.05 && Math.abs(b.y - y) < 0.05;
-  DEN.speed = leg === LEG.over ? 1.5 : leg === LEG.wax ? 3 : undefined; // (slower with nothing under it; and up there is somebody who tastes good)
+  DEN.speed = leg === LEG.over ? 1.7 : leg === LEG.wax ? 3 : undefined; // (slower with nothing under it; and up there is somebody who tastes good)
   DEN.walks = leg === LEG.wax && !!w.flags.gnawClimbs;
   if (leg === LEG.asleep) {
     // whatever lies about before its nose is smelt sooner or later
-    if (smells(w, 5, 8, -1, 2) || (h.u > 5.2 && h.y < 1)) w.flags.gnawSmelt = (w.flags.gnawSmelt ?? 0) + dt;
+    // (and somebody who walks about on its head)
+    if (smells(w, 5, 8, -1, 4.5) || (h.u > 5.2 && h.y < 1) || (h.u > 2 && h.on && h.y > 0.9))
+      w.flags.gnawSmelt = (w.flags.gnawSmelt ?? 0) + dt;
     if ((w.flags.gnawSmelt ?? 0) > 1) wake(w, DEN);
     if (b.s !== 'sleep') go(w, LEG.first);
     return null;
@@ -190,6 +192,15 @@ function wants(w: World, dt: number): Want {
     return isNear ? { u: SHAFT.at } : null;
   }
   if (leg === LEG.knot) return shaft(w, t, rides, at);
+  // he has fallen back down the shaft: it comes and fetches him
+  const isDown = !!h.on && h.y < Y.over - 1 && h.u > PIT[1] && (leg === LEG.back || leg === LEG.wax);
+  w.flags.gnawDown = isDown ? (w.flags.gnawDown ?? 0) + dt : 0;
+  if (w.flags.gnawDown > 0.8) {
+    go(w, LEG.knot);
+    w.flags.gnawTo = 0;
+    w.flags.gnawClimbs = w.flags.gnawHeaves = 0;
+    return null;
+  }
   if (leg === LEG.back) {
     if (at(STANDS.wax, Y.over)) go(w, LEG.wax);
     return isNear ? { u: STANDS.wax } : null;
@@ -237,7 +248,9 @@ function shaft(w: World, t: number, rides: boolean, at: At): Want {
     const up =
       smells(w, 47, 57, 1.5, 4) ||
       (h.size === 1 && h.y > 2.2 && h.u > 47) ||
-      (!!w.flags.gnawBeenUp && rides && t > 0.8);
+      (!!w.flags.gnawBeenUp && rides && t > 0.8) ||
+      // (and if nobody has an idea it has one itself in the end)
+      (rides && t > 11);
     if (isDeep || smells(w, 47, 57, -5, -0.3)) to = cleft;
     else if (up) to = over;
   } else if (was === over && b.y > Y.over - 0.05) {

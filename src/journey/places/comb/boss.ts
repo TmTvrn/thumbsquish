@@ -22,12 +22,12 @@ export const HALL = { y: 2, u0: 34, u1: 72, at: 53 };
 export const GREAT = { y: 8.2, up: [0, 0.5, 1.8, 0.2], s: 2.2, id: 'combgreat' };
 export const ROUNDS = 3;
 /** It has to be so near the middle to be hit; the wax trembles for so long, falls with this, and needs so long to gather again. */
-export const CATCH = 2.8,
+export const CATCH = 3,
   TREMBLES = 0.8,
   PULLS = 24,
   GATHERS = 2.6;
 /** How long it stops under the leaf each time it comes by; longer with every coat: so warm. */
-const BASKS = [3, 4, 5.5];
+const BASKS = [3.4, 4.4, 6];
 /** How long it sits there under a coat before it has licked itself free. */
 const FREE = 3.6;
 export const DEN: Den = { shell: 'comb', id: 'combslow', wood: [], walks: true, warm: HALL.at };
