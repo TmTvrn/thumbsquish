@@ -5,7 +5,7 @@ import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
 import { clamp } from '../../../core/math';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
-import { body, crust, flat, white } from '../../salt/white';
+import { body, crust, flat, lookOnce, white } from '../../salt/white';
 import { glide, isOut, keepPolisher, light, polisherOf, rounds, says, type Post } from '../../salt/polisher';
 import { GAG, IDLE, SLEEP, beastOf, isSet, keep, set } from '../../beast/rules';
 
@@ -110,6 +110,8 @@ export const from = { u: -7.2, y: 0.02 },
 export const HOPPER = { u: 12.4, y: 0 };
 /** What happens once he has burst beside the one with the eye, in seconds: its eye opens wide; it is heard; the light is on it; up, and away with it. */
 export const TAKEN = { heard: 1.7, lit: 2.9, up: 4, off: 4.9, end: 9, view: 6.4 };
+/** From the top: the slide, and what stands over it. */
+export const VIEW = { u: 70, y: 4.6, view: 27, secs: 2.6 };
 /** So near he has to burst. */
 const NEAR = 4.6;
 
@@ -193,6 +195,7 @@ export function rules(w: World, dt: number) {
   if (f.hu_free && !isHeld) takesIt(w, dt);
   else rounds(w, 'hush', POSTS, dt);
   stuck(w, dt);
+  if (!f.hu_free) lookOnce(w, dt, 'hu_seen', 'hush', h.on === 'hu_top' && !isHeld, VIEW);
   // the small one hops, and the light comes over it
   if (!f.hu_hopper) {
     const p = polisherOf(w, 'hush');

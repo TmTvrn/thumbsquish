@@ -17,7 +17,7 @@ const CLOSE = 5;
 /** 38 bars of four at 92 a minute: after so long the next round begins, over the end of the last. */
 const ROUND = (38 * 4 * 60) / 92;
 /** Pans and tins under the tune where it gets serious, by place: 0 none, 1 all of them. They keep the tune's own time. */
-const TINS: Record<string, number> = { feet: 0.35, chase: 0.8, crown: 1 },
+const TINS: Record<string, number> = { feet: 0.35, chase: 0.8, crown: 1, hush: 0.2, polish: 0.9 },
   SIXTEENTH = 60 / 92 / 4,
   /** 16 to the bar: how hard */ KICK = [9, 0, 0, 0, 0, 0, 4, 0, 8, 0, 0, 3, 0, 0, 0, 0],
   TIN = [0, 0, 5, 0, 7, 0, 3, 2, 0, 0, 5, 0, 8, 0, 3, 4],
@@ -75,6 +75,60 @@ function gear(b: Band, e: Ev, o: Say, t: number) {
   } else if (e.id === 'nod') {
     b.play('creak', { ...o, gain: 0.55 * g, rate: 1.05, k: 2 });
     if (e.shell === 'rope' || e.shell === 'shore') b.play('ropeRun', { ...o, gain: 0.35 * g, rate: 1.15 });
+  }
+}
+/** The Polisher. It makes hardly any noise: one glass tone, and stone sliding on stone. Only when it cracks is it loud. */
+function polisher(b: Band, e: Ev, o: Say, t: number) {
+  const g = (o.gain ?? 1) * (0.5 + 0.5 * (e.power ?? 1)),
+    ting = (n: number, at: number, k: number) => b.note('ting', n, t + at, k * g, 0, o.pan);
+  if (e.id === 'turn') {
+    ting(74, 0, 0.16);
+    ting(81, 0.4, 0.14);
+    b.play('stoneDrag', { ...o, gain: 0.35 * g, rate: 1.5 });
+  } else if (e.id === 'notice') {
+    ting(86, 0, 0.26);
+    ting(87, 0.09, 0.22);
+  } else if (e.id === 'take') {
+    b.play('oh', { ...o, gain: 0.8 * g, rate: 1.1 });
+    b.play('scratch', { ...o, gain: 0.7 * g, rate: 1.5, at: t + 0.3 });
+    b.play('scratch', { ...o, gain: 0.7 * g, rate: 1.6, k: 1, at: t + 0.7 });
+  } else if (e.id === 'lower') {
+    b.play('knock', { ...o, gain: 0.5 * g, rate: 1.4 });
+    ting(79, 0.12, 0.25);
+  } else if (e.id === 'perfect') {
+    ting(86, 0, 0.2);
+    b.play('stick', { ...o, gain: 0.4 * g, rate: 1.5 });
+  } else if (e.id === 'crack') {
+    b.play('crack', { ...o, gain: 1.1 * g, rate: 0.8 });
+    b.play('crumble', { ...o, gain: 0.5 * g, rate: 1.3, at: t + 0.08 });
+  } else if (e.id === 'clang') {
+    b.play('knock', { ...o, gain: 1.2 * g, rate: 0.7 });
+    ting(62, 0, 0.5);
+    ting(69, 0.02, 0.4);
+  } else if (e.id === 'fall') {
+    b.play('stoneDrop', { ...o, gain: 1 * g, rate: 0.75, at: t + 0.18 });
+    b.play('stoneDrag', { ...o, gain: 0.6 * g, rate: 1.2, at: t + 0.4 });
+  } else if (e.id === 'gather') {
+    // one long rising tone: something is coming
+    [62, 67, 71, 74].forEach((n, k) => ting(n, k * 0.26, 0.16 + 0.05 * k));
+    b.play('stoneDrag', { ...o, gain: 0.8 * g, rate: 0.7 });
+  } else if (e.id === 'stroke') {
+    b.play('fling', { ...o, gain: 0.8 * g, rate: 0.5 });
+    b.play('stoneDrag', { ...o, gain: 1 * g, rate: 1.7 });
+  } else if (e.id === 'wipe') {
+    ting(81, 0, 0.18);
+    [0.3, 0.8, 1.3].forEach((at, k) => b.play('scratch', { ...o, gain: 0.8 * g, rate: 1.4, k: k % 2, at: t + at }));
+  } else if (e.id === 'warm') {
+    // every pinch a little higher
+    b.play('gulp', { ...o, gain: 0.7 * g, rate: 0.7 });
+    b.note('cup', 60 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28][Math.min(12, e.n ?? 0)], t + 0.05, 0.4, 0, o.pan);
+  } else if (e.id === 'shatter') {
+    b.play('slam', { ...o, gain: 1.2 * g, rate: 0.6 });
+    b.play('crack', { ...o, gain: 1.2 * g, rate: 0.6 });
+    b.play('crumble', { ...o, gain: 1.2 * g, rate: 0.9, at: t + 0.06 });
+    [86, 83, 79, 74, 71, 67].forEach((n, k) => ting(n, 0.1 + k * 0.11, 0.3));
+    b.dip(0.2, 2);
+    b.play('friendChirp', { ...o, gain: 0.5 * g, rate: 1.5, at: t + 1.5 });
   }
 }
 /** Its eye, on its stalk, after him in the cave. It has no mouth in there: it is all throat, wet clay and rubbing. */
@@ -330,7 +384,9 @@ export function createSound() {
             if (Math.abs(e.u - h.u) < CLOSE) b.dip(0.5, 1.6); // the tune makes room until it is down, but not for every foot: there is always one falling somewhere
           }
         } else if (e.type === 'gear') gear(b, e, o, t);
-        else if (e.type === 'beast') {
+        else if (e.type === 'polisher') {
+          if (e.shell === h.shell) polisher(b, e, o, t);
+        } else if (e.type === 'beast') {
           if (e.shell === h.shell) beast(b, e, o, t);
         } else if (e.type === 'eye') {
           // the big one at the crack: a low "hm?" when it begins to look, a long breath when it has lost interest

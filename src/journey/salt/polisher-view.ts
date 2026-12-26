@@ -59,7 +59,7 @@ export function polisherView(root: Group, shell: string, halfAt: (w: World) => n
   const { behind = -2.5, cracks = () => 0, ground = () => null, still = () => false } = o,
     all = new Group(),
     lean = new Group(),
-    body = new Mesh(skin(), new MeshStandardNodeMaterial({ color: '#f6f5f1', roughness: 0.16, metalness: 0, side: DoubleSide })), // prettier-ignore
+    body = new Mesh(skin(), new MeshStandardNodeMaterial({ color: '#f6f5f1', roughness: 0.16, metalness: 0, emissive: '#9fb4c4', emissiveIntensity: 0.22, side: DoubleSide })), // prettier-ignore
     mat = (opacity) => new MeshBasicNodeMaterial({ color: '#ffffff', transparent: true, opacity, depthWrite: false, fog: false }), // prettier-ignore
     beam = new Mesh(new BoxGeometry(1, 1, 0.1), mat(0.2)),
     floor = new Mesh(new BoxGeometry(1, 0.07, 1.7), mat(0.6)),
