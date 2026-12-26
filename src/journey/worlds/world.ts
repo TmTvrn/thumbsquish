@@ -45,6 +45,9 @@ export interface Country {
     /** the mountain with the three stalks stands behind it */ peak?: boolean;
   };
   farCover?: any;
+  /** what moves and is made of something else: by its `look` */ special?(
+    block,
+  ): { paint?: Paint; cover?; press? } | null;
   /** shelves and dishes that hang: how they are painted, and of what */ dish: {
     cover: any;
     paint: Paint;
@@ -92,7 +95,10 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
     lo = Math.min(...us),
     hi = Math.max(...us),
-    top = Math.max(...shell.ledges.flatMap((l) => l.path.map((p) => p[1])));
+    top = Math.max(
+      ...shell.ledges.flatMap((l) => l.path.map((p) => p[1])),
+      ...(shell.ledges.length ? [] : shell.blocks.filter((b) => !b.group && b.u1 - b.u0 > 5).map((b) => b.y1)),
+    );
   const isGround = (l) => {
     const low = Math.min(...l.path.map((p) => p[1]));
     return (
@@ -224,13 +230,24 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
           return d - p * free;
         };
       };
+      /** what is driven in or comes up stands in a hole of its own */
+      const sockets = shell.blocks.filter((q) => q.look === 'stone');
       const STEP = 11,
         CELL = 0.24,
         yTop = Math.max(...still.map((s) => s.y1)) + 1.2;
       for (let x = lo - 16; x < hi + 16; x += STEP) {
         const some = all.filter((s) => s.u1 > x - 2 && s.u0 < x + STEP + 2);
         if (!some.length) continue;
-        const f = bodyOf(some),
+        const whole = bodyOf(some),
+          here = sockets.filter((q) => q.u1 > x - 1 && q.u0 < x + STEP + 1),
+          f = here.length
+            ? (u, y, z) => {
+                let d = whole(u, y, z);
+                for (const q of here)
+                  d = Math.max(d, Math.min(u - q.u0 + 0.12, q.u1 + 0.12 - u, y - q.y0, z + 1.9));
+                return d;
+              }
+            : whole,
           y0 = Math.max(deep, Math.min(...some.map((s) => s.y0)) - 0.8),
           y1 = Math.min(yTop, Math.max(...some.map((s) => s.y1)) + 1.2),
           // nets that meet share their seam: the same grid everywhere
@@ -307,9 +324,10 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
           }
           ({ paint, cover } = land.dish);
         } else {
-          const s = solidOfBlock(q, { front: 1.1, back: -1.7 }),
-            free = push2(land.press, sd);
-          f = bodyOf([s], (x, y, z) => 0.5 * free(x, y, z), 0.3);
+          const s = solidOfBlock(q, { front: q.look === 'stone' ? 0.86 : 1.1, back: -1.7 }),
+            own = land.special?.(q)?.press,
+            free = push2(own ?? land.press, sd);
+          f = bodyOf([s], (x, y, z) => (own ? 1 : 0.5) * free(x, y, z), 0.3);
           box = [
             [q.u0 - 0.5, q.y0 - 0.5, -2.2],
             [q.u1 + 0.5, q.y1 + 0.5, 1.7],

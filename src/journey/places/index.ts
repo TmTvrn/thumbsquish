@@ -4,6 +4,7 @@ import type { Place } from './place';
 
 export const LOAD = {
   canyon: () => import('./canyon').then((m) => m.canyon),
+  steps: () => import('./steps').then((m) => m.steps),
   rope: () => import('./rope').then((m) => m.rope),
   feet: () => import('./feet').then((m) => m.feet),
   chase: () => import('./chase').then((m) => m.chase),

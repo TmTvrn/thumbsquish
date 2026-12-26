@@ -3,7 +3,7 @@ export const LEVELS = [
   {
     id: 'canyon',
     name: 'Canyon to Shore',
-    places: ['canyon', 'rope', 'feet', 'chase', 'cave', 'climb', 'crown', 'shore'],
+    places: ['canyon', 'steps', 'rope', 'feet', 'chase', 'cave', 'climb', 'crown', 'shore'],
   },
   { id: 'wax', name: 'Where the Wax Runs', places: ['roots', 'drips', 'gongs', 'gnaw', 'comb'] },
   { id: 'felt', name: 'Felt Country', places: ['tufts', 'gusts', 'threads', 'burrs', 'nest'] },

@@ -114,8 +114,9 @@ export async function drips({ root, level, lo, hi, ground, free, rest }: Around,
   if (runs.length) root.add(solid(join(runs), m));
 }
 export interface Scene {
-  /** materials/textures/sky-<sky>.webp, and its haze (sky.ts) */ sky: 'wax' | 'felt' | 'salt';
-  haze;
+  /** materials/textures/sky-<sky>.webp, and its haze (sky.ts) */ sky?: 'wax' | 'felt' | 'salt';
+  haze?;
+  /** ...or a sky of its own (places/canyon/sky.ts) */ air?: { root; update(at, t: number): void };
   gate: { press; paint: Paint; cover; rim: number; rimPaint: Paint; rimCover; size?: number };
   /** the round plants: colours of their balls and stalks; how thickly they stand (1) */ plants: {
     ball: string[];
@@ -130,9 +131,9 @@ export interface Scene {
 }
 /** Sky, the way out, plants, the enormous one, and the small ones that fly. */
 export async function scene({ root, w, stage, level, lo, hi, ground, free, rest }: Around, o: Scene) {
-  const air = await paintedSky(o.sky, o.haze),
+  const air = o.sky && (await paintedSky(o.sky, o.haze)),
     d = dice(level.id.length * 5 + level.id.charCodeAt(1));
-  root.add(air, foreground(nearPlants(...o.near)));
+  root.add(...(air ? [air] : o.air.root), foreground(nearPlants(...o.near)));
   if (level.out) {
     const { cover, rimCover, ...q } = o.gate,
       g = gate({ u: level.out.u, y: level.out.y, size: 5, ...q });
@@ -206,7 +207,8 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
   root.add(fly.root);
   return (w, f) => {
     const c = stage.camera.position;
-    air.position.set(c.x, c.y, c.z - 190);
+    if (air) air.position.set(c.x, c.y, c.z - 190);
+    else o.air.update(c, f.t);
     for (const p of plants) if (p.u < c.x + 20 && p.u1 > c.x - 20) p.update(w, f);
     fly.update(w, f);
     if (!big) return;

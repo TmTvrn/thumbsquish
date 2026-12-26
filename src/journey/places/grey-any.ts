@@ -46,7 +46,10 @@ function bare(level, { hour, camera, down = 5, more, relight, giants = true }: G
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
     lo = Math.min(...us),
     hi = Math.max(...us),
-    top = Math.max(...shell.ledges.flatMap((l) => l.path.map((p) => p[1])));
+    top = Math.max(
+      ...shell.ledges.flatMap((l) => l.path.map((p) => p[1])),
+      ...(shell.ledges.length ? [] : shell.blocks.filter((b) => !b.group && b.u1 - b.u0 > 5).map((b) => b.y1)),
+    );
   return {
     ...level,
     look: greyLight(hour),
