@@ -43,7 +43,6 @@ export const shell: Shell = land('crusts', {
     flat('cr_a3', 10.8, 18, SOFT),
     crust('cr_net0', 18, 21.2, SOFT),
     crust('cr_net1', 21.2, 24.4, SOFT),
-    flat('cr_side', 24.4, 27.1, SOFT),
     flat('cr_nook', 24.4, 27.1, 9.3),
     flat('cr_terrace', 8, 14.6, TERRACE),
     flat('cr_roof1', 9.6, 33.1, ROOF),
@@ -84,6 +83,8 @@ export const shell: Shell = land('crusts', {
     wall('left', -13, -9.6, -5, 20),
     wall('right', 119.4, 123, -8, 16),
     body('cr_foot', -9.6, 27, -5, 0),
+    // where the soft wall ends he bumps into something, and turns
+    body('cr_nookin', 24.5, 27, SOFT, 9.3),
     // the left side of the chimney, open where the alcove is
     { ...body('cr_wall1', 27, 35.5, 8.4, ROOF), end: true },
     { ...wall('cr_wall2', 27, 31.9, 0, 8.4), end: true },

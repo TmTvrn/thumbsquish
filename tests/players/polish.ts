@@ -48,7 +48,8 @@ export const beStruck = (w: World) => {
     down(w);
     far(w, MIDDLES[1] - 2.6, 6);
     if (!go(w, 12, {}, () => phaseOf(w) === GATHER || h.mode === 'held')) continue;
-    far(w, MIDDLES[1], 3);
+    // the last time the white is only in one place
+    far(w, r === FEED - 1 ? MIDDLES[w.flags.po_only] : MIDDLES[1], 3);
     go(w, 5, {}, () => roundOf(w) > r || h.mode === 'held' || phaseOf(w) === STAND);
   }
   return roundOf(w) > r;

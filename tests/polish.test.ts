@@ -27,6 +27,7 @@ function begin(size = 13, round = 0) {
   if (round > 1) w.flags.po_ph = 2;
   return w;
 }
+const MIDDLE = (k: number) => (PLATES[k][0] + PLATES[k][1]) / 2;
 describe('the last soft thing', () => {
   it.each([13, 8, 4, 1])('can be done with %i pinches on him and the rest lying about', (n) => {
     const w = begin(n);
@@ -57,12 +58,34 @@ describe('the last soft thing', () => {
       expect(go(w, 12, {}, () => phaseOf(w) === GATHER)).toBe(true);
       const t = w.t;
       expect(Math.abs(P(w).u - w.hero.u)).toBeGreaterThan(9);
+      if (r === 3) {
+        // where he stands the white has sunk away: he has to see where it went, and even half a second late he gets there
+        go(w, 0.6);
+        expect(PLATES.map((_, k) => w.things.find((q) => q.def.id === `po_white${k}`)!.on)[1]).toBe(0);
+        to(w, MIDDLE(w.flags.po_only));
+      }
       go(w, 4, {}, () => phaseOf(w) === STROKE);
       expect(w.t - t).toBeGreaterThan(1);
       // and only when he comes after the warning into the white is he hard in time
       go(w, 6, {}, () => roundOf(w) > r);
       expect(roundOf(w)).toBe(r + 1);
     }
+  });
+  it('half warm the one with the eye sneezes, once, and that blows the other one back', () => {
+    const w = put(begin(13, FEED), 24.4, 0);
+    for (let k = 0; k < 60 && !w.flags.po_sneeze && roundOf(w) === FEED; k++) {
+      if (w.hero.size < 2) callAll(w);
+      go(w, 0.02, { x: 1 });
+      go(w, 0.05, { throw: true });
+      go(w, 0.45);
+    }
+    const t = w.flags.po_sneeze,
+      u = P(w).u;
+    expect(t).toBeGreaterThan(0);
+    go(w, 1.2);
+    expect(P(w).u).toBeLessThan(Math.max(3, u - 5));
+    expect(giveAll(w)).toBe(true);
+    expect(w.flags.po_sneeze).toBe(t);
   });
   it('soft in its way he is put on the shelf, and the hollow under the floor is shelter', () => {
     const w = put(begin(13, 2), 9.3, 0);

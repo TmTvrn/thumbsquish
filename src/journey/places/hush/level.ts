@@ -49,7 +49,7 @@ export const POSTS: Post[] = [
     half: 3.1,
     speed: 0,
     y: LOW,
-    shelf: { u: 50.3, y: GALLERY },
+    shelf: { u: 49.2, y: GALLERY },
     shade: (u, y) => u < 52 && y > GALLERY - 0.3,
   },
   { from: 60.6, lo: 71, hi: 75.4, half: 4, speed: 0, y: 1, shelf: { u: 62.2, y: TOP } },
@@ -78,7 +78,7 @@ export const shell: Shell = land('hush', {
     flat('hu_rung1', 56.6, 58.9, LOW + RUNG),
     flat('hu_rung2', 53.4, 55.9, LOW + 2 * RUNG),
     flat('hu_rung3', 56.4, 58.9, LOW + 3 * RUNG),
-    flat('hu_gallery', 47, 51.6, GALLERY),
+    flat('hu_gallery', 46.4, 50.6, GALLERY),
     flat('hu_top', 60, 65.05, TOP),
     ledge('hu_slide', SLIDE, { clay: 'glazed' }),
     flat('hu_far', 81.6, 116, END),
@@ -109,7 +109,7 @@ export const things: ThingDef[] = [
   white('hu_white3', 'hush', 62.6, 66.8, TOP - 0.6, 4, 1.3),
   white('hu_white4', 'hush', 93.4, STUCK - 2, END, 1.4),
   { id: 'print-hush1', kind: 'print', shell: 'hush', u: 4.5, y: 2.75 },
-  { id: 'print-hush2', kind: 'print', shell: 'hush', u: 47.9, y: GALLERY },
+  { id: 'print-hush2', kind: 'print', shell: 'hush', u: 47.2, y: GALLERY },
 ];
 export const from = { u: -7.2, y: 0.02 },
   out = { u: 111, y: END + 0.02 };

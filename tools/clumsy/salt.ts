@@ -60,7 +60,8 @@ function leap(w: World, h: ClumsyHands, u: number, secs = 1.5) {
     h.tick(w, { x: Math.abs(d) < 0.2 ? 0 : Math.sign(d), jump: true });
     if (k > 30 + h.delayTicks && w.hero.on !== null && w.hero.vy === 0) break;
   }
-  h.go(w, h.profile.react * 0.5);
+  // off a crust everybody hurries
+  if (w.level.shells[w.hero.shell].ledges.find((l) => l.id === w.hero.on)?.clay !== 'dry') h.go(w, h.profile.react * 0.5);
 }
 /** Stands in the white until he is hard; sees it a moment later. */
 const setHere = (w: World, h: ClumsyHands, secs = 4) => h.go(w, secs, {}, () => w.hero.set > 0);
@@ -342,7 +343,7 @@ const hush = player('hush', (w, h) => {
   }
   if (u < 60 && y < HUSH_TOP - 0.3) {
     rest(w, h);
-    if (y > 5 && u < 52) return void stop(w, h, 52.8, 3);
+    if (y > 5 && u < 52) return void stop(w, h, 51.7, 3);
     if (y > 1.8) {
       const k = y < 3 ? 55 : y < 4.4 ? 57.6 : 61;
       if (k === 61) stop(w, h, 58.3, 1.5);
@@ -412,7 +413,8 @@ const polish = player(
     if (round < FEED) {
       learn(w, h, 'stroke', 3);
       if (phaseOf(w) === GATHER || phaseOf(w) === STROKE) {
-        stop(w, h, [...MIDDLES].sort((a, b) => Math.abs(a - q.u) - Math.abs(b - q.u))[0], 1.4);
+        const near = [...MIDDLES].sort((a, b) => Math.abs(a - q.u) - Math.abs(b - q.u))[0];
+        stop(w, h, round === FEED - 1 ? MIDDLES[w.flags.po_only] : near, round === FEED - 1 ? 3 : 1.4);
         return void h.go(w, 3, {}, () => phaseOf(w) !== GATHER && phaseOf(w) !== STROKE);
       }
       stop(w, h, MIDDLES[1] - 2.8, 3);
@@ -420,7 +422,7 @@ const polish = player(
     }
     learn(w, h, 'feed', 4);
     if (Math.abs(P().u - q.u) < 3.4 && P().lit > 0) return void h.go(w, 0.4);
-    if (Math.abs(q.u - 23.6) > 1.2) return void stop(w, h, 23.6, 1.5);
+    if (Math.abs(q.u - 23.6) > 1.2) return void sneak(w, h, 23.6, 2.6, 9, 'polish');
     if (q.size < 2) return h.callAll(w);
     h.face(w, 1);
     for (let n = 0; n < 4 && q.size > 1 && !busy(w); n++) {

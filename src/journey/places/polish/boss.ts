@@ -1,12 +1,12 @@
 /** The Polisher comes for them both. He cannot hurt it; but perfect things crack.
  *   Twice he brings the floor down under it: sets in the white while it stands over him, and comes down with all his weight.
- *   Then it needs no floor any more. It draws itself up at one end and comes over in one long stroke: soft, he is put away; set, it is the one that cracks. Twice.
- *   Then it goes to finish the one with the eye, and he gives that all his clay, throw by throw, until it can move.
+ *   Then it needs no floor any more. It draws itself up at one end and comes over in one long stroke: soft, he is put away; set, it is the one that cracks. Twice; and the second time it draws all the white in the floor together in one place first, and he has to get there.
+ *   Then it goes to finish the one with the eye, and he gives that all his clay, throw by throw, until it can move. Half warm it sneezes, and that blows the other one right back.
  * Whoever stirs in its light meanwhile is put back on the shelf, polished. That costs seconds and nothing else; what he has done to it stays. */
 import type { World } from '../../../core/world';
 import { clamp, damp } from '../../../core/math';
 import { carries, drawnBy, glide, isOut, keepPolisher, light, polisherOf, says, sees, stirs, take, watchIt, type Polisher } from '../../salt/polisher'; // prettier-ignore
-import { GULP, IDLE, SLEEP, beastOf, inBelly, isSet, keep, set } from '../../beast/rules';
+import { GAG, GULP, IDLE, SLEEP, beastOf, inBelly, isSet, keep, set } from '../../beast/rules';
 import { mindOf } from '../../../rules/mind';
 import { T } from '../../../rules/tuning';
 import { lookOnce } from '../../salt/white';
@@ -30,7 +30,8 @@ export const phaseOf = (w: World) => w.flags.po_ph ?? HUNT;
 const LO = 2,
   HI = 25,
   /** so far away it is at least when it draws itself up */ ROOM = 10,
-  AWAY = { u: -2, y: SHELF };
+  AWAY = { u: -2, y: SHELF },
+  /** while he feeds the other one, it has no time for the shelf: not so far, and not past it again */ ASIDE = { u: 9.4, y: 0 };
 /** By round: how fast it comes to what stirred, and how long it cares. */
 export const HUNTS = [
   { speed: 2.6, dwell: 3 },
@@ -38,8 +39,9 @@ export const HUNTS = [
 ];
 /** By round: how long it draws itself up, and how fast it comes. */
 export const STROKES = [
-  { gather: 1.3, speed: 8.5 },
-  { gather: 1.1, speed: 10.5 },
+  { gather: 2, speed: 8.5 },
+  // long enough to see where the white has gone, to run there, and to grow hard
+  { gather: 3, speed: 10.5 },
 ];
 export const strokeOf = (w: World) => STROKES[clamp(roundOf(w) - 2, 0, 1)];
 /** Half its light, by what it is at. */
@@ -62,6 +64,27 @@ function crack(w: World, p: Polisher) {
   w.flags.po_hit = w.t;
   w.flags.thump = (w.flags.thump ?? 0) + 1;
   says(w, ID, p, 'crack');
+}
+/** The white in the three plates. Before the last stroke it sinks away, and comes up in one of them alone. */
+function whites(w: World) {
+  const f = w.flags,
+    ph = phaseOf(w),
+    isLast = roundOf(w) === FEED - 1,
+    only = isLast && (ph === GATHER || ph === STROKE) ? f.po_only : -1;
+  PLATES.forEach((_, k) => {
+    const t = w.things.find((t) => t.def.id === `po_white${k}`);
+    if (!t) return;
+    const on = !isLast ? 1 : k !== only ? 0 : ph === STROKE ? 1 : clamp(f.po_t / 0.6, 0, 1);
+    t.on = on;
+    t.data.y1 = 1.25 * on;
+    t.data.power = on > 0.04 ? (isLast ? 1.3 : 1) : 0;
+  });
+}
+/** Where it comes up: never where he stands, and never where the other one does. */
+function onlyOne(w: World, p: Polisher) {
+  const far = (k: number, u: number) => Math.abs((PLATES[k][0] + PLATES[k][1]) / 2 - u),
+    here = [0, 1, 2].sort((a, b) => far(a, w.hero.u) - far(b, w.hero.u))[0];
+  return here === 1 ? (p.u > 13 ? 0 : 2) : 1;
 }
 /** After what stirs, evenly; and to and fro. */
 function hunt(w: World, p: Polisher, dt: number) {
@@ -101,6 +124,7 @@ function stand(w: World, p: Polisher, t: number, dt: number) {
   if (glide(p, w.flags.po_from, 7, dt)) {
     p.dir = h.u >= p.u ? 1 : -1;
     w.flags.po_from = 0;
+    w.flags.po_only = onlyOne(w, p);
     says(w, ID, p, 'gather');
     next(w, GATHER);
   }
@@ -180,7 +204,7 @@ function tidy(w: World, p: Polisher, t: number, dt: number) {
   }
 }
 /** What flies at the one with the eye stays with it. */
-function feed(w: World) {
+function feed(w: World, p: Polisher) {
   const f = w.flags;
   for (const l of w.chunks) {
     if (l.shell !== ID || Math.abs(l.u - STUCK) > 2.7 || l.y > 5) continue;
@@ -192,12 +216,23 @@ function feed(w: World) {
     w.events.push({ type: 'polisher', id: 'warm', shell: ID, u: STUCK, y: 2, n: givenOf(w), power: 0.8 });
   }
   if (givenOf(w) >= wants(w)) f.po_round = OVER;
+  else if (!f.po_sneeze && givenOf(w) * 2 >= wants(w) && wants(w) > 1) {
+    // warm enough inside for the first thing it has done by itself in a very long time
+    f.po_sneeze = w.t;
+    f.po_back = 1;
+    p.dwell = 0;
+    p.dir = -1;
+    w.flags.thump = (w.flags.thump ?? 0) + 1;
+    says(w, ID, { u: STUCK - 2, y: 1 }, 'sneeze');
+    keep(w, ID, { ...beastOf(w, ID), s: GAG, t: 0 });
+    next(w, REEL);
+  }
 }
 /** Half white. It follows him with its eye, and shuts it in the light. */
 function stuck(w: World, p: Polisher, dt: number) {
   const b = beastOf(w, ID),
     isLit = p.lit > 0.5 && Math.abs(p.u - (STUCK - 2)) < halfOf(w) + 1.2,
-    s = isLit ? SLEEP : b.s === GULP && b.t < 0.9 ? GULP : IDLE;
+    s = b.s === GAG && b.t < 1.1 ? GAG : isLit ? SLEEP : b.s === GULP && b.t < 0.9 ? GULP : IDLE;
   keep(w, ID, { ...b, u: STUCK, y: 0, dir: -1, s, t: s === b.s ? b.t + dt : 0 });
 }
 export function fight(w: World, dt: number) {
@@ -210,6 +245,7 @@ export function fight(w: World, dt: number) {
   const want = w.things.find((t) => t.def.id === 'po_want');
   if (want) want.y = roundOf(w) === FEED ? 1.2 : -90;
   stuck(w, p, dt);
+  whites(w);
   w.company = p.u;
   if (carries(w, ID, p, dt)) return keepPolisher(w, ID, p);
   f.po_t = (f.po_t ?? 0) + dt;
@@ -246,7 +282,8 @@ export function fight(w: World, dt: number) {
       const secs = roundOf(w) < FEED || t < 0 || f.po_hit + SECONDS.reel > w.t ? SECONDS.reel : SECONDS.bumped;
       light(w, ID, p, false, dt);
       leans = t < secs - 0.7 ? 1 : 0;
-      if (t < 0.6) p.u = clamp(p.u - p.dir * 2.4 * dt, LO, STUCK - 2.8);
+      if (w.t - (f.po_sneeze ?? -9) < 1.1) p.u = Math.max(LO, p.u - 13 * dt * (1.1 - w.t + f.po_sneeze));
+      else if (t < 0.6) p.u = clamp(p.u - p.dir * 2.4 * dt, LO, STUCK - 2.8);
       if (t >= secs) next(w, STAND);
       break;
     }
@@ -257,11 +294,11 @@ export function fight(w: World, dt: number) {
   p.y += clamp(ground - p.y, -9 * dt, 1.6 * dt);
   p.tilt = damp(p.tilt, leans, ph === FALL || ph === REEL ? 5 : 4, dt);
   if (roundOf(w) === FEED) {
-    feed(w);
+    feed(w, p);
     lookOnce(w, dt, 'po_spark', ID, w.t - (f.po_hit ?? -9) < 0.2, SPARK);
   }
   if ((ph === HUNT || roundOf(w) >= FEED) && !p.take && p.lit >= 1 && isDown(w))
-    if (sees(w, ID, p, halfOf(w), dt)) take(w, ID, p, AWAY);
+    if (sees(w, ID, p, halfOf(w), dt)) take(w, ID, p, roundOf(w) < FEED ? AWAY : ASIDE);
   watchIt(w, ID, p);
   keepPolisher(w, ID, p);
 }
