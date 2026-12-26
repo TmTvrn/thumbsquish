@@ -3,6 +3,7 @@
  * The hour of a place is in hours.ts. What only one place has to show is its own: places/<name>/sight.ts, called here with a Sight to build with.
  */
 // @ts-nocheck
+import { Color } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import type { Frame } from '../../core/frame';
 import type { World } from '../../core/world';
@@ -192,6 +193,8 @@ export async function scene(o: Around, land) {
     }
   }
   await rest();
+  // his prints are pressed into wool here, not into clay
+  (stage.earth ??= {})[level.id] = new Color(hour.wool.top).multiplyScalar(0.9).toArray();
   // ---- small ones that fly
   const fly = drifters(
     Array.from({ length: Math.round((hi - lo) / 17) }, (_, i) => {

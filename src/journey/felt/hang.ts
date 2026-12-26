@@ -95,7 +95,7 @@ export async function hangings(
     fur = fleece('#ffffff', 0.4),
     cells = new Map<number, Hairs>(),
     into = (x) => {
-      const k = Math.floor(x / 13);
+      const k = Math.floor(x / 11);
       return cells.get(k) ?? cells.set(k, new Hairs()).get(k);
     },
     // a hair keeps clear of the folds under it
@@ -160,7 +160,11 @@ export async function hangings(
         if (free(x, y0 - l) > -0.1 || free(x, y0) > -0.1) continue;
         const p = [];
         for (const t of [0, 0.35, 0.7, 1])
-          p.push(x + lean * t * t + curl * Math.sin(t * 3.6), y0 - l * t, front + out(x, y0 - l * t) + 0.09 * Math.sin(t * 2.2) - 0.03);
+          p.push(
+            x + lean * t * t + curl * Math.sin(t * 3.6),
+            y0 - l * t,
+            front + out(x, y0 - l * t) + 0.09 * Math.sin(t * 2.2) - 0.03,
+          );
         H.add(p, [0, 0.5, 0.9], N1, wide * 1.15, dye(o.paint, x, y0, 1.35, 0, 0.8), dye(o.paint, x, y0 - 0.2, 1.35, 0, 1.12 + 0.2 * rnd(i))); // prettier-ignore
       }
     }
@@ -206,22 +210,50 @@ export async function hangings(
         into(x0).add(p, N0, [side, 0.4, 0.3], 0.014 + 0.018 * rnd(i + 6), c, e);
       }
     }
+    // ---- down its sides, as far as they stand in the open: so that no edge is cut with a knife
+    for (const [side, x0] of [
+      [-1, a],
+      [1, b],
+    ]) {
+      const y = heightOn(path, x0),
+        n = Math.round(9 * 34 * thick);
+      for (let k = 0; k < n; k++) {
+        i++;
+        const down = 0.15 + 9 * (k / n),
+          z = k % 3 ? 1.32 - 0.75 * rnd(i) ** 2 : 1.2 - 3 * rnd(i),
+          y0 = y - down;
+        if (free(x0 - side * 0.12, y0) > -0.02 || free(x0 + side * 0.3, y0) < 0.12 || free(x0 + side * 0.3, y0 - 0.5) < 0.1) continue; // prettier-ignore
+        const l = 0.22 + 0.36 * rnd(i + 1),
+          off = 0.03 + 0.11 * rnd(i + 2),
+          bend = 0.22 * (rnd(i + 3) - 0.5),
+          // (its corner toward us is round)
+          r = Math.max(0, z - front + R),
+          x = x0 - side * (R - Math.sqrt(Math.max(0, R * R - r * r))) * 0.12;
+        into(x0).add([
+          x - side * 0.05, y0 + 0.05, z,
+          x + side * off * 0.8, y0 - l * 0.35, z + bend * 0.4,
+          x + side * off, y0 - l * 0.75, z + bend * 0.8,
+          x + side * off * 0.7, y0 - l, z + bend,
+        ], [side * 0.8, 0.3, 0.5], [side * 0.6, 0.2, 0.8], 0.009 + 0.012 * rnd(i + 4), dye(o.paint, x0, y0, z, 0, 1), dye(o.paint, x0, y0 - 0.2, z, 0, 1.35), 0.6); // prettier-ignore
+      }
+    }
     if (i % 5 === 0) await rest();
   }
   await rest();
   // ---- under what hangs over
   for (const b of shell.blocks) {
     if (b.look || b.group || b.id === 'left' || b.id === 'right' || b.y0 < shell.floor + 1) continue;
-    const n = Math.round((b.u1 - b.u0) * 46 * thick);
+    const n = Math.round((b.u1 - b.u0) * 66 * thick);
     for (let k = 0; k < n; k++) {
       i++;
       const x = b.u0 + ((k + rnd(i)) / n) * (b.u1 - b.u0),
         z = 1.25 - 2.6 * rnd(i + 1) ** 1.8;
       if (free(x, b.y0 - 0.4) < 0.25 || free(x, b.y0 + 0.4) > -0.05) continue;
       const room = free(x, b.y0 - 1.6) < 0.4 ? 0.3 : 1,
-        l = (0.25 + 0.75 * rnd(i + 2) ** 1.7) * room * long,
-        w = 0.1 * (rnd(i + 3) - 0.5);
-      into(x).add([x, b.y0 + 0.25, z, x + w * 0.4, b.y0 - l * 0.35, z + 0.03, x + w, b.y0 - l, z + 0.02], N1, N1, 0.014 + 0.018 * rnd(i + 4), dye(o.paint, x, b.y0, z, 0, 0.75), dye(o.paint, x, b.y0 - 0.2, z, 0, 1.1)); // prettier-ignore
+        l = (0.14 + 0.5 * rnd(i + 2) ** 1.7) * room * long,
+        w = 0.34 * (rnd(i + 3) - 0.5),
+        v = 0.16 * (rnd(i + 5) - 0.5);
+      into(x).add([x, b.y0 + 0.25, z, x + w * 0.4 + v, b.y0 - l * 0.35, z + 0.03, x + w + v * 0.6, b.y0 - l * 0.75, z + 0.04, x + w * 1.2 - v * 0.3, b.y0 - l, z + 0.02], N1, N1, 0.009 + 0.013 * rnd(i + 4), dye(o.paint, x, b.y0, z, 0, 0.75), dye(o.paint, x, b.y0 - 0.2, z, 0, 1.1)); // prettier-ignore
     }
   }
   // ---- round what hangs on ropes

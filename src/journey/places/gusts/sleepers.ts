@@ -34,7 +34,7 @@ const cover = () =>
     skin(
       { layer: 'felt', size: 4.4, rough: 1, bump: 0, own: 0.1, contrast: 0.95 },
       { layer: 'skin', size: 1.6, rough: 0.72, bump: 1, own: 0.15, contrast: 0.8 },
-      { local: true, fuzz: { color: '#fff0e4', power: 0.7 } },
+      { local: true, fuzz: { color: '#ffe8d4', power: 0.3 } },
     ),
   );
 /** A blanket of its own: dusty blue and cream, so that one tells it from the hills. */
@@ -86,15 +86,17 @@ const pore = () =>
 const fringe = () =>
   once('fringe', () =>
     strips(
-      Array.from({ length: 90 }, (_, i) => {
-        const a = (i / 90) * 6.283,
-          l = 0.3 + 0.3 * rnd(i),
+      Array.from({ length: 220 }, (_, i) => {
+        const a = ((i + rnd(i + 9)) / 220) * 6.283,
+          l = 0.12 + 0.34 * rnd(i),
           c = Math.cos(a),
           s = Math.sin(a);
         return {
-          p: [0, 0.5, 1].map((t) => v3(c * (1 + l * t), 0.02 + 0.1 * Math.sin(t * 2.6), s * (0.86 + l * t))),
+          p: [0, 0.5, 1].map((t) =>
+            v3(c * (1 + l * t), 0.02 + (0.03 + 0.14 * rnd(i + 3)) * Math.sin(t * 2.2), s * (0.86 + l * t)),
+          ),
           n: [0, 1, 2].map((k) => v3(c * 0.3 * k, 1, s * 0.4).normalize()),
-          w: (t) => 0.045 * (1.05 - t),
+          w: (t) => 0.017 * (1.05 - t),
           dark: 0.8,
         };
       }),
@@ -168,7 +170,7 @@ const FACE = {
       d = melt(d, ball(x + 5.2, y + 5.6, z + 1.9, 4.2, 3.2, 2.9), 0.9); // a cheek that hangs
       // its chest, all the way down
       d = melt(d, Math.max(Math.abs(x + 4.4) - 3.4, Math.abs(z + 1.2) - 2.1, y + 7) + 0.25 * Math.sin(y * 0.7), 1.2);
-      d -= 1.25 * comb(x * 0.8, y * 0.8, z * 0.8);
+      d -= 0.75 * comb(x * 0.7, y * 0.7, z * 0.7);
       // free where he goes
       return z > -2 ? Math.max(d, y + 0.35 + 0.35 * step(-7.5, -5, x)) : d;
     };
@@ -274,7 +276,7 @@ export function sleepers(K, root: Group) {
     ].map(([g, y, z = 0]) => {
       const m = new Group();
       put(m, pore(), cover());
-      put(m, fringe(), fleece('#f3dccb', 0.5), false);
+      put(m, fringe(), fleece('#e6c3a4', 0.3), false);
       m.position.set((g.u0 + g.u1) / 2, y, z);
       root.add(m);
       return { g, m };

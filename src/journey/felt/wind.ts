@@ -46,10 +46,10 @@ function fibres(root, shell, g: Gust, seed: number) {
       z = front ? 0.95 + 0.3 * d() : -0.75 - 1.2 * d() ** 2,
       many = front ? 3 : 7;
     for (let k = 0; k < many; k++) {
-      const x = u + (d() - 0.5) * 0.14,
-        zz = z + (d() - 0.5) * 0.1,
-        h = (front ? 0.16 : 0.5) * (0.7 + 0.75 * d()),
-        out = (d() - 0.5) * 0.3,
+      const x = u + (d() - 0.5) * 0.7,
+        zz = z + (d() - 0.5) * 0.5,
+        h = (front ? 0.16 : 0.42) * (0.45 + 1.05 * d()),
+        out = (d() - 0.5) * 1.1,
         p = [0, 0.36, 0.7, 1].map((t) => v3(x + out * h * t * t, y - 0.06 + h * t, zz));
       list.push({ p, n: p.map((_, j) => v3(out * 0.8, 0.45 + 0.2 * j, 0.75).normalize()), w: (t) => 0.012 * (1.1 - 0.75 * t), dark: 0.72 }); // prettier-ignore
       for (let j = 0; j < 7; j++) feet.push(x, y - 0.06, h, d());

@@ -7,10 +7,11 @@ import type { World } from '../../../core/world';
 import { eye } from '../../felt/eye';
 import { Hairs } from '../../felt/hang';
 import type { Sight } from '../../felt/scene';
-import { fleece, many, once, put, rnd } from '../../felt/wool';
+import { blend, fleece, many, once, put, rnd } from '../../felt/wool';
 import { combed } from '../../felt/combed';
 import { rgb } from '../../materials/living';
 import { softNoise } from '../../materials/noise';
+import { join, strand } from '../../sculpt';
 import { bumps } from '../../worlds/field';
 import { colours } from '../../worlds/shapes';
 const { positionWorld, sin, smoothstep, uv, uniform, vec3 } = TSL as any;
@@ -67,6 +68,42 @@ export async function sight({ root, lo, hi, way, crest, rest }: Sight) {
     H.mesh(root, cover);
     await rest();
   }
+  // ---- and here and there a thick hank of it has reached the ground: twisted as it grew, wide where it ends
+  const hanks = [];
+  for (let u = lo - 4, i = 0; u < hi + 8; u += 9 + 8 * rnd(i + 60), i++) {
+    const z = -13 - 9 * rnd(i + 40),
+      y0 = way(u) - 6,
+      y1 = Math.max(way(u) + 14, roof(u) + 8) + 12, // (up there the hair hides where it comes from)
+      // narrow at its waist, wide where it stands and where it comes from
+      girth = (t) => {
+        const h = t * (y1 - y0);
+        return 0.62 + 1.1 * Math.max(0, 1 - h / 9) ** 2 + 0.05 * Math.max(0, h - 11);
+      },
+      r = 0.55 + 0.5 * rnd(i + 50),
+      sway = 1.6 * (rnd(i + 70) - 0.5);
+    for (let q = 0; q < 3; q++)
+      hanks.push(
+        blend(
+          strand(
+            Array.from({ length: 48 }, (_, k) => {
+              const t = k / 47,
+                a = 0.48 * t * (y1 - y0) + q * 2.094 + i,
+                wide = r * girth(t);
+              return [u + sway * Math.sin(t * 4 + i) + Math.cos(a) * wide, y0 + (y1 - y0) * t, z + Math.sin(a) * wide];
+            }),
+            (t) => r * (0.1 + girth(t)),
+            { sides: 9, step: 0.7, bark: 0.25, seed: i + q },
+          ),
+          q === 1 ? '#8a4f50' : '#5a2c3a',
+          q === 1 ? '#c98d7c' : '#8a4650',
+          (x, y, zz) => Math.min(1, Math.max(0, 0.5 + (zz - z) / (r * 3))),
+          (x, y) => Math.min(0.85, 0.2 - z * 0.012 + 0.45 * Math.max(0, (y0 + 7 - y) / 7)),
+        ),
+      );
+  }
+  const far = once('hanks', () => combed({ size: 1.3, mist: '#a0665f', power: 0.6 }));
+  for (let i = 0; i < hanks.length; i += 6) put(root, join(hanks.slice(i, i + 6)), far, false);
+  await rest();
   // ---- the light
   const shafts = [];
   for (let u = lo + 4, i = 0; u < hi; u += 7 + 8 * rnd(i), i++) {

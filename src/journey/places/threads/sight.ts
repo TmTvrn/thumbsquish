@@ -61,7 +61,8 @@ export async function sight({ root, stage, hour, way, lo, hi, rest }: Sight) {
         p.push([out[0], out[1] + 0.07 * s, out[2] + 0.09 * s + 0.05 * s * Math.cos(2 * a)]);
       }
       list.push(thread(p, 0.07 * s, { step: 0.2 * s, sides: 5 }));
-      if (!k) ends.push(p[p.length - 1]);
+      // (only from the second row of hills: from the first it would have to go through them)
+      if (!k && n) ends.push(p[p.length - 1]);
     }
     put(root, join(list), yarn('#a5524c', 2.4 / s), false);
     if (i % 2) await rest();
@@ -92,7 +93,7 @@ export async function sight({ root, stage, hour, way, lo, hi, rest }: Sight) {
       if (n >= lines.length || Math.abs(e[0] - x) > 30) continue;
       const a = 0.9 + 1.3 * rnd(i),
         tight = t < 0.3 ? 0.4 : 1;
-      lines[n](e[0], e[1], ball.position.x + Math.cos(a) * BIG * 0.96, ball.position.y + Math.sin(a) * BIG * 0.96, 0.1 + 0.05 * (i % 2), 2.6 * tight, 0, e[2], -54); // prettier-ignore
+      lines[n](e[0], e[1], ball.position.x + Math.cos(a) * BIG * 0.96, ball.position.y + Math.sin(a) * BIG * 0.96, 0.1 + 0.05 * (i % 2), 1.2 * tight, 0, e[2], -54); // prettier-ignore
       n++;
     }
     for (; n < lines.length; n++) lines[n]();

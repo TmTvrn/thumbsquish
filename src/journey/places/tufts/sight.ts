@@ -55,7 +55,7 @@ export async function sight({ root, lo, hi, tips, paint, far, rest }: Sight) {
   const big = bigOne({ skin: 'clay', seed: 7, tints: ['#e6cdb0', '#e9d4ba', '#d8bfa8'] }),
     [body, , , , , , fur] = big.root.children[0].children,
     p = positionGeometry,
-    stripe = smoothstep(-0.25, 0.25, sin(p.x.mul(0.95).add(p.y.mul(0.9)).add(softNoise(p.mul(0.5)).mul(1.6)).add(0.8)).add(softNoise(p.mul(vec3(2.4, 0.5, 2.4))).mul(0.45))); // prettier-ignore
+    stripe = smoothstep(-0.45, 0.45, sin(p.x.mul(1.25).add(p.y.mul(0.75)).add(softNoise(p.mul(0.3)).mul(0.9)).add(0.8)).add(softNoise(p.mul(vec3(5, 1.2, 5))).mul(0.3))); // prettier-ignore
   body.material.colorNode = body.material.colorNode.mul(mix(rgb('#ec8f98'), vec3(1, 1, 1), stripe));
   if (fur) fur.visible = false;
   big.root.scale.setScalar(1.02);

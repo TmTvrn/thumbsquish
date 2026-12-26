@@ -37,38 +37,28 @@ const cushion = (q) => {
   };
 };
 
-/** What throws him up: one fat mustard roll, wound like a snail's shell and higher toward its middle, so that one sees it is a spring. Nothing else here has this colour or this shape. */
+/** What throws him up: a plump mustard cushion, full to bursting, with a pale ring round it and a deep dimple where its middle is tied down. Nothing else here has this colour. */
 function bolster(w: number, seed: number, cover) {
-  const R = w / 2,
-    N = 2.3,
-    turn = 0.9 + seed * 1.7,
-    // at a point: which winding is nearest, how far off its middle it is, how far along the roll
-    nearest = (x, z) => {
-      const X = x / R,
-        Z = z / 1.02,
-        q = Math.hypot(X, Z),
-        a = (((Math.atan2(Z, X) + turn) / 6.283) % 1) + 1,
-        k = Math.max(0, Math.round(q * N - 0.42 + (a % 1))),
-        qk = (k + 0.42 - (a % 1)) / N,
-        L = q > 0.05 ? Math.hypot(x, z) / q : Math.min(R, 1);
-      return [(q - Math.max(0, qk)) * L, Math.max(0, qk), k + 1 - (a % 1), q];
-    },
+  const R = w / 2 + 0.05,
+    round = (x, z) => Math.hypot(x / R, z / 1.05) + 0.06,
+    /** tied down along two rings, and in the middle */ tied = (q) =>
+      0.1 * Math.exp(-(((q - 0.7) / 0.055) ** 2)) + 0.32 * Math.exp(-((q / 0.17) ** 2)),
+    // (nothing is quite round that was stuffed by hand)
+    lump = (x, z) => 0.05 * bumps(x * 1.7 + seed * 3, 1, z * 1.7),
     f = (x, y, z) => {
-      const [across, qk, along, q] = nearest(x, z),
-        fat = ((0.5 * Math.min(R, 1.05)) / N) * 1.12 * step(1.06, 0.86, qk),
-        mid = 0.2 * (1 - qk * qk) - 0.02,
-        d = Math.hypot(across, (y - mid) * 0.95) - fat,
-        // two strands twisted round each other
-        ply = 0.02 * Math.cos(Math.atan2(y - mid, across) * 2 + along * 15);
-      return Math.max(Math.min(d - ply, Math.max(y - mid, (q - 0.86) * R)) * 0.8, -0.42 - y);
+      const q = round(x, z) + lump(x, z),
+        up = y > -0.06,
+        t = (y + 0.06) / (up ? 0.46 : 0.38);
+      return Math.max(((q ** 2.8 + Math.abs(t) ** 2.3) ** 0.4 - 1) * 0.36 + (up ? tied(q) : 0), -0.42 - y);
     },
     paint = (x, y, z, nx, ny, nz, o) => {
-      const [across, qk] = nearest(x, z);
-      lay(o, HONEY, AMBER, step(-0.1, 0.8, ny + 0.3 * bumps(x * 2, y * 2, z * 2)));
-      over(o, RUST, 0.75 * step(0.14, 0.24, Math.abs(across)) * step(0.3, -0.2, y - 0.2 * (1 - qk * qk)));
+      const q = round(x, z) + lump(x, z);
+      lay(o, HONEY, AMBER, step(-0.2, 0.8, ny + 0.3 * bumps(x * 2, y * 2, z * 2)));
+      if (y > 0) over(o, CREAM, 0.75 * step(0.71, 0.66, q) * step(0.36, 0.42, q));
+      over(o, RUST, 0.8 * Math.min(1, tied(q) * 7) * step(0, 0.1, y));
       o.mix = 0;
     };
-  return solid(skinned(net(f, [-w / 2 - 0.3, -0.6, -1.4], [w / 2 + 0.3, 0.6, 1.4], 0.075), f, paint, 0.55), cover);
+  return solid(skinned(net(f, [-w / 2 - 0.35, -0.6, -1.4], [w / 2 + 0.35, 0.6, 1.4], 0.08), f, paint, 0.35), cover);
 }
 const DISH: any = { thick: 0.85, press: (x, y, z) => 0.09 * bumps(x * 2.6, y * 1.6, z * 2.6) };
 export const felt: Land = {

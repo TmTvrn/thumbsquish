@@ -25,15 +25,15 @@ function walls(root: Group) {
         a0 = -0.12 - 0.1 * rnd(i);
       return blend(
         strand(
-          Array.from({ length: 23 }, (_, k) => {
-            const t = k / 22,
+          Array.from({ length: 90 }, (_, k) => {
+            const t = k / 89,
               a = a0 + (Math.PI - 2 * a0) * t,
               // they wander over and under each other
               w = out + 0.75 * bumps(t * 5 + i * 3, i, 1);
             return [C.u + Math.cos(a) * (14.2 + w), -0.8 + Math.sin(a) * (11 + w), -6.3 - 1.5 * layer + 0.8 * bumps(t * 5 + i * 7, i, 5)]; // prettier-ignore
           }),
           (t) => r * (1 + 0.16 * bumps(t * 16, i, 3)),
-          { sides: 11, step: 0.6, bark: 0.22, seed: i + 2 },
+          { sides: 14, step: 0.56, bark: 0.22, seed: i + 2 },
         ),
         '#8a5a56',
         DYES[i % DYES.length],

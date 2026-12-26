@@ -1,4 +1,4 @@
-"""Materials for the later levels, grown by code: bark, felt, salt, pearl (colour 1024, height 768, all tile) and the three skies (3:1, their sides meet).
+"""Materials for the later levels, grown by code: bark, salt, pearl, not felt, which is wool-texture.py (colour 1024, height 768, all tile) and the three skies (3:1, their sides meet).
    (needs numpy, scipy, pillow)   python3 -I tools/grown-textures.py     writes src/journey/materials/textures. Colours follow art/thumbsquish/look-1/L2, L3 and L6."""
 import os
 import numpy as np
@@ -45,10 +45,6 @@ def strokes(count, long, wide, angle, bend, wild=1, sub=2):
             m = v > h[yi, xi]; h[yi[m], xi[m]] = v[m]; who[yi[m], xi[m]] = n
     small = h.reshape(N, sub, N, sub).mean((1, 3)); return small, who[::sub, ::sub]
 
-def felt():
-    a, ia = strokes(5200, 150, 1.15, .15, .75); b, ib = strokes(1500, 240, .8, .1, .5); lumps = fbm(2.6)
-    h = norm(.5 * a + .28 * norm(b) + .5 * lumps + .15 * blur(rng.random((N, N)), 1)); tone = rng.random(5200)[ia % 5200]
-    c = ramp(.25 + .5 * norm(a) + .22 * (tone - .5) + .15 * (lumps - .5), [(0, '#a89684'), (.35, '#d8c6ae'), (.7, '#efe2cd'), (1, '#fdf6e8')]); save('felt', c, .15 + .7 * h)
 def bark():
     # long strands that run along x, laid over one another and wound together, with dark clefts between the thick ones
     a, ia = strokes(1900, 420, 2.2, 0, .035, .2); b, ib = strokes(210, 760, 14, 0, .05, .35); wy = (fbm(3.0) - .5) * 110
@@ -112,7 +108,7 @@ def clouds(W=2048,H=1024,seed=5):
     a=np.stack([soft(light,1),soft(cover,1),wisp],-1)
     return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 if __name__ == '__main__':
-    felt(); bark(); salt(); pearl()
+    bark(); salt(); pearl()
     sky('sky-wax', [(0, '#b9a48f'), (.4, '#d9bf9f'), (.72, '#efd3a8'), (1, '#f6d7a2')], '#fbe6c4', '#bf9f8a', .55, [(0, .5), (.5, .9), (.8, .6), (1, .1)], .22)
     clouds().save(os.path.join(out, 'sky-felt.webp'), quality=88, method=6)
     sky('sky-salt', [(0, '#1f6a73'), (.4, '#4f9097'), (.72, '#a8b9b3'), (1, '#f0b9a2')], '#f6cdbd', '#7fa0a2', .6, [(0, .45), (.5, .8), (.85, .9), (1, .2)], .16)

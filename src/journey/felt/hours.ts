@@ -46,7 +46,7 @@ export const HOURS: Record<string, Hour> = {
       { z: -10, y: -3.2, follow: 0.7, amp: 2.4, wave: 13, drop: 7, fold: 1.1, seed: 2, mist: [0, 0.75], cell: 0.27, hairs: 30 }, // prettier-ignore
       { z: -19, y: -0.2, follow: 0.6, amp: 3, wave: 17, drop: 8, fold: 1.8, seed: 5, mist: [0.05, 0.85], cell: 0.5, hairs: 5 }, // prettier-ignore
       { z: -34, y: 2.6, follow: 0.5, amp: 4, wave: 24, drop: 9, fold: 3, seed: 8, mist: [0.15, 0.95], cell: 0.8 },
-      { z: -52, y: 5.4, follow: 0.4, amp: 5, wave: 30, drop: 12, fold: 4.5, seed: 11, mist: [0.3, 1], cell: 1.3 },
+      { z: -52, y: 7.6, follow: 0.4, amp: 5, wave: 30, drop: 12, fold: 4.5, seed: 11, mist: [0.3, 1], cell: 1.3 },
     ],
     light: {
       key: [[-0.72, 0.5, 0.5], '#ffd9ae', 3.7],
@@ -62,7 +62,7 @@ export const HOURS: Record<string, Hour> = {
   },
   // before noon, and windy: cloud after cloud goes by, wool like ripe grass, and what looks like hills has its eyes shut
   gusts: {
-    wool: { main: '#dc9a6c', deep: '#a5644a', pale: '#eed8b0', dusk: '#c6a274', top: '#e4c896', third: '#cf7f76', much: 0.15 }, // prettier-ignore
+    wool: { main: '#dc9a6c', deep: '#a5644a', pale: '#eed8b0', dusk: '#c6a274', top: '#dcba86', third: '#cf7f76', much: 0.05 }, // prettier-ignore
     far: {
       main: '#c87450',
       deep: '#96523f',
@@ -79,10 +79,10 @@ export const HOURS: Record<string, Hour> = {
       { z: -11, y: -3.4, follow: 0.72, amp: 1.8, wave: 15, drop: 8, fold: 1.3, seed: 3, mist: [-0.1, 0.55], cell: 0.3, hairs: 30 }, // prettier-ignore
       { z: -20, y: -1.4, follow: 0.7, amp: 2.6, wave: 17, drop: 9, fold: 1.9, seed: 9, mist: [0, 0.75], cell: 0.5, hairs: 8 }, // prettier-ignore
       { z: -36, y: 1.2, follow: 0.5, amp: 3, wave: 30, drop: 10, fold: 3, seed: 14, mist: [0.12, 0.95], cell: 0.9 },
-      { z: -54, y: 4, follow: 0.4, amp: 5, wave: 36, drop: 13, fold: 4.5, seed: 17, mist: [0.32, 1], cell: 1.3 },
+      { z: -54, y: 7, follow: 0.4, amp: 5, wave: 36, drop: 13, fold: 4.5, seed: 17, mist: [0.32, 1], cell: 1.3 },
     ],
     light: {
-      key: [[0.5, 0.78, 0.44], '#fff0d6', 3.7],
+      key: [[0.5, 0.78, 0.44], '#ffecd0', 3.5],
       rim: [[-0.6, 0.45, -0.66], '#ffe2c4', 2.4],
       sky: ['#bcd6f2', '#c0957a', 1.6],
       fog: ['#d0c4bc', 28, 150],
@@ -130,11 +130,12 @@ export const HOURS: Record<string, Hour> = {
     far: {
       main: '#8a4148',
       deep: '#55262f',
-      pale: '#b47a70',
-      dusk: '#784848',
-      top: '#bd8878',
-      third: '#6a4650',
-      much: -0.2,
+      pale: '#cf9a86',
+      dusk: '#8a5450',
+      top: '#d29c86',
+      third: '#5c3c50',
+      much: 0,
+      thirds: 0.15,
     },
     air: { up: '#4a2834', low: '#a0606a', haze: '#c08478', high: 0.16, lit: '#d09a98', shade: '#6a4460', clouds: 0, sun: [-0.2, 0.3], glow: '#ffc8a4', power: 0.3 }, // prettier-ignore
     mist: '#a0665f',

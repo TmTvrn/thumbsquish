@@ -59,6 +59,8 @@ export function surfaceOf(r: Row, way) {
     deep = deepOf(r);
   return (x, t, out) => {
     const y0 = top(x),
+      // (on a steep slope folds would stand one before the other like teeth)
+      steep = 1 / (1 + 5 * (top(x + 1) - top(x - 1)) ** 2),
       s = foldAt(x / fold, 0.35 * t, r.seed),
       q = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2,
       l = 1 - q * q;
@@ -71,7 +73,7 @@ export function surfaceOf(r: Row, way) {
       y = y0 - deep * 0.72 - (t - 1) * deep;
       z = r.z + deep + 0.06 * (t - 1) * deep;
     }
-    const k = step(0.5, 2.6, t) * fold * (0.2 * l + 0.5 * bumps(x * 0.4, y * 0.12, r.seed));
+    const k = step(0.5, 2.6, t) * fold * (0.2 * l * steep + 0.5 * bumps(x * 0.4, y * 0.12, r.seed));
     out[0] = x;
     out[1] = y;
     out[2] = z + k;
@@ -160,11 +162,11 @@ export async function row(o: Around, r: Row, way, paint: Paint, cover, mane?) {
         await o.rest();
       }
       const t0 = -0.5 + 1.2 * rnd(i + 1),
-        l = (0.7 + 1.6 * rnd(i + 2)) * (0.6 + 0.4 * fold),
+        l = (0.5 + 1.0 * rnd(i + 2)) * (0.6 + 0.4 * fold),
         lean = 0.4 * (rnd(i + 3) - 0.5),
         p = [];
       for (let k = 0; k < 6; k++) {
-        at(x + (lean * k) / 5, t0 + (l * k) / 5, A);
+        at(x + (lean * k) / 5 + 0.09 * fold * Math.sin(k * 1.1 + i), t0 + (l * k) / 5, A);
         p.push(A[0], A[1] + 0.03 + 0.03 * k * rnd(i + 4), A[2] + 0.05 + 0.035 * k);
       }
       paint(x * 0.42, p[1] * 0.4, r.seed * 9, 0, t0 < 0.4 ? 0.75 : 0, 0.5, O);

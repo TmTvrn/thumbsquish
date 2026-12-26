@@ -50,7 +50,9 @@ export function combed(
   let e = rgb(o.fuzz ?? '#ffe6cf')
     .mul(s.rgb.add(0.12))
     .mul(pow(float(1).sub(f), 2.6))
-    .mul(o.power ?? 0.55);
+    .mul(o.power ?? 0.55)
+    // (a side seen from its edge has its hairs: a light all along it would look like cut card)
+    .mul(float(1).sub(pow(n.x.abs(), 3).mul(0.8)));
   if (o.mist) {
     const k = clamp(s.w, 0, 1);
     e = mix(e, rgb(o.mist), k);

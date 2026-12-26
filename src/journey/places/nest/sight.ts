@@ -25,14 +25,14 @@ export async function sight({ root, rest }: Sight) {
       z = (t) => -8.5 - 13 * t;
     return blend(
       strand(
-        Array.from({ length: 150 }, (_, i) => {
-          const t = i / 149,
+        Array.from({ length: 260 }, (_, i) => {
+          const t = i / 259,
             a = t * 6.283 * 2.35 + (q * 6.283) / 3,
             r = R(t) + 0.35 * bumps(t * 30, q, 2);
           return [C.u + Math.cos(a) * r * 1.16, Y + Math.sin(a) * r * 0.94, z(t) + 0.4 * bumps(t * 26, q, 7)];
         }),
         (t) => 1.55 * (1 - t) + 0.5 + 0.12 * bumps(t * 60, q, 3),
-        { sides: 11, step: 0.75, bark: 0.2, seed: q + 3 },
+        { sides: 13, step: 0.66, bark: 0.2, seed: q + 3 },
       ),
       '#5c2a30',
       DYES[q],
@@ -53,13 +53,13 @@ export async function sight({ root, rest }: Sight) {
       to = C.u - 11;
     return blend(
       strand(
-        Array.from({ length: 46 }, (_, i) => {
-          const t = i / 45,
+        Array.from({ length: 130 }, (_, i) => {
+          const t = i / 129,
             k = t ** 3;
           return [from + (to - from) * t, -1.5 + 3.5 * q + 1.6 * Math.sin(t * 5 + q * 0.8) + (Y - 2 - 1.6 * q) * 0.35 * k + 0.5 * bumps(t * 9, q, 4), -12.5 - 1.4 * (q % 2) - 5 * k + 0.7 * bumps(t * 11, q, 8)]; // prettier-ignore
         }),
         (t) => 1.75 + 0.4 * bumps(t * 8, q, 3) + 0.12 * bumps(t * 40, q, 5),
-        { sides: 11, step: 0.8, bark: 0.2, seed: q + 11 },
+        { sides: 14, step: 0.7, bark: 0.2, seed: q + 11 },
       ),
       '#4a2028',
       DYES[(q * 2) % 5],

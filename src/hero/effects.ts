@@ -62,6 +62,8 @@ export function createFx(stage: Stage, w0: World) {
     last = 0;
   const rnd = rng(5),
     spread = (a: number) => (rnd() - 0.5) * 2 * a;
+  /** What the ground is made of there, seen: a place may have its own (stage.earth, by its name, linear), or it is clay. */
+  const ground = (clay: Clay, place: string): number[] => (stage as any).earth?.[place] ?? EARTH[clay];
   const bits = createPieces(MAX + 14, { round: 1, rough: 0.9, bump: 0.25 });
   stage.pot.add(bits.mesh);
   const P: any[] = [],
@@ -195,7 +197,7 @@ export function createFx(stage: Stage, w0: World) {
       long,
       t: 0,
       life: g.clay === 'wet' ? 16 : g.clay === 'firm' ? 7 : 3,
-      col: EARTH[g.clay],
+      col: ground(g.clay, at.shell),
       group: g.group,
       du: gr?.du ?? 0,
       dy: gr?.dy ?? 0,
@@ -247,7 +249,7 @@ export function createFx(stage: Stage, w0: World) {
     });
   }
   const burst = (at: any, clay: Clay, n: number, force: number, side = 0) => {
-    const c = EARTH[clay];
+    const c = ground(clay, at.shell);
     if (clay === 'glazed' || clay === 'fired') n = Math.ceil(n * 0.25);
     for (let i = 0; i < n; i++) {
       const d = (i % 2 ? 1 : -1) * (0.4 + rnd()) * force + side;
