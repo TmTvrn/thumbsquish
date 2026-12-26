@@ -11,7 +11,7 @@ import { skin } from './skin';
 import { button, cap, pool, pour, running, thorns } from './stock';
 import { HERE } from '../wax/hours';
 import { dress, wall } from '../wax/scenery';
-import { inWood } from '../wax/wood';
+import { deepIn, pores, woodOf } from '../wax/wood';
 import type { Land } from './world';
 const { mix, positionGeometry, sin, smoothstep, varying, attribute, vec3 } = TSL as any;
 
@@ -46,14 +46,15 @@ export const press = (x, y, z) => {
   return 0.3 * (a - 0.6) + 0.06 * (b - 0.6) + 0.34 * bumps(x * 0.22, y * 0.25, z * 0.3);
 };
 export const bark = (x, y, z, nx, ny, nz, o) => {
-  const [a, b] = strands(x, y, z),
-    top = step(0.6, 0.9, ny + 0.2 * bumps(x * 0.8, y, z * 1.3)),
-    worn = step(0.72, 1, a * (0.8 + 0.2 * b)) * step(-0.2, 0.5, bumps(x * 0.3, y * 0.4, z * 0.3 + 4));
+  const [a, b] = strands(x, y, z);
+  let top = step(0.6, 0.9, ny + 0.2 * bumps(x * 0.8, y, z * 1.3));
+  const worn = step(0.72, 1, a * (0.8 + 0.2 * b)) * step(-0.2, 0.5, bumps(x * 0.3, y * 0.4, z * 0.3 + 4));
   lay(o, NIGHT, PLUM, 0.5 + 0.5 * step(0.05, 0.6, a));
   over(o, WINEDARK, 0.35 * step(-0.1, 0.6, bumps(x * 0.17, flow(x, y) * 0.5, 7)));
   over(o, DRIFT, 0.12 * worn);
   // here and there the green of the copper has washed down over it
-  over(o, GREEN, 0.34 * step(0.3, 0.62, heaps(x * 0.16 + 3, flow(x, y) * 0.42, z * 0.2)) * step(0.2, 0.9, a));
+  over(o, GREEN, 0.34 * step(0.3, 0.62, heaps(x * 0.3 + 3, flow(x, y) * 0.8, z * 0.2)) * step(0.2, 0.9, a));
+  if (z > 1) top *= step(1.28, 1.02, z); // (not where the face only swells)
   over(o, DRIFT, top);
   over(o, SILVER, top * step(-0.2, 0.5, bumps(x * 0.7, y, z * 2.4)));
   over(o, MOSS, 0.5 * top * step(0.3, 0.6, heaps(x * 0.6 + 9, y, z * 0.8)));
@@ -73,17 +74,15 @@ export const honey = (x, y, z, nx, ny, nz, o) => {
 const [WINEDARK] = colours('#4a2430');
 const [STRAW, BROWN, WINE, RED, CREAM] = colours('#b98e60', '#8a6040', '#38221f', '#74493a', '#e8cf98');
 /** Old wood, gone soft: pale and dry, brown in its cracks. */
-const crumbly = (x, y, z) => {
-    const e = step(0, 0.95, inWood(x, y) + 0.22 * bumps(x * 0.9, y * 0.9, 3));
-    return 0.75 * heaps(x * 0.55, y * 0.6, z * 0.8) - 1.9 * (1 - e) ** 2 - 0.5 * step(0.3, 0.6, bumps(x * 1.5 + 4, y * 1.5, z * 1.5)) + 0.15; // prettier-ignore
-  },
-  punk = (x, y, z, nx, ny, nz, o) => {
-    const e = inWood(x, y);
+const punk = (b) => {
+  const deep = deepIn(b);
+  return (x, y, z, nx, ny, nz, o) => {
     lay(o, BROWN, STRAW, step(-0.6, 0.35, heaps(x * 0.8, y * 0.8, z)));
-    over(o, RED, 0.75 * step(0.2, 0.6, bumps(x * 1.5 + 4, y * 1.5, z * 1.5)));
-    over(o, RED, 0.7 * step(0.35, 0, e));
+    over(o, RED, 0.8 * Math.min(1, pores(x, y)));
+    over(o, RED, 0.6 * step(0.5, 0, deep(x, y)));
     o.mix = 0;
   };
+};
 /** Rings round its middle. */
 const ringsOf = (q) => {
   const u = (q.u0 + q.u1) / 2,
@@ -110,7 +109,10 @@ export const amber = (x, y, z, nx, ny, nz, o) => {
 /** For skin({ then }): copper that the wet has got at. Specks and pits of the one in the other, finer than any corner of the clay. w: how green it is there. */
 export const speckled = (c, h, w) => {
   const p = positionGeometry,
-    fine = softNoise(p.mul(11)).mul(0.6).add(softNoise(p.mul(27)).mul(0.45)).toVar(),
+    fine = softNoise(p.mul(11))
+      .mul(0.6)
+      .add(softNoise(p.mul(27)).mul(0.45))
+      .toVar(),
     wide = softNoise(p.mul(2.7).add(5)).mul(0.5).toVar(),
     bare = smoothstep(0.12, 0.3, fine.add(wide)),
     green = smoothstep(0.2, 0.36, wide.sub(fine)),
@@ -197,9 +199,9 @@ export const wax: Land = {
       },
       /** What it can bite is dry and pale, all fibres; a knot is dark, hard and polished, with rings in it; what shuts the comb is wax. */
       special(q) {
-        if (q.look === 'wood') return { paint: punk, press: crumbly, round: 0.05, grow: 0.06, cover: (this.punk ??= skin({ layer: 'skin', size: 2.6, rough: 0.95, bump: 1.1, own: 0.05, contrast: 1.3 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
-        if (q.look === 'knot') return { paint: ringsOf(q), cover: (this.knot ??= skin({ layer: 'bark', size: 3, rough: 0.32, bump: 0.5, own: 0.1, contrast: 0.5 }, { layer: 'bark', size: 3, rough: 0.4 }, { local: true, coat: 0.6 })) }; // prettier-ignore
-        if (q.id === 'comblid') return { paint: lidWax, cover: (this.lid ??= skin({ layer: 'jelly', size: 2.4, rough: 0.4, bump: 0.8, own: 0.15, contrast: 0.5 }, { layer: 'jelly', size: 2.4, rough: 0.4 }, { local: true, coat: 0.4, lit: { color: '#d98a2c', power: 0.22 } })) }; // prettier-ignore
+        if (q.look === 'wood') return { paint: punk(q), field: woodOf(q), cover: (this.punk ??= skin({ layer: 'skin', size: 2.6, rough: 0.95, bump: 1.1, own: 0.05, contrast: 1.3 }, { layer: 'bark', size: 3, rough: 0.9 }, { local: true })) }; // prettier-ignore
+        if (q.look === 'knot') return { paint: ringsOf(q), cover: (this.knot ??= skin({ layer: 'bark', size: 3, rough: 0.5, bump: 0.22, own: 0.1, contrast: 0.5 }, { layer: 'bark', size: 3, rough: 0.4 }, { local: true, coat: 0.6 })) }; // prettier-ignore
+        if (q.id === 'comblid') return { paint: lidWax, round: 0.6, press: (x, y, z) => 1.1 * heaps(x * 0.5, y * 0.35, z) + 0.3 * press(x, y * 0.5, z), cover: (this.lid ??= skin({ layer: 'jelly', size: 2.4, rough: 0.4, bump: 0.8, own: 0.15, contrast: 0.5 }, { layer: 'jelly', size: 2.4, rough: 0.4 }, { local: true, coat: 0.4, lit: { color: '#d98a2c', power: 0.22 } })) }; // prettier-ignore
       },
       /** wax that ran and set long ago: pale and dull. It is only there to be looked at. */
       set: through(

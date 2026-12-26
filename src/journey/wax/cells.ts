@@ -9,6 +9,7 @@ import { skin } from '../worlds/skin';
 import { made, MINE, put, rod } from './clay';
 const { attribute, varying } = TSL as any;
 
+const [OLD] = colours('#8a4a1c');
 const [CREAM, PALE, HONEY, AMBER, GLOW, BROWN, DARK, SHUT, EVENING] = colours(
   '#f6dda4', '#e2b86c', '#cf8a35', '#94491a', '#ffb052', '#4a2413', '#1e0f0c', '#e6a654', '#ff8a2e'); // prettier-ignore
 /** From one cell to the next. */
@@ -93,7 +94,7 @@ export function comb(root, [u0, u1, y0, y1]: number[], z0: number) {
         o.own > 0.56 ? 0.95 * deep * (0.55 + 0.45 * step(0.3, 1, o.wall)) : shut ? 0.35 * (1 - rim) : 0.12 * (1 - deep);
       // old and brown lower down, behind him: the light is above his head
       const low = step(12.5, 8, y);
-      over(q, BROWN, 0.6 * low);
+      over(q, OLD, 0.62 * low);
       q.mix *= 1 - 0.75 * low;
     },
     CELL = 0.25,

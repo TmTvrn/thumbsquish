@@ -19,15 +19,7 @@ const OLD = [
   [[15.6, 14.4, 0.6], [19, 15.2, 0.7], [23, 13.7, 0.7], [27.4, 15, 0.8], [33.2, 14.4, 1], [38, 15.2, 0.7], [41, 14.6, 0.6]],
 ]; // prettier-ignore
 /** One room for every piece of wood it can eat: [x0, y0, x1, y1]. As it eats, they come to light. */
-const ROOMS = Object.values(
-  WOOD.reduce((all, b) => {
-    const k = b.id.replace(/[\d.-]+$/, ''),
-      q = (all[k] ??= [99, 99, -99, -99]);
-    all[k] = [Math.min(q[0], b.u0), Math.min(q[1], b.y0), Math.max(q[2], b.u1), Math.max(q[3], b.y1)];
-    return all;
-  }, {}),
-);
-known(WOOD);
+const ROOMS = known(WOOD);
 /** Below, in the wood, and at the top, where the evening is. */
 const C = (a, b) => [new Color(a), new Color(b), new Color()],
   KEY = C('#ffc48c', '#ffd0a0'),
@@ -42,8 +34,8 @@ export const gnaw = greyAny(level, {
   look: (l) => ({
     ...l,
     key: { dir: [-0.5, 0.62, 0.62], color: '#ffc48c', power: 3.1 },
-    rim: { dir: [0.5, 0.2, -0.7], color: '#ff8f3a', power: 3.4 },
-    sky: { up: '#80604f', down: '#4a2016', power: 1.05, hero: 1.4 },
+    rim: { dir: [0.5, 0.2, -0.7], color: '#ff9c52', power: 1.9 },
+    sky: { up: '#80604f', down: '#4a2016', power: 1.35, hero: 1.5 },
     env: { ...l.env, up: '#6b5044', mid: '#8a5432', down: '#331510', power: 0.42 },
     fog: { ...l.fog, color: '#7a4a34' },
     back: '#7a4a34',
@@ -57,7 +49,7 @@ export const gnaw = greyAny(level, {
     l.key.power = 3.1 + 1.2 * out;
     l.sky.up = UP[2];
     l.sky.down = DOWN[2];
-    l.sky.power = 1.05 + 0.15 * out;
+    l.sky.power = 1.35 - 0.15 * out;
     l.env.power = 0.42 + 0.2 * out;
     l.fog.color = FOG[2];
     l.vignette = 0.6 - 0.18 * out;
@@ -65,7 +57,7 @@ export const gnaw = greyAny(level, {
   more(_, root, w) {
     const slow = drawSlow(root, ID),
       falls = drawFalls(root, w, 'gnaw');
-    hollow(root, null, [-16, 61, -9, Y.top - 0.6], -4, false, () => 0.75);
+    hollow(root, null, [-16, 61, -9, Y.top - 0.6], -4, false, () => 1.15);
     // the grain of the old root itself: thick pale cords far in, that cross behind the tunnels
     gather(
       root,
@@ -74,7 +66,6 @@ export const gnaw = greyAny(level, {
         [[14, -8, -3, 0.9], [18, -3, -2.9, 0.75], [23, 0.2, -3, 0.65], [29, 0.9, -3, 0.6], [35, -0.6, -3.1, 0.6], [40, -5, -3.3, 0.8]],
         [[20, -9, -3.4, 0.8], [25.4, -4.8, -2.9, 0.7], [32, -3.4, -3, 0.6], [38, -5.6, -3.2, 0.7]],
         [[14, 9.6, -3.2, 0.6], [20, 12.2, -3.1, 0.6], [27, 12.3, -3, 0.55], [34, 11.6, -3.1, 0.6], [42, 13, -3.3, 0.6]],
-        [[24, 18, -3.2, 0.6], [27, 14, -3.4, 0.5], [31, 11, -3.3, 0.5], [36, 8.5, -3.2, 0.6], [41, 5.5, -3.3, 0.7]],
         [[44, -6, -3.2, 0.6], [49, -1, -3, 0.5], [51.8, 5, -3.1, 0.5], [49.5, 10, -3.2, 0.5], [45, 14, -3.2, 0.6]],
       ].map((P) => [cord(P, { sides: 12, every: 0.35 }), P[2][0]]),
       MINE.root(),
@@ -86,7 +77,7 @@ export const gnaw = greyAny(level, {
     }
     for (const [x0, y0, x1, top] of ROOMS) {
       const y1 = Math.min(top, 18.3);
-      put(bitten(room(x0 + 0.45, y0 - 0.5, x1 - 0.45, y1 - 0.2), [x0, y0 - 0.1, x1, y1 + 0.35], -1.95, 0.62), ember(), root); // prettier-ignore
+      put(bitten(room(x0 + 0.85, y0 - 0.5, x1 - 0.85, y1 - 0.2), [x0, y0 - 0.1, x1, y1 + 0.35], -1.95, 0.62), ember(), root); // prettier-ignore
     }
     // the thin root it creeps along over the dark
     put(limb(bend([[PIT[0] - 1, -0.45, -1.2, 0.3], [22, -0.3, -0.8, 0.2], [27, -0.22, -0.6, 0.17], [31, -0.28, -0.8, 0.2], [PIT[1] + 1, -0.45, -1.2, 0.3]]), 0.11), MINE.bark(), root); // prettier-ignore

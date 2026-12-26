@@ -56,7 +56,7 @@ export const comb = greyAny(level, {
       shells = drawShells(root, [...SHELLS, ...HIGH], (s) => FEET[s.id]),
       warm = put(hung(), MINE.amber(), root),
       down = put(flying(), MINE.amber(), root);
-    cells(root, [70.5, 95, 2.6, 23], -3.6);
+    cells(root, [70.5, 95, 2.6 - 4 * 1.15 * 0.866, 23], -3.6);
     cup(root, [CUP.u, CUP.y, -0.1]);
     hole(root, [out.u + 0.5, CUP.y + 1.25, -1.35]);
     // where the warm wax has dripped for ages

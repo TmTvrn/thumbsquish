@@ -1,23 +1,40 @@
-/** The old wood that can be eaten (places/gnaw): many pieces for the rules, one soft body for the eye. Whoever has some says so here: known(blocks). */
+/** The old wood that can be eaten (places/gnaw): many pieces for the rules, for the eye one soft loaf for every run of them. Whoever has some says so here: known(blocks); woodOf(piece) is how far a point lies outside that piece. */
 import type { Block } from '../../core/level';
+import { bumps, heaps, step } from '../worlds/field';
 
-const ALL: Block[] = [];
-export const known = (some: Block[]) => {
-  for (const b of some) if (!ALL.includes(b)) ALL.push(b);
-};
-/** How far inside the whole body a point lies, seen from the side (0 at its edge, at most 1.2); what lies below does not count, it stands on something. */
-export function inWood(x: number, y: number): number {
-  const E = 0.08,
-    is = (u: number, v: number) => ALL.some((b) => u > b.u0 - E && u < b.u1 + E && v > b.y0 - E && v < b.y1 + E);
-  let d = 1.2;
-  for (let k = 0; k < 6; k++) {
-    const c = Math.cos((k * Math.PI) / 5),
-      s = Math.sin((k * Math.PI) / 5);
-    for (let r = 0; r < d; r += 0.15)
-      if (!is(x + c * r, y + s * r)) {
-        d = r;
-        break;
-      }
+type Run = [u0: number, y0: number, u1: number, y1: number];
+const RUNS = new Map<string, Run>();
+/** Pieces of one run have one name and a number behind it. */
+const nameOf = (id: string) => id.replace(/[\d.-]+$/, '');
+export function known(some: Block[]): Run[] {
+  for (const b of some) {
+    const r = RUNS.get(nameOf(b.id)) ?? [99, 99, -99, -99];
+    RUNS.set(nameOf(b.id), [Math.min(r[0], b.u0), Math.min(r[1], b.y0), Math.max(r[2], b.u1), Math.max(r[3], b.y1)]);
   }
-  return d;
+  return [...RUNS.values()];
 }
+const out = (r: Run, x: number, y: number) => Math.max(r[0] - x, x - r[2], r[1] - y, y - r[3]);
+/** Old holes somebody made long before: 0 .. 1 in the middle of one. */
+export const pores = (x: number, y: number) => step(0.34, 0.62, bumps(x * 1.35 + 4, y * 1.35, 2));
+const ROUND = 0.8,
+  FRONT = 1.2,
+  BACK = -1.7;
+export function woodOf(b: Block) {
+  const run = RUNS.get(nameOf(b.id)) ?? [b.u0, b.y0, b.u1, b.y1],
+    own: Run = [b.u0, b.y0, b.u1, b.y1],
+    // it reaches into the next piece, so that no seam shows
+    OVER = 0.16;
+  return (x: number, y: number, z: number) => {
+    const a = out(run, x, y) + ROUND,
+      c = Math.max(z - FRONT, BACK - z) + ROUND,
+      loaf = Math.hypot(Math.max(a, 0), Math.max(c, 0)) + Math.min(Math.max(a, c), 0) - ROUND,
+      // thumbed and gnawed, but only where nobody walks
+      front = step(0.35, 0.8, z);
+    return Math.max(loaf + front * (0.42 * pores(x, y) - 0.34 * heaps(x * 0.55, y * 0.6, 3)), out(own, x, y) - OVER);
+  };
+}
+/** How far inside its loaf a point lies, at most 1.2 */
+export const deepIn = (b: Block) => {
+  const run = RUNS.get(nameOf(b.id)) ?? ([b.u0, b.y0, b.u1, b.y1] as Run);
+  return (x: number, y: number) => Math.min(1.2, Math.max(0, -out(run, x, y)));
+};

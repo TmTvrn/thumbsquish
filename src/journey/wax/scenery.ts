@@ -54,7 +54,7 @@ export function wall(b, put) {
         a = Math.hypot(Math.max(q, 0), Math.max(e, 0)) + Math.min(Math.max(q, e), 0) - 0.55,
         c = Math.max(z - face(x, y), -3.9 - z) + 0.55,
         d = Math.hypot(Math.max(a, 0), Math.max(c, 0)) + Math.min(Math.max(a, c), 0) - 0.55;
-      return Math.max(d - 0.3 * press(x * 0.9, y * 0.9, z), b.y0 - 0.4 - y) * 0.85;
+      return Math.max(d - 0.3 * Math.min(0.08, press(x * 0.9, y * 0.9, z)), b.y0 - 0.4 - y) * 0.85;
     };
   put(made(f, [[b.u0 - 1.2, b.y0 - 0.5, -4.1], [b.u1 + 1.2, b.y1 + 0.8, -1.1]], 0.27, bark, 0.8), MINE.bark()); // prettier-ignore
   const m = put(pourOver(b, b.y0, top, face), this.soft.cover);
@@ -86,7 +86,7 @@ export async function dress(o, land, here) {
         gate: { press, paint: bark, cover: land.cover, rim: 0.34, rimPaint: copper, rimCover: MINE.copper() },
         plants: here.plants,
         big: 0,
-        near: here.near ?? ['#4a2c1c', '#c98a52'],
+        near: here.near ?? ['#84503a', '#f0b67c'],
         fly: ['#a5654a', '#d8b48a'],
         name: { layer: 'jelly', tint: '#e0a04c', size: 1.2, rough: 0.2, bump: 0.4, coat: 1, contrast: 0.3 },
       },

@@ -277,10 +277,10 @@ export function rooted(
         low = steep ? here + (here > 6 ? 0.8 : 0) : Math.min(here, 1.8 + 3.4 * d()),
         y = t.y(u) - LIP.down * small - 0.08,
         // it lies along the edge a while, inside the thick one, before it goes
-        P = [[u - dir * 1.5, y + 0.02, 0.98, R * 0.8], [u - dir * 0.7, y - 0.03, 1.12, R]]; // prettier-ignore
+        P = [[u - dir * 1.5, y + 0.02, 0.7, R * 0.6], [u - dir * 0.7, y - 0.03, 1.12, R]]; // prettier-ignore
       for (const q of steep ? [0.06, 0.2, 0.45, 0.7, 1] : [0.12, 0.3, 0.5, 0.72, 0.88, 1]) {
         const s = steep ? q : q ** 1.9 * (1.5 - 0.5 * q);
-        P.push([u + dir * far * (steep ? q ** 0.6 : q) + (steep ? sway(q * 6) * q : 0), y - low * s + (steep ? 0 : 0.35 * Math.sin(q * 5 + k) * q), 1.26 + 0.1 * Math.sin(q * Math.PI) - 1.25 * step(steep ? 0.8 : 0.6, 1, q), R * (1.12 - 0.5 * q * q)]); // prettier-ignore
+        P.push([u + dir * far * (steep ? q ** 0.6 : q) + (steep ? sway(q * 6) * q : 0), y - low * s + (steep ? 0 : 0.35 * Math.sin(q * 5 + k) * q), 1.26 + 0.1 * Math.sin(q * Math.PI) - 1.25 * step(steep ? 0.8 : 0.6, 1, q), R * (1.12 - 0.75 * step(0.5, 1, q))]); // prettier-ignore
       }
       if (low < 1.2) continue;
       lie(P);
@@ -397,7 +397,7 @@ export function spill(
   const At = [0, 0, 0],
     out = (x, s) => {
       // the puddle on top it comes from
-      const pool = (Math.hypot(x / (wide / 2 + 0.12), Math.max(0, -s - 0.02 + 0.18 * bumps(x * 1.3, seed, 1)) / 0.6) - 1) * Math.min(0.55, wide / 2), // prettier-ignore
+      const pool = (Math.hypot(x / (wide / 2 - 0.12), Math.max(0, -s - 0.02 + 0.18 * bumps(x * 1.3, seed, 1)) / 0.6) - 1) * Math.min(0.55, wide / 2), // prettier-ignore
         cover = s < 0.35 ? pool : 9;
       return melt(tongueAt(all, x, s, 0.2), cover, 0.35);
     };
