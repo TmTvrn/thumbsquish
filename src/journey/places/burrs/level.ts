@@ -30,11 +30,11 @@ export const BURRS = {
   // it wants him, and that is his way up
   lift: {
     id: 'bu_burr4',
-    u: 43.2,
+    u: 42,
     y: 9.2,
     r: 0.85,
-    reach: 12,
-    fling: [5.2, 4],
+    reach: 13.5,
+    fling: [12, 4.4],
     isKind: true,
     isKeen: true,
     aims: 1,
@@ -75,10 +75,15 @@ export const shell: Shell = land('burrs', {
       [29.6, PIT],
       [44, PIT],
     ]),
-    ledge('bu_shelf', [
-      [36.9, 3.2],
-      [40.3, 3.2],
-    ]),
+    // (of threads: it sees him through that)
+    ledge(
+      'bu_shelf',
+      [
+        [36.9, 3.4],
+        [40.8, 3.4],
+      ],
+      { look: 'thread' },
+    ),
     ledge('bu_high', [
       [44, HIGH],
       [55, HIGH],
@@ -118,9 +123,9 @@ export const shell: Shell = land('burrs', {
     { ...wall('bu_pillar', STONE.u - 0.9, STONE.u + 0.9, -9, STONE.y - 0.06), end: true },
     { ...wall('bu_rock3', 63.4, 86, -9, HIGH - 0.06), end: true },
     { ...wall('bu_rock4', FAR.u, 113, -9, FAR.y - 0.06), end: true },
-    roof(1, 19.4, 22),
-    roof(2, 26.6, 29.2),
-    roof(3, 33.4, 35.6),
+    roof(1, 19.2, 22.4),
+    roof(2, 25.9, 29.7),
+    roof(3, 33.2, 35.6),
     { ...wall(VEIL, 80.6, 81.2, HIGH, HIGH + 11), end: true, look: 'veil' },
   ],
 });
@@ -129,7 +134,7 @@ export const things: ThingDef[] = [
   check('burrs', 14.6, 0, '2'),
   check('burrs', 34.4, Y0, '3'),
   print('burrs', 1, 31.4, PIT),
-  print('burrs', 2, 38.2, 3.2),
+  print('burrs', 2, 38.2, 3.4),
   check('burrs', 47, HIGH, '4'),
   { id: 'bu_dish', kind: 'plate', shell: 'burrs', u: STONE.u, y: STONE.y + 0.05, w: 1.5, need: 1 },
   check('burrs', 65.6, HIGH, '5'),

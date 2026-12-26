@@ -31,7 +31,7 @@ export interface Burr extends At {
   /** The one whose thread its own gets knotted with. */
   mate?: string;
   /** How long it aims, if it is not like the others. */
-  aims?: number;
+  aims?: number | ((w: World) => number);
   /** It is not there yet, or no longer: it does nothing. */
   isOff?(w: World): boolean;
   /** Where he is now it does not mind him. */
@@ -78,10 +78,11 @@ export const BURR = {
   /** How fast it draws him in, at first and then. */ pulls: [1.2, 3] as const,
   chews: 2.4,
   hugs: 0.75,
-  /** Standing still this long, he is not there. */ still: 0.35,
-  /** So far round it, and it is tied. */ lap: 5.1,
+  /** Standing still this long, he is not there. */ still: 0.2,
+  /** So far round it, and it is tied. */ lap: 4.8,
   /** Pulling at the end of its thread for so long tears the wool off him. */ strains: 0.9,
 };
+export const aimsOf = (w: World, b: Burr) => (typeof b.aims === 'function' ? b.aims(w) : (b.aims ?? BURR.aims));
 export const burrThing = (shell: string, b: Burr): ThingDef => ({ id: b.id, kind: 'burr', shell, u: b.u, y: b.y });
 const fresh = (b: Burr): BurrMind => ({
   phase: 'rest',
@@ -146,7 +147,10 @@ function meets(w: World, shell: string, u: number, y: number, fell: number): boo
   if (blockAt(w, shell, u, y - 0.05, 0.05, 0.1)) return true;
   if (fell <= 0) return false;
   const g = groundAt(w, shell, u, 0.02, y, y + fell);
-  return !!g && !g.id.startsWith('chunk') && w.level.shells[shell].ledges.find((l) => l.id === g.id)?.look !== 'net';
+  if (!g || g.id.startsWith('chunk')) return false;
+  // between threads there is room for a hook, and to look through
+  const look = w.level.shells[shell].ledges.find((l) => l.id === g.id)?.look;
+  return look !== 'net' && look !== 'thread';
 }
 const nameOfChunk = (l: Chunk) => `chunk${l.id}`;
 /** Clay it has had in its mouth: nobody wants that again until it has been in him. */
@@ -184,7 +188,8 @@ function letGo(w: World, m: BurrMind) {
 
 function one(w: World, dt: number, shell: string, b: Burr, m: BurrMind, burrs: Burr[], puffs: Puffs[]) {
   const h = w.hero,
-    say = (id: string, power = 1) => w.events.push({ type: 'gear', id, shell, u: b.u, y: b.y, power }),
+    say = (id: string, power = 1) =>
+      w.events.push({ type: 'gear', id, shell, u: b.u, y: b.y, power, n: b.r > 1.5 ? 1 : undefined }),
     home = { u: b.u, y: b.y },
     clay = (name: string | null) => chunkOf(w, name),
     puff = (name: string | null) => puffs.flatMap((p) => puffsOf(w, p)).find((q) => q.id === name),
@@ -222,7 +227,15 @@ function one(w: World, dt: number, shell: string, b: Burr, m: BurrMind, burrs: B
       return;
     }
     case 'aim': {
-      const aims = b.aims ?? BURR.aims;
+      const aims = aimsOf(w, b);
+      if (m.locked && m.sees === 'him') {
+        // up to the last moment he can stop, and is not there
+        m.still = b.isKeen || isRound(w) || moves(w) ? 0 : m.still + dt;
+        if (m.still > BURR.still) {
+          say('burrhm', 0.6);
+          return go(m, 'look');
+        }
+      }
       if (!m.locked) {
         const it = best();
         if (rank(it) > rank(m.sees)) {
@@ -299,8 +312,8 @@ function one(w: World, dt: number, shell: string, b: Burr, m: BurrMind, burrs: B
         say('burrgot', 0.5);
         return go(m, 'grip');
       }
-      if (canBeHad(w) && touches(w, m.hook)) {
-        m.sees = 'him';
+      // (after something else, it flies past him)
+      if (m.sees === 'him' && canBeHad(w) && touches(w, m.hook)) {
         if (isRound(w)) {
           m.turn = m.still = 0;
           m.side = Math.atan2(h.y + 0.5 - b.y, h.u - b.u);
@@ -385,10 +398,11 @@ function one(w: World, dt: number, shell: string, b: Burr, m: BurrMind, burrs: B
       return;
   }
 }
-/** Does the hook touch him? Flat, he lies under it. */
+/** Does the hook touch him? Flat, he lies under it. (Wool sticks out all round him: there it finds hold sooner.) */
 function touches(w: World, at: At): boolean {
-  const h = w.hero;
-  return Math.abs(at.u - h.u) < 0.62 && at.y > h.y - 0.2 && at.y < h.y + heightOf(w) + 0.12;
+  const h = w.hero,
+    more = isRound(w) ? 0.45 : 0;
+  return Math.abs(at.u - h.u) < 0.62 + more && at.y > h.y - 0.2 - more && at.y < h.y + heightOf(w) + 0.12 + more;
 }
 /** Out of its hold, with this speed. */
 function free(w: World, [vx, vy]: [number, number] = [0, 0]) {
@@ -480,7 +494,7 @@ function snag(w: World, dt: number, b: Burr, m: BurrMind, say: Tell) {
   m.turn += turned;
   if (Math.floor(Math.abs(m.turn) / 1.3) > before) say('burrwind', 0.3 + 0.1 * before);
   if (Math.abs(m.turn) > BURR.lap) {
-    shed(w, 'press');
+    // (his coat he keeps: that is how he comes down softly)
     m.hook = { u: b.u, y: b.y };
     m.got = null;
     say('burrtied');

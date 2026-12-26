@@ -26,12 +26,10 @@ export const slip = (w: World, u: number, secs = 25) => {
 /** Moves only while nobody aims at him. */
 export const sneak = (w: World, u: number, by: Burr[], secs = 40) => {
   const h = w.hero;
-  go(w, secs, {}, () => {
-    if (Math.abs(h.u - u) < 0.1) return true;
+  for (let k = 0; k < secs * 120 && Math.abs(h.u - u) > 0.1 && h.mode !== 'held'; k++) {
     const seen = by.some((b) => phase(w, b) === 'aim' && burrOf(w, b).sees === 'him' && burrOf(w, b).t > 0.12);
     go(w, 1 / 120, { x: seen ? 0 : Math.sign(u - h.u) });
-    return false;
-  });
+  }
   return Math.abs(h.u - u) < 0.2;
 };
 /** Out of the shaft: runs about until it has him, and lets it. */
@@ -102,4 +100,24 @@ export const solve = (w: World) => {
   for (let n = 0; n < 4 && w.hero.u < FAR.u; n++) lastFloat(w);
   callAll(w);
   return walkOut(w);
+};
+/** Into the low hollow behind the shaft, flat. */
+export const crawlBack = (w: World) => {
+  to(w, 37);
+  go(w, 6, { x: -1 }, () => w.hero.u < 31.6);
+  return go(w, 1.2, { squash: true }, () => w.prints.includes('print-burrs1'));
+};
+/** On its hook halfway up, and out of it over the shelf. */
+export const toShelf = (w: World) => {
+  const h = w.hero;
+  for (let n = 0; n < 6 && h.on !== 'bu_shelf'; n++) {
+    to(w, 40.4);
+    go(w, 12, {}, () => h.mode === 'held');
+    go(w, 6, {}, () => h.y > 5.9);
+    go(w, 0.05, { squash: true });
+    go(w, 2, { x: -1 }, () => h.on !== null);
+    go(w, 0.3);
+  }
+  to(w, 38.2);
+  return go(w, 1.2, { squash: true }, () => w.prints.includes('print-burrs2'));
 };

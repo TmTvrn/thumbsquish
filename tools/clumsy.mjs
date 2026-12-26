@@ -18,7 +18,7 @@ const place = arg('place', '');
 const jsonOut = arg('json', '');
 
 const s = await createServer({
-  server: { middlewareMode: true, hmr: false, watch: null },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   appType: 'custom',
   logLevel: 'error',
 });

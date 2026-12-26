@@ -47,8 +47,8 @@ After `look-1/L3.png`: rolling hills of wool in coral, cream and dusty blue, lon
 | `tufts` Tuft Hills | Fluff, alone and safe: roll in it, float over a gap that is too wide, shed it to drop down a hole |
 | `gusts` The Breathing Hills | Wind that comes and goes. Light in it and he rises, heavy and he can walk against it. Leave clay behind to go up, call it once he is there |
 | `threads` The Long Ravel | Run while the ground ravels behind. Then pull threads on purpose, by weight, to let down what hangs. Ends in a run that is all speed and floating |
-| `burrs` Burr Hollow | Dim and quiet. The burrs aim at what moves: throw a pinch, let it take that, go. With wind |
-| `nest` The Nest | One huge burr-ball that lives in the heart of the wool and wants everything soft. It throws, reels in, and sheds; he winds it up in its own thread, running round and floating over it. The cup |
+| `burrs` Burr Hollow | Dim and quiet. A burr looks at what moves and throws its hook: stand still, stand under something, or throw it a pinch. Then they are of use: one lifts him out of a shaft, two get their threads knotted into a bridge, one he winds up in his coat of wool. The littlest comes along. |
+| `nest` The Nest | One huge burr-ball in the heart of the wool. Its hook sticks in his coat, so he takes the thread round it: running under it, bouncing and floating over. Three rounds: the plain one, then it blows, then the floor is gone and it rises and sinks. Bound, it is pulled up by a loop, and is soft at last. Where it sat is the hollow; then onward. |
 
 ## Level four: Salt and Shell (`salt`)
 
