@@ -34,7 +34,7 @@ const complain = (text) => {
 
 for (const file of code('src')) {
   const layer = file.split('/')[1];
-  for (const [, to] of readFileSync(join(root, file), 'utf8').matchAll(/(?:from|import\(?) ?'(\.[^']+)'/g)) {
+  for (const [, to] of readFileSync(join(root, file), 'utf8').matchAll(/(?:from|import\(?) ?'(\.[^']*)'/g)) {
     const other = normalize(join(file, '..', to)).split('/')[1];
     if (LAYERS[layer] && other !== layer && !LAYERS[layer].includes(other))
       complain(`${file}: ${layer}/ may not use ${other}/ (${to})`);
@@ -45,7 +45,7 @@ for (const file of code('src')) {
 const needs = (file, types = false) =>
   [
     ...readFileSync(join(root, file), 'utf8').matchAll(
-      /^(?:import|export)( type)?[^;']*? from '(\.[^']+)'|\bimport\('(\.[^']+)'\)|^import '(\.[^']+)'/gm,
+      /^(?:import|export)( type)?[^;']*? from '(\.[^']*)'|\bimport\('(\.[^']*)'\)|^import '(\.[^']*)'/gm,
     ),
   ]
     .filter((m) => types || !m[1])
