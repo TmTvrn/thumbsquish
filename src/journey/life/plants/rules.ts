@@ -78,12 +78,7 @@ export function createPlantState(spots: PlantSpot[]): PlantState[] {
 }
 
 /** Step one beat (1/12s on twos) of all non-spitter plants (and visual pose for spitter from its rule phase). */
-export function stepPlantsBeat(
-  items: PlantState[],
-  probe: PlantProbe,
-  spitPhases: PlantPhase[] = [],
-  dt = 1 / 12,
-) {
+export function stepPlantsBeat(items: PlantState[], probe: PlantProbe, spitPhases: PlantPhase[] = [], dt = 1 / 12) {
   let spitIdx = 0;
   for (const p of items) {
     p.t += dt;

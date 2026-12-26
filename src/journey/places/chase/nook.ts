@@ -256,7 +256,8 @@ export async function nook(root: Group, rest: () => Promise<void>) {
   wet.roughness = 0.06;
   wet.emissiveNode = vec3(0.55, 0.2, 0.06)
     .mul(
-      smoothstep(-0.75, 0.1, normalView.y).oneMinus()
+      smoothstep(-0.75, 0.1, normalView.y)
+        .oneMinus()
         .mul(0.6)
         .add(pow(float(1).sub(f0), 2).mul(0.35)),
     )

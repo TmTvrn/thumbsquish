@@ -3,7 +3,7 @@ import type { Settings } from '../core/settings';
 import type { World } from '../core/world';
 import { mindOf } from '../rules/mind';
 import { JOURNEY_PINCHES, POT_PINCHES } from '../rules/tuning';
-import { ORDER } from './level';
+import { LEVELS, PLACES } from './level';
 import type { Stretch } from './level/stretch';
 import { FEET, STUCK } from './places/feet/level';
 
@@ -14,6 +14,7 @@ export interface Save {
   /** null: from the beginning. */ place: string | null;
   /** pinches that lie in the big ones' footprints */ stamped: number;
   settings: Partial<Settings>;
+  /** the levels he has come through, by id: how many pinches he brought to the end */ done?: Record<string, number>;
 }
 
 const storage = (): Store | null => {
@@ -30,9 +31,14 @@ export function readSave(store: Store | null = storage()): Save {
   try {
     const d = JSON.parse(store?.getItem(KEY) ?? 'null');
     if (d?.v !== VERSION) return out;
+    if (d.done && typeof d.done === 'object')
+      for (const { id } of LEVELS) {
+        const n = d.done[id];
+        if (Number.isInteger(n) && n >= 1 && n <= JOURNEY_PINCHES) (out.done ??= {})[id] = n;
+      }
     const s = d.settings ?? {},
       n = d.stamped;
-    if ((ORDER as readonly unknown[]).includes(d.place)) out.place = d.place;
+    if ((PLACES as readonly unknown[]).includes(d.place)) out.place = d.place;
     if (Number.isInteger(n) && n >= 0 && n <= JOURNEY_PINCHES - POT_PINCHES) out.stamped = n;
     if (s.volume >= 0 && s.volume <= 1 && typeof s.volume === 'number') out.settings.volume = s.volume;
     if (s.shake >= 0 && s.shake <= 1 && typeof s.shake === 'number') out.settings.shake = s.shake;

@@ -420,7 +420,8 @@ export function createSound() {
             at = origin + sixteenth * SIXTEENTH;
           if (began && tins >= 0.03) {
             if (KICK[k]) b.play('low', { gain: 0.05 * KICK[k] * tins, at, k: 0, tag: 'tins', music: true });
-            if (TIN[k]) b.play('tap', { gain: 0.03 * TIN[k] * tins, rate: 1.5, at, k: k % 3, tag: 'tins', music: true });
+            if (TIN[k])
+              b.play('tap', { gain: 0.03 * TIN[k] * tins, rate: 1.5, at, k: k % 3, tag: 'tins', music: true });
             if (PAN[k] && tins > 0.5) b.note('rim', PAN[k], at, 0.1 * tins);
           }
           if (friendsGain >= 0.02) b.stepFriends(sixteenth, at, friendsGain, atShore);
@@ -436,7 +437,7 @@ export function createSound() {
         if (!nextDrip) nextDrip = t + 2.4;
         else if (t >= nextDrip) {
           b.play('caveDrip', { gain: 0.24, pan: ((Math.floor(t * 7) % 5) - 2) * 0.28, tag: 'drip' });
-          nextDrip = t + 3.4 + ((Math.floor(t * 13) % 5) * 0.55);
+          nextDrip = t + 3.4 + (Math.floor(t * 13) % 5) * 0.55;
         }
       } else nextDrip = 0;
       if (seen === 'climb') {

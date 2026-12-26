@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Group, PerspectiveCamera, Scene } from 'three/webgpu';
 import { createWorld } from '../src/rules';
-import { journey, ORDER } from '../src/journey/level';
+import { journey, LEVELS } from '../src/journey/level';
 import { LOAD } from '../src/journey/places';
 
 vi.mock('../src/journey/materials/textures', async (real) => {
@@ -28,9 +28,9 @@ const anything = (): any => {
 };
 
 describe('every place', () => {
-  it('can be built', async () => {
+  it.each(LEVELS.map((l) => [l.id, l.places] as const))('of %s can be built', async (_, ids) => {
     for (const name of ['Path2D', 'window', 'document']) vi.stubGlobal(name, anything());
-    const places = await Promise.all(ORDER.map((id) => LOAD[id]())),
+    const places = await Promise.all(ids.map((id) => LOAD[id]())),
       w = createWorld(journey(places));
     for (const p of places) {
       const root = new Group(),

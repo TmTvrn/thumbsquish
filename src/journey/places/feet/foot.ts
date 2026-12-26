@@ -169,7 +169,11 @@ export const nail = () => {
   // organic dry clay crack veins (low-frequency so they never alias at distance, matching L9b)
   const c1 = abs(softNoise(positionLocal.mul(2.8).add(1.7))),
     c2 = abs(softNoise(positionLocal.mul(5.4).add(5.3))),
-    crack = smoothstep(0.0, 0.14, c1).oneMinus().mul(0.72).add(smoothstep(0.0, 0.11, c2).oneMinus().mul(0.32)).clamp(0, 1),
+    crack = smoothstep(0.0, 0.14, c1)
+      .oneMinus()
+      .mul(0.72)
+      .add(smoothstep(0.0, 0.11, c2).oneMinus().mul(0.32))
+      .clamp(0, 1),
     // warm red-dust grit caked along the lower half & hollows of each toe pad
     grit = softNoise(positionLocal.mul(3.4).add(3.1)).mul(0.5).add(0.5),
     dust = smoothstep(0.06, 0.52, positionLocal.y).oneMinus().mul(grit.mul(0.55).add(0.45)).clamp(0, 1);

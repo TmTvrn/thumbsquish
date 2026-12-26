@@ -7,7 +7,7 @@ import { clamp, damp } from '../../../core/math';
 import { weightAt } from '../../../rules';
 import { mindOf, setMode, emit } from '../../../rules/mind';
 import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
-import { homeOf, settle } from '../../level/cup';
+import { homeOf, onward, settle } from '../../level/cup';
 const wet = (id: string, path: [number, number][], more: Partial<Ledge> = {}) =>
   ledge(id, path, { clay: 'wet', ...more });
 export const shell: Shell = land('shore', {
@@ -155,20 +155,6 @@ function told(w: World, dt: number) {
 }
 /** Is there still a lid on the cup? */
 export const shut = (w: World) => !!w.groups.lid && !(w.flags.open && w.groups.lid.dy > UP / 2);
-/** The cup is lit and he walks into the hole in the end rock: through it, to where the level began. level/index.ts makes it all new when he is there. */
-function onward(w: World) {
-  const h = w.hero,
-    m = mindOf(w);
-  if (h.shell !== 'shore' || homeOf(w) < 1 || h.act === 'home' || h.mode === 'door' || h.mode === 'lost') return;
-  if (h.u < HOLE.u - 0.4 || Math.abs(h.y - HOLE.y) > 1) return;
-  m.door = { from: { shell: 'shore', ...HOLE }, to: { ...w.level.start }, id: 'again' };
-  setMode(h, 'door');
-  h.vx = h.vy = 0;
-  h.on = null;
-  h.aim = null;
-  w.flags.again = 1;
-  emit(w, 'door', h, { id: 'again' });
-}
 export const level: Stretch = {
   id: 'shore',
   shell,
@@ -179,6 +165,6 @@ export const level: Stretch = {
   rules: (w, dt) => {
     lid(w, dt);
     settle(w, dt, { shell: 'shore', ...cup, shut: shut(w) });
-    onward(w);
+    onward(w, { shell: 'shore', ...HOLE });
   },
 };

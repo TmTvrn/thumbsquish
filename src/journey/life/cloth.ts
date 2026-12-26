@@ -196,8 +196,7 @@ function sheetGeometry(w: number, h: number, seed: number, torn?: 'left' | 'righ
       }
 
       // Soft vertical folds pinched at the top wrap + clay unevenness
-      const fold =
-        0.045 * Math.sin(u * Math.PI * 3 + seed) * (1 - 0.4 * v) + 0.022 * noise(u * 5.5, v * 5.5, seed);
+      const fold = 0.045 * Math.sin(u * Math.PI * 3 + seed) * (1 - 0.4 * v) + 0.022 * noise(u * 5.5, v * 5.5, seed);
 
       // Thumbprint dents pressed into the clay face
       let dent = 0;

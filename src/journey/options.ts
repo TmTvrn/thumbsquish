@@ -1,19 +1,20 @@
 /**
  * What can be asked for in the page's address:
- *   ?area=canyon|rope|feet|chase|cave|climb|crown|shore  start there, and load only that (several: area=cave,climb)
+ *   ?area=canyon  start in this place, and load only that (several of one level: area=cave,climb). Their names: level/levels.ts
  *   ?at=x,y    put him there                 ?size=n    how many pinches he has with him (1..13)
  *   ?still     stand still, driven through window.__g (tools/look.mjs)
  *   ?hold      the painting's camera and pose           ?pose=n  how far he runs up to it
  *   With ?area, ?at, ?still or ?hold what was saved is neither used nor written over.
  *   ?dpr=n     pixels to a pixel             ?tex=512   painted pictures of this size       ?fps
  */
-import { ORDER } from './level';
-import type { PlaceId } from './places';
+import { PLACES, type PlaceId } from './level';
 
 const Q = new URLSearchParams(location.search),
   number = (name: string) => Number(Q.get(name)) || undefined;
 export const options = {
-  places: (Q.get('area')?.split(',') ?? [...ORDER]) as PlaceId[],
+  /** null: the level that was saved */ places: (Q.get('area')
+    ?.split(',')
+    .filter((a) => (PLACES as string[]).includes(a)) ?? null) as PlaceId[] | null,
   at: Q.get('at')?.split(',').map(Number),
   size: number('size'),
   still: Q.has('still'),

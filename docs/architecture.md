@@ -46,9 +46,15 @@ The two games never use each other. `npm run check` fails when a file reaches th
 
 **Pictures by script.** Whoever stops the page's own loop to step the game by hand must also call `stage.renderer._nodes.nodeFrame.update()` before each `draw()`, or anything with bones stays where it was first drawn (the creature loses its body).
 
+## Four levels
+
+`level/levels.ts` lists them and their places. **One level is one world and one life of the page:** he begins it whole, only its places are built, and at its end the page is loaded anew with the next (`main.ts`, `curtain.ts`), so nothing of the last one stays in memory. `journey(places, goesOn)`: with `goesOn` the last hole ends the level (`flags.gone`), without it a new round of the same begins. Names of ledges and things must differ within a level only.
+
+A new place is played in grey from its rules alone: `places/grey-any.ts` draws every ledge, block, cap, dish, soft wall, stream and pool of its `level.ts`. Its scenery comes after it is fun.
+
 ## Adding things
 
-- **A place.** `places/<name>/level.ts` exports a `level: Stretch` (ledges, where he comes in and goes out, its own `rules`). `places/<name>/index.ts` exports a `Place`: the level, its light, its camera and `build()`. Add its name to `ORDER` in `level/index.ts` and to `LOAD` in `places/index.ts`. Start with grey blocks (`grey-blocks.ts`): the painting is made over a picture of them.
+- **A place.** `places/<name>/level.ts` exports a `level: Stretch` (ledges, where he comes in and goes out, its own `rules`). `places/<name>/index.ts` exports a `Place`: the level, its light, its camera and `build()`. Add its name to its level in `level/levels.ts` and to `LOAD` in `places/index.ts`. Start with grey blocks (`grey-blocks.ts`): the painting is made over a picture of them.
 - **Something he can do.** A file in `rules/hero/`, called from `rules/hero/index.ts`; its numbers in `tuning.ts`; its pose in `hero/acting/`.
 - **Something that happens.** Push an event into `world.events`. Sound, crumbs and the camera pick it up by its `type`; the rules never call them. Things on ropes say `gear` (`creak`, `knock`, `snap`, `nod`), the creature says `beast`, the cave's eye `eye` (its `id` is what it feels).
 - **A place that can be done.** `tests/players/<place>.ts` plays it by the buttons alone, `tests/whole.test.ts` plays them all in a row, and `tests/bounds.test.ts` walks every edge. A place that changes needs its player changed with it.

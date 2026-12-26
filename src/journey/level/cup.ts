@@ -1,7 +1,7 @@
 /** Getting home: the cup at the end that is exactly his size, and the biggest chunk of him lying about (for shadows, plants and planks). */
 import { damp } from '../../core/math';
 import type { World } from '../../core/world';
-import { mindOf, setMode } from '../../rules/mind';
+import { emit, mindOf, setMode } from '../../rules/mind';
 import { whistle } from '../../rules/clay/hand';
 /** 0..1: how far he has sunk into the cup. */
 export const homeOf = (w: World) => w.flags.home ?? 0;
@@ -80,4 +80,18 @@ export function settle(
     }
     w.events.push({ type: 'home', shell: h.shell, u: cup.u, y: cup.y, n: h.size });
   }
+}
+/** The last hole of a level. Once the cup is lit (or `open` says so) he walks into it, and is gone: level/index.ts makes a new round of it, or the next level begins (main.ts). */
+export function onward(w: World, hole: { shell: string; u: number; y: number }, open = homeOf(w) >= 1) {
+  const h = w.hero;
+  if (h.shell !== hole.shell || !open || h.act === 'home' || h.mode === 'door' || h.mode === 'lost' || w.flags.gone)
+    return;
+  if (h.u < hole.u - 0.4 || Math.abs(h.y - hole.y) > 1) return;
+  mindOf(w).door = { from: { ...hole }, to: { ...w.level.start }, id: 'again' };
+  setMode(h, 'door');
+  h.vx = h.vy = 0;
+  h.on = null;
+  h.aim = null;
+  w.flags.again = 1;
+  emit(w, 'door', h, { id: 'again' });
 }

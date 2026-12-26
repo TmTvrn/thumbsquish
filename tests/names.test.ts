@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { journey, ORDER } from '../src/journey/level';
+import { journey, LEVELS } from '../src/journey/level';
 
 /** The rules find a ledge, a block, a thing or a group by its name alone: two dishes called the same are one dish, and clay in the first falls through it. (The end walls hold nothing: nobody takes hold of them, and they are all alike.) */
-it('no two places use a name twice', async () => {
-  const levels = await Promise.all(ORDER.map((id) => import(`../src/journey/places/${id}/level.ts`))),
+it.each(LEVELS.map((l) => [l.id, l.places] as const))('%s: no two places use a name twice', async (_, ids) => {
+  const levels = await Promise.all(ids.map((id) => import(`../src/journey/places/${id}/level.ts`))),
     { shells, things } = journey(levels.map((m) => m.level)),
     where = new Map<string, Set<string>>(),
     say = (name: string | undefined, at: string) => name && where.set(name, (where.get(name) ?? new Set()).add(at));

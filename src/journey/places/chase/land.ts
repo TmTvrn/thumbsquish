@@ -603,4 +603,3 @@ export function glaze() {
   m.opacityNode = float(0.68).add(edge.mul(0.26));
   return m;
 }
-

@@ -18,7 +18,12 @@ export interface SpitterRule {
   cool: number;
 }
 
-export function createSpitterRule(shell: string, u: number, y: number, aim: [number, number] = [3.6, 8.8]): SpitterRule {
+export function createSpitterRule(
+  shell: string,
+  u: number,
+  y: number,
+  aim: [number, number] = [3.6, 8.8],
+): SpitterRule {
   return { shell, u, y, aim, heldId: null, chew: 0, cool: 0 };
 }
 

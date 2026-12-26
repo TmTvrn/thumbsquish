@@ -27,13 +27,19 @@ interface Scenery {
 }
 const empty = (place: Place): Scenery => ({ place, root: new Group(), look: structuredClone(place.look), view: null });
 
-export async function createGame(stage: JourneyStage, places: Place[], watchers: Watcher[] = [], save?: Save) {
-  const w = createWorld(journey(places)),
+export async function createGame(
+  stage: JourneyStage,
+  places: Place[],
+  watchers: Watcher[] = [],
+  save?: Save,
+  goesOn = false,
+) {
+  const w = createWorld(journey(places, goesOn)),
     scenery = places.map(empty),
     slices = createSlices(),
     /** not only some places, asked for by name */ isWhole = !!save;
   if (save) resume(w, places, save);
-  if (save && !save.place) beginOpening(w);
+  if (save && !save.place && places[0].id === 'canyon') beginOpening(w);
   const of = (id: string) => scenery.find((s) => s.place.id === id);
   let here = of(w.hero.shell) ?? scenery[0],
     events: Ev[] = [],
@@ -87,7 +93,7 @@ export async function createGame(stage: JourneyStage, places: Place[], watchers:
       }
   }
   const actors = [await createHeroView(stage, w), createFx(stage, w), createDirt(w)];
-  if (isWhole) actors.push(createTitle(stage));
+  if (isWhole && places[0].id === 'canyon') actors.push(createTitle(stage));
   await attempt(here);
 
   return {

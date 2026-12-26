@@ -17,7 +17,14 @@ import {
 import type { Frame } from '../../../core/frame';
 import type { World } from '../../../core/world';
 import { join } from '../../sculpt';
-import { createPlantState, stepPlantsBeat, type PlantKind, type PlantPhase, type PlantSpot, type PlantState } from './rules';
+import {
+  createPlantState,
+  stepPlantsBeat,
+  type PlantKind,
+  type PlantPhase,
+  type PlantSpot,
+  type PlantState,
+} from './rules';
 import { createSpitterRule, stepSpitterRule, type SpitterRule } from './spit';
 
 export type { PlantKind, PlantPhase, PlantSpot, PlantState, SpitterRule };

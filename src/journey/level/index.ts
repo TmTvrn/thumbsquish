@@ -6,10 +6,13 @@ import type { Door, Level } from '../../core/level';
 import type { World } from '../../core/world';
 import { JOURNEY_RULES } from '../../rules/tuning';
 import { opening } from './opening';
+import { LEVELS, levelOf } from './levels';
 import type { Stretch } from './stretch';
 
-/** The order he comes through them. */
-export const ORDER = ['canyon', 'rope', 'feet', 'chase', 'cave', 'climb', 'crown', 'shore'] as const;
+export { LEVELS, levelOf, nextAfter, PLACES, type LevelId, type PlaceId } from './levels';
+
+/** The first level: the order he comes through its places. */
+export const ORDER = LEVELS[0].places;
 
 /** What the places note down while something has hold of him. */
 const HELD_BY = ['sole', 'stamped', 'flung', 'knock', 'again', 'opening'];
@@ -55,9 +58,10 @@ export function newRound(w: World) {
   newMind(w);
 }
 
-export const journey = (stretches: Stretch[]): Level => ({
-  id: 'one',
-  name: 'Canyon to Shore',
+/** goesOn: another level comes after this one. He walks out of its end, and `flags.gone` says so; whoever runs the page brings the next (main.ts). Otherwise it is a new round of the same. */
+export const journey = (stretches: Stretch[], goesOn = false): Level => ({
+  id: levelOf(stretches[0].id).id,
+  name: levelOf(stretches[0].id).name,
   start: { shell: stretches[0].id, ...stretches[0].start },
   shells: Object.fromEntries(stretches.map((s) => [s.id, s.shell])),
   things: stretches.flatMap((s) => s.things),
@@ -75,6 +79,14 @@ export const journey = (stretches: Stretch[]): Level => ({
       sink(s, w, dt);
       s.rules?.(w, dt);
     }
-    if (w.flags.again && !mindOf(w).door) newRound(w); // he has come out at the other end
+    if (w.flags.again && !mindOf(w).door) {
+      // he has come out at the other end
+      if (!goesOn) newRound(w);
+      else {
+        w.flags.gone = 1;
+        w.hero.mode = 'held';
+        w.hero.vx = w.hero.vy = 0;
+      }
+    }
   },
 });

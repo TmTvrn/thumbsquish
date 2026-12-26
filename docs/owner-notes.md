@@ -307,3 +307,8 @@ About the second team, who "got confused by the whole 2K thing": "It's fine that
 
 ### Nobody stops (the owner, 25 December)
 "I'm busy with other stuff and can't test anything right now. The agents have all stopped, and I don't want them stopping. I want them all working. So please find more tasks for everyone to do to make this the first level as awesome as it should be."
+
+### A longer game, for Steam (the owner, 26 December)
+"Keep working and refining and developing the game into a longer steam release premium experience. Gameplay is paramount. Charming character of the aesthetics and presentation throughout. Keep it up and push even further! ... Push frequently. Get all of our levels incredible, balanced, fun, challenging, fair, and basically ready for steam release."
+
+What that turned into: four levels instead of one ([levels.md](levels.md)), three more of the painted worlds that had never been used (`L2`, `L3`, `L6`), each with one new thing his body can do. Working picks; the owner may overturn every one.

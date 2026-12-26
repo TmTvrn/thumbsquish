@@ -107,11 +107,7 @@ export function createLitterState(heaps: LitterHeap[]): LitterPiece[] {
 }
 
 /** Step one beat (1/12s on twos): kick nearby rollable pieces when he runs past, rock non-rollables. */
-export function stepLitterBeat(
-  pieces: LitterPiece[],
-  hero: { x: number; y: number; vx: number },
-  dt = 1 / 12,
-) {
+export function stepLitterBeat(pieces: LitterPiece[], hero: { x: number; y: number; vx: number }, dt = 1 / 12) {
   const speed = Math.abs(hero.vx),
     dir = Math.sign(hero.vx) || 1;
   for (const p of pieces) {

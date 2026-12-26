@@ -553,9 +553,21 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
     scCoord = p.x.mul(0.76).add(p.y.mul(0.48)).add(p.z.mul(0.32)),
     scAlong = p.y.mul(0.76).sub(p.x.mul(0.48)),
     scBand = smoothstep(0.58, 0.92, sin(scAlong.mul(1.8).add(sin(p.z.mul(2.0)))).mul(sin(p.z.mul(1.4).add(0.7)))),
-    scLine = pow(abs(sin(scCoord.mul(22).add(fine.x.mul(1.5)))).oneMinus().clamp(0, 1), float(14)),
+    scLine = pow(
+      abs(sin(scCoord.mul(22).add(fine.x.mul(1.5))))
+        .oneMinus()
+        .clamp(0, 1),
+      float(14),
+    ),
     scratched = (isBody ? scLine.mul(scBand) : float(0)).mul(WEAR.scratch).mul(drySkin).toVar(),
-    rubbed = (isBody ? mask.x.mul(0.85).add(mask.y.mul(0.7)).add(smoothstep(0.55, 0.95, fine.x).mul(0.28)) : float(0))
+    rubbed = (
+      isBody
+        ? mask.x
+            .mul(0.85)
+            .add(mask.y.mul(0.7))
+            .add(smoothstep(0.55, 0.95, fine.x).mul(0.28))
+        : float(0)
+    )
       .clamp(0, 1)
       .mul(WEAR.rub)
       .mul(drySkin)
@@ -567,7 +579,12 @@ export function hide({ size = 1.7, rest = false, lit = null, part = rest ? 'stal
   c = mix(c, lin('#4d2219').mul(mix(float(0.65), float(1.05), crease)), feetMud);
   c = mix(c, c.mul(1.12).add(vec3(0.015, 0.012, 0.01)), scratched.mul(0.18));
 
-  const scSlope = r1.mul(dFdx(scratched)).add(r2.mul(dFdy(scratched))).mul(det.sign()).div(abs(det).max(1e-9)).mul(0.08),
+  const scSlope = r1
+      .mul(dFdx(scratched))
+      .add(r2.mul(dFdy(scratched)))
+      .mul(det.sign())
+      .div(abs(det).max(1e-9))
+      .mul(0.08),
     Nwear = normalize(N.sub(scSlope)).toVar();
 
   // ---- how it shines: dry clay, but wet in the creases and on the lips, and little sparks of water on the ridges

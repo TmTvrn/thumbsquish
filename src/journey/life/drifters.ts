@@ -206,9 +206,13 @@ export function drifters(at: { x: number; y: number; z: number; s: number; perch
       t = l.x,
       u = l.y,
       rim = smoothstep(0.72, 0.97, u.abs()).max(smoothstep(0.93, 0.99, t)),
-      vein = smoothstep(0.02, 0.09, u.abs()).oneMinus().max(
-        smoothstep(0.03, 0.14, u.abs().mul(2.2).add(t.mul(5)).fract().sub(0.5).abs()).oneMinus().mul(0.45),
-      ),
+      vein = smoothstep(0.02, 0.09, u.abs())
+        .oneMinus()
+        .max(
+          smoothstep(0.03, 0.14, u.abs().mul(2.2).add(t.mul(5)).fract().sub(0.5).abs())
+            .oneMinus()
+            .mul(0.45),
+        ),
       line = clamp(rim.add(vein.mul(0.55)), 0, 1);
     w.side = DoubleSide;
     w.transparent = true;

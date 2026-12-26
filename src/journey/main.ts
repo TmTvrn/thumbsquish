@@ -5,6 +5,7 @@ import { settings } from '../core/settings';
 import { comeBack } from '../rules/hero/trouble';
 import { mindOf } from '../rules/mind';
 import { createGame, type Game, type Watcher } from './game';
+import { levelOf, nextAfter } from './level';
 import { homeOf } from './level/cup';
 import { createMenu } from './menu';
 import { stampedOff, readSave, writeSave, type Save } from './save';
@@ -12,6 +13,7 @@ import { createStage, type JourneyStage } from './stage';
 import { forgetPixels, loadStack } from './materials/textures';
 import { LOAD } from './places';
 import { options } from './options';
+import { fall, rise } from './curtain';
 import { createSound } from './sound';
 type Sound = ReturnType<typeof createSound>;
 import { filmed, putHim, strikePose } from './still';
@@ -51,6 +53,7 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     ended = false,
     begun = false,
     lost = false,
+    gone = false,
     built = false,
     redraw = false,
     /** what was held when the pause ended: not passed on until it has been let go */ stuck: (keyof Input)[] | null =
@@ -67,7 +70,8 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
       goOn();
     },
     startOver() {
-      keep({ place: null, stamped: 0 });
+      const { id, places } = levelOf(place);
+      keep({ place: id === 'canyon' ? null : places[0], stamped: 0 });
       location.reload();
     },
     changed: () => keep({ settings }),
@@ -146,7 +150,7 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     game.show(dt);
     stage.draw();
     meter?.(dt);
-    if (w.hero.shell !== place) {
+    if (w.hero.shell !== place && !w.flags.again && !w.flags.gone) {
       place = w.hero.shell;
       stamped = stampedOff(w);
       keep({ place, stamped, settings });
@@ -154,7 +158,16 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     if (homeOf(w) < 1) ended = false;
     else if (!ended) {
       ended = true;
-      keep({ place: null, stamped: 0 }); // the next visit begins in the canyon again
+      const level = levelOf(place).id,
+        done = readSave().done ?? {};
+      done[level] = Math.max(done[level] ?? 0, w.flags.brought ?? 1);
+      // the next visit begins with the next level, or with the first one again
+      keep({ place: nextAfter(level)?.places[0] ?? null, stamped: 0, done });
+    }
+    if (w.flags.gone && !gone) {
+      gone = true;
+      sound.pause(true);
+      fall(() => location.reload()); // a level is a page's whole life: nothing of the last one stays in memory
     }
     const held = game.held;
     $('busy')!.hidden = held !== 'slow';
@@ -180,12 +193,13 @@ function reloadOnce() {
 
 async function boot() {
   const { still, hold, at } = options,
-    saved = readSave();
+    saved = readSave(),
+    level = levelOf(saved.place);
   Object.assign(settings, saved.settings);
   if (saved.settings.shake === undefined && matchMedia('(prefers-reduced-motion: reduce)').matches) settings.shake = 0;
   const [stage, places] = await Promise.all([
       createStage($('c') as HTMLCanvasElement),
-      Promise.all(options.places.map((id) => LOAD[id]())),
+      Promise.all((options.places ?? level.places).map((id) => LOAD[id]())),
       loadStack(options.textures ?? (still ? 1024 : undefined)),
     ]),
     input = createInput(window),
@@ -193,7 +207,13 @@ async function boot() {
     sound = still ? null : soundFor(window);
   if (sound) watchers.push((w, f) => sound.update(w, f));
   fitToWindow(stage);
-  const game = await createGame(stage, places, watchers, options.save ? saved : undefined),
+  const game = await createGame(
+      stage,
+      places,
+      watchers,
+      options.save ? saved : undefined,
+      options.save && !!nextAfter(level.id),
+    ),
     { w } = game;
   if (options.size) w.hero.size = options.size;
   if (hold) stage.hold([places[0].painting.pos, places[0].painting.to, places[0].painting.fov]);
@@ -242,5 +262,8 @@ function failed(e: unknown) {
   menu.notice('Something went wrong while the game was being built.', choices);
 }
 boot()
-  .then(() => $('wait')?.remove())
+  .then(() => {
+    $('wait')?.remove();
+    rise();
+  })
   .catch(failed);
