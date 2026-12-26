@@ -174,9 +174,19 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
       ball: 0.95,
     });
   }
-  const plants = sprouts(at, 'berry', { ball: o.plants.ball, stalk: o.plants.stalk });
-  root.add(plants.root);
-  await rest();
+  // a stretch at a time: what is out of the picture is not drawn
+  const plants = [];
+  for (let i = 0; i < at.length; i += 7) {
+    const some = sprouts(at.slice(i, i + 7), 'berry', { ball: o.plants.ball, stalk: o.plants.stalk, detail: 20 });
+    for (const m of some.root.children) {
+      m.geometry.computeBoundingSphere();
+      m.geometry.boundingSphere.radius += 1; // they bend
+      m.frustumCulled = true;
+    }
+    root.add(some.root);
+    plants.push({ ...some, u: at[i].x, u1: at[Math.min(i + 6, at.length - 1)].x });
+    await rest();
+  }
   let big = null;
   if (o.big) {
     big = bigOne({ skin: 'clay', seed: o.big, tints: o.bigTints });
@@ -197,7 +207,7 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
   return (w, f) => {
     const c = stage.camera.position;
     air.position.set(c.x, c.y, c.z - 190);
-    plants.update(w, f);
+    for (const p of plants) if (p.u < c.x + 20 && p.u1 > c.x - 20) p.update(w, f);
     fly.update(w, f);
     if (!big) return;
     big.update(w, f);

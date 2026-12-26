@@ -241,9 +241,18 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
       }
       // ---- pieces by themselves: they move, crack, break or hang
       const ropes = new Map(),
-        hang = (to, u, y, z) => {
-          const over = still.filter((s) => s.u0 < u && s.u1 > u && s.y0 > y + 0.6).map((s) => s.y0 + 0.5);
-          (ropes.get(to) ?? ropes.set(to, []).get(to)).push(twine([u, y, z], Math.min(y + 17, ...over)));
+        hang = (to, us: number[], y, z) => {
+          const over = still.filter((s) => s.u0 < us[0] && s.u1 > us[0] && s.y0 > y + 0.6).map((s) => s.y0 + 0.5),
+            // what goes by together is drawn together, and what is out of the picture is not
+            k = to === root ? Math.floor(us[0] / 24) : 0,
+            all = ropes.get(to) ?? ropes.set(to, new Map()).get(to),
+            top = Math.min(y + 17, ...over),
+            mid = (us[0] + us[1]) / 2,
+            list = all.get(k) ?? all.set(k, []).get(k);
+          // something narrow hangs on one rope that forks
+          if (us[1] - us[0] < 1.3 && top > y + 2)
+            list.push(twine([mid, y + 1, z], [mid, top, z]), ...us.map((u) => twine([u, y, z], [mid, y + 1.06, z])));
+          else list.push(...us.map((u) => twine([u, y, z], [u, top, z])));
         };
       let seed = 1;
       for (const q of [...shell.ledges, ...shell.blocks]) {
@@ -289,8 +298,12 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
               still.some((s) => s.at(a[0] - 0.15, a[1] - 0.1) < 0) ||
               still.some((s) => s.at(b[0] + 0.15, b[1] - 0.1) < 0);
             if (!held)
-              for (const x of [a[0] + Math.min(0.4, wide * 0.15), b[0] - Math.min(0.4, wide * 0.15)])
-                hang(to, x, heightOn(path, x) - 0.05, -0.55);
+              hang(
+                to,
+                [a[0] + Math.min(0.4, wide * 0.15), b[0] - Math.min(0.4, wide * 0.15)],
+                Math.min(a[1], b[1]) - 0.05,
+                -0.55,
+              );
           }
           ({ paint, cover } = land.dish);
         } else {
@@ -312,7 +325,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         if (n.I.length) parts[q.id] = put(skinned(n, f, paint, 0.35), cover, to);
         await rest();
       }
-      for (const [to, list] of ropes) put(join(list), land.rope, to);
+      for (const [to, all] of ropes) for (const list of all.values()) put(join(list), land.rope, to);
       // ---- the soft wall
       for (const b of shell.bands) {
         // it has run down from above in folds, thick at the foot, and its upper edge hangs in scallops
@@ -437,19 +450,29 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
     },
   } as Place;
 }
-/** A rope that hangs straight: three thin strands wound round each other, with no more corners than one sees. */
-function twine([u, y, z]: number[], to: number) {
+/** A straight rope: three thin strands wound round each other, with no more corners than one sees. */
+function twine(from: number[], to: number[]) {
   const r = 0.075,
-    n = Math.max(2, Math.ceil((to - y) / 0.13));
+    long = Math.hypot(to[0] - from[0], to[1] - from[1]),
+    n = Math.max(3, Math.ceil(long / 0.17)),
+    // across it, in the picture
+    ax = (to[1] - from[1]) / long,
+    ay = -(to[0] - from[0]) / long;
   return join(
     [0, 1, 2].map((q) =>
       strand(
         Array.from({ length: n + 1 }, (_, i) => {
-          const a = i * 0.95 + (q * Math.PI * 2) / 3;
-          return [u + Math.cos(a) * r * 0.52, y + ((to - y) * i) / n, z + Math.sin(a) * r * 0.52];
+          const a = i * 1.2 + (q * Math.PI * 2) / 3,
+            c = Math.cos(a) * r * 0.52,
+            t = i / n;
+          return [
+            from[0] + (to[0] - from[0]) * t + c * ax,
+            from[1] + (to[1] - from[1]) * t + c * ay,
+            from[2] + Math.sin(a) * r * 0.52,
+          ];
         }),
-        r * 0.6,
-        { sides: 5, step: 0.14 },
+        r * 0.62,
+        { sides: 5, step: 0.18 },
       ),
     ),
   );
