@@ -13,8 +13,27 @@ import { bigFoot, nameIn } from '../../title';
 import { homeOf } from '../../level/cup';
 import { morning } from '../../worlds/rock';
 import { dice } from '../../sculpt';
+import { burrFigure } from '../../felt/burr-shape';
+import { small, wee } from '../../salt/small';
+import { drawLeaves } from '../../wax/leaves';
+import { drawSlow } from '../../wax/slow-one';
 import { dressed } from '../../worlds/world';
-import { BIG, CUP, endOf, footAt, footOf, GONE, groundOf, ID, letterAt, level, sunOf } from './level';
+import {
+  BIG,
+  burrAt,
+  BURR,
+  CUP,
+  endOf,
+  footAt,
+  footOf,
+  GONE,
+  groundOf,
+  ID,
+  letterAt,
+  level,
+  OLD,
+  sunOf,
+} from './level';
 const { float, normalView, smoothstep, uniform, vec3 } = TSL as any;
 
 const mix = (o, a, b, k) => o.set(a).lerp(new Color(b), k);
@@ -107,6 +126,20 @@ export const dawn = dressed(level, morning, {
         stand(58.9, -2, 1, buildCrust(her, { held: true, yaw: 0.35 })),
         stand(60.4, -2.4, 1, buildHelper(createHelperState(ID, 60.4, 0, 'call'), { held: true, steps: false })),
       ];
+    // the slow one, the copper leaf, the littlest burr; and up at the hollow three of the small white-country folk, who got here first
+    const old = drawSlow(root, OLD.id),
+      leaves = drawLeaves(root, w, ID, () => 12),
+      burr = burrFigure(root, 0.44, 'little'),
+      folk = [
+        [57.2, -1.1, 3],
+        [64.1, -1.5, 5],
+        [68.4, -0.9, 4],
+      ].map(([u, z, seed]) => small(root, u, groundOf(u), z, seed, 0.95)),
+      him = wee(root);
+    him.g.visible = true;
+    him.g.position.set(65, groundOf(65), 0.35);
+    let burrWas = BURR,
+      hops = 0;
     let beat = -1;
     return (w, f) => {
       if (w.hero.shell !== ID) return;
@@ -119,6 +152,8 @@ export const dawn = dressed(level, morning, {
         t = footOf(w);
       sun.position.set(48 + 0.05 * w.hero.u, -13 + 17 * (1 - (1 - k) ** 2), -88);
       lit.value = 0.9 * homeOf(w) + 0.12 * Math.sin(f.t * 1.4) * homeOf(w);
+      old(w, f);
+      leaves(w, f);
       if (f.beat === beat) return;
       beat = f.beat;
       them.forEach((q, i) => {
@@ -127,6 +162,32 @@ export const dawn = dressed(level, morning, {
           hop = homeOf(w) > 0 && endOf(w) < 7 ? ([0, 0.16, 0.24, 0.14, 0][step] ?? 0) : 0;
         q.g.position.y = q.y + hop;
       });
+      // it only ever hops, and looks up at him the whole time
+      const at = burrAt(w),
+        goes = Math.abs(at - burrWas) > 0.02,
+        glad = homeOf(w) > 0,
+        met = !!w.flags.da_met;
+      hops = goes || (glad && beat % 40 < 5) || hops % 5 ? hops + 1 : 0;
+      const up = [0, 0.3, 0.46, 0.3, 0.04][hops % 5],
+        dx = w.hero.u - at,
+        dy = w.hero.y + 0.6 - groundOf(at);
+      burr.g.position.set(at, groundOf(at) + 0.44 + up, 0.25);
+      burr.g.scale.set(0.44 * (up ? 0.95 : 1.04), 0.44 * (up ? 1.08 : hops ? 0.85 : 0.97), 0.44);
+      burr.g.rotation.z = goes ? -0.16 * Math.sign(at - burrWas) : 0.05 * Math.sin(beat * 0.3);
+      burr.set({
+        x: Math.max(-0.8, Math.min(0.8, dx * 0.4)),
+        y: Math.max(-0.3, Math.min(0.7, dy * 0.3)),
+        lid: beat % 47 < 2 ? 1 : 0.1,
+        brow: met ? -0.5 : -1,
+        mood: glad ? 'grin' : met ? 'glad' : 'oh',
+      });
+      burr.wind(met ? 0 : 1);
+      burrWas = at;
+      folk.forEach((q, i) => {
+        const x = w.hero.u - q.g.position.x;
+        q.act(beat, { x, y: w.hero.y - q.g.position.y, hop: glad && endOf(w) < 9 && (beat + i * 7) % 19 === 0, glad });
+      });
+      him.act(beat, Math.max(-1, Math.min(1, (w.hero.u - 65) * 0.3)), glad ? 1 : 0.4);
       // they come in from the right one after the other, each with its own way of holding still
       for (const q of letters) {
         const e = Math.min(1, Math.max(0, (endOf(w) - letterAt(q.i)) / 3.2)),

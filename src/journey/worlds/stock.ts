@@ -114,7 +114,7 @@ export async function drips({ root, level, lo, hi, ground, free, rest }: Around,
   if (runs.length) root.add(solid(join(runs), m));
 }
 export interface Scene {
-  /** materials/textures/sky-<sky>.webp, and its haze (sky.ts) */ sky?: 'wax' | 'felt' | 'salt';
+  /** materials/textures/sky-<sky>.webp, and its haze (sky.ts) */ sky?: 'wax' | 'dawn' | 'felt' | 'salt';
   haze?;
   /** ...or a sky of its own: a mesh, as sky.ts makes them, or one that moves (places/canyon/sky.ts) */ air?: any;
   gate: { press; paint: Paint; cover; rim: number; rimPaint: Paint; rimCover; size?: number };

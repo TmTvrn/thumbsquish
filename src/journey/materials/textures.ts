@@ -40,7 +40,12 @@ export const LAYERS = [
 ] as const;
 export type Layer = (typeof LAYERS)[number];
 /** What only one level is made of stays out of the others' memory. */
-const ONLY: Partial<Record<Layer, string>> = { bark: 'wax', felt: 'felt', salt: 'salt', pearl: 'salt' };
+const ONLY: Partial<Record<Layer, string[]>> = {
+  bark: ['wax', 'home'],
+  felt: ['felt', 'home'],
+  salt: ['salt', 'home'],
+  pearl: ['salt', 'home'],
+};
 let loaded: Layer[] = [...LAYERS];
 /** Where a picture lies in the stack. */
 export function slotOf(layer: Layer): number {
@@ -68,7 +73,7 @@ async function pixels(url: string): Promise<Uint8ClampedArray> {
 /** size: of each picture; by itself it goes by the screen. level: whose pictures. */
 export async function loadStack(size?: number, level?: string): Promise<void> {
   if (stack) return;
-  loaded = LAYERS.filter((l) => !level || !ONLY[l] || ONLY[l] === level);
+  loaded = LAYERS.filter((l) => !level || !ONLY[l] || ONLY[l].includes(level));
   N = size ?? (lines() < SMALL_SCREEN ? 512 : 1024);
   const n = N * N,
     all = new Uint32Array(n * loaded.length);
@@ -132,7 +137,9 @@ export function forgetPixels() {
   (stack.image as { data: unknown }).data = null;
 }
 /** A painted sky (3:1, its left and right edges meet, no moon in it), or the iris decal (one eye's middle, round). */
-export async function picture(name: `sky-${'canyon' | 'shore' | 'wax' | 'felt' | 'salt'}` | 'iris'): Promise<Texture> {
+export async function picture(
+  name: `sky-${'canyon' | 'shore' | 'wax' | 'dawn' | 'felt' | 'salt'}` | 'iris',
+): Promise<Texture> {
   const t = await new TextureLoader().loadAsync(files[`./textures/${name}.webp`]);
   t.colorSpace = SRGBColorSpace;
   t.wrapS = name === 'iris' ? ClampToEdgeWrapping : RepeatWrapping;

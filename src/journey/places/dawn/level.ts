@@ -8,6 +8,7 @@ import { emit, setMode } from '../../../rules/mind';
 import { homeOf, onward, settle } from '../../level/cup';
 import { check, hollow, land, ledge, wall, type Stretch } from '../../level/stretch';
 import { leaf, runLeaves } from '../../wax/leaf';
+import { putSlow, slowDef } from '../../wax/slow';
 
 export const ID = 'dawn';
 const body = (id: string, u0: number, u1: number, y1: number): Block => wall(id, u0, u1, -7, y1);
@@ -27,6 +28,11 @@ export const SLOW = { u: 13.9, half: 1.9, y: 2.25 },
   BURR = 32.4,
   /** where the foot comes down, and where it goes instead */ FOOT = 43.6,
   ASIDE = 47.9,
+  /** the slow one itself, as in its own level (wax/slow.ts), but nobody asks it for anything */ OLD = {
+    shell: ID,
+    id: 'da_old',
+    wood: [],
+  },
   CUP = { shell: ID, u: 62, y: 2.62, r: 1.1, rim: 2.7 },
   BIG = 66.2,
   LAST = 72.6;
@@ -46,6 +52,7 @@ export const shell: Shell = land(ID, {
   ],
 });
 export const things: ThingDef[] = [
+  slowDef(OLD, SLOW.u, 0.7),
   check(ID, -9.6),
   check(ID, 20.6, 1.4, '2'),
   check(ID, 38, 0.9, '3'),
@@ -132,6 +139,16 @@ function company(w: World, dt: number) {
       speed = Math.max(homeOf(w) > 0 ? 2 : 1.25, (to - slowAt(w)) / 7);
     if (slowUp(w) > 1.6) f.da_su = slowAt(w) + clamp(to - slowAt(w), 0, speed * dt);
   }
+  // (as it is drawn: asleep, awake where it stands, or on its way)
+  const was = f.da_ou ?? SLOW.u,
+    now = slowAt(w),
+    s = !slowUp(w) ? 'sleep' : now - was > 1e-4 ? 'go' : 'stay',
+    y = damp(f.da_oy ?? groundOf(SLOW.u), groundOf(now + 0.6), 7, dt),
+    q = w.things.find((t) => t.def.id === OLD.id)?.data.slow as { s: string; t: number } | undefined;
+  if (q?.s !== s) putSlow(w, OLD, { s, u: now, y, long: s === 'sleep' ? Infinity : 0 });
+  else Object.assign(q!, { u: now, y, t: q!.t + dt });
+  f.da_ou = now;
+  f.da_oy = y;
   if (!f.da_met) {
     if (Math.abs(h.u - BURR) < 3.4 && Math.abs(h.y - groundOf(BURR)) < 3) {
       f.da_met = w.t;

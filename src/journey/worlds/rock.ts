@@ -253,7 +253,7 @@ export const morning: Land = {
       ...m,
       around: (o) =>
         m.around(o, {
-          sky: 'felt',
+          sky: 'dawn',
           haze: { haze: '#f0b89a', high: 0.13, sun: [0.12, 0.02], glow: '#ffc890', power: 0.5 },
           big: 0,
           near: ['#4a2624', '#c4705a'],
