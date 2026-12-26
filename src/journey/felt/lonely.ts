@@ -27,13 +27,15 @@ const shape = () =>
       o.mix = 0;
     });
   });
-export function lonely(root, e: { u: number; y: number }) {
+/** e: where, and how high the hill is there that it hides behind, how far off. */
+export function lonely(root, e: { u: number; y: number; z?: number }) {
   const g = new Group(),
     cover = once('lonely skin', () => skin({ layer: 'skin', size: 2.4, rough: 0.85, bump: 1 }, { layer: 'skin', size: 2.4, rough: 0.85 }, { local: true })); // prettier-ignore
   put(g, shape(), cover, false);
   const its = eye(g, 0.82, { ring: '#b9853c', lid: '#8d5f54', hem: '#a87362', cover });
   its.g.position.set(0.2, 1.8, 0.75);
-  g.position.set(e.u, e.y, -34);
+  g.position.set(e.u, e.y, e.z ?? -34);
+  if (e.z) g.scale.setScalar(0.85);
   root.add(g);
   let up = 1,
     shy = 0;

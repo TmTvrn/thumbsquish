@@ -114,7 +114,9 @@ const loaf = () =>
           // a paw under its chin
           ball(x - 1.3, y + 1.45, z - 1.2, 1.25, 0.5, 0.65),
           0.3,
-        ) - comb(x, y, z),
+        ) -
+        // (smooth where its nose sits on it)
+        comb(x, y, z) * step(1.0, 1.9, Math.hypot(x - 1.9, y, z - 0.8)),
       g = net(f, [-5, -2.6, -2.6], [3, 3, 2.6], 0.2);
     return skinned(g, f, (x, y, z, nx, ny, nz, o) => wool(x, y, z, ny, o), 0.7);
   });
@@ -152,7 +154,7 @@ function blower(root, x, y, side, z) {
   dark(nose, 0.76, -0.05, -0.1, 0.24).rotation.y = Math.PI / 2;
   const its = lidded(g, 0.75, 0.62, 1.42, 0.68),
     // lips under its nose, asleep
-    lips = put(g, blend(strand([[1.0, -0.72, 1.62], [1.5, -0.86, 1.45], [2.0, -0.78, 1.0], [2.25, -0.68, 0.5]], (t) => 0.11 * Math.sin(0.5 + 2.2 * t), { sides: 8, step: 0.12, bark: 0.3 }), '#c58478', '#c58478', undefined, () => 1), cover()), // prettier-ignore
+    lips = put(g, blend(strand([[0.8, -0.78, 1.95], [1.4, -0.95, 1.78], [2.0, -0.88, 1.3], [2.35, -0.76, 0.7]], (t) => 0.11 * Math.sin(0.5 + 2.2 * t), { sides: 8, step: 0.12, bark: 0.3 }), '#c58478', '#c58478', undefined, () => 1), cover()), // prettier-ignore
     bubble = put(g, tuft('mid'), fleece(WOOL), false);
   return { g, body, nose, its, lips, bubble, x, y };
 }
@@ -162,6 +164,7 @@ const FACE = {
   head: () => {
     const f = (x, y, z) => {
       let d = ball(x + 8.2, y + 1.2, z + 3.6, 4.6, 4.4, 2.5); // the skull, behind the road
+      d = melt(d, ball(x + 8.3, y - 2.2, z + 2.7, 2.7, 1.25, 1.75), 0.6); // its forehead
       d = melt(d, ball(x + 5.2, y + 5.6, z + 1.9, 4.2, 3.2, 2.9), 0.9); // a cheek that hangs
       // its chest, all the way down
       d = melt(d, Math.max(Math.abs(x + 4.4) - 3.4, Math.abs(z + 1.2) - 2.1, y + 7) + 0.25 * Math.sin(y * 0.7), 1.2);
@@ -386,6 +389,6 @@ function face(q, w: World, f: Frame, swell) {
   q.head.rotation.z = lift * 0.06;
   q.its.set(x, y, lid, wide);
   q.its.g.position.y = 1.5 + 0.35 * lift;
-  q.brow.position.set(-8.4, 2.75 + 0.45 * lift + 0.35 * brow, -0.75);
+  q.brow.position.set(-8.4, 2.72 + 0.4 * lift + 0.2 * brow, -0.85);
   q.brow.rotation.z = 0.12 * brow;
 }

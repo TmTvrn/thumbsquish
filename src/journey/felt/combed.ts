@@ -82,14 +82,14 @@ export interface Wool {
   /** how broad the swathes are (1) */ wide?: number;
   /** how much there is of the third: -1 .. 1 */ thirds?: number;
 }
-/** Locks of wool: they hang down the sides, each a soft round fold. 0 between two, 1 on the back of one. */
+/** Locks of wool: they hang down the sides, each a soft round fold. 0 between two, 1 on the back of one. (It must change slower than one goes, above all toward us: or the land folds over itself and is lit from within.) */
 export const lock = (x, y, z) => {
   const s = lockAt(x, y, z),
     a = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2;
-  return 1 - a * a;
+  return 0.5 + 0.5 * Math.cos(a * Math.PI);
 };
 export const lockAt = (x, y, z) =>
-  x * 0.85 + z * 0.5 + 1.4 * bumps(x * 0.27, y * 0.16, z * 0.3) + 0.3 * bumps(x, y * 0.4, z);
+  x * 0.85 + z * 0.3 + 1.4 * bumps(x * 0.22, y * 0.16, z * 0.18) + 0.15 * bumps(x, y * 0.4, z * 0.6);
 /** Swathes that lie over the hills like a blanket: they come over the edge and run down, bending. */
 export const band = (x, y, z) => {
   const s = x * 0.1 + y * (0.1 + 0.08 * bumps(x * 0.06, 3, 1)) - z * 0.1 + 0.8 * bumps(x * 0.1, y * 0.13, z * 0.15);

@@ -51,7 +51,7 @@ function fibres(root, shell, g: Gust, seed: number) {
         h = (front ? 0.16 : 0.5) * (0.7 + 0.75 * d()),
         out = (d() - 0.5) * 0.3,
         p = [0, 0.36, 0.7, 1].map((t) => v3(x + out * h * t * t, y - 0.06 + h * t, zz));
-      list.push({ p, n: p.map((_, j) => v3(out * 0.8, 0.45 + 0.2 * j, 0.75).normalize()), w: (t) => 0.018 * (1.1 - 0.75 * t), dark: 0.72 }); // prettier-ignore
+      list.push({ p, n: p.map((_, j) => v3(out * 0.8, 0.45 + 0.2 * j, 0.75).normalize()), w: (t) => 0.012 * (1.1 - 0.75 * t), dark: 0.72 }); // prettier-ignore
       for (let j = 0; j < 7; j++) feet.push(x, y - 0.06, h, d());
     }
   }
@@ -83,7 +83,7 @@ function fibres(root, shell, g: Gust, seed: number) {
   m.positionNode = vec3(p.x.add(up.mul(sin(a))), foot.y.add(up.mul(a.mul(0.9).cos())), p.z);
   m.normalNode = normalViewGeometry;
   m.side = 2;
-  const c = s.rgb.mul(mix(rgb('#cf8f7c'), rgb('#fff0d8'), s.w.mul(0.8).add(foot.w.mul(0.3)).clamp(0, 1)));
+  const c = s.rgb.mul(mix(rgb('#b88668'), rgb('#f0d3a6'), s.w.mul(0.8).add(foot.w.mul(0.3)).clamp(0, 1)));
   m.colorNode = varying(c);
   m.emissiveNode = varying(c.mul(s.w).mul(float(0.16)));
   const mesh = put(root, geo, m);

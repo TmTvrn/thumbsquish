@@ -8,6 +8,7 @@ import { measuresOf } from '../../rules/hero/body';
 import { fluffOf } from '../../rules/hero/fluff';
 import { isGone } from '../../rules/level/space';
 import { rgb } from '../materials/living';
+import { behind } from './hills';
 import { heapOfWool } from './heap';
 import { ballOfYarn, leaf, netting, roads, sling } from './knit';
 import { lonely } from './lonely';
@@ -95,7 +96,7 @@ export const feltMore =
       end: line(root, undefined, { n: 30 }),
       away: 0,
     }));
-    const far = (seen.eye ?? []).map((e) => lonely(root, e)),
+    const far = (seen.eye ?? []).map((e) => lonely(root, behind(level.id, e))),
       also = seen.also?.(K, root, w);
     let beat = -1;
     return (w: World, f: Frame) => {

@@ -47,10 +47,32 @@ export async function sight({ root, rest }: Sight) {
   });
   put(root, join(arms), warm, false);
   await rest();
+  // ---- and the way in: long rolls that all run toward the light, and bend as they near it
+  const lanes = [0, 1, 2, 3, 4, 5].map((q) => {
+    const from = C.u - 52,
+      to = C.u - 11;
+    return blend(
+      strand(
+        Array.from({ length: 46 }, (_, i) => {
+          const t = i / 45,
+            k = t ** 3;
+          return [from + (to - from) * t, -1.5 + 3.5 * q + 1.6 * Math.sin(t * 5 + q * 0.8) + (Y - 2 - 1.6 * q) * 0.35 * k + 0.5 * bumps(t * 9, q, 4), -12.5 - 1.4 * (q % 2) - 5 * k + 0.7 * bumps(t * 11, q, 8)]; // prettier-ignore
+        }),
+        (t) => 1.75 + 0.4 * bumps(t * 8, q, 3) + 0.12 * bumps(t * 40, q, 5),
+        { sides: 11, step: 0.8, bark: 0.2, seed: q + 11 },
+      ),
+      '#4a2028',
+      DYES[(q * 2) % 5],
+      (x, y, z) => Math.min(1, Math.max(0, 0.5 + 0.42 * (z + 12.4 + 1.4 * (q % 2)) + 0.12 * bumps(x, y, z))),
+      (x) => 0.1 + 0.9 * Math.max(0, 1 - (C.u - 9 - x) / 34) ** 1.6,
+    );
+  });
+  put(root, join(lanes), warm, false);
+  await rest();
   const glow = new MeshBasicNodeMaterial(),
     r = uv().sub(vec2(0.5, 0.5)).length().mul(2);
   glow.fog = false;
-  glow.colorNode = rgb('#ffcf8a').mul(exp(r.mul(r).mul(-1.6)).mul(3)).add(rgb('#c8602c')).mul(GLOW.mul(0.45).add(0.55)); // prettier-ignore
+  glow.colorNode = rgb('#ffb35c').mul(exp(r.mul(r).mul(-1.6)).mul(1.15)).add(rgb('#a8431c')).mul(GLOW.mul(0.45).add(0.55)); // prettier-ignore
   const core = put(root, new CircleGeometry(5.4, 40), glow, false);
   core.position.set(C.u, Y, -22.6);
   // ---- hairs that stand into the light from the rolls

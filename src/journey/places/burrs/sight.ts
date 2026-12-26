@@ -33,7 +33,13 @@ const light = () =>
   });
 export async function sight({ root, lo, hi, way, crest, rest }: Sight) {
   // ---- the roof: layer behind layer, its edge going up and down
-  const cover = fleece('#ffffff', 0.55);
+  const cover = fleece('#ffffff', 0.55),
+    // it keeps its height over the highest ground round there
+    roof = (x) => {
+      let y = -9;
+      for (let d = -12; d <= 12; d += 2) y = Math.max(y, way(x + d) - 0.02 * d * d);
+      return y;
+    };
   for (let x0 = lo - 8; x0 < hi + 8; x0 += 15) {
     const H = new Hairs(),
       n = 15 * 62;
@@ -46,19 +52,14 @@ export async function sight({ root, lo, hi, way, crest, rest }: Sight) {
         in1 = Math.abs(s - Math.floor(s) - 0.5) * 2,
         // it hangs in tassels, long ones and short ones
         tip =
-          7.4 +
-          0.45 * layer +
-          way(x) * 0.96 +
-          2.2 * bumps(x * 0.13, layer * 5, 8) +
-          0.8 * in1 ** 2 +
-          1.1 * rnd(k + 2) ** 2,
-        long = 3.4 + 1.5 * rnd(k + 3),
+          7.4 + 0.45 * layer + roof(x) + 2.2 * bumps(x * 0.13, layer * 5, 8) + 0.8 * in1 ** 2 + 1.1 * rnd(k + 2) ** 2,
+        long = 7 + 1.5 * rnd(k + 3),
         to = -(s - Math.floor(s) - 0.5) * 1.1,
         p = [];
       for (const t of [0, 0.35, 0.7, 1]) p.push(x + to * t * t, tip + long * (1 - t), z + 0.25 * Math.sin(t * 3));
       const c = layer === 2 ? ROSE : PLUM,
         d = 0.7 + 0.6 * rnd(k + 4);
-      H.add(p, [0, 0.2, 1], [0, -0.3, 1], 0.012 + 0.03 * rnd(k + 5), c.map((v) => v * 0.5), c.map((v) => v * d * 1.5)); // prettier-ignore
+      H.add(p, [0, 0.2, 1], [0, -0.3, 1], 0.02 + 0.034 * rnd(k + 5), c.map((v) => v * 0.75), c.map((v) => v * d * 1.5)); // prettier-ignore
     }
     H.mesh(root, cover);
     await rest();

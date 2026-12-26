@@ -14,7 +14,7 @@ export const threads = greyAny(level, {
     ravels: Object.values(RUNS),
     eye: [
       { u: 9, y: 5 },
-      { u: 124, y: 5 },
+      { u: 124, y: 1.6 },
     ],
     also: spools,
   }),

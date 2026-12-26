@@ -79,6 +79,16 @@ export function surfaceOf(r: Row, way) {
 }
 const deepOf = (r: Row) => 0.16 * Math.abs(r.z) + 0.8;
 
+/** The hills as they lie in each place, once they stand: somebody hides behind them. */
+const lie = new Map<string, { rows: Row[]; way: (x: number) => number }>();
+export const known = (id: string, rows: Row[], way) => void lie.set(id, { rows, way });
+/** Just behind the crest of the second hill at e.u, looking over it. */
+export function behind(id: string, e: { u: number; y: number }) {
+  const at = lie.get(id),
+    r = at && [...at.rows].sort((a, b) => b.z - a.z)[1];
+  return r ? { u: e.u, y: crestOf(r, at.way)(e.u) + 0.5, z: r.z - 2.6 } : e;
+}
+
 export async function row(o: Around, r: Row, way, paint: Paint, cover, mane?) {
   const top = crestOf(r, way),
     cell = r.cell ?? 0.5,

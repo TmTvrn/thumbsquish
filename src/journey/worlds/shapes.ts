@@ -26,6 +26,7 @@ export function gate(o: {
   paint: Paint;
   rimPaint: Paint;
   cell?: number;
+  /** its rim closes without a tear where the angle starts anew (its lower half is then the upper one in a mirror) */ whole?: boolean;
 }) {
   const s = o.side ?? 1,
     R = o.size,
@@ -61,7 +62,8 @@ export function gate(o: {
     },
     ring: Field = (x, y, z) => {
       const [r, t] = bore(x, y, z),
-        a = Math.atan2(y - cy, x - cx);
+        turn = Math.atan2(y - cy, x - cx),
+        a = o.whole ? Math.abs(turn) : turn;
       return Math.hypot(r - h - o.rim * 0.7, (t + 0.5) * 0.8) - o.rim * (1 + 0.12 * bumps(a * 2.2, 3, o.u));
     },
     at = [o.u + (s > 0 ? -R * 0.7 : -R * 2.1), o.y - 1, -R * 2],

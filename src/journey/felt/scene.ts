@@ -21,7 +21,7 @@ import { sight as tufts } from '../places/tufts/sight';
 import { nameIn } from '../title';
 import { combed, dyed } from './combed';
 import { Hairs, hangings, type Tips } from './hang';
-import { crestOf, ground, row } from './hills';
+import { crestOf, ground, known, row } from './hills';
 import { HOURS, type Hour } from './hours';
 import { sky } from './sky';
 import { fleece, many, once, put, rnd } from './wool';
@@ -115,13 +115,14 @@ export async function scene(o: Around, land) {
   if (kind !== 'none') root.add(foreground(kind === 'berries' ? nearPlants(dark, rim) : lumps(dark, rim, kind)));
   // ---- the hills
   const mane = { Hairs, cover: fleece('#ffffff', 0.45) };
+  known(level.id, hour.rows, way);
   for (const r of hour.rows) await row(o, r, way, paint, far, mane);
   // ---- hair over every edge
   const [thick, long] = hour.hair ?? [1, 1];
   await hangings(o, { paint: land.paint, dish: land.dish.paint, press: land.press, thick, long, tips });
   // ---- the way out
   if (level.out) {
-    const g = gate({ u: level.out.u, y: level.out.y, size: 5, press: land.press, paint: land.paint, rim: 0.55, rimPaint: land.dish.paint }); // prettier-ignore
+    const g = gate({ u: level.out.u, y: level.out.y, size: 5, whole: true, press: land.press, paint: land.paint, rim: 0.55, rimPaint: land.dish.paint }); // prettier-ignore
     put(root, g.body, land.cover);
     put(root, g.ring, land.cover);
     await rest();

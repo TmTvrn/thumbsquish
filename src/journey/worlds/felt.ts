@@ -15,8 +15,14 @@ import type { Land } from './world';
 const [CREAM, STRAW] = colours('#e6cba6', '#d9b27c'); // prettier-ignore
 const [HONEY, AMBER, RUST] = colours('#c98d2c', '#e9b94e', '#a5611f');
 
-const press = (x, y, z) =>
-  0.26 * (lock(x, y, z) - 0.55) + 0.42 * bumps(x * 0.27, y * 0.24, z * 0.3) + 0.06 * bumps(x * 1.6, y * 0.7, z * 1.6);
+/** (No furrow deeper than this, or the clay behind it is laid bare.) */
+const DEEPEST = 0.26;
+const press = (x, y, z) => {
+  const p = relief(x, y, z);
+  return p < 0 ? DEEPEST * (Math.exp(p / DEEPEST) - 1) : p;
+};
+const relief = (x, y, z) =>
+  0.24 * (lock(x, y, z) - 0.55) + 0.42 * bumps(x * 0.27, y * 0.24, z * 0.3) + 0.06 * bumps(x * 1.6, y * 0.7, z * 1.6);
 const yarn = (x, y, z, nx, ny, nz, o) => {
   lay(o, STRAW, CREAM, step(-0.5, 0.5, bumps(x * 1.2, y * 0.6, z)));
   o.mix = 0;
