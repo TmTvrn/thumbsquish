@@ -1,7 +1,7 @@
 /** The small ones of the salt country: a warm pebble on two feet with one eye far too big for it, which goes first wherever it looks and nearly tips it over. When the white has caught one it stands there smooth and pale, in the middle of what it was doing, its lid not quite shut.
  *  And who was inside the Polisher: nobody ever saw anybody so small, so pale, or so worried. */
 // @ts-nocheck
-import { Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalNodeMaterial, OctahedronGeometry, Quaternion, SphereGeometry, Vector3, BufferAttribute } from 'three/webgpu'; // prettier-ignore
+import { Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalNodeMaterial, IcosahedronGeometry, Quaternion, SphereGeometry, Vector3, BufferAttribute } from 'three/webgpu'; // prettier-ignore
 import { attribute } from 'three/tsl';
 import { dyed, face, flesh, hewn } from '../friends/clay';
 import { boulder, dice, join, strand } from '../sculpt';
@@ -70,7 +70,7 @@ function parts() {
 }
 /** Smooth and white all over, and still the shape of somebody: hopping, peeping round, ducking, waving. */
 const CASES = [],
-  /** how far toward us its eye is */ EZ = 0.17;
+  /** how far toward us its eye is */ EZ = 0.18;
 export function caseOf(pose: number) {
   const k = ((pose % 4) + 4) % 4;
   if (CASES[k]) return CASES[k];
@@ -87,15 +87,15 @@ export function caseOf(pose: number) {
         t = Math.min(1, Math.max(0, (p[0] * e[0] + p[1] * e[1] + p[2] * e[2]) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2)));
       return Math.hypot(p[0] - e[0] * t, p[1] - e[1] * t, p[2] - e[2] * t) - r;
     },
-    ex = 0.03 + lean * 0.35,
-    ey = 0.66 * squat + up,
+    ex = 0.03 + lean * 0.2,
+    ey = 0.56 * squat + up,
     f = (X, y, z) => {
       const x = X - lean * (y - 0.3) * 0.5;
-      let d = ball(x, y, z, 0, 0.29 * squat + up, -0.03, [0.35, 0.29 * squat, 0.29]);
+      let d = ball(x, y, z, 0, 0.34 * squat + up, 0, [0.37, 0.35 * squat, 0.33]);
       // the eye, far too big for it, and over it the lid with its thick hem, not quite shut
       const [px, py, pz] = [X - ex, y - ey, z - EZ],
         r = Math.hypot(px, py, pz),
-        above = py - 0.03 - 0.25 * pz - 0.25 * lookX * px;
+        above = py - 0.075 - 0.2 * pz - 0.25 * lookX * px;
       d = melt(d, r - 0.24, 0.045);
       d = melt(d, r - 0.24 - 0.03 * step(-0.012, 0.012, above), 0.02);
       d = melt(d, rod(x, y, z, [-0.28, 0.36 + up, 0.12], [-0.44, 0.3 - 0.1 * arm + up, 0.22], 0.066), 0.07);
@@ -111,7 +111,7 @@ export function caseOf(pose: number) {
     // as on a statue: the round of its iris is only felt, and there is a little shade under its lid
     const [px, py, pz] = [x - ex, y - ey, z - EZ],
       r = Math.hypot(px, py, pz),
-      above = py - 0.03 - 0.25 * pz - 0.25 * lookX * px,
+      above = py - 0.075 - 0.2 * pz - 0.25 * lookX * px,
       eye = step(0.27, 0.255, r) * step(0.01, -0.01, above) * step(0, 0.06, pz),
       iris = Math.hypot(px - 0.1 * lookX, py + 0.05);
     const v = 1 - eye * (0.75 * step(0.1, 0.085, iris) + 0.35 * step(0.02, 0.012, Math.abs(iris - 0.12)) + 0.35 * step(-0.05, 0, above)); // prettier-ignore
@@ -211,9 +211,21 @@ export function small(root: Group, u: number, y: number, z: number, seed = 1, si
   };
 }
 
+/** A bit of it: flat, with corners nobody has cut. */
+const splinter = () => {
+  const g = new IcosahedronGeometry(1, 0),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)],
+      k = 1 + 0.45 * Math.sin(x * 7.1 + y * 3.3 + z * 5.7);
+    p.setXYZ(i, x * k, y * k * 0.38, z * k * 0.8);
+  }
+  g.computeVertexNormals();
+  return g;
+};
 /** Bits of white that fly when something comes off: one draw for a whole place. */
 export function chips(root: Group, n = 60) {
-  const g = new OctahedronGeometry(1, 0).scale(1, 0.32, 0.75),
+  const g = splinter(),
     m = new InstancedMesh(g, (CHIP ??= porcelain({ veins: 0, mirror: 0 })), n),
     d = dice(17),
     bits = Array.from({ length: n }, () => null),

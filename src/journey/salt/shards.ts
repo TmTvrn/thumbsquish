@@ -80,7 +80,7 @@ export function plate(kind: Kind, wide: number, seed: number, o = {}) {
     poly.forEach((a, i) => {
       const b = poly[(i + 1) % poly.length],
         long = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        k = Math.max(1, Math.round(long / 0.16)),
+        k = Math.max(1, Math.round(long / (isShell ? 0.1 : 0.16))),
         isOut =
           (Math.abs(a[1]) > half - 1e-3 && Math.abs(b[1]) > half - 1e-3 && a[1] * b[1] > 0) ||
           (a[0] < 1e-3 && b[0] < 1e-3) ||
@@ -97,13 +97,14 @@ export function plate(kind: Kind, wide: number, seed: number, o = {}) {
       base = P.length / 3,
       m = edge.length,
       deep = thick * (0.75 + 0.6 * luck),
-      under = (x, z) => (isShell ? 0.05 * Math.abs(Math.sin(((x + seed) * Math.PI) / 0.62)) : 0.1 * bumps(x * 2.6 + seed, 3, z * 2.6)), // prettier-ignore
+      under = (x, z) => (isShell ? 0.17 * Math.abs(Math.sin(((x + seed) * Math.PI) / 0.62)) - 0.04 : 0.1 * bumps(x * 2.6 + seed, 3, z * 2.6)), // prettier-ignore
       put = (x, y, z, dark, side) => {
         P.push(x, y, z);
         B.push(cx, -deep / 2, cz, luck);
         const g = 0.5 + 0.5 * bumps(x * 1.7 + seed, y * 9, z * 1.7);
         if (isShell) {
-          const s = Math.sin(x * 9 + 2.4 * bumps(x, 1, z) + seed);
+          // it grew line by line, out from the hinge
+          const s = Math.sin(y * 34 + z * 5 + 3 * Math.abs(Math.sin(((x + seed) * Math.PI) / 0.62)) + 2 * bumps(x, 1, z));
           lay(T, NACRE, ROSE, step(0.1, 1, s) * 0.65);
           over(T, SEA, 0.4 * step(0.2, 1, -s));
           over(T, DEEP, 0.55 * dark);
@@ -126,9 +127,9 @@ export function plate(kind: Kind, wide: number, seed: number, o = {}) {
     put(cx, 0, cz, 0, false);
     ring(0.3, 0, 0, false);
     ring(groove + 0.05, -0.004, isShell ? 0 : 0.05, false);
-    ring(groove, -0.045, isShell ? 0.35 : 0.55, false);
-    ring(0.001, -0.42 * deep, 1, true);
-    ring(groove, (x, z) => -0.72 * deep - under(x, z) * 0.5, isShell ? 0.4 : 0.6, true);
+    ring(groove, -0.045, isShell ? 0.15 : 0.55, false);
+    ring(0.001, -0.42 * deep, isShell ? 0.6 : 1, true);
+    ring(groove, (x, z) => -0.72 * deep - under(x, z) * 0.6, isShell ? 0.15 : 0.6, true);
     ring(0.09, (x, z) => -deep - under(x, z), 0.25, true);
     put(cx, -deep * 1.12 - (isShell ? 0 : 0.16 * luck), cz, 0.3, true);
     const R = 6;
@@ -174,7 +175,7 @@ let CLAYS = null;
 export const clays = () =>
   (CLAYS ??= (() => {
     const crust = skin({ layer: 'salt', size: 1.7, rough: 0.8, bump: 1.1, own: 0.1, contrast: 0.7 }, { layer: 'salt', size: 1, rough: 0.8 }, { local: true }), // prettier-ignore
-      shell = pearl({ thin: 0.2 });
+      shell = pearl({ thin: 0.34 });
     for (const m of [crust, shell]) m.positionNode = fall();
     return { crust, shell };
   })());

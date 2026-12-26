@@ -27,7 +27,7 @@ export const shells = saltPlace(
     await rest?.();
     const all = PEEPERS.map(([u, y], k) => {
       const q = peeper(k);
-      q.g.position.set(u, y, -1.45);
+      q.g.position.set(u, y - 0.1, -1.3);
       q.g.scale.setScalar(0.72 + 0.2 * (k % 3));
       root.add(q.g);
       return q;

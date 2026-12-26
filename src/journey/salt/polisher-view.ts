@@ -16,18 +16,18 @@ const { abs, attribute, exp, float, mix, positionGeometry, positionLocal, positi
 
 /** Its spine, foot to head: x, y, and how thick. */
 const SPINE = [
-    [-0.3, 0, 1.72],
-    [-0.42, 0.32, 1.78],
-    [-0.52, 0.85, 1.62],
-    [-0.42, 1.55, 1.24],
-    [-0.08, 2.3, 0.88],
-    [0.26, 3.05, 0.65],
-    [0.34, 3.85, 0.57],
-    [0.14, 4.6, 0.65],
-    [-0.02, 5.2, 0.79],
-    [0.04, 5.75, 0.76],
-    [0.22, 6.15, 0.5],
-    [0.3, 6.34, 0.02],
+    [-0.45, 0, 1.6],
+    [-0.52, 0.3, 1.74],
+    [-0.55, 0.85, 1.62],
+    [-0.42, 1.55, 1.34],
+    [-0.1, 2.3, 1.05],
+    [0.2, 3.05, 0.86],
+    [0.3, 3.85, 0.78],
+    [0.08, 4.65, 0.8],
+    [-0.28, 5.3, 0.86],
+    [-0.46, 5.88, 0.74],
+    [-0.5, 6.24, 0.46],
+    [-0.5, 6.4, 0.02],
   ],
   bell = (x) => Math.exp(-x * x);
 const along = (t: number, c: number) => {
@@ -44,13 +44,14 @@ export function at(t: number, a: number): [number, number, number] {
     c = Math.cos(a),
     s = Math.sin(a),
     // a toe before it, a long back behind, a fold that winds once up round it
-    toe = 0.62 * bell((y - 0.12) / 0.42) * Math.max(0, c) ** 3,
+    // it curls up off the ground, like something poured that changed its mind
+    toe = 0.72 * bell((y - 0.62) / 0.4) * Math.max(0, c) ** 5,
     back = 0.2 * bell((y - 0.9) / 0.8) * Math.max(0, -c) ** 2,
     fold = 0.055 * Math.sin(a - y * 1.25 + 0.6) * bell((y - 2.4) / 2),
     // where a face would be
     ang = Math.atan2(s, c),
-    face = -0.3 * bell(ang / 0.72) * bell((y - 5.33) / 0.5) + 0.05 * bell((Math.hypot(ang / 0.95, (y - 5.33) / 0.7) - 1.05) / 0.22); // prettier-ignore
-  const q = r * (1 + toe + back + fold + face);
+    face = -0.42 * bell(ang / 0.72) * bell((y - 5.33) / 0.5) + 0.05 * bell((Math.hypot(ang / 0.95, (y - 5.33) / 0.7) - 1.05) / 0.22); // prettier-ignore
+  const q = r * (1 + toe + back + fold + face + 0.022 * bumps(c * 2.2 + 3, y * 1.1, s * 2.2));
   return [along(t, 0) + c * q, Math.max(0, y), s * q * 0.84];
 }
 function skin(n = 90, m = 64) {
@@ -63,7 +64,18 @@ function skin(n = 90, m = 64) {
         b = a + m + 1;
       idx.push(a, b, a + 1, b, b + 1, a + 1);
     }
-  const g = new BufferGeometry();
+  const g = new BufferGeometry(),
+    dark = [];
+  // the shade that lies in the hollow, under the curl of its foot, and where it stands
+  for (let i = 0; i <= n; i++)
+    for (let j = 0; j <= m; j++) {
+      const a = (j / m) * Math.PI * 2,
+        ang = Math.atan2(Math.sin(a), Math.cos(a)),
+        y = along(i / n, 1),
+        v = 1 - 0.62 * bell(ang / 0.55) * bell((y - 5.36) / 0.42) - 0.3 * bell(ang / 0.9) * bell((y - 1.75) / 0.7) - 0.5 * bell(y / 0.28);
+      dark.push(v, v, v, 0);
+    }
+  g.setAttribute('skin', new BufferAttribute(new Float32Array(dark), 4));
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   g.setIndex(idx);
   g.computeVertexNormals();
@@ -144,7 +156,7 @@ function broken() {
 }
 let SHAPES = null;
 /** Its shape and clay, for whoever shows it far off. */
-export const shapes = () => (SHAPES ??= { body: skin(), hem: hem(), cracks: broken(), clay: porcelain({ veins: 0.7, mirror: 1, lit: 0.24 }) }); // prettier-ignore
+export const shapes = () => (SHAPES ??= { body: skin(), hem: hem(), cracks: broken(), clay: porcelain({ veins: 0.7, mirror: 1, lit: 0.1, shade: true }) }); // prettier-ignore
 const COLD = new Color('#dff2f6'),
   HOT = new Color('#ff9a4a'),
   FLOW = uniform(0);
@@ -152,7 +164,7 @@ let HEM = null;
 /** The hem's clay: slow lobes go round it, evenly. */
 const flowing = () => {
   if (HEM) return HEM;
-  HEM = porcelain({ veins: 0.2, mirror: 0.6, lit: 0.26 });
+  HEM = porcelain({ veins: 0.2, mirror: 0.6, lit: 0.14 });
   const p = positionLocal,
     r = p.xz.length();
   HEM.positionNode = p.add(
@@ -168,10 +180,10 @@ function light() {
     x = uv().x.sub(0.5).mul(2).abs(),
     y = uv().y,
     away = float(1).sub(x).mul(much.b),
-    fades = pow(float(1).sub(y), 1.7).mul(smoothstep(0, 0.02, y)),
+    fades = pow(float(1).sub(y), 2.2).mul(smoothstep(0, 0.02, y)),
     rays = softNoise(vec3(positionWorld.x.mul(1.3), positionWorld.y.mul(0.05), 4)).mul(0.35).add(0.8);
   m.colorNode = c;
-  m.opacityNode = exp(away.mul(-9)).mul(much.g).add(exp(away.mul(-1.6)).mul(0.5).add(0.5).mul(much.r).mul(rays)).mul(fades).clamp(0, 0.9); // prettier-ignore
+  m.opacityNode = exp(away.mul(-9)).mul(much.g).mul(pow(float(1).sub(y), 3)).add(exp(away.mul(-1.6)).mul(0.5).add(0.5).mul(much.r).mul(rays)).mul(fades).clamp(0, 0.9); // prettier-ignore
   const p = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }),
     z = uv().y.sub(0.5).mul(2).abs();
   p.colorNode = c;
@@ -254,7 +266,7 @@ export function polisherView(root: Group, shell: string, halfAt: (w: World) => n
       L.c.value.copy(COLD).lerp(HOT, pale);
       // only its edges first, coming apart; then it is on
       const wide = half * (full ? 1 : 0.25 + 0.75 * p.lit);
-      L.much.value.setRGB(full ? 0.2 + 0.26 * pale : 0.06 * p.lit, full ? 0.75 : 0.35 + 0.3 * p.lit, wide);
+      L.much.value.setRGB(full ? 0.34 + 0.24 * pale : 0.08 * p.lit, full ? 0.95 : 0.35 + 0.3 * p.lit, wide);
       curtain.scale.set(wide * 2, high, 1);
       curtain.position.set(p.u, y - 0.15 + high / 2, -1.05);
       pool.scale.set(wide * 2, 1, 4.4);

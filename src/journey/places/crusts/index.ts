@@ -21,7 +21,7 @@ export const crusts = saltPlace(
       rest,
     );
     const all = CAUGHT.map(([u, y], k) => {
-        const q = small(root, u, y, -0.95, k, 1.25);
+        const q = small(root, u, y, -0.95, [5, 4, 2, 7][k], 1.25);
         q.set(true);
         return q;
       }),

@@ -12,7 +12,7 @@ import { skin } from '../worlds/skin';
 import { mirrored, pearl } from './clays';
 const { attribute, clamp, dot, float, mix, normalView, normalize, positionGeometry, positionView, pow, sin } = TSL as any;
 
-const [WHITE, CREAM, PEACH, SHADE, RED, OLDRED, ROSE, SEA, HOLE] = colours('#f6ece2', '#ecd9c8', '#cf9c86', '#8a7f80', '#a5412b', '#6d2a20', '#e8a596', '#9fcbc4', '#4a1c18'); // prettier-ignore
+const [WHITE, CREAM, PEACH, SHADE, RED, OLDRED, ROSE, SEA, HOLE] = colours('#f6ece2', '#ecd9c8', '#cf9c86', '#8a7f80', '#97402c', '#65281f', '#e8a596', '#9fcbc4', '#4a1c18'); // prettier-ignore
 const lay3 = (g, m, shade = true) => {
   const q = new Mesh(g, m);
   q.castShadow = q.receiveShadow = shade;
