@@ -50,6 +50,7 @@ function enter(w: World, m: Mind, id: string, to: Spot, from: Spot) {
   const h = w.hero;
   m.door = { to, from, id };
   m.doorWanted = 0;
+  if (h.set > 0) h.set = h.glaze = 0; // out of his shell he slips through
   setMode(h, 'door');
   h.vx = h.vy = 0;
   h.on = null;
@@ -97,7 +98,7 @@ export function runDoors(w: World, m: Mind, i: Input, dt: number) {
       m.doorLock = null;
       m.doorWanted = 0;
     }
-    if (!isAble || m.door || h.mode === 'hurt' || m.doorLock === d.id || h.glaze >= SET) continue;
+    if (!isAble || m.door || h.mode === 'hurt' || m.doorLock === d.id || (h.glaze >= SET && !h.set)) continue;
     if (!isOpen(w, d)) {
       if (m.doorWanted > 0 && !m.doorRattled && !m.upLock) {
         m.doorRattled = true;

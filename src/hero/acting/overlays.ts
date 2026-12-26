@@ -567,7 +567,11 @@ export function createOverlays(a: Actor, { waryOfWire, blinking }: Looking, spri
       if (ago.stop < 0.42 && h.on && Math.abs(h.vx) < 1.2) stopping();
     }
     if (isGrounded) riding(w);
-    if (h.glaze >= 0.05) tuggingLoose(w, dt);
+    if (h.set > 0) {
+      // hard all through: he keeps whatever face he had
+      S.tugFor = 0;
+      SIGNS.tug = false;
+    } else if (h.glaze >= 0.05) tuggingLoose(w, dt);
     else {
       S.tugFor = 0;
       SIGNS.tug = false;

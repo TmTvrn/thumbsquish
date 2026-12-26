@@ -122,7 +122,8 @@ export function createFx(stage: Stage, w0: World) {
         put = (v) => vec3(dot(rows[0].xyz, v), dot(rows[1].xyz, v), dot(rows[2].xyz, v));
       // the bowl cannot sink through the ground, so it is told by its slopes: the light does the digging
       const r = length(q),
-        bowl = smoothstep(0.5, 0.95, r).oneMinus()
+        bowl = smoothstep(0.5, 0.95, r)
+          .oneMinus()
           .mul(smoothstep(0.0, 0.5, r))
           .mul(1.5)
           .mul(deep),
@@ -145,7 +146,8 @@ export function createFx(stage: Stage, w0: World) {
     m.normalNode = transformNormalToView(normalize(normalize(vN).sub(vec3(tx.x.sub(0.5), 0, tx.y.sub(0.5)).mul(0.5))));
     m.colorNode = vec4(
       col.xyz.mul(smoothstep(0.2, 0.75, vQ.z).oneMinus().mul(vQ.w).mul(0.42).oneMinus()),
-      smoothstep(0.92, 1.2, vQ.z).oneMinus()
+      smoothstep(0.92, 1.2, vQ.z)
+        .oneMinus()
         .mul(smoothstep(0, 0.25, vQ.w))
         .mul(0.92),
     );
@@ -376,6 +378,24 @@ export function createFx(stage: Stage, w0: World) {
           lime({ ...at, up: 0.6 * k }, 2, 1);
           break;
         case 'crack':
+          break;
+        // the shell he was in flies off him in all directions; what he broke through comes down with him
+        case 'set':
+        case 'burst':
+          for (let i = 0; i < (e.type === 'set' ? 5 : 26); i++)
+            bit(
+              { ...at, up: 0.7 * k * rnd() },
+              'flake',
+              WHITE,
+              0.09,
+              spread(e.type === 'set' ? 1.2 : 5),
+              1 + 4 * rnd(),
+              1,
+            );
+          break;
+        case 'shatter':
+          for (let i = 0; i < 24; i++)
+            bit({ ...at, floor: -99 }, i % 4 ? 'flake' : 'puff', WHITE, 0.14, spread(3.4), 3 * rnd(), 1.1);
           break;
         case 'flattened':
           burst(at, clay, 10, 1.8);

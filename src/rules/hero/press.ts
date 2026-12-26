@@ -97,7 +97,7 @@ export function pressFlat(w: World, m: Mind, q: Move, under: number) {
     room = Math.min(headroom(w, h.shell, h.u, h.y, half - 0.01), ahead < low ? Infinity : ahead),
     cannotStand = room < tall && !isSoft,
     before = h.squash;
-  if (h.mode === 'slam') h.squash = Math.min(0.6, h.squash + 8 * dt);
+  if (h.mode === 'slam' && !(h.set > 0)) h.squash = Math.min(0.6, h.squash + 8 * dt);
   else {
     const goesFlat = q.wasGrounded && ((q.input.squash && q.isFree) || cannotStand || isDown),
       rate = goesFlat ? T.pressRate : m.peelLeft > 0 ? -4 : -T.pressRate;

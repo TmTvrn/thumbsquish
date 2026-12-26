@@ -1,30 +1,35 @@
-/** Not made yet: flat ground, a way in and a way out (docs/levels.md says what it will be). */
-import type { Shell, ThingDef } from '../../../core/level';
+/** The Last Soft Thing, as the rules see it: the fight (boss.ts), what becomes of it (home.ts), and the last cup, where the sun comes up. */
+import type { World } from '../../../core/world';
 import { onward, settle } from '../../level/cup';
-import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
+import type { Stretch } from '../../level/stretch';
+import { lookOnce } from '../../salt/white';
+import { OVER, fight, roundOf } from './boss';
+import { finale, ride } from './home';
+import { CUP, SHELF, from, out, shell, things } from './land';
 
-export const shell: Shell = land('polish', {
-  floor: -5,
-  ledges: [
-    ledge('polishfloor', [
-      [-10, 0],
-      [16, 0],
-    ]),
-  ],
-  blocks: [wall('left', -13, -9.6, -4, 14), wall('right', 15.4, 19, -4, 14)],
-});
-export const things: ThingDef[] = [check('polish', -6)];
-export const from = { u: -7.2, y: 0.02 },
-  out = { u: 13.6, y: 0.02 };
+export { from, out, shell, things } from './land';
+/** Coming in: the floor, the one on it, and who is at the end of it. */
+export const VIEW = { u: 15, y: 4.6, view: 34, secs: 2.8 };
+export function rules(w: World, dt: number) {
+  const h = w.hero;
+  if (h.shell !== 'polish') {
+    if (w.shot?.shell === 'polish') w.shot = null;
+    return;
+  }
+  const round = roundOf(w);
+  if (round < OVER) {
+    fight(w, dt);
+    lookOnce(w, dt, 'po_seen', 'polish', h.on === 'po_in' && h.u > -6.4, VIEW);
+  } else if (round === OVER) finale(w, dt);
+  else ride(w, dt);
+  settle(w, dt, { shell: 'polish', ...CUP });
+  onward(w, { shell: 'polish', ...out });
+}
 export const level: Stretch = {
   id: 'polish',
   shell,
   things,
-  start: { u: -7.2, y: 0.1 },
+  start: { u: -7.2, y: SHELF + 0.1 },
   from,
-
-  rules(w, dt) {
-    settle(w, dt, { shell: 'polish', u: 9, y: 0.1, r: 0.95, rim: 0.3 });
-    onward(w, { shell: 'polish', ...out });
-  },
+  rules,
 };

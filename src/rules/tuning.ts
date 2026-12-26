@@ -12,6 +12,7 @@ export const POT_RULES: Rules = {
     chunksMerge: false,
     springsHold: false,
     ridgesFling: false,
+    sets: false,
   },
   JOURNEY_RULES: Rules = {
     pinches: JOURNEY_PINCHES,
@@ -19,6 +20,7 @@ export const POT_RULES: Rules = {
     chunksMerge: true,
     springsHold: true,
     ridgesFling: true,
+    sets: true,
   };
 export const rulesOf = (w: { level: { rules?: Rules } }): Rules => w.level.rules ?? POT_RULES;
 /** How far past his old full size he is: 0 at five pinches, 1 when he is all there. Then he is a beanbag chair, and rolls. */
@@ -137,6 +139,30 @@ export const T = {
   peelTime: 0.3, // ...and peels himself off
   underTime: 0.12, // a ledge coming down on him presses him flat for so long, then he is up on top of it
   frost: [0.28, 0.6, 0.22] as const, // glaze: creeps up him this much a second, goes again this much, a full press cracks off this much
+  /** Rules.sets. Seconds unless a word says otherwise */
+  set: {
+    still: 0.62, // the white climbs him this much a second while he keeps still...
+    moving: 0.24, // ...and while he runs
+    fade: 0.55,
+    crack: 0.55, // one full press cracks off this much
+    stiff: 0.4, // just before he sets he is this much slower
+    time: 2.2, // hard for so long...
+    least: 0.8, // ...and never less than this after breaking something, or while he glides over shell
+    glide: 1.4, // faster than this he is gliding
+    warm: 1.1, // after it the white has no hold on him for so long
+    push: 4.8, // setting while he runs, he goes at least this fast
+    shove: 11, // from standing, up to that speed
+    lean: 2.6, // beyond it
+    rubs: [0.4, 1.3], // how much speed shell and other ground take off him, a second
+    downhill: 19,
+    fastest: 13.5,
+    breaks: 2.6, // coming against brittle things this fast breaks them
+    mends: 6,
+    jump: 1.85, // bursting out with jump: so many times his jump, off the ground...
+    jumpAir: 1.15, // ...and in the air
+    stomp: 0.55, // down, while he is hard: a hop this high, and a slam
+    hop: 0.5, // by itself: a hop this high
+  },
   wireAt: 0.55, // the wire sweeps this high above its place
 
   // ---- springy things

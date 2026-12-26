@@ -6,6 +6,7 @@ import { T, gravityFor, jumpOf, launch, rulesOf, scaleOf } from '../tuning';
 import { emit, setMode, shellOf, walkR, type Mind } from '../mind';
 import { blockAt, clearOf, fits, groundAt, headroom, type Ground } from '../level/space';
 import { endPull, pullBand } from './pull';
+import { smash } from './set';
 import { springOn } from './spring';
 import { takeOff } from './walk';
 import type { Move } from './body';
@@ -50,7 +51,14 @@ export function jump(w: World, m: Mind, q: Move, isClinging: boolean) {
 export function fly(w: World, m: Mind, q: Move, isClinging: boolean) {
   const h = w.hero,
     { input: i } = q;
-  if (i.squash && !m.prev.squash && !isClinging && !q.isHurt && h.mode !== 'slam' && !shed(w)) {
+  if (m.stomps && (h.vy <= 0 || !(h.set > 0))) {
+    m.stomps = false;
+    if (h.set > 0) {
+      setMode(h, 'slam');
+      emit(w, 'slam', h, { power: 0 });
+    }
+  }
+  if (i.squash && !m.prev.squash && !m.stomps && !isClinging && !q.isHurt && h.mode !== 'slam' && !shed(w)) {
     setMode(h, 'slam');
     h.vy = Math.min(h.vy, 0);
     m.jumping = m.fullRise = false;
@@ -177,6 +185,13 @@ function touch(w: World, m: Mind, i: Input, land: Ground) {
     isSlam = h.mode === 'slam',
     fell = m.highest - land.y,
     ride = land.group ? w.groups[land.group] : undefined;
+  if (smash(w, m, land.id, speed)) {
+    // through it, and on down
+    h.y = land.y - 0.03;
+    h.vy = -Math.max(3, speed * 0.75);
+    m.highest = h.y;
+    return;
+  }
   if (land.sponge && speed > (fluffOf(w) ? 0.8 : 2.5)) {
     h.y = land.y;
     if (rulesOf(w).springsHold) springOn(w, m, land.id, land.y, 2.5, 5.4, 0.42);
@@ -193,6 +208,11 @@ function touch(w: World, m: Mind, i: Input, land: Ground) {
   if (ride) h.vx -= ride.vu * walkR(shellOf(w, h.shell), h.y);
   m.borrowedSpeed = 0;
   emit(w, 'land', h, { power: clamp(speed / T.slamSpeed, 0, 1), clay: land.clay, id: land.id });
+  if (h.set > 0) {
+    h.vx -= clamp(land.slope, -1.2, 1.2) * speed * 0.5; // coming down on a slope he shoots off along it
+    setMode(h, 'ground');
+    return;
+  }
   if (isSlam) {
     h.squash = 1;
     m.pressedFor = Math.max(m.pressedFor, T.chargeTime);

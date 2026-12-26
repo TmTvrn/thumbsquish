@@ -1,11 +1,13 @@
 /** Along the wall and on the ground: his speed, steps and blocks beside him, feet that follow what they stand on, dry clay that gives way. */
 import { clamp } from '../../core/math';
+import type { Block } from '../../core/level';
 import { clayOf, type World } from '../../core/world';
 import { delta } from '../../core/geometry';
 import { T, bulkOf, gravityFor, jumpOf, launch, rulesOf, speedOf } from '../tuning';
 import { emit, groupOf, itemOf, chunkNamed, setMode, shellOf, walkR, type Mind } from '../mind';
 import { blockAt, clearOf, fits, groundAt, type Ground } from '../level/space';
 import { endPull } from './pull';
+import { offTheEnd, slide, smash } from './set';
 import type { Move } from './body';
 import { FLUFF, drift, isRound } from './fluff';
 
@@ -44,8 +46,9 @@ export function run(w: World, m: Mind, q: Move): number {
   rate *= 1 - 0.75 * stiff;
   if (heavy && !q.isFlat) rate *= 1 - (grounded ? 0.72 : 0.4) * heavy;
 
-  if (!q.isHurt) h.vx += clamp(want - h.vx, -rate * dt, rate * dt);
-  if (onIce) h.vx -= clamp(h.slope, -1, 1) * 22 * dt; // glaze runs downhill; pressed flat he holds on
+  if (h.set > 0) slide(w, q);
+  else if (!q.isHurt) h.vx += clamp(want - h.vx, -rate * dt, rate * dt);
+  if (onIce && !(h.set > 0)) h.vx -= clamp(h.slope, -1, 1) * 22 * dt; // glaze runs downhill; pressed flat he holds on
   if (!grounded) m.borrowedSpeed *= 1 - 0.6 * dt;
   if (steer !== 0) h.face = steer > 0 ? 1 : -1;
   if (turnsRound && grounded && !q.isFlat && Math.abs(h.vx) > T.skid) {
@@ -74,9 +77,11 @@ function stayOnRidge(w: World, steer: number, dx: number): number {
 }
 
 /** Sideways by `du` radians, up against blocks: small steps are climbed, everything else stops him. */
-function across(w: World, m: Mind, du: number, { half, height, low, steer, dt }: Move) {
+function across(w: World, m: Mind, du: number, { half, height, low, steer: wish, dt }: Move) {
   const h = w.hero,
-    s = shellOf(w, h.shell);
+    s = shellOf(w, h.shell),
+    isHard = h.set > 0,
+    steer = isHard ? Math.sign(h.vx) : wish;
   for (let n = 0; n < 2; n++) {
     const hit = blockAt(w, h.shell, h.u + du, h.y, half - 0.005, height);
     if (!hit) break;
@@ -96,10 +101,27 @@ function across(w: World, m: Mind, du: number, { half, height, low, steer, dt }:
       break;
     }
     du = Math.abs(edge) <= Math.abs(du) + 0.02 / walkR(s, h.y) ? edge : 0;
+    if (isHard) {
+      strikes(w, m, hit.b, side);
+      break;
+    }
     if (Math.sign(h.vx) === side) h.vx = 0;
     if (steer === side && top > h.y + 0.4 && clayOf(w, hit.b) !== 'glazed' && !hit.b.end) h.wall = side;
   }
   if (!blockAt(w, h.shell, h.u + du, h.y, half - 0.01, height)) h.u += du;
+}
+
+/** Set, he runs into a block: brittle ones break, off shell he comes back as fast as he came, off the rest he only knocks. */
+function strikes(w: World, m: Mind, b: Block, side: 1 | -1) {
+  const h = w.hero;
+  if (Math.sign(h.vx) !== side) return;
+  if (smash(w, m, b.id, Math.abs(h.vx))) {
+    h.vx *= 0.85;
+    return;
+  }
+  if (Math.abs(h.vx) > 0.6) emit(w, 'strike', h, { id: b.id, power: h.vx, clay: clayOf(w, b) });
+  h.vx *= clayOf(w, b) === 'glazed' ? -0.96 : -0.35;
+  h.face = h.vx > 0 ? 1 : -1;
 }
 
 /** Feet off the ground: remember where from. */
@@ -147,6 +169,7 @@ export function leave(w: World, m: Mind) {
 
 /** On the ground: feet follow slopes, spirals, small steps and moving things. */
 export function follow(w: World, m: Mind, { half, low, dt }: Move) {
+  if (w.hero.set > 0 && offTheEnd(w, m, half)) return;
   const h = w.hero,
     ride = groupOf(w, h.on),
     lift = ride ? ride.vy * dt : 0,

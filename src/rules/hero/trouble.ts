@@ -2,15 +2,20 @@
 import type { Spot } from '../../core/level';
 import type { World } from '../../core/world';
 import { delta } from '../../core/geometry';
-import { T, scaleOf } from '../tuning';
+import { T, rulesOf, scaleOf } from '../tuning';
 import { arrive, emit, chunkMind, mindOf, setMode, shellOf, walkR, type Mind } from '../mind';
 import { heightOf } from './body';
+import { creep } from './set';
 import { blockAt } from '../level/space';
 
 /** Knock a pinch off him. It lies where it falls: he can have it back. */
 export function hurt(w: World, from: number, id?: string) {
   const h = w.hero,
     m = mindOf(w);
+  if (h.set > 0 && h.safe <= 0) {
+    h.safe = 0.3; // hard as shell: it rings, and that is all
+    return emit(w, 'tink', h, { id, clay: 'glazed', power: 0.8 });
+  }
   if (h.safe > 0 || h.mode === 'lost' || h.mode === 'held' || h.mode === 'door') return;
   const s = shellOf(w, h.shell);
   h.safe = T.safeTime;
@@ -74,6 +79,8 @@ export function comeBack(w: World, m: Mind) {
     look: null,
   });
   if (w.flags.fluff) w.flags.fluff = 0;
+  if (rulesOf(w).sets) h.glaze = h.set = 0;
+  m.warm = 0;
   m.door = m.way = m.spring = null; // from the menu he can be called back out of anything
   m.tearing = -1;
   arrive(m, h);
@@ -94,6 +101,7 @@ export function frost(w: World, m: Mind, dt: number) {
     f = w.things.find((t) => t.def.kind === 'finial'),
     cracks = m.fullPress;
   m.fullPress = false;
+  if (rulesOf(w).sets) return creep(w, m, cracks, dt);
   if (!f || typeof f.data.frost !== 'number' || h.mode === 'held' || h.mode === 'lost') return;
   if (cracks && h.glaze > 0.04) {
     h.glaze = Math.max(0, h.glaze - T.frost[2]);

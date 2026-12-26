@@ -11,10 +11,11 @@ import type { World } from '../../core/world';
 import { isGone } from '../../rules/level/space';
 import { BOUNCE, DARK, FAR, giant, kit, MID, WALK } from './grey-blocks';
 import { greyLight, LAMP } from './grey-place';
-import type { Place } from './place';
+import type { Place, PlaceView } from './place';
 
 /** What a surface is made of is seen, in grey too. */
-const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: '#e9eef2' },
+const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: '#bcd6e2' },
+  /** thin shell: only something as hard goes through it */ BRITTLE = '#d98f86',
   SOFT = '#a8743a',
   WATER = '#3b5a66',
   /** What a ledge says it is made as (`look`), where that has a colour. A `net` its place draws itself. */
@@ -24,8 +25,9 @@ interface Grey {
   camera?: Partial<Place['camera']>;
   /** how far down what stands on nothing is drawn */ down?: number;
   more?(K, root: Group, w: World): ((w: World, f: Frame) => void) | void;
+  /** the light changes while he plays */ relight?: PlaceView['relight'];
 }
-export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
+export function greyAny(level, { hour, camera, down = 5, more, relight }: Grey): Place {
   const { shell } = level,
     us = [...shell.ledges.flatMap((l) => l.path.map((p) => p[0])), ...shell.blocks.flatMap((b) => [b.u0, b.u1])],
     lo = Math.min(...us),
@@ -48,15 +50,14 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
         K = (g) => (kits.has(g) ? kits.get(g) : (kits.set(g, kit(g, glow)), kits.get(g))),
         parts = {}; // by name: what is hidden once it has crumbled
       for (const l of shell.ledges) {
-        if (l.look === 'own') continue; // (the place draws it itself, in more())
-        if (l.look === 'net') continue;
+        if (['own', 'net', 'none'].includes(l.look)) continue; // (the place draws it itself, in more())
         const a = l.path[0],
           b = l.path[l.path.length - 1],
           low = Math.min(...l.path.map((p) => p[1])),
           isGround = l.look === 'ground' || (!l.group && low < shell.floor + 9 && b[0] - a[0] > 3.5 && low <= 1.2),
           deep = isGround ? low - down : null;
         parts[l.id] = K(into(l.group)).slab(
-          LOOKS[l.look] ?? CLAY[l.clay] ?? WALK,
+          l.brittle ? BRITTLE : (LOOKS[l.look] ?? CLAY[l.clay] ?? WALK),
           deep !== null
             ? [...l.path, [b[0], deep], [a[0], deep]]
             : [...l.path, ...[...l.path].reverse().map(([u, y]) => [u, y - 0.3])],
@@ -68,9 +69,9 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
         await rest();
       }
       for (const q of shell.blocks) {
-        if (q.id === 'left' || q.id === 'right' || q.look === 'own') continue;
+        if (q.id === 'left' || q.id === 'right' || q.look === 'own' || q.look === 'none') continue;
         parts[q.id] = K(into(q.group)).slab(
-          LOOKS[q.look] ?? (CLAY[q.clay] === WALK ? 0.4 : CLAY[q.clay]),
+          q.brittle ? BRITTLE : (LOOKS[q.look] ?? (CLAY[q.clay] === WALK ? 0.4 : CLAY[q.clay])),
           [
             [q.u0, q.y1],
             [q.u1, q.y1],
@@ -92,7 +93,8 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
           at = w.things[w.level.things.indexOf(t)] ?? { u: t.u, y: t.y, on: 0 };
         let m = null;
         if (t.kind === 'sponge') m = k.boulder(BOUNCE, t.u, t.y + 0.05, 0, [(t.w ?? 1.2) / 2, 0.36, 0.8], i, 0.05);
-        else if (t.kind === 'plate') m = k.boulder(0.5, t.u, t.y - 0.04, 0, [(t.w ?? 1.4) / 2, 0.08, 0.7], i, 0.05);
+        else if (t.kind === 'plate' && t.model !== 'none')
+          m = k.boulder(0.5, t.u, t.y - 0.04, 0, [(t.w ?? 1.4) / 2, 0.08, 0.7], i, 0.05);
         else if (t.kind === 'print') m = k.boulder('#d8c9a8', t.u, t.y + 0.01, 0.55, [0.45, 0.05, 0.3], i, 0.05);
         else if (t.kind === 'needle') m = k.spikes(t.u - 0.2, t.u + 0.2, t.y, 0, 2, 0.6);
         else if (t.kind === 'water')
@@ -114,6 +116,7 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
         wax = kit(root);
       let beat = -1;
       return {
+        relight,
         update(w: World, f: Frame) {
           for (const g in groups) {
             const G = w.groups[g];
