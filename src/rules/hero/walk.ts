@@ -2,7 +2,7 @@
 import { clamp } from '../../core/math';
 import { clayOf, type World } from '../../core/world';
 import { delta } from '../../core/geometry';
-import { T, bulkOf, speedOf } from '../tuning';
+import { T, bulkOf, gravityFor, jumpOf, launch, rulesOf, speedOf } from '../tuning';
 import { emit, groupOf, itemOf, chunkNamed, setMode, shellOf, walkR, type Mind } from '../mind';
 import { blockAt, clearOf, fits, groundAt, type Ground } from '../level/space';
 import { endPull } from './pull';
@@ -54,8 +54,21 @@ export function run(w: World, m: Mind, q: Move): number {
   const from = h.u;
   m.climbing = false;
   h.wall = 0;
-  across(w, m, (h.vx * dt) / q.radius + (q.ride ? q.ride.vu * dt : 0), q);
+  across(w, m, (stayOnRidge(w, steer, h.vx * dt) + (q.ride ? q.ride.vu * dt * q.radius : 0)) / q.radius, q);
   return delta(s, h.u, from) * q.radius;
+}
+
+/** Whoever lets go of the stick stops on the end of his ridge at the latest, however fast he was: only he who runs on flies off. */
+function stayOnRidge(w: World, steer: number, dx: number): number {
+  const h = w.hero;
+  if (steer !== 0 || dx === 0 || !rulesOf(w).ridgesFling) return dx;
+  const ridge = w.ridges.find((r) => r.id === h.on);
+  if (!ridge) return dx;
+  const end = ridge.path[dx > 0 ? ridge.path.length - 1 : 0][0],
+    left = Math.max(0, (end - h.u) * Math.sign(dx));
+  if (left >= Math.abs(dx)) return dx;
+  h.vx = 0;
+  return left * Math.sign(dx);
 }
 
 /** Sideways by `du` radians, up against blocks: small steps are climbed, everything else stops him. */
@@ -97,17 +110,33 @@ export function takeOff(w: World, m: Mind) {
   m.lipHelped = false;
   m.wentUp = h.vy > 0;
 }
+/** Off the high end of a ridge at a run: the speed upwards it gives him. Nothing at a walk, nor off its low end. */
+function flingOf(w: World): number {
+  const h = w.hero,
+    [from, high] = T.fling,
+    fast = Math.abs(h.vx),
+    ridge = rulesOf(w).ridgesFling && fast > from ? w.ridges.find((r) => r.id === h.on) : undefined;
+  if (!ridge) return 0;
+  const a = ridge.path[0][1],
+    b = ridge.path[ridge.path.length - 1][1];
+  return (b - a) * Math.sign(h.vx) < 0.3
+    ? 0
+    : launch(gravityFor(jumpOf(h.size)), high * clamp((fast - from + 1) / (T.pullSpeed - from), 0.3, 1));
+}
 /** The ground is no longer there: he falls, with whatever speed it gave him. */
 export function leave(w: World, m: Mind) {
   const h = w.hero,
     ride = groupOf(w, h.on);
+  const flung = flingOf(w);
   if (m.pulling) endPull(w, m);
-  h.vy = ride ? Math.min(0, ride.vy) : 0;
+  h.vy = ride ? Math.min(0, ride.vy) : flung;
   if (ride) {
     m.borrowedSpeed = ride.vu * walkR(shellOf(w, h.shell), h.y);
     h.vx += m.borrowedSpeed;
   }
-  m.jumping = m.fullRise = false;
+  m.jumping = false;
+  m.fullRise = flung > 0;
+  if (flung) emit(w, 'fling', h, { power: clamp(Math.abs(h.vx) / T.pullSpeed, 0, 1) });
   takeOff(w, m);
   h.y += m.stepLeft;
   m.stepLeft = 0;

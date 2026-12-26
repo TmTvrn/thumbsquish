@@ -163,4 +163,6 @@ export interface Rules {
   chunksMerge: boolean;
   /** A springy thing holds him for a moment, and gives him everything back if jump is held. Otherwise it throws him at once. */
   springsHold: boolean;
+  /** Running off the high end of a ridge he has pulled flicks him up and on: what is fast flies far. */
+  ridgesFling: boolean;
 }

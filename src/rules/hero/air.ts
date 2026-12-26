@@ -5,7 +5,7 @@ import type { World } from '../../core/world';
 import { T, gravityFor, jumpOf, launch, rulesOf, scaleOf } from '../tuning';
 import { emit, setMode, shellOf, walkR, type Mind } from '../mind';
 import { blockAt, clearOf, fits, groundAt, headroom, type Ground } from '../level/space';
-import { endPull } from './pull';
+import { endPull, pullBand } from './pull';
 import { springOn } from './spring';
 import { takeOff } from './walk';
 import type { Move } from './body';
@@ -163,6 +163,10 @@ function liftOverLip(w: World, m: Mind, { half, low, gravity, steer, isHurt }: M
   }
 }
 
+/** Down onto warm wax with the press and the run still held: he carries on into the next ridge, instead of lying there. */
+const runsOn = (w: World, i: Input) =>
+  rulesOf(w).ridgesFling && i.squash && Math.abs(i.x) > 0.2 && !!pullBand(w, shellOf(w, w.hero.shell));
+
 /** Feet meet something. */
 function touch(w: World, m: Mind, i: Input, land: Ground) {
   const h = w.hero,
@@ -193,7 +197,7 @@ function touch(w: World, m: Mind, i: Input, land: Ground) {
     h.vx *= 0.5;
     emit(w, 'slam', h, { power: scaleOf(h.size), clay: land.clay, id: land.id });
     if (land.clay === 'dry') m.worn[land.id] = (m.worn[land.id] ?? 0) + T.crumbleTime * 0.5;
-  } else if (fell >= T.splatFall && m.jumpBuffer <= 0 && h.mode !== 'hurt') {
+  } else if (fell >= T.splatFall && m.jumpBuffer <= 0 && h.mode !== 'hurt' && !runsOn(w, i)) {
     h.squash = 1;
     h.vx = 0;
     m.splatLeft = T.splatTime;

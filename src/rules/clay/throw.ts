@@ -32,6 +32,8 @@ function wanted(w: World, h: Hero): Spot[] {
     } else if (kind === 'finial') {
       if (!w.flags.ask) continue;
       y += 0.1;
+    } else if (kind === 'leaf') {
+      cost = -1; // it hangs there to be hit
     } else if (kind === 'print') {
       if (t.on) continue;
       cost = 3;
