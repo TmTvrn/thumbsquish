@@ -6,8 +6,20 @@ export const DT = 1 / 120;
 /** Pinches in his ordinary body, and in all of him, on the journey: one big soft body. Every pinch he throws makes it smaller, down to 1. */
 export const POT_PINCHES = 5,
   JOURNEY_PINCHES = 13;
-export const POT_RULES: Rules = { pinches: POT_PINCHES, windsUp: false, chunksMerge: false, springsHold: false },
-  JOURNEY_RULES: Rules = { pinches: JOURNEY_PINCHES, windsUp: true, chunksMerge: true, springsHold: true };
+export const POT_RULES: Rules = {
+    pinches: POT_PINCHES,
+    windsUp: false,
+    chunksMerge: false,
+    springsHold: false,
+    ridgesFling: false,
+  },
+  JOURNEY_RULES: Rules = {
+    pinches: JOURNEY_PINCHES,
+    windsUp: true,
+    chunksMerge: true,
+    springsHold: true,
+    ridgesFling: true,
+  };
 export const rulesOf = (w: { level: { rules?: Rules } }): Rules => w.level.rules ?? POT_RULES;
 /** How far past his old full size he is: 0 at five pinches, 1 when he is all there. Then he is a beanbag chair, and rolls. */
 export const bulkOf = (size: number) => clamp((size - POT_PINCHES) / (JOURNEY_PINCHES - POT_PINCHES), 0, 1);
@@ -112,6 +124,7 @@ export const T = {
   slumpTime: 0.9,
   ridgeDepth: 0.95,
   pullNose: 0.3, // the ridge runs this far ahead of his middle
+  fling: [4, 0.65] as const, // off the high end of a ridge (Rules.ridgesFling): from this speed on, and how high at full speed
   catchUp: 0.3, // the wheel turns by itself: he runs up to this much faster (a share) while he is behind
 
   // ---- trouble

@@ -2,7 +2,7 @@
 import { clamp } from '../../core/math';
 import { clayOf, type World } from '../../core/world';
 import { delta } from '../../core/geometry';
-import { T, bulkOf, speedOf } from '../tuning';
+import { T, bulkOf, gravityFor, jumpOf, launch, rulesOf, speedOf } from '../tuning';
 import { emit, groupOf, itemOf, chunkNamed, setMode, shellOf, walkR, type Mind } from '../mind';
 import { blockAt, clearOf, fits, groundAt, type Ground } from '../level/space';
 import { endPull } from './pull';
@@ -97,17 +97,33 @@ export function takeOff(w: World, m: Mind) {
   m.lipHelped = false;
   m.wentUp = h.vy > 0;
 }
+/** Off the high end of a ridge at a run: the speed upwards it gives him. Nothing at a walk, nor off its low end. */
+function flingOf(w: World): number {
+  const h = w.hero,
+    [from, high] = T.fling,
+    fast = Math.abs(h.vx),
+    ridge = rulesOf(w).ridgesFling && fast > from ? w.ridges.find((r) => r.id === h.on) : undefined;
+  if (!ridge) return 0;
+  const a = ridge.path[0][1],
+    b = ridge.path[ridge.path.length - 1][1];
+  return (b - a) * Math.sign(h.vx) < 0.3
+    ? 0
+    : launch(gravityFor(jumpOf(h.size)), high * clamp((fast - from + 1) / (T.pullSpeed - from), 0.3, 1));
+}
 /** The ground is no longer there: he falls, with whatever speed it gave him. */
 export function leave(w: World, m: Mind) {
   const h = w.hero,
     ride = groupOf(w, h.on);
+  const flung = flingOf(w);
   if (m.pulling) endPull(w, m);
-  h.vy = ride ? Math.min(0, ride.vy) : 0;
+  h.vy = ride ? Math.min(0, ride.vy) : flung;
   if (ride) {
     m.borrowedSpeed = ride.vu * walkR(shellOf(w, h.shell), h.y);
     h.vx += m.borrowedSpeed;
   }
-  m.jumping = m.fullRise = false;
+  m.jumping = false;
+  m.fullRise = flung > 0;
+  if (flung) emit(w, 'fling', h, { power: clamp(Math.abs(h.vx) / T.pullSpeed, 0, 1) });
   takeOff(w, m);
   h.y += m.stepLeft;
   m.stepLeft = 0;

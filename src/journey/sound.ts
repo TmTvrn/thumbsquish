@@ -2,7 +2,7 @@
  * How the journey sounds. The noises are the old game's (src/audio); the music is "The long view" out in the open and the slow piece from inside the pot inside the rock.
  * The tune never stops while he is inside: he hears it come back where it has got to.
  */
-import { bulkOf } from '../rules/tuning';
+import { bulkOf, T } from '../rules/tuning';
 import { clamp, damp } from '../core/math';
 import { settings } from '../core/settings';
 import type { Frame } from '../core/frame';
@@ -10,6 +10,7 @@ import type { Ev, World } from '../core/world';
 import { EVENTS } from '../audio/events';
 import { Band, type Say } from '../audio/band';
 import { Kiln } from '../audio/kiln';
+import { wax } from './wax/noise';
 import air from './music/air.mp3?url';
 /** So near a foot has to be that the tune steps back for its warning. */
 const CLOSE = 5;
@@ -183,6 +184,7 @@ export function createSound() {
     sixteenth = 0,
     tins = 0,
     roll = 0,
+    winds = 0,
     paused = false,
     rest: ReturnType<typeof setTimeout> | undefined,
     master = -1,
@@ -341,6 +343,11 @@ export function createSound() {
           b.play('low', { ...o, gain: 0.26 * p, rate: 0.8 });
           b.play('rattle', { ...o, gain: 0.16 * p, rate: 0.55 });
         } // a heavy skin full of clay going over itself
+        else if (e.type === 'fling') {
+          b.play('fling', { ...o, gain: 0.35 + 0.3 * (e.power ?? 0.5), rate: 1.05 });
+          b.play('pop', { ...o, gain: 0.25, rate: 0.7, k: 0 });
+          if ((e.power ?? 0) > 0.85) b.play('wow', { ...o, gain: 0.25, at: t + 0.1 });
+        } else if (e.type === 'ring' || e.type === 'ringEnd' || e.type === 'wax') wax(b, e, o, t);
         else if (e.type === 'pull') {
           b.play('squash', { ...o, gain: 0.45, rate: 0.65 }); // wet wall giving way under him
           b.play('creak', { ...o, gain: 0.2, rate: 1.4 });
@@ -404,7 +411,9 @@ export function createSound() {
         const k = bulkOf(h.size),
           on = h.on && h.mode === 'ground';
         roll = damp(roll, on ? k * clamp(Math.abs(h.vx) / 3, 0, 1) : 0, 9, f.dt);
-        b.hum('rub', 0.16 * roll, 0.42 + 0.25 * roll);
+        // a ridge coming up under him: the faster, the higher it sings
+        winds = damp(winds, h.mode === 'pull' ? clamp(Math.abs(h.vx) / T.pullSpeed, 0, 1) : 0, 11, f.dt);
+        b.hum('rub', 0.16 * roll + 0.3 * winds, 0.42 + 0.25 * roll + 0.9 * winds * winds);
       } // a heavy skin full of clay going over itself
       b.players.clear();
       for (const who of w.friends ?? []) b.players.add(who);
