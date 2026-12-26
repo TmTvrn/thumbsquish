@@ -33,19 +33,21 @@ const run = (w: World, h: ClumsyHands, u: number, secs = 6) => {
     s = ahead(h);
   return h.go(w, secs, { x }, () => (w.hero.u + w.hero.vx * s - u) * x > 0 || busy(w));
 };
-/** Goes to somewhere near u and stands there. */
+/** Goes to somewhere near u and stands there: runs most of the way, and then in little steps, looking after each of them. */
 function stop(w: World, h: ClumsyHands, u: number, secs = 6) {
   const at = u + (h.rng() - 0.5) * h.profile.aimErr * 0.8,
-    s = ahead(h) + 0.06;
-  let quiet = 0;
-  for (let k = 0; k < secs * 120 && !h.timedOut(w) && !busy(w); k++) {
-    const d = at - w.hero.u - w.hero.vx * s,
-      isNear = Math.abs(d) < 0.22;
-    quiet = isNear && Math.abs(w.hero.vx) < 0.5 ? quiet + 1 : 0;
-    if (quiet > h.delayTicks || w.hero.set > 0) return true;
-    h.tick(w, { x: isNear ? 0 : Math.sign(d) });
+    until = w.t + secs,
+    off = () => busy(w) || h.timedOut(w) || w.t > until || w.hero.set > 0,
+    settle = () => h.go(w, h.profile.react + 0.15, {}, () => busy(w));
+  for (let n = 0; n < 9 && !off(); n++) {
+    const d = at - w.hero.u,
+      x = Math.sign(d);
+    if (Math.abs(d) < 0.45) return true;
+    if (Math.abs(d) > 2.4) h.go(w, secs, { x }, () => (w.hero.u + w.hero.vx * ahead(h) - at) * x > -0.9 || off());
+    else h.go(w, Math.max(0.05, Math.abs(d) / 5), { x });
+    settle();
   }
-  return false;
+  return Math.abs(at - w.hero.u) < 0.7;
 }
 /** A held jump, steered to somewhere near u. */
 function leap(w: World, h: ClumsyHands, u: number, secs = 1.5) {
@@ -299,8 +301,8 @@ function sneak(w: World, h: ClumsyHands, u: number, half: number, secs = 25, pla
     there = 0;
   for (let k = 0; k < secs * 120 && !busy(w) && !h.timedOut(w); k++) {
     const p = polisherOf(w, place),
-      d = u - w.hero.u - w.hero.vx * ahead(h),
-      isNear = Math.abs(d) < 0.35;
+      d = u - w.hero.u - w.hero.vx * h.profile.react * 0.9,
+      isNear = Math.abs(d) < 0.6;
     there = isNear && w.hero.on ? there + 1 : 0;
     if (there > h.delayTicks) return true;
     if (dared > 0) dared--;
@@ -374,8 +376,6 @@ const hush = player('hush', (w, h) => {
     setHere(w, h, 5);
     return void h.go(w, 0.5, { jump: true });
   }
-  void HUSH_END;
-  void STUCK;
   h.walkOut(w, undefined, 5);
 });
 const setHereRunning = (w: World, h: ClumsyHands) => h.go(w, 5, { x: 1 }, () => w.hero.set > 0);
@@ -430,5 +430,4 @@ const polish = player(
   },
   (w) => homeOf(w) >= 1,
 );
-void [DEEP, LOW, RUNG, TOP];
 export const PLAYERS = { flats, shells, crusts, hush, polish };
