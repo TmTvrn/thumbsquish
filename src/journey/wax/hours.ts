@@ -31,7 +31,7 @@ const pods = (often: number) => ({ ball: ['#e0a184', '#d29478', '#e8bb9a'], stal
 export const HERE: Record<string, Here> = {
   /** Late light, and the wide country: arches over the horizon, with lamps of evening in them. */
   roots: {
-    haze: { haze: '#cfa68f', high: 0.16, sun: [-0.34, 0.13], glow: '#ffbf78', power: 0.75 },
+    haze: { haze: '#c09c92', high: 0.16, sun: [-0.34, 0.13], glow: '#ffbf78', power: 0.75 },
     rows: [
       { z: -16, base: -2.5, high: 5.2, wide: 27, seed: 1 },
       { z: -29, base: -2.5, high: 7.5, wide: 31, seed: 5 },
