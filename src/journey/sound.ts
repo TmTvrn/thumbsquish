@@ -10,15 +10,32 @@ import type { Ev, World } from '../core/world';
 import { EVENTS } from '../audio/events';
 import { Band, type Say } from '../audio/band';
 import { Kiln } from '../audio/kiln';
+import { levelOf } from './level/levels';
 import air from './music/air.mp3?url';
+import wax from './music/wax.mp3?url';
+import felt from './music/felt.mp3?url';
+import salt from './music/salt.mp3?url';
 /** So near a foot has to be that the tune steps back for its warning. */
 const CLOSE = 5;
 
-/** 38 bars of four at 92 a minute: after so long the next round begins, over the end of the last. */
-const ROUND = (38 * 4 * 60) / 92;
+/** The tune of each level (tools/sound/render.mjs): beats a minute, and after how many bars of four the next round begins, over the end of the last. */
+const TUNES: Record<string, { file: string; bpm: number; bars: number }> = {
+  canyon: { file: air, bpm: 92, bars: 38 },
+  wax: { file: wax, bpm: 88, bars: 38 },
+  felt: { file: felt, bpm: 76, bars: 30 },
+  salt: { file: salt, bpm: 108, bars: 55 },
+};
+/** The bytes of a file, also when it is built into the page, where fetch may be forbidden. */
+const bytes = (url: string): Promise<ArrayBuffer | null> =>
+  url.startsWith('data:')
+    ? Promise.resolve().then(
+        () => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer as ArrayBuffer,
+      )
+    : fetch(url)
+        .then((r) => r.arrayBuffer())
+        .catch(() => null);
 /** Pans and tins under the tune where it gets serious, by place: 0 none, 1 all of them. They keep the tune's own time. */
 const TINS: Record<string, number> = { feet: 0.35, chase: 0.8, crown: 1 },
-  SIXTEENTH = 60 / 92 / 4,
   /** 16 to the bar: how hard */ KICK = [9, 0, 0, 0, 0, 0, 4, 0, 8, 0, 0, 3, 0, 0, 0, 0],
   TIN = [0, 0, 5, 0, 7, 0, 3, 2, 0, 0, 5, 0, 8, 0, 3, 4],
   /** the pan's notes, G and D, which sit with every chord of the tune; 0: rest */ PAN = [
@@ -195,13 +212,33 @@ export function createSound() {
     lastBreath = -1,
     friendsGain = 0,
     bandStart = 0;
-  const file: Promise<ArrayBuffer | null> = air.startsWith('data:')
-    ? Promise.resolve().then(
-        () => Uint8Array.from(atob(air.slice(air.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer as ArrayBuffer,
-      ) /* built into the page, where fetch may be forbidden */
-    : fetch(air)
-        .then((r) => r.arrayBuffer())
-        .catch(() => null);
+  /** whose tune is loaded or on its way, and how long its sixteenths and its rounds are */
+  let playing = '',
+    beat = 1,
+    round = 1;
+  /** The tune of the level he is in. Another level's fades before it begins. */
+  function choose(id: string) {
+    const one = TUNES[id] ?? TUNES.canyon;
+    if (id === playing || !ctx) return;
+    playing = id;
+    tune = null;
+    began = sixteenth = next = bandStart = 0;
+    beat = 60 / one.bpm / 4;
+    round = one.bars * 16 * beat;
+    const c = ctx;
+    for (const s of sounding) {
+      s.gain.gain.setTargetAtTime(0, c.currentTime, 0.5);
+      s.src.stop(c.currentTime + 3);
+    }
+    sounding = [];
+    void bytes(one.file)
+      .then((f) => f && c.decodeAudioData(f))
+      .then((d) => {
+        if (playing === id) tune = d ?? null;
+      })
+      .catch(() => {}); // no tune, but the noises still
+  }
+  let sounding: { src: AudioBufferSourceNode; gain: GainNode }[] = [];
   /** How loud it all is now, by what the player has chosen. */
   const level = () => (paused || settings.muted ? 0 : 0.9 * clamp(settings.volume, 0, 1));
   /** Slides there, so that nothing clicks. */
@@ -239,12 +276,6 @@ export function createSound() {
     far.connect(out).connect(lead).connect(b.music); // with the music, so that it steps back when something else must be heard
     ctx = c;
     band = b;
-    void file
-      .then((f) => f && c.decodeAudioData(f))
-      .then((d) => {
-        tune = d ?? null;
-      })
-      .catch(() => {}); // no tune, but the noises still
     document.addEventListener('visibilitychange', () => (document.hidden ? sleep() : wake()));
   }
   return {
@@ -278,13 +309,16 @@ export function createSound() {
       const h = w.hero,
         t = ctx.currentTime,
         rate = 1.32 - 0.075 * Math.min(5, h.size) - 0.035 * Math.max(0, h.size - 5);
+      choose(levelOf(h.shell).id);
       if (tune && t > next - 0.5) {
-        const s = ctx.createBufferSource(),
+        const src = ctx.createBufferSource(),
+          gain = ctx.createGain(),
           at = Math.max(t + 0.05, next);
-        s.buffer = tune;
-        s.connect(far);
-        s.start(at);
-        next = at + ROUND;
+        src.buffer = tune;
+        src.connect(gain).connect(far);
+        src.start(at);
+        sounding = [...sounding.slice(-1), { src, gain }];
+        next = at + round;
         if (!began) began = at + 0.2; // (it has so much silence before its first bar)
       }
       if (h.shell !== seen) {
@@ -423,10 +457,10 @@ export function createSound() {
       tins = damp(tins, TINS[seen] ?? 0, 0.8, f.dt);
       const origin = began || (friendsGain > 0.02 ? (bandStart ||= t) : 0);
       if (origin) {
-        sixteenth = Math.max(sixteenth, Math.ceil((t - origin) / SIXTEENTH));
-        for (; origin + sixteenth * SIXTEENTH < t + 0.25; sixteenth++) {
+        sixteenth = Math.max(sixteenth, Math.ceil((t - origin) / beat));
+        for (; origin + sixteenth * beat < t + 0.25; sixteenth++) {
           const k = sixteenth % 16,
-            at = origin + sixteenth * SIXTEENTH;
+            at = origin + sixteenth * beat;
           if (began && tins >= 0.03) {
             if (KICK[k]) b.play('low', { gain: 0.05 * KICK[k] * tins, at, k: 0, tag: 'tins', music: true });
             if (TIN[k])

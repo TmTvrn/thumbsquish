@@ -1,7 +1,7 @@
 /**
  * Sketches for the new climbing music. One tune, dressed three ways. Not in the game yet: the owner picks first.
  * It grows out of the waltz's three notes for three eyes (D G B), and is no waltz any more.
- *   node tools/sound/tunes.mjs <folder>
+ *   node tools/sound/render.mjs <folder>
  */
 import { SR, TAU, dice, done, filt, hiss, hit, hz, line, mix, ring, snd, tone, type Snd } from '../../src/audio/dsp';
 
@@ -38,7 +38,7 @@ export function bars(text: string, n: number): N[] {
 }
 
 /** [bass, the hand on the strings]: open, few thirds, the way a folk guitar is tuned. */
-const CH: Record<string, [number, number[]]> = {
+export const CH: Record<string, [number, number[]]> = {
   G: [43, [55, 62, 67, 71]],
   C: [48, [55, 62, 64, 67]],
   D: [50, [57, 62, 66, 69]],
@@ -121,7 +121,7 @@ function string(m: number, sec: number, bright: number, seed: number, cents = 0)
   }
   return o;
 }
-const guitar = (m: number, v = 0): Snd =>
+export const guitar = (m: number, v = 0): Snd =>
   done(
     body(
       string(m, 2, 0.45, 7 + v),
@@ -135,7 +135,7 @@ const guitar = (m: number, v = 0): Snd =>
     0.7,
   );
 /** Two strings to a note, hardly in tune with each other: the sparkle of a bouzouki. */
-const bouzouki = (m: number, v = 0): Snd =>
+export const bouzouki = (m: number, v = 0): Snd =>
   done(
     body(
       mix([string(m, 1.6, 0.85, 17 + v, -4), 1], [string(m, 1.6, 0.85, 37 + v, 5), 0.9, 0.004]),
@@ -147,7 +147,7 @@ const bouzouki = (m: number, v = 0): Snd =>
     ),
     0.6,
   );
-const kalimba = (m: number): Snd => {
+export const kalimba = (m: number): Snd => {
   const f = hz(m);
   return done(
     mix(
@@ -165,7 +165,7 @@ const kalimba = (m: number): Snd => {
     0.6,
   );
 };
-const glock = (m: number): Snd => {
+export const glock = (m: number): Snd => {
   const f = hz(m);
   return done(
     ring(1.8, [
@@ -176,7 +176,7 @@ const glock = (m: number): Snd => {
     0.5,
   );
 };
-const bass = (m: number, sec: number): Snd =>
+export const bass = (m: number, sec: number): Snd =>
   done(
     mix(
       [
@@ -193,7 +193,7 @@ const bass = (m: number, sec: number): Snd =>
     0.3,
   );
 /** Warm air: many reeds that disagree a little. */
-const pad = (m: number, sec: number): Snd => {
+export const pad = (m: number, sec: number): Snd => {
   const f = hz(m),
     a = (t: number) => Math.min(1, t / 0.9) * Math.min(1, Math.max(0, sec - t) / 1.1),
     p: [Snd, number][] = [-7, -2, 3, 8].map((c, i) => [
@@ -207,7 +207,7 @@ const pad = (m: number, sec: number): Snd => {
     ]);
   return done(filt(mix(...p), 1500, 0.6, 0), 0.5);
 };
-const breath = (m: number, sec: number): Snd =>
+export const breath = (m: number, sec: number): Snd =>
   done(
     mix(
       [
@@ -235,7 +235,7 @@ const breath = (m: number, sec: number): Snd =>
     0.4,
   );
 
-interface P {
+export interface P {
   t: number;
   len: number;
   m: number;
@@ -244,7 +244,7 @@ interface P {
   roll?: number;
 }
 /** One breath or one bow over a whole line: notes run into each other, with the little flicks folk players put between them. */
-function lead(kind: 'whistle' | 'low' | 'fiddle', notes: P[], sec: number, seed: number): Snd {
+export function lead(kind: 'whistle' | 'low' | 'fiddle', notes: P[], sec: number, seed: number): Snd {
   const o = snd(sec),
     r = dice(seed),
     fid = kind === 'fiddle',
@@ -320,7 +320,7 @@ function lead(kind: 'whistle' | 'low' | 'fiddle', notes: P[], sec: number, seed:
     : done(o, 0.7);
 }
 /** A crowd of small clay throats, each a little off: "hey", "oh". */
-function sing(m: number, sec: number, open: number): Snd {
+export function sing(m: number, sec: number, open: number): Snd {
   const p: [Snd, number, number][] = [-9, 4, 11].map((c, k) => {
     const x = tone(
         sec,
@@ -337,7 +337,7 @@ function sing(m: number, sec: number, open: number): Snd {
 }
 
 // ---- things to hit
-const skin = (f: number, dec: number, seed: number): Snd =>
+export const skin = (f: number, dec: number, seed: number): Snd =>
   done(
     mix(
       [tone(dec * 6, (t) => f * (1 + 0.55 * Math.exp(-t / 0.025)), hit(0.002, dec), [1, 0.25, 0.1])],
@@ -353,7 +353,7 @@ const skin = (f: number, dec: number, seed: number): Snd =>
     0.85,
     0.2,
   );
-const pan = (f: number, dec: number, seed: number): Snd => {
+export const pan = (f: number, dec: number, seed: number): Snd => {
   const r = dice(seed);
   return done(
     mix(
@@ -370,12 +370,12 @@ const pan = (f: number, dec: number, seed: number): Snd => {
     0.55,
   );
 };
-const tin = (v: number): Snd =>
+export const tin = (v: number): Snd =>
   done(
     mix([pan(720 + 90 * v, 0.13, 90 + v), 1], [hiss(0.07, () => 5200, hit(0.001, 0.02), 0.7, 1, 80 + v), 0.55]),
     0.5,
   );
-const bucket = (): Snd =>
+export const bucket = (): Snd =>
   done(
     mix(
       [tone(0.5, (t) => 62 + 70 * Math.exp(-t / 0.022), hit(0.002, 0.12), [1, 0.2])],
@@ -385,7 +385,7 @@ const bucket = (): Snd =>
     0.95,
     0.5,
   );
-const clap = (v: number): Snd =>
+export const clap = (v: number): Snd =>
   done(
     mix(
       ...[0, 0.011, 0.019, 0.031].map(
@@ -399,12 +399,12 @@ const clap = (v: number): Snd =>
     ),
     0.6,
   );
-const shake = (v: number): Snd =>
+export const shake = (v: number): Snd =>
   done(
     hiss(0.09, () => 6600, line([0, 0], [0.018, 1], [0.03, 0.4], [0.09, 0]), 0.9, 1, 50 + v),
     0.3,
   );
-const spoon = (v: number): Snd =>
+export const spoon = (v: number): Snd =>
   done(
     ring(0.12, [
       [2050 + 160 * v, 1, 0.05],
@@ -413,7 +413,7 @@ const spoon = (v: number): Snd =>
     ]),
     0.45,
   );
-const bottle = (m: number): Snd =>
+export const bottle = (m: number): Snd =>
   done(
     mix(
       [tone(0.45, () => hz(m), hit(0.02, 0.09), [1, 0.08])],
@@ -423,7 +423,7 @@ const bottle = (m: number): Snd =>
   );
 
 // ---- the table where it all comes together
-class Desk {
+export class Desk {
   L: Float32Array;
   R: Float32Array;
   S: Float32Array;
@@ -504,7 +504,7 @@ class Desk {
     return [this.L, this.R];
   }
 }
-const play = (part: N[], t0: number, q: number, up = 0, v = 1): P[] =>
+export const play = (part: N[], t0: number, q: number, up = 0, v = 1): P[] =>
   part.map((n) => ({ t: t0 + n.at * q, len: n.len * q, m: n.m + up, v }));
 
 /** 1. A jig: whistle, fiddle, bouzouki, a drum in the hand. Six quick steps to a bar, and nobody can sit still. */
@@ -872,14 +872,14 @@ export function air(): [Float32Array, Float32Array] {
   return cut(d.mix(), t + 3.5);
 }
 /** A third below in G. */
-const under = (m: number) => {
+export const under = (m: number) => {
   const s = [0, 2, 4, 5, 7, 9, 11],
     g = m - 7,
     o = Math.floor(g / 12),
     k = s.indexOf(((g % 12) + 12) % 12);
   return k < 0 ? m - 3 : (k >= 2 ? s[k - 2] + 12 * o : s[k + 5] + 12 * (o - 1)) + 7;
 };
-const cut = ([l, r]: [Float32Array, Float32Array], sec: number): [Float32Array, Float32Array] => {
+export const cut = ([l, r]: [Float32Array, Float32Array], sec: number): [Float32Array, Float32Array] => {
   const n = Math.min(l.length, Math.round(sec * SR)),
     f = SR;
   return [l, r].map((c) => {
@@ -1214,6 +1214,5 @@ export const ALL = { jig, air, kitchen },
     whistle: (m: number) => lead('whistle', [{ t: 0, len: 1.4, m }], 1.6, 1),
     low: (m: number) => lead('low', [{ t: 0, len: 1.4, m }], 1.6, 1),
     fiddle: (m: number) => lead('fiddle', [{ t: 0, len: 1.4, m }], 1.6, 1),
-  },
-  CHORDS = CH;
+  };
 export { SR };

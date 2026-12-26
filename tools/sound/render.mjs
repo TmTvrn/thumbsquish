@@ -1,4 +1,4 @@
-// The sketches in tools/sound/tunes.ts as mp3 files, with a few numbers about each.   node tools/sound/tunes.mjs <folder> [jig air kitchen]
+// The tunes in tools/sound (tunes.ts, worlds.ts) as mp3 files, with a few numbers about each.   node tools/sound/render.mjs <folder> [jig air kitchen wax felt salt]
 import { createServer } from 'vite';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -10,7 +10,9 @@ const s = await createServer({
     appType: 'custom',
     logLevel: 'error',
   }),
-  { ALL, SR } = await s.ssrLoadModule('/tools/sound/tunes.ts');
+  { ALL: first, SR } = await s.ssrLoadModule('/tools/sound/tunes.ts'),
+  { WORLDS } = await s.ssrLoadModule('/tools/sound/worlds.ts'),
+  ALL = { ...first, ...WORLDS };
 for (const [id, make] of Object.entries(ALL)) {
   if (only.length && !only.includes(id)) continue;
   const t0 = Date.now(),
