@@ -28,7 +28,7 @@ import { boulder, dice, join, noise, strand, v3 } from '../sculpt';
 const { attribute, clamp, dot, float, mix, normalGeometry, normalView, normalViewGeometry, positionGeometry, positionView, pow, smoothstep, uv, varying } = TSL as any; // prettier-ignore
 
 export const RED = '#c4473d',
-  WOOL = '#f1e4cf';
+  WOOL = '#fbf0de';
 const kept = new Map();
 /** Made once, however many places ask. */
 export const once = (name: string, make: () => any) => (kept.has(name) ? kept : kept.set(name, make())).get(name);
@@ -38,19 +38,19 @@ export const rnd = (n: number) => {
 };
 
 /** `lit`: a uniform, how warm it glows from inside. */
-export const fleece = (tint = WOOL, glow = 0.55, lit = null) =>
+export const fleece = (tint = WOOL, glow = 0.7, lit = null) =>
   once(`fleece${tint}${glow}${lit ? lit.uuid : ''}`, () => {
     const m = new MeshStandardNodeMaterial({ metalness: 0 }),
       s = varying(attribute('skin', 'vec4')),
       t = tri(positionGeometry.div(0.9), normalGeometry, float(slotOf('felt'))).toVar(),
       f = clamp(dot(normalViewGeometry, positionView.negate().normalize()).abs(), 0, 1),
-      c = s.rgb.mul(rgb(tint)).mul(mix(float(0.7), float(1.12), smoothstep(0.2, 0.75, t.a)));
+      c = s.rgb.mul(rgb(tint)).mul(mix(float(0.84), float(1.1), smoothstep(0.2, 0.75, t.a)));
     m.colorNode = c;
     m.roughness = 1;
     m.side = DoubleSide;
     m.normalNode = normalViewGeometry; // (a lock of wool is lit as the clump it lies on)
     // light gets into the ends of it, and round its edge
-    const e = c.mul(pow(float(1).sub(f), 2).mul(glow).add(s.w.mul(0.1)));
+    const e = c.mul(pow(float(1).sub(f), 2).mul(glow).add(s.w.mul(0.12)));
     m.emissiveNode = lit ? e.add(rgb('#ffb060').mul(lit)) : e;
     return m;
   });
@@ -107,7 +107,7 @@ export function strips(all: { p: Vector3[]; n: Vector3[]; w: (t: number) => numb
   return g;
 }
 /** locks: combed ones that lie round it in curls. hairs: fine ones that stand off, so that it has no edge. */
-export function clump(seed: number, locks: number, hairs: number, o: { flat?: number; detail?: number } = {}) {
+export function clump(seed: number, locks: number, hairs: number, o: { flat?: number; detail?: number; heart?: number; long?: number } = {}) {
   const d = dice(seed),
     list = [],
     flat = o.flat ?? 1,
@@ -130,16 +130,18 @@ export function clump(seed: number, locks: number, hairs: number, o: { flat?: nu
       y = 1 - (2 * (k + 0.5)) / n,
       a = k * 2.39996 + seed + (hair ? 1 : 0),
       q = Math.sqrt(1 - y * y),
-      out = v3(Math.cos(a) * q, y, Math.sin(a) * q),
+      out = v3(Math.cos(a) * q, y, Math.sin(a) * q)
+        .add(v3(d() - 0.5, d() - 0.5, d() - 0.5).multiplyScalar(0.7))
+        .normalize(),
       way = axis.clone().cross(out).addScaledVector(v3(d() - 0.5, d() - 0.3, d() - 0.5), 1.1),
       p = [],
       nn = [],
       steps = hair ? 3 : 5,
-      long = hair ? 0.3 + 0.35 * d() : 0.9 + 0.5 * d(),
+      long = hair ? (0.3 + 0.4 * d()) * (o.long ?? 1) : 0.9 + 0.5 * d(),
       curl = (d() - 0.5) * (hair ? 1.4 : 3.2);
     way.addScaledVector(out, -way.dot(out)).normalize();
     const side = way.clone().cross(out),
-      lift = hair ? 0.12 + 0.2 * d() : 0.02 + 0.05 * d();
+      lift = hair ? (0.1 + 0.32 * d()) * (o.long ?? 1) : 0.01 + 0.09 * d();
     for (let j = 0; j <= steps; j++) {
       const t = j / steps,
         // it goes round the clump, curling, and its end comes off a little
@@ -148,7 +150,7 @@ export function clump(seed: number, locks: number, hairs: number, o: { flat?: nu
           .addScaledVector(way, long * t * Math.cos(curl * t * 0.5))
           .addScaledVector(side, long * t * Math.sin(curl * t * 0.5))
           .normalize(),
-        at = u.clone().multiplyScalar(far(u) + (hair ? -0.05 + lift * t ** 1.4 * 1.2 : 0.012 + lift * Math.sin(t * 2.6)));
+        at = u.clone().multiplyScalar(far(u) + (hair ? -0.12 + lift * t ** 1.4 * 1.2 : 0.012 + lift * Math.sin(t * 2.6)));
       nn.push(u.clone().lerp(v3(0, 1, 0), 0.15).normalize());
       at.y *= flat;
       p.push(at);
@@ -156,8 +158,8 @@ export function clump(seed: number, locks: number, hairs: number, o: { flat?: nu
     list.push({
       p,
       n: nn,
-      w: hair ? (t) => 0.011 * (1.15 - t * 0.7) : (t) => (0.055 + 0.03 * (k % 3)) * Math.sin(0.35 + 2.55 * t) ** 0.6,
-      dark: hair ? 0.95 : 0.84,
+      w: hair ? (t) => 0.0095 * (1.15 - t * 0.7) : (t) => (0.017 + 0.009 * (k % 3)) * Math.sin(0.35 + 2.55 * t) ** 0.6, // prettier-ignore
+      dark: hair ? 1 : 0.8 + 0.22 * d(),
     });
   }
   const core = boulder(1, { seed, rough: 0, detail: o.detail ?? 16 }),
@@ -165,17 +167,17 @@ export function clump(seed: number, locks: number, hairs: number, o: { flat?: nu
     u = v3(0, 0);
   for (let i = 0; i < P.count; i++) {
     u.fromBufferAttribute(P, i).normalize();
-    const r = far(u) * (1 + 0.05 * noise(u.x * 5 + seed, u.y * 5, u.z * 5));
+    const r = (o.heart ?? 1) * far(u) * (1 + 0.05 * noise(u.x * 5 + seed, u.y * 5, u.z * 5));
     P.setXYZ(i, u.x * r, u.y * r * flat, u.z * r);
   }
   core.computeVertexNormals();
-  blend(core, '#c9b496', '#f6ecdb', (x, y) => Math.min(1, Math.max(0, 0.55 + y * 0.8)), () => 0); // prettier-ignore
+  blend(core, '#e0cdb0', '#fdf5e6', (x, y) => Math.min(1, Math.max(0, 0.6 + y * 0.8)), () => 0); // prettier-ignore
   return join([core, strips(list)]);
 }
 /** big: seen close, in heaps. mid: on him. small: on its way through the air. */
 export const tuft = (kind: 'big' | 'mid' | 'small') =>
   once(`tuft${kind}`, () =>
-    kind === 'big' ? clump(3, 30, 90, { flat: 0.86, detail: 20 }) : kind === 'mid' ? clump(8, 18, 64) : clump(5, 8, 30, { detail: 11 }),
+    kind === 'big' ? clump(3, 74, 120, { flat: 0.88, detail: 18 }) : kind === 'mid' ? clump(8, 60, 130, { detail: 14, heart: 0.88, long: 1.3 }) : clump(5, 22, 70, { detail: 9, heart: 0.72, long: 1.7 }),
   );
 
 const ORDER = new Quaternion(),

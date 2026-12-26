@@ -32,7 +32,7 @@ export const hideOf = () =>
 /** `skin` of a joined piece: its last number says which of the two materials it is. */
 const wooly = (g, a, b = a, t = undefined) => blend(g, a, b, t, () => 0),
   horn = (g, a, b = a, t = undefined) => blend(g, a, b, t, () => 1);
-const EYE = { plain: [0.17, 0.62, 0.52], big: [0.22, 0.68, 0.45], little: [0.12, 0.5, 0.68] },
+const EYE = { plain: [0.17, 0.62, 0.52], big: [0.22, 0.68, 0.45], little: [0.14, 0.52, 0.6] },
   MOUTH = { plain: -0.47, big: -0.36, little: -0.58 };
 
 /** A thorn that stands on `at` (a direction), so long, its end hooked round to `round`. */
@@ -86,7 +86,7 @@ const body = (kind: Kind) =>
       // its face is free, and nobody sees its back
       if ((at.z > 0.5 && Math.abs(at.x) < 0.78) || at.z < -0.75) continue;
       const round = v3(-at.y, at.x, 0.25 * (d() - 0.5)),
-        long = (soft ? 0.2 : kind === 'big' ? 0.3 : 0.36) * (0.75 + 0.6 * d());
+        long = (soft ? 0.3 : kind === 'big' ? 0.3 : 0.36) * (0.75 + 0.6 * d());
       parts.push(thorn(at, long, soft ? 0.075 : kind === 'big' ? 0.085 : 0.1, round.normalize()));
     }
     return join(parts);

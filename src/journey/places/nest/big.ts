@@ -10,43 +10,42 @@ import { burl } from '../../felt/knit';
 import { blend, fleece, line, many, put, rnd, tuft, WOOL } from '../../felt/wool';
 import { homeOf } from '../../level/cup';
 import { join, strand } from '../../sculpt';
-import { bumps, net, skinned, step } from '../../worlds/field';
-import { colours, lay, over } from '../../worlds/shapes';
+import { bumps } from '../../worlds/field';
 import { skin } from '../../worlds/skin';
 import { AWAY, BIG, C, isAwake, isBound, isReeling, isWon, LOOP, pulledOf, REELS, roundOf, ROUNDS } from './boss';
 import { GUARD } from './level';
 
-const [COCOA, CLAY, DUST, DARK] = colours('#a86a62', '#c4877a', '#d8bca4', '#6d4444');
-/** Rolls of wool laid round and round, as whoever lives here has wound them. */
+/** Fat rolls of wool laid round and round each other, as whoever lives here has wound them. */
 function walls(root: Group) {
-  const A = 14.6,
-    B = 11.4,
-    at = (x, y) => {
-      const X = (x - C.u) / A,
-        Y = (y + 0.5) / B;
-      return [(Math.hypot(X, Y) - 1) * B, Math.atan2(Y, X)];
-    },
-    roll = (r, a, z) => {
-      const s = r * 0.72 + z * 0.3 + a * 1.6 + 0.5 * bumps(a * 3, r * 0.4, z * 0.4),
-        k = Math.abs((((s % 1) + 1) % 1) - 0.5) * 2;
-      return 1 - k * k;
-    },
-    f = (x, y, z) => {
-      const [r, a] = at(x, y),
-        // a bowl: the further back, the closer in
-        wall = Math.hypot(Math.max(0, 1.4 - r) * 1, (z + 7.4) / 1.4) - 1.7 - 0.5 * bumps(x * 0.3, y * 0.3, z * 0.3);
-      return wall * 0.8 - 0.5 * (roll(r, a, z) - 0.4) - 0.1 * bumps(x * 1.7, y * 1.7, z * 1.7);
-    },
-    paint = (x, y, z, nx, ny, nz, o) => {
-      const [r, a] = at(x, y),
-        k = roll(r, a, z);
-      lay(o, COCOA, CLAY, step(-0.4, 0.5, bumps(a * 2.2, r * 0.5, 3)));
-      over(o, DUST, 0.8 * step(0.1, 0.5, bumps(a * 1.4 + 5, r * 0.7, 9)));
-      over(o, DARK, 0.75 * (1 - step(0.05, 0.6, k)));
-      o.mix = 0;
-    },
-    g = skinned(net(f, [C.u - 18.5, -2, -10], [C.u + 18.5, 15, -4], 0.36, (x, y) => (at(x, y)[0] < -3.5 ? 9 : 0)), f, paint, 0.7); // prettier-ignore
-  put(root, g, skin({ layer: 'felt', size: 2.6, rough: 1, bump: 0.9, own: 0.1, contrast: 0.9 }, { layer: 'felt', size: 3, rough: 1 }, { fuzz: { color: '#ffe0d0', power: 0.6 } }), false); // prettier-ignore
+  const DYES = ['#c98474', '#e4cdb2', '#b8685f', '#d9b39c', '#a9a3a6', '#cf9484'],
+    rolls = Array.from({ length: 11 }, (_, i) => {
+      const layer = Math.floor(i / 4),
+        out = 1.9 * (i % 4) + 0.9 * (layer % 2) - 0.5,
+        r = 1.15 + 0.28 * rnd(i + 3),
+        a0 = -0.12 - 0.1 * rnd(i);
+      return blend(
+        strand(
+          Array.from({ length: 23 }, (_, k) => {
+            const t = k / 22,
+              a = a0 + (Math.PI - 2 * a0) * t,
+              // they wander over and under each other
+              w = out + 0.75 * bumps(t * 5 + i * 3, i, 1);
+            return [C.u + Math.cos(a) * (14.2 + w), -0.8 + Math.sin(a) * (11 + w), -6.3 - 1.5 * layer + 0.8 * bumps(t * 5 + i * 7, i, 5)]; // prettier-ignore
+          }),
+          (t) => r * (1 + 0.16 * bumps(t * 16, i, 3)),
+          { sides: 16, step: 0.42, bark: 0.22, seed: i + 2 },
+        ),
+        '#8a5a56',
+        DYES[i % DYES.length],
+        // dark where it lies against the next one
+        (x, y, z) => {
+          const R = Math.hypot((x - C.u) / 14.2, (y + 0.8) / 11) * 12;
+          return Math.min(1, Math.max(0, 0.75 + 0.35 * (z + 6.3 + 1.5 * layer) - 0.12 * Math.abs(R - 12 - out)));
+        },
+        () => 0,
+      );
+    });
+  put(root, join(rolls), skin({ layer: 'felt', size: 2.4, rough: 1, bump: 1.1, own: 0.1 }, { layer: 'felt', size: 3, rough: 1 }, { fuzz: { color: '#ffe6d8', power: 0.8 } }), false); // prettier-ignore
 }
 
 export function big(K, root: Group, w: World) {

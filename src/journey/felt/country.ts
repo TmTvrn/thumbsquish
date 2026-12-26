@@ -58,13 +58,13 @@ export const feltMore =
     const heaps = things
       .filter((t) => t.kind === 'wool')
       .map((t, k) => {
-        const n = Math.round(t.w * 5) + 3,
+        const n = Math.round(t.w * 3.6) + 3,
           m = many(root, tuft('big'), fleece(WOOL), n, { still: true });
         m.begin();
         for (let i = 0; i < n; i++) {
           const a = (i + rnd(i + k * 31)) / n - 0.5,
             stray = i % 6 === 5,
-            r = stray ? 0.13 + 0.05 * rnd(i) : (0.24 + 0.17 * rnd(i * 3 + k)) * (1.1 - 0.9 * Math.abs(a)),
+            r = stray ? 0.15 + 0.05 * rnd(i) : (0.34 + 0.18 * rnd(i * 3 + k)) * (1.15 - 1.1 * Math.abs(a)),
             z = stray ? 0.95 : 0.55 - 1.5 * rnd(i * 5 + k),
             high = 0.42 * (1 - (2 * a) ** 2) * rnd(i * 7 + k) * (z < 0.2 ? 1 : 0.2);
           m.add(t.u + a * t.w * (stray ? 1.12 : 0.96), t.y + r * 0.62 + (stray ? -0.02 : high), z, r * 1.35, r * 1.02, r * 1.2, rnd(i * 11 + k) * 1.4 - 0.7, rnd(i * 13 + k) * 6.28); // prettier-ignore

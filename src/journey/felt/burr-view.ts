@@ -65,7 +65,7 @@ export function burrView(root: Group, w: World, shell: string, burrs: Burr[], o:
     claws = [WARN, HOT].map((m) => many(root, claw(), m(), burrs.length * 5, { shade: false })),
     puffs = o.puffs ?? [],
     drift = puffs.length ? many(root, tuft('mid'), fleece(WOOL), 12) : null,
-    little = o.little ? { it: burrFigure(root, 0.27, 'little'), line: line(root, RED, { r: 0.026 }), q: pose() } : null;
+    little = o.little ? { it: burrFigure(root, 0.3, 'little'), line: line(root, RED, { r: 0.026 }), q: pose() } : null;
   let beat = -1;
   return (w: World, f: Frame) => {
     const onBeat = f.beat !== beat;
@@ -294,7 +294,7 @@ function small(w: World, f: Frame, { it, line, q }, l, onBeat) {
       threw = l.t < 0.5;
     q.x = (h.u - l.u) / d;
     q.y = Math.max(-0.2, (h.y + 0.6 - l.y) / d) + 0.1;
-    q.lid = f.beat % 37 < 2 ? 1 : l.has ? (threw ? -0.2 : 0.12) : threw ? 0.05 : 0.3;
+    q.lid = f.beat % 37 < 2 ? 1 : l.has ? (threw ? -0.25 : -0.05) : threw ? -0.1 : 0.12;
     q.brow = l.has ? -0.5 : -1;
     q.wide = l.has ? 0.52 : 0.42;
     q.mood = l.has ? 'glad' : threw || d < 3.2 ? 'oh' : 'sulk';
