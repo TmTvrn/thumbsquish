@@ -33,6 +33,9 @@ export class Band {
   music: GainNode;
   sfx: GainNode;
   amb: GainNode;
+  /** What the player wants of the quiet background, and of the tune's echo. */
+  private ambWish: GainNode;
+  private echoWish: GainNode;
   scene: Scene = 'night';
   /** Phrases of the lullaby he remembers: one for each print, in the order he finds them. */
   known = 0;
@@ -81,7 +84,8 @@ export class Band {
     limiter.connect(ctx.destination);
     this.out = gain(0.9, limiter);
     this.sfx = gain(0.85, this.out);
-    this.amb = gain(0.5, this.out);
+    this.ambWish = gain(1, this.out);
+    this.amb = gain(0.5, this.ambWish);
     this.duck = gain(1, this.out);
     this.music = gain(0.5, this.duck);
     this.solo = gain(1, this.out);
@@ -110,8 +114,17 @@ export class Band {
     for (let i = 0; i < 257; i++) curve[i] = Math.tanh(((i - 128) / 128) * 2.2) / Math.tanh(2.2);
     speaker.curve = curve;
     this.fromRadio.connect(highpass).connect(box).connect(lowpass).connect(speaker).connect(gain(0.55, this.music));
-    this.allAround.connect(this.toRoom);
-    this.allAround.connect(this.musicToWell);
+    this.echoWish = gain(1, this.toRoom);
+    this.echoWish.connect(this.musicToWell);
+    this.allAround.connect(this.echoWish);
+  }
+  /** The player's two sliders, 0..1. */
+  wish(tune: number, noises: number) {
+    const to = (g: GainNode, v: number) => g.gain.setTargetAtTime(v, this.ctx.currentTime, 0.04);
+    to(this.music, 0.5 * tune);
+    to(this.echoWish, tune);
+    to(this.sfx, 0.85 * noises);
+    to(this.ambWish, noises);
   }
   private slideTo(p: AudioParam, v: number, sec: number) {
     p.cancelScheduledValues(this.ctx.currentTime);
@@ -275,7 +288,8 @@ export class Band {
         m = chimePat[k];
       if (m) this.note('chime', m, at, 0.15 * gain, 0, 0.42);
       if (k === 6 && bar % 2 === 1) this.note('ting', 91, at, 0.11 * gain, 0, 0.48);
-      if (k === 4 || k === 12) this.play('rattle', { gain: 0.09 * gain, rate: 1.1, at, k: bar % 3, pan: 0.38, tag: 'friends', music: true });
+      if (k === 4 || k === 12)
+        this.play('rattle', { gain: 0.09 * gain, rate: 1.1, at, k: bar % 3, pan: 0.38, tag: 'friends', music: true });
     }
   }
   /** Call often. Writes the music `ahead` seconds ahead of now. */

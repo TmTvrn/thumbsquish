@@ -6,7 +6,7 @@ import { weightAt } from '../../../rules';
 import { clamp, damp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
-import { check, land, wall, type Stretch } from '../../level/stretch';
+import { check, land, wall, type Stretch, hollow } from '../../level/stretch';
 import { guide } from './guide';
 /** The cliff: too high for a spring jump from about nine pinches on. */
 export const UP = 3.8,
@@ -92,6 +92,8 @@ export const shell: Shell = land('rope', {
   ],
 });
 export const things: ThingDef[] = [
+  hollow('rope', 1, 31.2, BANK - 1.3),
+  hollow('rope', 2, 17, UP + 5.55),
   check('rope', -4),
   check('rope', 7.6, UP, '2'),
   check('rope', 23, BANK, '3'),

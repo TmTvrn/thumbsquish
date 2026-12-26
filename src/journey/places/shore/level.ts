@@ -6,7 +6,7 @@ import type { World } from '../../../core/world';
 import { clamp, damp } from '../../../core/math';
 import { weightAt } from '../../../rules';
 import { mindOf, setMode, emit } from '../../../rules/mind';
-import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
+import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
 import { homeOf, onward, settle } from '../../level/cup';
 const wet = (id: string, path: [number, number][], more: Partial<Ledge> = {}) =>
   ledge(id, path, { clay: 'wet', ...more });
@@ -65,6 +65,8 @@ export const shell: Shell = land('shore', {
   blocks: [wall('left', -9, -5.4, -2, 9), wall('right', 16.9, 19, -2, 14), wall('cup', 11.25, 12.82, 0.6, 1.98)],
 });
 export const things: ThingDef[] = [
+  hollow('shore', 1, 15.4, 1.22),
+  hollow('shore', 2, 6.2, 4.15, 'hang'),
   check('shore', -2.6),
   { id: 'jelly', kind: 'sponge', shell: 'shore', u: 8.05, y: 0.78, w: 1.7 },
   { id: 'moonscale', kind: 'plate', shell: 'shore', u: 5.8, y: 4.14, w: 2.3, need: 1, group: 'hang' },

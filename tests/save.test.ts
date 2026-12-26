@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { achieved, cards } from '../src/journey/progress';
 import { createWorld, step } from '../src/rules';
 import { noInput, type Input } from '../src/core/input';
 import type { World } from '../src/core/world';
@@ -96,5 +97,42 @@ describe('going on where he was', () => {
     resume(w, places, NOTHING);
     expect(w.hero.shell).toBe('canyon');
     expect(w.chunks).toHaveLength(0);
+  });
+});
+describe('what is kept of what he has done', () => {
+  const memory = (t: string): Store => ({ getItem: () => t, setItem: () => {} });
+  it('places, hollows, times and keys come back, and nonsense does not', () => {
+    const s = readSave(
+      memory(
+        JSON.stringify({
+          v: 1,
+          place: 'roots',
+          reached: ['canyon', 'moon', 'canyon', 4],
+          prints: ['print-canyon1', '<b>', 'print-canyon1'],
+          best: { canyon: 301.5, moon: 3, wax: -1 },
+          settings: { music: 0.4, noises: 7, speed: 0.1, gentle: true, keys: { jump: 'KeyG', fly: 'KeyF' } },
+        }),
+      ),
+    );
+    expect(s.reached).toEqual(['canyon']);
+    expect(s.prints).toEqual(['print-canyon1']);
+    expect(s.best).toEqual({ canyon: 301.5 });
+    expect(s.settings).toEqual({ music: 0.4, gentle: true, keys: { jump: 'KeyG' } });
+  });
+  it('a level shows the places up to where he has been, and its hollows', () => {
+    const [canyon, wax] = cards({ place: 'feet', stamped: 0, settings: {}, prints: ['print-rope1'] }, 'feet');
+    expect(canyon.places.map((p) => p.id)).toEqual(['canyon', 'rope', 'feet']);
+    expect(canyon.places.map((p) => p.found)).toEqual([0, 1, 0]);
+    expect(wax.places).toEqual([]);
+  });
+  it('the list of what was achieved', () => {
+    const none = { place: null, stamped: 0, settings: {} };
+    expect(achieved(none)).toEqual([]);
+    expect(achieved({ ...none, done: { canyon: 9 } })).toEqual(['home_canyon']);
+    expect(achieved({ ...none, done: { canyon: 13 }, prints: ['print-rope1'] })).toEqual([
+      'home_canyon',
+      'whole_canyon',
+      'first_hollow',
+    ]);
   });
 });

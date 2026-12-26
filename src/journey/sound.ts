@@ -210,6 +210,14 @@ export function createSound() {
     if (!band || !ctx || v === master) return;
     band.out.gain.setTargetAtTime((master = v), ctx.currentTime, 0.04);
   }
+  /** The tune and the noises each have a slider of their own. */
+  let wished = '1 1';
+  function mix() {
+    const now = `${settings.music} ${settings.noises}`;
+    if (now === wished) return;
+    wished = now;
+    band?.wish(clamp(settings.music, 0, 1), clamp(settings.noises, 0, 1));
+  }
   function wake() {
     if (ctx && !paused && !document.hidden && ctx.state !== 'closed') quiet(ctx.resume());
   }
@@ -266,6 +274,7 @@ export function createSound() {
       const b = band;
       if (!b || !ctx || paused) return;
       follow();
+      mix();
       const h = w.hero,
         t = ctx.currentTime,
         rate = 1.32 - 0.075 * Math.min(5, h.size) - 0.035 * Math.max(0, h.size - 5);

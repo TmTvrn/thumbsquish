@@ -10,9 +10,11 @@ import { createFx } from '../hero/effects';
 import { journey } from './level';
 import { beginOpening } from './level/opening';
 import { createDirt } from './dirt';
+import { createHollows } from './life/hollows';
 import { createTitle } from './title';
 import type { Look, Place, PlaceView } from './places/place';
 import { createSlices } from './slices';
+import { settings } from '../core/settings';
 import type { JourneyStage } from './stage';
 
 /** Whoever wants to know about every picture: the sound, the gamepad's motor. */
@@ -25,6 +27,10 @@ interface Scenery {
   view: PlaceView | null;
   /** it could not be built, twice over */ failed?: boolean;
 }
+/** The gentle way: what was stamped or bitten off him lets go by itself after a moment, and can be called like any other. (Not what is still in a mouth, which is kept far below.) */
+const giveUp = (w: World) => {
+  for (const l of w.chunks) if (l.state === 'taken' && l.y > -20 && w.t - l.t > 3) l.state = 'stuck';
+};
 const empty = (place: Place): Scenery => ({ place, root: new Group(), look: structuredClone(place.look), view: null });
 
 export async function createGame(
@@ -38,7 +44,11 @@ export async function createGame(
     scenery = places.map(empty),
     slices = createSlices(),
     /** not only some places, asked for by name */ isWhole = !!save;
-  if (save) resume(w, places, save);
+  if (save) {
+    resume(w, places, save);
+    w.prints.push(...(save.prints ?? []));
+    for (const t of w.things) if (t.def.kind === 'print' && w.prints.includes(t.def.id)) t.on = 1;
+  }
   if (save && !save.place && places[0].id === 'canyon') beginOpening(w);
   const of = (id: string) => scenery.find((s) => s.place.id === id);
   let here = of(w.hero.shell) ?? scenery[0],
@@ -92,7 +102,7 @@ export async function createGame(
         }
       }
   }
-  const actors = [await createHeroView(stage, w), createFx(stage, w), createDirt(w)];
+  const actors = [await createHeroView(stage, w), createFx(stage, w), createDirt(w), createHollows(stage, w)];
   if (isWhole && places[0].id === 'canyon') actors.push(createTitle(stage));
   await attempt(here);
 
@@ -126,6 +136,7 @@ export async function createGame(
       if (!n) return;
       const i = input();
       for (let k = 0; k < n; k++) step(w, i);
+      if (settings.gentle) giveUp(w);
       events.push(...w.events);
       w.events = [];
     },

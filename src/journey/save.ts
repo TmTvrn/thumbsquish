@@ -4,6 +4,7 @@ import type { World } from '../core/world';
 import { mindOf } from '../rules/mind';
 import { JOURNEY_PINCHES, POT_PINCHES } from '../rules/tuning';
 import { LEVELS, PLACES } from './level';
+import { KEYS } from '../input/keys';
 import type { Stretch } from './level/stretch';
 import { FEET, STUCK } from './places/feet/level';
 
@@ -15,6 +16,9 @@ export interface Save {
   /** pinches that lie in the big ones' footprints */ stamped: number;
   settings: Partial<Settings>;
   /** the levels he has come through, by id: how many pinches he brought to the end */ done?: Record<string, number>;
+  /** and the quickest time, in seconds, from the first step to the cup */ best?: Record<string, number>;
+  /** the places he has been to: he may begin in any of them */ reached?: string[];
+  /** the hollows he has lain in, by id */ prints?: string[];
 }
 
 const storage = (): Store | null => {
@@ -36,14 +40,29 @@ export function readSave(store: Store | null = storage()): Save {
         const n = d.done[id];
         if (Number.isInteger(n) && n >= 1 && n <= JOURNEY_PINCHES) (out.done ??= {})[id] = n;
       }
+    if (d.best && typeof d.best === 'object')
+      for (const { id } of LEVELS) if (d.best[id] > 0 && d.best[id] < 1e6) (out.best ??= {})[id] = d.best[id];
+    const words = (a: unknown, ok: (s: string) => boolean) =>
+      Array.isArray(a) ? [...new Set(a.filter((s) => typeof s === 'string' && ok(s)))] : [];
+    const reached = words(d.reached, (s) => (PLACES as readonly string[]).includes(s)),
+      prints = words(d.prints, (s) => /^print-[a-z]+\d$/.test(s));
+    if (reached.length) out.reached = reached;
+    if (prints.length) out.prints = prints;
     const s = d.settings ?? {},
       n = d.stamped;
     if ((PLACES as readonly unknown[]).includes(d.place)) out.place = d.place;
     if (Number.isInteger(n) && n >= 0 && n <= JOURNEY_PINCHES - POT_PINCHES) out.stamped = n;
     if (s.volume >= 0 && s.volume <= 1 && typeof s.volume === 'number') out.settings.volume = s.volume;
     if (s.shake >= 0 && s.shake <= 1 && typeof s.shake === 'number') out.settings.shake = s.shake;
-    if (typeof s.muted === 'boolean') out.settings.muted = s.muted;
-    if (typeof s.rumble === 'boolean') out.settings.rumble = s.rumble;
+    for (const k of ['music', 'noises'] as const) if (s[k] >= 0 && s[k] <= 1) out.settings[k] = Number(s[k]);
+    if (s.speed >= 0.6 && s.speed <= 1) out.settings.speed = Number(s.speed);
+    for (const k of ['muted', 'rumble', 'gentle', 'latch'] as const)
+      if (typeof s[k] === 'boolean') out.settings[k] = s[k];
+    if (s.keys && typeof s.keys === 'object') {
+      const jobs = new Set<string>(Object.values(KEYS)),
+        own = Object.entries(s.keys).filter(([k, c]) => jobs.has(k) && typeof c === 'string' && c.length < 24);
+      if (own.length) out.settings.keys = Object.fromEntries(own);
+    }
   } catch {
     /* broken: as if there were none */
   }

@@ -3,7 +3,7 @@ import { clamp, damp } from '../../../core/math';
 import type { Shell, ThingDef } from '../../../core/level';
 import type { World } from '../../../core/world';
 import { weightAt } from '../../../rules';
-import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
+import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
 import { lady } from './lady';
 /** The deck of the bridge, t from 0 to 1. */
 export const sag = (t: number): [number, number] => [2.45 + 4.35 * t, 0.03 + 0.62 * t - 0.62 * Math.sin(Math.PI * t)];
@@ -72,6 +72,9 @@ export const DISH = { u: 4.65, w: 2.4, y: 3.41 },
   DOWN = 0.62,
   UP = 2.25;
 export const things: ThingDef[] = [
+  // along the low road, past where he had to go flat; and up on the second hanging ledge, for whoever goes on holding jump
+  hollow('canyon', 1, 5.7, LOW_FLOOR),
+  hollow('canyon', 2, 1.3, 3.79),
   check('canyon', -4, 0.03),
   { id: 'cap', kind: 'sponge', shell: 'canyon', u: CAP.u, y: CAP.top - 0.35, w: CAP.w },
   { id: 'lowCap', kind: 'sponge', shell: 'canyon', u: LOW_CAP.u, y: LOW_CAP.top - 0.35, w: LOW_CAP.w },

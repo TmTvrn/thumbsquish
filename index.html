@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<title>Thumbsquish: Canyon to Shore</title>
+<title>Thumbsquish</title>
 <meta name="claude:search" content="A playable 3D platform game scene made of clay. A big, soft, lumpy lime alien with three eyestalks throws pieces of his own body to make steps and weights, and calls them back, on his way through six places: a canyon, a rope lift, the feet of giants, the inside of a rock where a giant eye looks for him, a sleeping giant, and a glowing shore at night. It keeps your place. Arrow keys walk, X jumps, C throws, Z calls, Esc pauses." />
 <style>
   html, body { margin: 0; height: 100%; background: #1a1210; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -25,11 +25,23 @@
   .panel input[type=checkbox] { width: 22px; height: 22px; margin: 0 0 0 4px; }
   .panel input[type=range] { flex: 1; min-width: 0; height: 44px; margin: 0; }
   .panel :focus { outline: 3px solid #f2c08a; outline-offset: 2px; }
+  .panel .name { flex: 0 0 5.6em; }
+  .panel .key button { flex: 1; }
+  .panel .key { margin-bottom: 4px; }
+  .level { padding: 4px 0 10px; }
+  .level h2 { margin: 6px 0 2px; }
+  .level .note { margin: 0 0 6px; font-size: 14px; color: #d9a26a; }
+  .level.dark { opacity: .35; }
+  .level .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .level .row button { width: 58px; min-height: 52px; padding: 4px 0; }
+  .level .row i { display: block; font: 11px/1 system-ui, sans-serif; letter-spacing: 3px; color: #f2c08a; }
+  .level .row .here { background: #8d5a40; }
   .panel dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 14px; }
   .panel dt { color: #d9a26a; }
   .panel dd { margin: 0; }
   @media (min-width: 640px) {
     .panel.wide { max-width: 44rem; display: grid; grid-template-columns: 1fr 1.25fr; gap: 0 22px; align-items: start; }
+    .panel.wide > h1, .panel.wide > .foot { grid-column: 1 / -1; }
   }
   @media (max-height: 430px) {
     .panel { padding: 8px 16px; }

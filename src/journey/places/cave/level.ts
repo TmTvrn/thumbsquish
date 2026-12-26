@@ -9,7 +9,7 @@ import { clamp, damp, mix } from '../../../core/math';
 import { setMode } from '../../../rules/mind';
 import { T } from '../../../rules/tuning';
 import { biggestChunk } from '../../level/cup';
-import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
+import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
 /** A smooth line through these points that never overshoots them (x must grow). */
 const through = (p: [number, number][]) => {
   const n = p.length,
@@ -166,6 +166,8 @@ export const shell: Shell = land('cave', {
   ],
 });
 export const things: ThingDef[] = [
+  hollow('cave', 1, 7.4, floors.up(7.4)),
+  hollow('cave', 2, 6.6, BELOW.niche.y),
   check('cave', -2.6),
   { id: 'pool', kind: 'water', shell: 'cave', u: 0, y: BELOW.poolY },
   {

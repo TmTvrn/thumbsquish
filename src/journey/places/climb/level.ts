@@ -6,7 +6,7 @@ import { clamp, smooth } from '../../../core/math';
 import { springOn } from '../../../rules';
 import { mindOf } from '../../../rules/mind';
 import { bulkOf, gravityFor, jumpOf, launch } from '../../../rules/tuning';
-import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
+import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
 
 /** One breath takes so long. */
 export const BREATH = 5.2;
@@ -168,6 +168,8 @@ export const PORE = { u: 1.7, y: 14.2, half: 1.0, from: 0.5, to: 0.78 };
 export const puffOf = (size: number) => clamp(8 - 0.55 * size, 0.7, 5);
 
 export const things: ThingDef[] = [
+  hollow('climb', 1, 19.4, 20.4),
+  hollow('climb', 2, 10.1, 24),
   check('climb', -3),
   check('climb', 1.2, 10.6, '2'),
   ...CAPS.map((c): ThingDef => ({

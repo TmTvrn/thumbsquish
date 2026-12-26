@@ -6,7 +6,7 @@ import type { World } from '../../../core/world';
 import { mindOf, setMode } from '../../../rules/mind';
 import { DT, gravityFor, jumpOf, launch } from '../../../rules/tuning';
 import { pickUp, STAMPED, stampOff } from '../../../rules/clay/hand';
-import { check, land, wall, type Stretch } from '../../level/stretch';
+import { check, land, wall, type Stretch, hollow } from '../../level/stretch';
 /** How high the shelf is that only the bladder reaches, and where it begins. */
 export const TOP = 6.2,
   SHELF = 35.2,
@@ -78,6 +78,9 @@ export const shell: Shell = land('feet', {
   ],
 });
 export const things: ThingDef[] = [
+  // under the foot with the deep print: there he is safe as it comes down over him. And on the roost, which only a foot reaches
+  hollow('feet', 1, 19.4, HIDE_DEPTH),
+  hollow('feet', 2, 6.9, ROOST_Y),
   check('feet', -4),
   check('feet', 16.4, 0, '2'),
   check('feet', 37, TOP, '3'),

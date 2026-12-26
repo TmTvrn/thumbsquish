@@ -21,6 +21,7 @@ const GROUND: Record<string, [string, number]> = {
   crown: ['#5b4a48', 0.35],
   shore: ['#453e3c', 0],
 };
+export const groundOf = (shell: string): [string, number] => GROUND[shell] ?? ['#8a3f22', 0.5];
 /** So much of it sticks to him for every unit he goes; pressed flat, more. He never disappears under it. */
 const PER_UNIT = 0.009,
   FLAT = 2.2,
@@ -43,11 +44,11 @@ export function createDirt(w: World) {
   let much = clamp(depth * 0.13, 0, MOST),
     scratches = clamp(depth * 0.11, 0, 0.75),
     rubbed = clamp(RUB_BASE + depth * 0.08, RUB_BASE, 1);
-  now.set(GROUND[w.hero.shell]?.[0] ?? '#8a3f22');
+  now.set(groundOf(w.hero.shell)[0]);
   return {
     update(w: World, f: Frame) {
       const h = w.hero,
-        [colour, dry] = GROUND[h.shell] ?? ['#8a3f22', 0.5],
+        [colour, dry] = groundOf(h.shell),
         isDown = h.mode === 'ground' || h.mode === 'flat',
         speed = Math.abs(h.vx);
       let more = isDown ? speed * f.dt * PER_UNIT * (h.mode === 'flat' ? FLAT : 1) : 0;

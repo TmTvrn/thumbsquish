@@ -4,7 +4,8 @@
  * One hand: WASD, space, E to throw, Q to call; or arrows with Enter to jump, right Ctrl to throw, / to call.
  * Esc or P pauses; they are not keys of the game.
  */
-export type Key = 'l' | 'r' | 'u' | 'd' | 'jump' | 'throw' | 'call';
+import { settings, type Key } from '../core/settings';
+export type { Key };
 export const KEYS: Record<string, Key> = {
   ArrowLeft: 'l',
   KeyA: 'l',
@@ -28,6 +29,29 @@ export const KEYS: Record<string, Key> = {
   KeyQ: 'call',
   Slash: 'call',
 };
+/** What a key does: the player's own choice first. A key that was given another job has lost its old one. */
+export function jobOf(code: string): Key | undefined {
+  for (const [k, c] of Object.entries(settings.keys)) if (c === code) return k as Key;
+  return KEYS[code];
+}
+/** A key's name as people say it. */
+export const nameOf = (code: string) =>
+  ({
+    ArrowLeft: 'Left',
+    ArrowRight: 'Right',
+    ArrowUp: 'Up',
+    ArrowDown: 'Down',
+    ControlRight: 'Right Ctrl',
+    ControlLeft: 'Left Ctrl',
+    ShiftLeft: 'Left Shift',
+    ShiftRight: 'Right Shift',
+    AltLeft: 'Left Alt',
+    AltRight: 'Right Alt',
+  })[code] ??
+  code
+    .replace(/^(Key|Digit)/, '')
+    .replace(/^Numpad(.)/, 'Num $1')
+    .replace(/([a-z])([A-Z])/g, '$1 $2');
 export function createKeys(target: Window, used: () => void) {
   const down = new Map<string, Key>(),
     tapped = new Set<Key>();
@@ -55,7 +79,7 @@ export function createKeys(target: Window, used: () => void) {
   };
   target.addEventListener('keydown', (e) => {
     if (pause(e)) return;
-    const k = KEYS[e.code];
+    const k = jobOf(e.code);
     if (
       !k ||
       e.metaKey ||

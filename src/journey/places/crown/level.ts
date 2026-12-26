@@ -9,7 +9,7 @@ import { clamp, damp } from '../../../core/math';
 import { weightAt } from '../../../rules';
 import { pickUp } from '../../../rules/clay/hand';
 import { T, scaleOf } from '../../../rules/tuning';
-import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
+import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
 import {
   FLAT,
   PANT,
@@ -67,6 +67,8 @@ export const shell: Shell = land('crown', {
   ],
 });
 export const things: ThingDef[] = [
+  hollow('crown', 1, -8.4, 0),
+  hollow('crown', 2, 12.4, HUMP.top),
   check('crown', -5),
   // (`need`: throws are bent into it until it holds this many)
   { id: 'crownscale', kind: 'plate', shell: 'crown', u: DISH.u, y: DISH.y, w: DISH.w, need: 5, group: 'seesaw' },

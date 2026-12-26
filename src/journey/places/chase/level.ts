@@ -9,7 +9,7 @@ import { clamp, damp } from '../../../core/math';
 import { pickUp } from '../../../rules/clay/hand';
 import { mindOf, setMode } from '../../../rules/mind';
 import { T, scaleOf } from '../../../rules/tuning';
-import { check, land, ledge, wall, type Stretch } from '../../level/stretch';
+import { check, land, ledge, wall, type Stretch, hollow } from '../../level/stretch';
 import {
   FLAT,
   FRONT,
@@ -83,6 +83,9 @@ export const shell: Shell = land('chase', {
   ],
 });
 export const things: ThingDef[] = [
+  // lying down with that behind him
+  hollow('chase', 1, 24.3, BREATH.y),
+  hollow('chase', 2, 67.5, 1.1),
   check('chase', -5),
   check('chase', 18.5, ROCKS[1].top, '2'),
   check('chase', 30.5, ROCKS[2].top, '3'),

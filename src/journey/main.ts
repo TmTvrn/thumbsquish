@@ -5,7 +5,8 @@ import { settings } from '../core/settings';
 import { comeBack } from '../rules/hero/trouble';
 import { mindOf } from '../rules/mind';
 import { createGame, type Game, type Watcher } from './game';
-import { levelOf, nextAfter } from './level';
+import { LEVELS, levelOf, nextAfter } from './level';
+import { cards, news, timed } from './progress';
 import { homeOf } from './level/cup';
 import { createMenu } from './menu';
 import { stampedOff, readSave, writeSave, type Save } from './save';
@@ -56,6 +57,9 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     gone = false,
     built = false,
     redraw = false,
+    latched = false,
+    pressed = false,
+    jumped = false,
     /** what was held when the pause ended: not passed on until it has been let go */ stuck: (keyof Input)[] | null =
       [];
 
@@ -69,9 +73,10 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
       comeBack(w, mindOf(w));
       goOn();
     },
-    startOver() {
-      const { id, places } = levelOf(place);
-      keep({ place: id === 'canyon' ? null : places[0], stamped: 0 });
+    levels: () => cards(readSave(), place),
+    choose(id) {
+      // the very first place from its very beginning, with the title
+      keep({ place: id === LEVELS[0].places[0] ? null : id, stamped: 0 });
       location.reload();
     },
     changed: () => keep({ settings }),
@@ -94,6 +99,15 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
     const i = input.read(),
       down = (Object.keys(i) as (keyof Input)[]).filter((k) => i[k]);
     stuck = stuck ? stuck.filter((k) => down.includes(k)) : down;
+    if (settings.latch) {
+      // one press down, one press up; and whatever jumps lets go of itself
+      if (i.squash && !pressed) latched = !latched;
+      pressed = i.squash;
+      if (jumped && !i.jump) latched = false;
+      jumped = latched && i.jump;
+      i.squash = latched;
+      if (latched && !i.y) i.y = -1;
+    }
     for (const k of stuck) (i as unknown as Record<string, unknown>)[k] = k === 'x' || k === 'y' ? 0 : false;
     if (down.length) {
       begun = true;
@@ -135,7 +149,8 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
       const isBack = input.back(),
         goesBack = isBack && !backHeld;
       backHeld = isBack;
-      if ((input.menu() || goesBack) && menu.kind === 'pause') goOn();
+      if (input.menu() && menu.kind === 'pause') goOn();
+      else if (goesBack && menu.kind === 'pause') menu.back();
       else menu.pad(i);
       // building draws other places on this canvas, so ours has to be painted over them again
       if (menu.kind && (redraw || !built)) {
@@ -146,8 +161,9 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
       return;
     }
     if (input.menu()) return pause();
-    game.advance(dt, read);
-    game.show(dt);
+    const pass = dt * settings.speed;
+    game.advance(pass, read);
+    game.show(pass);
     stage.draw();
     meter?.(dt);
     if (w.hero.shell !== place && !w.flags.again && !w.flags.gone) {
@@ -155,6 +171,7 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
       stamped = stampedOff(w);
       keep({ place, stamped, settings });
     } else if (stampedOff(w) !== stamped) keep({ stamped: (stamped = stampedOff(w)) });
+    if (options.save) news(w, place, keep);
     if (homeOf(w) < 1) ended = false;
     else if (!ended) {
       ended = true;
@@ -162,7 +179,7 @@ function play(stage: JourneyStage, game: Game, input: ReturnType<typeof createIn
         done = readSave().done ?? {};
       done[level] = Math.max(done[level] ?? 0, w.flags.brought ?? 1);
       // the next visit begins with the next level, or with the first one again
-      keep({ place: nextAfter(level)?.places[0] ?? null, stamped: 0, done });
+      keep({ place: nextAfter(level)?.places[0] ?? null, stamped: 0, done, ...timed(w, level) });
     }
     if (w.flags.gone && !gone) {
       gone = true;
@@ -246,7 +263,8 @@ function failed(e: unknown) {
       device: () => 'keys',
       resume: nothing,
       checkpoint: nothing,
-      startOver: nothing,
+      levels: () => [],
+      choose: nothing,
       changed: nothing,
       ask: nothing,
     }),

@@ -55,3 +55,12 @@ export const check = (shell: string, u: number, y = 0, more = ''): ThingDef => (
   u,
   y,
 });
+/** A hollow in the clay with exactly his shape: a keepsake. He lies flat in it for a moment and it stays lit (life/hollows.ts draws it). Two in every place: `n` is 1 for whoever looks about, 2 for whoever tries something. */
+export const hollow = (shell: string, n: 1 | 2, u: number, y: number, group?: string): ThingDef => ({
+  id: `print-${shell}${n}`,
+  kind: 'print',
+  shell,
+  u,
+  y,
+  group,
+});
