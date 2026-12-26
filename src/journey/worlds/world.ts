@@ -54,6 +54,7 @@ export interface Country {
   rope: any;
   /** the soft wall that ridges are pulled out of */ soft: { cover: any; paint: Paint };
   water: any;
+  /** ledges and blocks that look like this (`look`) the places of this country draw themselves */ own?: string[];
   /** a fall that drags him down */ fall?: any;
   /** what he bounces on, spikes, plates: (kind, w) => a mesh that stands at 0, 0 */ thing(
     kind: string,
@@ -147,7 +148,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         );
       }
       for (const l of shell.ledges)
-        if (isGround(l) && !SPECIAL.includes(l.look) && (l.clay ?? 'firm') === 'firm')
+        if (isGround(l) && !SPECIAL.includes(l.look) && !land.own?.includes(l.look) && (l.clay ?? 'firm') === 'firm')
           still.push(solidOfLedge(l, () => deep));
       // the ground goes on where the place ends
       for (const [side, end] of [
@@ -257,7 +258,7 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
       let seed = 1;
       for (const q of [...shell.ledges, ...shell.blocks]) {
         const path = q.path as [number, number][] | undefined;
-        if (SPECIAL.includes(q.look) || q.id === 'left' || q.id === 'right') continue;
+        if (SPECIAL.includes(q.look) || land.own?.includes(q.look) || q.id === 'left' || q.id === 'right') continue;
         if (path ? isGround(q) && (q.clay ?? 'firm') === 'firm' : !q.group && lasts(q)) continue;
         seed++;
         const to = into(q.group),

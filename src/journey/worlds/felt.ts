@@ -81,6 +81,7 @@ export const felt: Land = {
     ({
       press,
       round: 0.85,
+      own: ['knit', 'thread', 'veil'],
       paint: wool,
       cover: skin({ layer: 'felt', size: 1.7, rough: 0.96, bump: 1.1, own: 0.1, contrast: 0.9 }, { layer: 'felt', size: 1.7, rough: 0.96 }, { fuzz: { color: '#ffe9dc', power: 0.5 } }), // prettier-ignore
       moving: skin({ layer: 'felt', size: 1.7, rough: 0.96, bump: 1.1, own: 0.1, contrast: 0.9 }, { layer: 'felt', size: 1.7, rough: 0.96 }, { local: true, fuzz: { color: '#ffe9dc', power: 0.5 } }), // prettier-ignore

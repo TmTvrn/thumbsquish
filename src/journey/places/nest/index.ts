@@ -1,5 +1,5 @@
 /** Drawn in grey from its rules, until its scenery is made. */
-import { feltMore } from '../../felt/grey';
+import { feltMore } from '../../felt/country';
 import { greyAny } from '../grey-any';
 import { big } from './big';
 import { BREATH } from './boss';
