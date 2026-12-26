@@ -4,12 +4,12 @@
 // @ts-nocheck
 import { hide } from '../materials/living';
 import { bumps, heaps, melt, step } from './field';
-import { colours, lay, mountain, over, ridgeOf } from './shapes';
+import { colours, lay, over, ridgeOf } from './shapes';
 import { skin } from './skin';
 import { button, cap, pool, pour, running, scene, thorns } from './stock';
 import type { Land } from './world';
 
-const [WHITE, PEACH, CLAY, SHADE, RED, OLDRED, PEARL, PINK, SEA] = colours('#f2e4da', '#dcb6a2', '#b98470', '#8f8f96', '#8a3a2e', '#5b2420', '#eee0d6', '#e6b9ae', '#b8cfd0'); // prettier-ignore
+const [WHITE, PEACH, CLAY, SHADE, RED, OLDRED, PEARL, PINK, SEA] = colours('#f4e6de', '#e2bfae', '#c2917f', '#8f8f96', '#8a3a2e', '#5b2420', '#eee0d6', '#e6b9ae', '#b8cfd0'); // prettier-ignore
 
 /** Fins: each rises slowly and breaks off, slanting the way the wind went. */
 const fin = (x, y, z) => {
@@ -47,22 +47,19 @@ const damp = (x, y, z, nx, ny, nz, o) => {
   lay(o, PEACH, WHITE, step(-0.4, 0.5, bumps(x * 0.9, y * 0.4, z)));
   o.mix = 0;
 };
-const peak = mountain(50, -3, -54, 1.5),
-  far = (x, y, z) => {
+const far = (x, y, z) => {
     let d = 99;
     for (const [z0, h, k, s] of [
-      [-13, 1.4, 0.1, 4],
-      [-25, 4.4, 0.07, 40],
-      [-40, 8.5, 0.05, 71],
+      [-13, -0.6, 0.1, 4],
+      [-25, 1.7, 0.07, 40],
+      [-40, 4, 0.05, 71],
     ]) {
       // prettier-ignore
       const g = ((x * k + s) % 1 + 1) % 1, // long backs that rise and break off
-        top = h * (0.45 + 0.9 * (g < 0.78 ? step(0, 0.78, g) : step(1, 0.78, g))) + 0.5 * bumps(x * 0.2, z0, 3),
+        top = h + 1.6 * k * 14 * (-0.55 + 0.9 * (g < 0.78 ? step(0, 0.78, g) : step(1, 0.78, g))) + 0.5 * bumps(x * 0.2, z0, 3),
         e = Math.max(y - top + Math.abs(z - z0) * 0.55, Math.abs(z - z0) - 7);
       d = melt(d, e * 0.75, 1);
     }
-    const X = ((((x + 40) % 150) + 150) % 150) - 40;
-    if (z < -38) d = melt(d, peak(X, y, z), 1);
     const a = fin(x * 0.4, y * 0.4, z * 0.4);
     return d - 0.7 * (a * a - 0.4);
   },
@@ -92,11 +89,11 @@ export const salt: Land = {
       press,
       round: 0.5,
       paint: salted,
-      cover: skin({ layer: 'salt', size: 2.4, rough: 0.72, bump: 0.8, own: 0.15, contrast: 0.7 }, { layer: 'brick', size: 2, rough: 0.8 }, { fuzz: { color: '#ffffff', power: 0.12 } }), // prettier-ignore
+      cover: skin({ layer: 'salt', size: 2.4, rough: 0.72, bump: 0.5, own: 0.1, contrast: 0.42 }, { layer: 'brick', size: 2, rough: 0.8 }, { fuzz: { color: '#ffffff', power: 0.12 } }), // prettier-ignore
       moving: skin({ layer: 'brick', size: 1.8, rough: 0.8, bump: 1.2 }, { layer: 'salt', size: 1.2, rough: 0.75, bump: 1.2 }, { local: true }), // prettier-ignore
       special: (q) => (q.path && q.brittle ? { paint: shell } : !q.path ? { paint: crust } : null),
-      far: { field: far, box: [[-9, -66], [24, -5]], cell: 1.15, paint: farPaint }, // prettier-ignore
-      farCover: skin({ layer: 'salt', size: 8, rough: 0.9, bump: 0.6, own: 0.1, contrast: 0.6 }, { layer: 'salt', size: 8, rough: 0.9 }), // prettier-ignore
+      far: { field: far, box: [[-15, -64], [24, -5]], cell: 1.15, peak: true, paint: farPaint }, // prettier-ignore
+      farCover: skin({ layer: 'salt', size: 5, rough: 0.9, bump: 0.35, own: 0.1, contrast: 0.35 }, { layer: 'salt', size: 8, rough: 0.9 }), // prettier-ignore
       dish: {
         cover: skin({ layer: 'pearl', size: 1.8, rough: 0.2, bump: 0.6, own: 0.8 }, { layer: 'salt', size: 1, rough: 0.7 }, { local: true, coat: 1 }), // prettier-ignore
         paint: shell,
@@ -124,6 +121,7 @@ export const salt: Land = {
           gate: { press: (x, y, z) => 0.6 * press(x * 1.4, y * 1.4, z), paint: crust, cover: skin({ layer: 'brick', size: 2.6, rough: 0.8, bump: 1.2 }, { layer: 'salt', size: 1.6, rough: 0.75 }), rim: 0.4, rimPaint: crust, rimCover: this.moving }, // prettier-ignore
           plants: { ball: ['#c99a8c', '#a86a5e', '#d9b3a4'], stalk: '#8a5a4a', often: 0.8 },
           big: 9,
+          near: ['#6f443a', '#e0b4a0'],
           bigTints: ['#d9b8a8', '#cda594', '#c9a797'],
           fly: ['#b98a78', '#f0e4dc'],
           name: { layer: 'brick', tint: '#9a4234', size: 1.2, rough: 0.8, bump: 1.4 },

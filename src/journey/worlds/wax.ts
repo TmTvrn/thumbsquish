@@ -4,7 +4,7 @@
 // @ts-nocheck
 import { hide } from '../materials/living';
 import { bumps, heaps, melt, step } from './field';
-import { colours, lay, mountain, over, ridgeOf } from './shapes';
+import { colours, lay, over, ridgeOf } from './shapes';
 import { skin } from './skin';
 import { button, cap, drips, pool, pour, running, scene, thorns } from './stock';
 import type { Land } from './world';
@@ -48,12 +48,11 @@ const honey = (x, y, z, nx, ny, nz, o) => {
   o.mix = 0;
 };
 /** Far roots: great arches that rise out of the haze and go down again, with holes that glow. */
-const peak = mountain(46, -3, -52, 1.5),
-  arch = (x, y, z) => {
+const arch = (x, y, z) => {
     let d = 99;
     for (const [z0, h, wide, r, s] of [
-      [-19, 6.4, 37, 2.3, 9],
-      [-29, 8, 51, 3, 23],
+      [-19, 3.6, 37, 1.9, 9],
+      [-29, 6, 51, 2.5, 23],
     ]) {
       const c = Math.floor((x + s) / wide),
         X = x + s - (c + 0.5) * wide,
@@ -68,9 +67,7 @@ const peak = mountain(46, -3, -52, 1.5),
     return d;
   },
   far = (x, y, z) => {
-    const X = ((((x + 40) % 150) + 150) % 150) - 40;
-    let d = Math.max(arch(x, y, z), -99);
-    if (z < -38) d = melt(d, peak(X, y, z), 1);
+    const d = arch(x, y, z);
     const [a] = strands(x * 0.45, y * 0.45, z * 0.45);
     return d - 0.5 * (a - 0.6);
   },
@@ -130,10 +127,11 @@ export const wax: Land = {
       far: {
         field: far,
         box: [
-          [-9, -64],
+          [-15, -64],
           [22, -8],
         ],
         cell: 1.15,
+        peak: true,
         paint: farPaint,
       },
       farCover: skin(
@@ -191,6 +189,7 @@ export const wax: Land = {
           gate: { press, paint: bark, cover: this.cover, rim: 0.34, rimPaint: copper, rimCover: hammered(false) },
           plants: { ball: ['#d9a184', '#c98f78', '#e2b698'], stalk: '#5d4037' },
           big: 4,
+          near: ['#4a2c1c', '#c98a52'],
           bigTints: ['#8d7060', '#a58570', '#7a5c50'],
           fly: ['#a5654a', '#d8b48a'],
           name: { layer: 'jelly', tint: '#d8923c', size: 1.2, rough: 0.2, bump: 0.6, coat: 1, contrast: 0.5 },

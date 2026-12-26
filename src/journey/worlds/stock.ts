@@ -5,7 +5,7 @@ import * as TSL from 'three/tsl';
 import { levelOf } from '../level/levels';
 import { nameIn } from '../title';
 import { bigOne, drifters, sprouts } from '../life';
-import { foreground } from '../life/foreground';
+import { foreground, nearPlants } from '../life/foreground';
 import { hide } from '../materials/living';
 import { softNoise } from '../materials/noise';
 import { dice, join, strand } from '../sculpt';
@@ -122,6 +122,7 @@ export interface Scene {
     stalk: string;
     often?: number;
   };
+  /** the round plants right before the eye, blurred: in shadow, and where the light falls */ near: [string, string];
   /** the enormous one far off: its seed (none: 0), and its colours: body, head, legs */ big: number;
   bigTints?: [string, string, string];
   /** the small ones that fly: body, wings */ fly?: [string, string];
@@ -131,7 +132,7 @@ export interface Scene {
 export async function scene({ root, w, stage, level, lo, hi, ground, free, rest }: Around, o: Scene) {
   const air = await paintedSky(o.sky, o.haze),
     d = dice(level.id.length * 5 + level.id.charCodeAt(1));
-  root.add(air, foreground('canyon'));
+  root.add(air, foreground(nearPlants(...o.near)));
   if (level.out) {
     const { cover, rimCover, ...q } = o.gate,
       g = gate({ u: level.out.u, y: level.out.y, size: 5, ...q });
@@ -180,7 +181,7 @@ export async function scene({ root, w, stage, level, lo, hi, ground, free, rest 
   if (o.big) {
     big = bigOne({ skin: 'clay', seed: o.big, tints: o.bigTints });
     big.root.scale.setScalar(1.25);
-    big.root.position.set(lo + 16, 1.2, -36);
+    big.root.position.set(lo + 16, -1.6, -36);
     big.walk = 0.35;
     root.add(big.root);
   }

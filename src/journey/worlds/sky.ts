@@ -23,7 +23,7 @@ export async function paintedSky(
     d = positionWorld.sub(cameraPosition),
     x = d.x.div(d.z.negate()),
     y = d.y.div(d.z.negate()),
-    at = vec2(x.mul(0.36).add(0.5).add(time.mul(0.0006)), y.mul(0.95).add(0.16).clamp(0.01, 0.99));
+    at = vec2(x.mul(0.36).add(0.5).add(time.mul(0.0006)), y.mul(2.1).add(0.16).clamp(0.01, 0.99));
   let c = texture(t, at).rgb;
   const haze = rgb(o.haze);
   c = mix(

@@ -32,9 +32,11 @@ interface ShapeDef {
   seed: number;
   /** Parallax lag multiplier. */
   lag: number;
+  /** Instead of one lump: balls [x, y, radius] of a plant so near that it is only colour. */
+  balls?: [number, number, number][];
 }
 
-interface Spec {
+export interface Spec {
   dark: string;
   rim: string;
   shapes: ShapeDef[];
@@ -126,11 +128,31 @@ function tagAnchor(g: BufferGeometry, s: ShapeDef) {
   return g;
 }
 
+/** The corners of the later levels: a soft hill of the country's own clay, and round plants in the wind (worlds/stock.ts). */
+export const nearPlants = (dark: string, rim: string): Spec => ({
+  dark,
+  rim,
+  shapes: [
+    { ndcX: -0.93, ndcY: -1.08, size: 0.4, scale: [1.3, 0.62, 0.45], seed: 11, lag: 1 },
+    { ndcX: -0.9, ndcY: -0.92, size: 0.5, scale: [1, 1, 1], seed: 5, lag: 1.15, balls: [[-0.24, 0.12, 0.17], [0.05, 0.02, 0.2], [0.27, -0.16, 0.16]] }, // prettier-ignore
+    { ndcX: 0.95, ndcY: -0.86, size: 0.5, scale: [1, 1, 1], seed: 23, lag: 1.2, balls: [[-0.22, -0.12, 0.2], [0.08, 0.18, 0.24], [0.24, -0.26, 0.2]] }, // prettier-ignore
+    { ndcX: 1.02, ndcY: 0.95, size: 0.5, scale: [1, 1, 1], seed: 37, lag: 0.85, balls: [[0, 0.1, 0.17]] },
+  ],
+});
 /** One joined mesh of 2-3 soft, dark, out-of-focus foreground clay shapes fastened to the camera's outer edges. */
-export function foreground(id: PlaceId): Mesh {
-  const { dark, rim, shapes } = SPECS[id];
+export function foreground(id: PlaceId | Spec): Mesh {
+  const { dark, rim, shapes } = typeof id === 'string' ? SPECS[id] : id;
   const parts = shapes.map((s) =>
-    tagAnchor(boulder(s.scale, { seed: s.seed, rough: 0.14, scale: 0.65, detail: 14 }), s),
+    tagAnchor(
+      s.balls
+        ? join(
+            s.balls.map(([x, y, r], i) =>
+              boulder([r, r * 1.06, r], { seed: s.seed + i, rough: 0.06, detail: 12 }).translate(x, y, 0),
+            ),
+          )
+        : boulder(s.scale, { seed: s.seed, rough: 0.14, scale: 0.65, detail: 14 }),
+      s,
+    ),
   );
   const uFrustum = uniform(new Vector4(2.65, 1.49, 0, 0));
   const m = new MeshBasicNodeMaterial();

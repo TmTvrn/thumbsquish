@@ -11,6 +11,7 @@ import type { World } from '../../core/world';
 import { isGone } from '../../rules/level/space';
 import { kit } from '../places/grey-blocks';
 import { join, strand } from '../sculpt';
+import { mountain } from './shapes';
 import type { Look, Place } from '../places/place';
 import { bumps, heightOn, joints, melt, net, skinned, solidOfBlock, solidOfLedge, step, type Field, type Solid, type Touch } from './field'; // prettier-ignore
 
@@ -41,6 +42,7 @@ export interface Country {
     box: [number[], number[]];
     cell: number;
     paint: Paint;
+    /** the mountain with the three stalks stands behind it */ peak?: boolean;
   };
   farCover?: any;
   /** shelves and dishes that hang: how they are painted, and of what */ dish: {
@@ -95,7 +97,11 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
     const low = Math.min(...l.path.map((p) => p[1]));
     return (
       l.look === 'ground' ||
-      (!l.group && l.path[l.path.length - 1][0] - l.path[0][0] > 3.5 && low < shell.floor + 9 && low <= 1.2)
+      (!l.group &&
+        !l.brittle &&
+        l.path[l.path.length - 1][0] - l.path[0][0] > 3.5 &&
+        low < shell.floor + 9 &&
+        low <= 1.2)
     );
   };
   return {
@@ -258,11 +264,12 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
           // a dish: flat on top, round below, longer than deep
           f = (x, y, z) => {
             const h = heightOn(path, x),
-              e = Math.min(1, Math.hypot((x - mid) / (wide / 2 + 0.06), z / 1.15)),
-              under = thick * Math.sqrt(Math.max(0, 1 - e ** 2.6)) + 0.07,
-              d = Math.max((Math.hypot((x - mid) / (wide / 2 + 0.06), z / 1.15) - 1) * 0.9, h - under - y, y - h);
-            const lip = step(0.75, 1, e) * (Math.abs(z) > 0.7 ? 0.05 : 0);
-            return d * 0.8 - (land.dish.press?.(x + sd, y, z) ?? 0) * step(h - 0.06, h - 0.25, y) - lip;
+              D = Math.hypot((x - mid) / (wide / 2 + 0.1), (y - h) / (thick + 0.12), z / 1.18) - 1,
+              bowl = D * Math.min(thick + 0.12, wide / 2) * 0.85 - (land.dish.press?.(x + sd, y, z) ?? 0) * 0.8,
+              lid = y - h,
+              // its rim is round, as a thumb leaves it
+              t = Math.max(0, 0.14 - Math.abs(bowl - lid));
+            return Math.max(bowl, lid) + (t * t) / 0.56;
           };
           const low = Math.min(...path.map((p) => p[1])) - thick - 0.5,
             up = Math.max(...path.map((p) => p[1])) + 0.3;
@@ -301,8 +308,8 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         if (special) ({ paint, cover } = { paint, cover, ...special });
         if (box[1].some((v, i) => v - box[0][i] < 0.05)) continue;
         const small = Math.min(box[1][0] - box[0][0], 12),
-          n = net(f, box[0], box[1], small < 4 ? 0.12 : 0.17);
-        if (n.I.length) parts[q.id] = put(skinned(n, f, paint), cover, to);
+          n = net(f, box[0], box[1], small < 5 ? 0.12 : 0.15);
+        if (n.I.length) parts[q.id] = put(skinned(n, f, paint, 0.35), cover, to);
         await rest();
       }
       for (const [to, list] of ropes) put(join(list), land.rope, to);
@@ -356,6 +363,16 @@ export function dressed(level, country: Land, { camera, look, extra = [], more, 
         for (let x = lo - 60; x < hi + 60; x += 32) {
           const n = net(field, [x - 0.01, ...box[0]], [x + 32 + cell, ...box[1]], cell);
           if (n.I.length) put(skinned(n, field, paint, 0.7), land.farCover ?? land.cover, root, false);
+          await rest();
+        }
+        // the mountain with the three stalks, seen again and again as he goes
+        if (land.far.peak) {
+          const p = mountain(0, -1, 0, 1.35),
+            f: Field = (x, y, z) => p(x, y, z) - 0.25 * bumps(x * 0.5, y * 0.9, z * 0.5),
+            n = net(f, [-9, -4, -9], [9, 17, 9], 0.5),
+            g = skinned(n, f, (x, y, z, ...q) => paint(x + 40, y, z - 40, ...q), 0.6);
+          for (let x = lo + 26; x < hi + 30; x += 78)
+            put(g, land.farCover ?? land.cover, root, false).position.set(x, 0, -48);
           await rest();
         }
       }

@@ -4,7 +4,7 @@
 // @ts-nocheck
 import { hide } from '../materials/living';
 import { bumps, heaps, melt, step } from './field';
-import { colours, lay, mountain, over, ridgeOf } from './shapes';
+import { colours, lay, over, ridgeOf } from './shapes';
 import { skin } from './skin';
 import { button, cap, pool, pour, running, scene, thorns } from './stock';
 import type { Land } from './world';
@@ -42,21 +42,18 @@ const yarn = (x, y, z, nx, ny, nz, o) => {
   lay(o, STRAW, CREAM, step(-0.5, 0.5, bumps(x * 1.2, y * 0.6, z)));
   o.mix = 0;
 };
-const peak = mountain(58, -2, -54, 1.5),
-  far = (x, y, z) => {
+const far = (x, y, z) => {
     let d = 99;
     for (const [z0, h, k, s] of [
-      [-13, 1.6, 0.11, 2],
-      [-24, 4.2, 0.075, 31],
-      [-38, 7.5, 0.05, 57],
+      [-13, -0.4, 0.11, 2],
+      [-24, 1.7, 0.075, 31],
+      [-38, 3.8, 0.05, 57],
     ]) {
       // prettier-ignore
-      const top = h + h * 0.55 * bumps(x * k + s, z0, 1) + 0.6 * bumps(x * k * 3, z0, 5),
+      const top = h + 2.6 * bumps(x * k + s, z0, 1) + 0.6 * bumps(x * k * 3, z0, 5),
         e = Math.hypot(Math.max(0, y - top + 3) / 3, (z - z0) / 6) - 1;
       d = melt(d, (y > top - 3 ? e * 2.6 : Math.abs(z - z0) - 6) , 1.4); // prettier-ignore
     }
-    const X = ((((x + 40) % 150) + 150) % 150) - 40;
-    if (z < -38) d = melt(d, peak(X, y, z), 1);
     return d - 0.5 * (lock(x * 0.4, y * 0.4, z * 0.4) - 0.5);
   },
   farPaint = (x, y, z, nx, ny, nz, o) => {
@@ -87,8 +84,11 @@ export const felt: Land = {
       paint: wool,
       cover: skin({ layer: 'felt', size: 1.7, rough: 0.96, bump: 1.1, own: 0.1, contrast: 0.9 }, { layer: 'felt', size: 1.7, rough: 0.96 }, { fuzz: { color: '#ffe9dc', power: 0.5 } }), // prettier-ignore
       moving: skin({ layer: 'felt', size: 1.7, rough: 0.96, bump: 1.1, own: 0.1, contrast: 0.9 }, { layer: 'felt', size: 1.7, rough: 0.96 }, { local: true, fuzz: { color: '#ffe9dc', power: 0.5 } }), // prettier-ignore
-      far: { field: far, box: [[-9, -64], [22, -6]], cell: 1.155, paint: farPaint }, // prettier-ignore
-      farCover: skin({ layer: 'felt', size: 6, rough: 1, bump: 0.8, own: 0.1 }, { layer: 'felt', size: 6, rough: 1 }),
+      far: { field: far, box: [[-15, -64], [22, -6]], cell: 1.15, peak: true, paint: farPaint }, // prettier-ignore
+      farCover: skin(
+        { layer: 'felt', size: 3.4, rough: 1, bump: 0.6, own: 0.1, contrast: 0.7 },
+        { layer: 'felt', size: 6, rough: 1 },
+      ),
       dish: {
         cover: skin({ layer: 'felt', size: 1.2, rough: 0.96, bump: 1.2, own: 0.1 }, { layer: 'felt', size: 1.2, rough: 0.96 }, { local: true, fuzz: { color: '#fff0e4', power: 0.6 } }), // prettier-ignore
         paint: cushion,
@@ -116,6 +116,7 @@ export const felt: Land = {
           gate: { press, paint: wool, cover: this.cover, rim: 0.55, rimPaint: cushion, rimCover: this.cover },
           plants: { ball: ['#b03a3f', '#c25048', '#8f2f3c'], stalk: '#c9a983' },
           big: 7,
+          near: ['#6a2228', '#cf6a62'],
           bigTints: ['#d8b0a4', '#ead6c0', '#d9c4ac'],
           fly: ['#e8d8c0', '#f4ece0'],
           name: { layer: 'felt', tint: '#b8464e', size: 0.8, rough: 0.97, bump: 1.3 },
