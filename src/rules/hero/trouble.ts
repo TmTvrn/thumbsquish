@@ -73,6 +73,7 @@ export function comeBack(w: World, m: Mind) {
     act: null,
     look: null,
   });
+  if (w.flags.fluff) w.flags.fluff = 0;
   m.door = m.way = m.spring = null; // from the menu he can be called back out of anything
   m.tearing = -1;
   arrive(m, h);

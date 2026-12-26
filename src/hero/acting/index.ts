@@ -6,6 +6,7 @@
  * words: the vocabulary.  state: what he remembers.  looking, moving, carried, idle, teapot, story, hands, overlays: his parts.  springs: in between.
  */
 import type { Ev, World } from '../../core/world';
+import { isRound } from '../../rules/hero/fluff';
 import { bulkOf, drawnOf } from '../../rules/tuning';
 import { REF_YAW, clamp, lease, release, sstep } from '../body/skeleton.js';
 import { M, base, fill, flat } from './performance.js';
@@ -92,7 +93,7 @@ export function createActor() {
           S.isSprung = true;
           break;
         case 'land':
-          landed(S.highest - h.y);
+          landed(w, S.highest - h.y);
           S.highest = h.y;
           break;
         case 'haul':
@@ -126,9 +127,9 @@ export function createActor() {
       }
     }
   }
-  function landed(fell: number) {
+  function landed(w: World, fell: number) {
     S.impact = fell < 0.5 ? 0.25 : fell < 5 ? clamp(0.3 + fell * 0.13, 0, 0.78) : 1;
-    if (fell >= 5 || S.fallFor > 1.15) {
+    if ((fell >= 5 && !isRound(w)) || S.fallFor > 1.15) {
       splat(false);
       eyeInfo.forEach((eye, i) => {
         // his eyes are still up there
@@ -153,10 +154,11 @@ export function createActor() {
     S.act = h.act;
   }
   /** How long he has been in the air, falling, flat; and whether he has just turned, set off or stopped. */
-  function countMoves({ hero: h }: World, dt: number) {
+  function countMoves(w: World, dt: number) {
+    const h = w.hero;
     if (h.on === null) {
       S.airFor += dt;
-      S.fallFor = h.vy < -1 ? S.fallFor + dt : 0;
+      S.fallFor = h.vy < -1 && !isRound(w) ? S.fallFor + dt : 0; // (in a coat of wool he floats: nothing to scream about)
     } else S.airFor = S.fallFor = 0;
     if (h.on && h.mode === 'ground') {
       if (h.face !== S.face && Math.abs(S.lastVx) > 2.4) ago.turn = 0;
@@ -188,7 +190,9 @@ export function createActor() {
       S.nextFid = 1.5;
     }
     if (h.mode === 'held') {
-      if (h.act) act(h.act, S.actFor, w, dt, k);
+      if (h.act === 'caught')
+        hurting(w); // somebody has him, and he does not like it
+      else if (h.act) act(h.act, S.actFor, w, dt, k);
       else idle(w, dt, k);
     } else if (h.mode === 'hurt') hurting(w);
     else if (h.mode === 'slam') slam(w);

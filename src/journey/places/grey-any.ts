@@ -15,10 +15,10 @@ import type { Place } from './place';
 
 /** What a surface is made of is seen, in grey too. */
 const CLAY = { firm: WALK, wet: '#c99a5b', dry: '#b9a58c', fired: 0.45, glazed: '#e9eef2' },
-  /** wood that can be bitten away, and what cannot */
-  LOOKS = { wood: '#8a5f3a', knot: '#2a211f' },
   SOFT = '#a8743a',
-  WATER = '#3b5a66';
+  WATER = '#3b5a66',
+  /** What a ledge says it is made as (`look`), where that has a colour. A `net` its place draws itself. */
+  LOOKS = { wood: '#8a5f3a', knot: '#2a211f', knit: '#c98f7d', thread: '#c4574a', veil: '#7d3f3a' };
 interface Grey {
   hour: 'late' | 'red' | 'dusk' | 'night';
   camera?: Partial<Place['camera']>;
@@ -49,13 +49,14 @@ export function greyAny(level, { hour, camera, down = 5, more }: Grey): Place {
         parts = {}; // by name: what is hidden once it has crumbled
       for (const l of shell.ledges) {
         if (l.look === 'own') continue; // (the place draws it itself, in more())
+        if (l.look === 'net') continue;
         const a = l.path[0],
           b = l.path[l.path.length - 1],
           low = Math.min(...l.path.map((p) => p[1])),
-          isGround = !l.group && low < shell.floor + 9 && b[0] - a[0] > 3.5 && low <= 1.2,
+          isGround = l.look === 'ground' || (!l.group && low < shell.floor + 9 && b[0] - a[0] > 3.5 && low <= 1.2),
           deep = isGround ? low - down : null;
         parts[l.id] = K(into(l.group)).slab(
-          CLAY[l.clay] ?? WALK,
+          LOOKS[l.look] ?? CLAY[l.clay] ?? WALK,
           deep !== null
             ? [...l.path, [b[0], deep], [a[0], deep]]
             : [...l.path, ...[...l.path].reverse().map(([u, y]) => [u, y - 0.3])],

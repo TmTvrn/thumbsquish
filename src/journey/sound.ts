@@ -12,6 +12,7 @@ import { Band, type Say } from '../audio/band';
 import { Kiln } from '../audio/kiln';
 import { levelOf } from './level/levels';
 import { slow, wax } from './wax/noise';
+import { feltSound } from './felt/sound';
 import air from './music/air.mp3?url';
 import waxTune from './music/wax.mp3?url';
 import feltTune from './music/felt.mp3?url';
@@ -364,7 +365,8 @@ export function createSound() {
             b.play('squash', { ...big, gain: 0.4 * near, rate: 0.38 });
             if (Math.abs(e.u - h.u) < CLOSE) b.dip(0.5, 1.6); // the tune makes room until it is down, but not for every foot: there is always one falling somewhere
           }
-        } else if (e.type === 'gear') gear(b, e, o, t);
+        } else if (feltSound(b, e, o, t)) continue;
+        else if (e.type === 'gear') gear(b, e, o, t);
         else if (e.type === 'beast') {
           if (e.shell === h.shell) beast(b, e, o, t);
         } else if (e.type === 'eye') {
